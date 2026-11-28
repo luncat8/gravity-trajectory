@@ -38,6 +38,7 @@ const FAST = [
 	['parts_test.js', 0.3],
 	['classic_physics_test.js', 0.1],
 	['world_size_test.js', 1],
+	['maxdist_test.js', 0.5],
 	['fft_test.js', 2],
 	['periodic_sim_test.js', 0.5],
 	['periodic_roster_test.js', 10],

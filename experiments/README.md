@@ -70,6 +70,7 @@ with no fair opening: the registry is also the pool `load map` draws from, so
 | colonization and seeded planet mix | `found_colony_test`, `colony_distribution.js` (measurement, not reachability) |
 | classic geometry / direct gravity before FFT | `classic_physics_test` (fixed 47c4288 fingerprints: first 48 worlds, PRNG state, static/moving 240-step arithmetic; no page boot) |
 | configurable world dimensions and generated capacity | `world_size_test` (long strip geometry, seed prefixes, reset/topology defaults, FFT grid sizing) |
+| max-distance physics groundwork | `maxdist_test` (open and periodic distance, live and prediction agreement, return DNF) |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
 | `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test` |
 | `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the `AGENTS.md` pairing table, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |

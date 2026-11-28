@@ -228,6 +228,22 @@
 		this.speed = 0;
 		this.flightTime = 0;
 		this.flightLength = 0;
+		this.maxDist = false;
+		this.returnToStart = false;
+		this.startPlanet = NO_BODY;
+		this.startX = 0;
+		this.startY = 0;
+		this.farthest = 0;
+		this.farthestX = 0;
+		this.farthestY = 0;
+		this.farthestStep = 0;
+		this.dnf = false;
+		this.predStartX = 0;
+		this.predStartY = 0;
+		this.predFarthest = 0;
+		this.predFarthestX = 0;
+		this.predFarthestY = 0;
+		this.predFarthestStep = 0;
 		this.flightFieldT = 0;
 		this.liveSteps = 0;
 		/* a flight reaching stepLimit steps ends with limitReason (game cap, replayed abort) */
@@ -1100,6 +1116,46 @@
 		state.vy += (plusY - this.velY[origin]) * k;
 	};
 
+	/* Distance is measured on the torus, not along an unwrapped trajectory. */
+	GravitySim.prototype.distanceFrom = function (x, y, startX, startY) {
+		let dx = x - startX;
+		let dy = y - startY;
+		if (this.periodic) {
+			dx = GravityFFT.minImage(dx, this.worldW);
+			dy = GravityFFT.minImage(dy, this.worldH);
+		}
+		return Math.sqrt(dx * dx + dy * dy);
+	};
+
+	GravitySim.prototype.updateFarthest = function (state, step, prediction) {
+		const startX = prediction ? this.predStartX : this.startX;
+		const startY = prediction ? this.predStartY : this.startY;
+		const distance = this.distanceFrom(state.x, state.y, startX, startY);
+		if (prediction) {
+			if (distance <= this.predFarthest) return;
+			this.predFarthest = distance;
+			this.predFarthestX = state.x;
+			this.predFarthestY = state.y;
+			this.predFarthestStep = step;
+			return;
+		}
+		if (distance <= this.farthest) return;
+		this.farthest = distance;
+		this.farthestX = state.x;
+		this.farthestY = state.y;
+		this.farthestStep = step;
+	};
+
+	GravitySim.prototype.beginPredictionDistance = function (origin) {
+		this.predStartX = this.planetCount > 0 ? this.planetX[origin] : this.stepX[origin];
+		this.predStartY = this.planetCount > 0 ? this.planetY[origin] : this.stepY[origin];
+		this.predFarthest = 0;
+		this.predFarthestX = this.predStartX;
+		this.predFarthestY = this.predStartY;
+		this.predFarthestStep = 0;
+		this.updateFarthest(this.probe, 0, true);
+	};
+
 	/* ── prediction ── sliced route trace, predict/predictFull/predictFast, burn predictions */
 
 	GravitySim.prototype.snapshotField = function (t0) {
@@ -1159,6 +1215,12 @@
 			this.predOpenPlanets[this.predOpenCount++] = p;
 			this.predLogCount += 1;
 		}
+		this.predStartX = state.x;
+		this.predStartY = state.y;
+		this.predFarthest = 0;
+		this.predFarthestX = state.x;
+		this.predFarthestY = state.y;
+		this.predFarthestStep = startStep;
 		this.routeStorePath = true;
 		this.predX[0] = state.x;
 		this.predY[0] = state.y;
@@ -1194,6 +1256,7 @@
 		this.spawn(this.probe, origin, angle, speed, t0);
 		if (storePath !== false) this.snapshotField(t0);
 		this.routeBeginAt(this.probe, t0, 0, horizonSec, Math.ceil(horizonSec / DT) + 2);
+		this.beginPredictionDistance(origin);
 		if (storePath === false) this.routeStorePath = false;
 	};
 
@@ -1238,6 +1301,7 @@
 			this.routeTime += DT;
 			this.routeFieldT += DT * this.fieldRate;
 			this.routeSteps = step + 1;
+			this.updateFarthest(state, this.routeStartStep + this.routeSteps, true);
 			const entered = this.stepInsideAt(state.x, state.y, inside, enteredBuf);
 			/* close what the ship left, drip one dwell step into what it kept */
 			let o = 0;
@@ -1338,6 +1402,7 @@
 		this.snapshotField(t0);
 		const maxSteps = Math.min(MAX_STEPS, Math.ceil(this.horizon / DT) + 2);
 		this.routeBeginAt(this.probe, t0, 0, this.horizon, maxSteps);
+		this.beginPredictionDistance(origin);
 		this.routeDrain(budgetMs);
 	};
 
@@ -1347,6 +1412,7 @@
 		this.spawn(this.probe, origin, angle, speed, t0);
 		this.snapshotField(t0);
 		this.routeBeginAt(this.probe, t0, 0, horizonSec, Math.ceil(horizonSec / DT) + 2);
+		this.beginPredictionDistance(origin);
 		this.routeDrain(FULL_BUDGET_MS);
 	};
 
@@ -1355,6 +1421,7 @@
 		const t0 = this.fieldT;
 		this.spawn(this.probe, origin, angle, speed, t0);
 		this.routeBeginAt(this.probe, t0, 0, horizonSec, Math.ceil(horizonSec / DT) + 2);
+		this.beginPredictionDistance(origin);
 		this.routeStorePath = false;
 		this.routeDrain(FULL_BUDGET_MS);
 		this.routeStorePath = true;
@@ -1400,6 +1467,12 @@
 			if (rem < maxSteps) maxSteps = rem;
 		}
 		this.routeBeginAt(this.probe, t0, source.liveSteps, horizon, maxSteps);
+		this.predStartX = source.startX;
+		this.predStartY = source.startY;
+		this.predFarthest = source.farthest;
+		this.predFarthestX = source.farthestX;
+		this.predFarthestY = source.farthestY;
+		this.predFarthestStep = source.farthestStep;
 		this.routeStorePath = storePath;
 		this.routeDrain(budgetMs);
 		this.routeStorePath = true;
@@ -1437,6 +1510,15 @@
 	GravitySim.prototype.launch = function (origin, angle, speed) {
 		const t0 = this.fieldT;
 		this.spawn(this.cargo, origin, angle, speed, t0);
+		this.startPlanet = origin;
+		this.startX = this.planetCount > 0 ? this.planetX[origin] : this.stepX[origin];
+		this.startY = this.planetCount > 0 ? this.planetY[origin] : this.stepY[origin];
+		this.farthest = 0;
+		this.farthestX = this.startX;
+		this.farthestY = this.startY;
+		this.farthestStep = 0;
+		this.dnf = false;
+		this.updateFarthest(this.cargo, 0, false);
 		this.status = STATUS_FLYING;
 		this.origin = origin;
 		this.angle = angle;
@@ -1481,6 +1563,8 @@
 	GravitySim.prototype.finish = function (reason, body) {
 		this.endReason = reason;
 		this.endBody = body;
+		this.dnf = this.maxDist && this.returnToStart &&
+			(reason !== END_IMPACT || body !== this.startPlanet);
 		if (reason === END_IMPACT && body >= 0) {
 			if (this.planetCount > 0 && !this.visited[body]) {
 				this.visited[body] = 1;
@@ -1526,6 +1610,7 @@
 		this.flightLength += segLen;
 		this.flightFieldT += DT * this.fieldRate;
 		this.liveSteps += 1;
+		this.updateFarthest(cargo, this.liveSteps, false);
 		this.flightTime = this.liveSteps * DT;
 		this.addVisits(this.markSystemsAt(cargo.x, cargo.y, this.visited));
 		const body = this.impact(cargo.x, cargo.y);
@@ -1560,6 +1645,20 @@
 	GravitySim.prototype.clear = function () {
 		this.status = STATUS_IDLE;
 		this.origin = NO_BODY;
+		this.startPlanet = NO_BODY;
+		this.startX = 0;
+		this.startY = 0;
+		this.farthest = 0;
+		this.farthestX = 0;
+		this.farthestY = 0;
+		this.farthestStep = 0;
+		this.dnf = false;
+		this.predStartX = 0;
+		this.predStartY = 0;
+		this.predFarthest = 0;
+		this.predFarthestX = 0;
+		this.predFarthestY = 0;
+		this.predFarthestStep = 0;
 		this.flightTime = 0;
 		this.flightLength = 0;
 		this.liveSteps = 0;
