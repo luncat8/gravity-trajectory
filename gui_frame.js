@@ -154,16 +154,42 @@ function isBotControlTarget(slot, target) {
 
 /* the number input sets the run's planet count; +/- in the scoreboard set
  * how many players share it. Both restart the run so the world rebuilds */
+const panelFoldBindings = [];
+
+function setPanelFold(btn, panel, folded) {
+	if (!btn || !panel) return;
+	const on = Boolean(folded);
+	panel.classList.toggle('folded', on);
+	if (panel === cargoHudEl) hudFolded = on;
+	btn.textContent = on ? '+' : '−';
+	btn.title = on ? 'expand panel' : 'minimize panel';
+	if (btn.setAttribute) btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+	measureHudRects();
+}
+
+function applyStoredPanelFolds() {
+	for (let i = 0; i < panelFoldBindings.length; i++) {
+		const entry = panelFoldBindings[i];
+		const id = entry.panel.id ? 'fold.' + entry.panel.id : '';
+		if (id && SETTINGS_DEFS[id]) setPanelFold(entry.btn, entry.panel, readSetting(id));
+	}
+}
+
+function resetAllPanelFolds() {
+	for (let i = 0; i < panelFoldBindings.length; i++) {
+		setPanelFold(panelFoldBindings[i].btn, panelFoldBindings[i].panel, false);
+	}
+}
+
 function bindFold(btn, panel) {
 	if (!btn || !panel) return;
+	panelFoldBindings.push({ btn, panel });
 	btn.addEventListener('click', () => {
 		const folded = !panel.classList.contains('folded');
-		panel.classList.toggle('folded', folded);
-		if (panel === cargoHudEl) hudFolded = folded;
-		btn.textContent = folded ? '+' : '−';
-		btn.title = folded ? 'expand panel' : 'minimize panel';
-		if (btn.setAttribute) btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
-		measureHudRects();
+		setPanelFold(btn, panel, folded);
+		if (panel.id && SETTINGS_DEFS['fold.' + panel.id]) {
+			saveSetting('fold.' + panel.id, folded);
+		}
 	});
 }
 function refreshSoundToggle() {
@@ -185,10 +211,6 @@ const SOUND_FLIGHT_HINTS = {
 	pentatonic: 'Flight: nearest planet pentatonic · nearer is louder · left/right is relative to the ship’s current heading.',
 	instrument: 'Flight: nearest-planet timbre · farther is higher and quieter · left/right is relative to the ship’s current heading.'
 };
-function saveSoundPreference(key, value) {
-	try { root.localStorage.setItem(key, value); }
-	catch (err) { /* Sound still works without persistent preferences. */ }
-}
 function refreshSoundSettings() {
 	const engine = sound.engine();
 	if (soundEngineEl) soundEngineEl.value = engine;

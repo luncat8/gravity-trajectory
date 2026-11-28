@@ -1271,6 +1271,28 @@
 		moonClockT = sim.t;
 	}
 
+	function setLayers(next) {
+		if (!next) return;
+		if (next.orbits !== undefined) {
+			const on = Boolean(next.orbits);
+			if (on !== showOrbits) stillDirty = true;
+			showOrbits = on;
+			if (orbitsBox) orbitsBox.checked = on;
+		}
+		if (next.moons !== undefined) {
+			showMoons = Boolean(next.moons);
+			if (moonsBox) moonsBox.checked = showMoons;
+		}
+		if (next.links !== undefined) {
+			showLinks = Boolean(next.links);
+			if (linksBox) linksBox.checked = showLinks;
+		}
+		if (next.routes !== undefined) {
+			showRoutes = Boolean(next.routes);
+			if (routesBox) routesBox.checked = showRoutes;
+		}
+	}
+
 	speedSlider.addEventListener('input', () => {
 		setSpeed(Number(speedSlider.value));
 	});
@@ -1339,6 +1361,8 @@
 			showBackdrop = on;
 		},
 		backdropVisible: () => showBackdrop,
+		layers: () => ({ orbits: showOrbits, moons: showMoons, links: showLinks, routes: showRoutes }),
+		setLayers,
 		moons: {
 			count: () => moonCount,
 			tracks: () => trackCount,

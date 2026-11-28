@@ -724,21 +724,26 @@ console.log('step 5 Voronoi min-image distance & stereo pan ok');
 		'plain periodic career restore writes fft=1');
 	careerRestore.runFrames(2);
 
-	/* clear default forgets and unwraps */
+	/* preset reset item forgets stored periodic default and unwraps */
 	const clearPage = loadPage({ search: '', storage: { 'gravity.periodic': '1' } });
 	assert.strictEqual(clearPage.context.GravityScene.periodic(), true);
-	clearPage.click('periodicDefaultBtn');
+	assert.strictEqual(clearPage.elements.get('presetPick').value, 'lab-fft');
+	clearPage.elements.get('presetPick').value = 'reset';
+	clearPage.fireElement(clearPage.elements.get('presetPick'), 'change');
 	assert.strictEqual(clearPage.context.localStorage.getItem('gravity.periodic'), null,
-		'clear default forgets the stored choice');
+		'reset forgets the stored choice');
 	assert.strictEqual(clearPage.context.GravityScene.periodic(), false,
-		'clear default unwraps the torus');
+		'reset unwraps the torus');
 	assert.strictEqual(clearPage.elements.get('expPeriodic').checked, false,
-		'checkbox off after clear default');
+		'checkbox off after reset');
+	assert.strictEqual(clearPage.elements.get('presetPick').value, 'lab',
+		'preset returns to factory lab after reset');
 
-	/* the button locks with the checkbox */
+	/* route still disables the periodic checkbox while allowing preset switch out of route */
 	const routePage = loadPage({ search: '?mode=route&seed=5', storage: {} });
-	assert.strictEqual(routePage.elements.get('periodicDefaultBtn').disabled, true,
-		'route locks the clear default button like the checkbox');
+	assert.strictEqual(routePage.elements.get('expPeriodic').disabled, true,
+		'route locks the periodic checkbox');
+	assert.strictEqual(routePage.elements.get('presetPick').value, 'route');
 }
 console.log('step 6 remembered periodic default (storage, plain open, address wins, clear) ok');
 console.log('PERIODIC GUI TEST OK');

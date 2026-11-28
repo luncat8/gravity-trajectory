@@ -24,6 +24,7 @@ const END_ABORT = GravitySim.END_ABORT;
 const DT = GravitySim.DT;
 const PLANETS = OrbitSim.PLANETS;
 let periodicMode = false;
+let loadingUrl = false;
 const NO_PORT = OrbitSim.NO_PORT;
 const MODE_PLANETS = GravityGame.SRC_PLANETS;
 const MODE_PORTS = GravityGame.SRC_PORTS;

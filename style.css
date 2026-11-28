@@ -1569,6 +1569,18 @@ select.miniSelect:disabled {
 	cursor: default;
 }
 
+.presetRow {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 0 6px;
+}
+
+.presetRow .presetSelect {
+	flex: 1 1 0;
+	color: var(--text);
+}
+
 button:hover:not(:disabled) {
 	border-color: rgba(126, 180, 230, 0.42);
 	color: var(--text);

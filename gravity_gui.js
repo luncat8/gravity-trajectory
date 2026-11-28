@@ -197,35 +197,17 @@ const soundVolumeLabelEl = $('soundVolumeLabel');
 const soundSettingsTagEl = $('soundSettingsTag');
 const soundHintEl = $('soundHint');
 const trajectorySoundOptionsEl = $('trajectorySoundOptions');
-function readSoundChoice(key, fallback, choices) {
-	try {
-		const value = root.localStorage.getItem(key);
-		return choices.indexOf(value) >= 0 ? value : fallback;
-	} catch (err) { return fallback; }
-}
-let soundEnabled = true;
-try { soundEnabled = root.localStorage.getItem('gravity-sound-enabled') !== 'false'; }
-catch (err) { /* localStorage can be unavailable on file://. */ }
-let soundVolumePct = 45;
-try {
-	const stored = root.localStorage.getItem('gravity-sound-volume');
-	const value = Number(stored);
-	if (stored !== null && Number.isFinite(value) && value >= 0 && value <= 100) soundVolumePct = value;
-} catch (err) { /* default volume */ }
-let soundDistanceScale = root.GravityVoronoiSound.DEFAULT_DISTANCE_SCALE;
-try {
-	const stored = root.localStorage.getItem('gravity-sound-distance-scale');
-	const value = Number(stored);
-	if (stored !== null && Number.isFinite(value) && value >= 0.25 && value <= 2) soundDistanceScale = value;
-} catch (err) { /* default distance scale */ }
+let soundEnabled = readSetting('soundEnabled');
+let soundVolumePct = readSetting('soundVolume');
+let soundDistanceScale = readSetting('soundDistance');
 const sound = root.GravitySound.createController({
 	enabled: soundEnabled && !liteMode,
 	volume: soundVolumePct / 100,
 	distanceScale: soundDistanceScale,
-	voronoiPreset: readSoundChoice('gravity-sound-voronoi-preset', 'point', ['point', 'distance']),
-	engine: readSoundChoice('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
-	aimMode: readSoundChoice('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),
-	flightMode: readSoundChoice('gravity-sound-flight', 'pentatonic', ['pentatonic', 'instrument'])
+	voronoiPreset: readSetting('soundVoronoiPreset'),
+	engine: readSetting('soundEngine'),
+	aimMode: readSetting('soundAim'),
+	flightMode: readSetting('soundFlight')
 });
 let soundFlightSim = null;
 const aimSoundState = { sim: null, ready: false, tracing: false, hasProfit: false,
@@ -369,27 +351,14 @@ let viewMode = VIEW_SPACE;
 let viewDesired = VIEW_SPACE;
 /* career clean canvas: hides the own past-flight trail + thick orbit visit
  * highlights — the own layer only, other players have their own checkboxes */
-/* view checkboxes remembered across visits, like the last mode */
-const CLEAN_STORAGE = 'gravity.cleanRender';
-const TRAILS_STORAGE = 'gravity.trails';
-function loadViewFlag(key, fallback) {
-	try {
-		const value = root.localStorage.getItem(key);
-		return value === null ? fallback : value === '1';
-	} catch (e) { return fallback; }
-}
-function saveViewFlag(key, on) {
-	try { root.localStorage.setItem(key, on ? '1' : '0'); }
-	catch (e) { /* private mode */ }
-}
-let cleanCareerView = loadViewFlag(CLEAN_STORAGE, true);
+let cleanCareerView = readSetting('cleanRender');
 /* other players' past-flight trails (0.7.51): their own checkbox, every mode */
-let trailRivalsOn = loadViewFlag(TRAILS_STORAGE, true);
+let trailRivalsOn = readSetting('trails');
 /* other players' predicted trajectories (0.7.51): their own checkbox, every
  * mode — career alone locks it until the selected company's HQ holds the
  * radar, and the build ticks it; hovering or pressing a rival ship reveals
  * that one ship even with the box off */
-let predRivalsOn = false;
+let predRivalsOn = readSetting('predicted');
 let pressing = false;
 let pressPlanet = -1;
 let pressClientX = 0;
@@ -414,7 +383,6 @@ let blockedKind = 0;
 let blockedBy = -1;
 let helpRule = 'lab';
 let helpOpen = false;
-let loadingUrl = false;
 let helpPinned = false;
 let ruleHelpHold = false;
 let hudFolded = false;
@@ -528,34 +496,8 @@ const PLANET_CAREER_DEFAULT = OrbitWorld.CLASSIC_CAREER_PLANETS;
 const PLANET_DEFAULT = OrbitWorld.DEFAULT_PLANETS;
 const planetMask = new Uint8Array(PLANETS);
 let planetCount = PLANET_DEFAULT;
-/* last used game mode, restored on load */
-const MODE_STORAGE = 'gravity.lastMode';
-function loadLastMode() {
-	try {
-		const value = root.localStorage && root.localStorage.getItem(MODE_STORAGE);
-		if (value && (RULES[value] || value === PLAY_LAB)) return value;
-	} catch (e) { /* private mode */ }
-	return null;
-}
-function saveLastMode(rule) {
-	try {
-		if (root.localStorage) root.localStorage.setItem(MODE_STORAGE, rule);
-	} catch (e) { /* private mode */ }
-}
-/* map-statistics strip: open state, remembered like the last mode */
-const STATS_STORAGE = 'gravity.statsOpen';
-let statsOpen = false;
-function loadStatsOpen() {
-	try {
-		return Boolean(root.localStorage) && root.localStorage.getItem(STATS_STORAGE) === '1';
-	} catch (e) { /* private mode */ }
-	return false;
-}
-function saveStatsOpen() {
-	try {
-		if (root.localStorage) root.localStorage.setItem(STATS_STORAGE, statsOpen ? '1' : '0');
-	} catch (e) { /* private mode */ }
-}
+/* map-statistics strip: open state, remembered across sessions */
+let statsOpen = readSetting('statsOpen');
 /* career world clock: runs while unpaused; by default it pauses when your
  * flight ends so you can aim in peace (launching resumes it) */
 let careerPaused = false;
@@ -668,18 +610,19 @@ if (viewFullEl) {
 if (careerCleanEl) {
 	careerCleanEl.addEventListener('change', () => {
 		cleanCareerView = careerCleanEl.checked;
-		saveViewFlag(CLEAN_STORAGE, cleanCareerView);
+		saveSetting('cleanRender', cleanCareerView);
 	});
 }
 if (trailViewEl) {
 	trailViewEl.addEventListener('change', () => {
 		trailRivalsOn = trailViewEl.checked;
-		saveViewFlag(TRAILS_STORAGE, trailRivalsOn);
+		saveSetting('trails', trailRivalsOn);
 	});
 }
 if (predViewEl) {
 	predViewEl.addEventListener('change', () => {
 		predRivalsOn = predViewEl.checked;
+		saveSetting('predicted', predRivalsOn);
 	});
 }
 srcPlanetsEl.addEventListener('change', () => setSource(MODE_PLANETS));
@@ -687,7 +630,10 @@ srcPortsEl.addEventListener('change', () => setSource(MODE_PORTS));
 /* Buying permission is independent of each existing ship's pilot. */
 function onFleetChange() {
 	if (careerInputLocked()) return;
+	saveSetting('fleet', Boolean(expFleetEl && expFleetEl.checked));
 	if (game.career) careerAct({ act: 'fleetEnabled', enabled: expFleetEl.checked });
+	syncSeedUrl();
+	refreshPresetUi();
 	dirty = true;
 	hudAt = -Infinity;
 }
@@ -697,7 +643,28 @@ function syncFleetCheckbox() {
 	if (expFleetEl && game.career) game.career.fleetUnlocked = expFleetEl.checked;
 }
 
-$('tradeSpeed').addEventListener('input', () => syncSeedUrl(replay.on));
+if (permanentCorruptionEl) {
+	permanentCorruptionEl.addEventListener('change', () => {
+		if (careerInputLocked()) return;
+		saveSetting('permanentCorruption', Boolean(permanentCorruptionEl.checked));
+		syncSeedUrl();
+		refreshPresetUi();
+	});
+}
+$('tradeSpeed').addEventListener('input', () => {
+	saveSetting('tradeSpeed', scene.trade.speed);
+	syncSeedUrl(replay.on);
+	refreshPresetUi();
+});
+for (const [id, key] of [
+	['showOrbits', 'showOrbits'],
+	['showMoons', 'showMoons'],
+	['showLinks', 'showLinks'],
+	['showRoutes', 'showRoutes']
+]) {
+	const box = $(id);
+	if (box) box.addEventListener('change', () => saveSetting(key, box.checked));
+}
 trimSlider.addEventListener('input', onTrimInput);
 trimSlider.addEventListener('change', resetTrim);
 if (expGravityEl) {
@@ -716,9 +683,15 @@ if (expHarvestEl) expHarvestEl.addEventListener('change', onHarvestChange);
 if (expFleetEl) expFleetEl.addEventListener('change', onFleetChange);
 if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
-if (giftPeekEl) giftPeekEl.addEventListener('change', refreshGiftUi);
+if (giftPeekEl) {
+	giftPeekEl.addEventListener('change', () => {
+		saveSetting('giftPeek', giftPeekEl.checked);
+		refreshGiftUi();
+	});
+}
 horizonSlider.addEventListener('input', () => {
 	cargoSim.horizon = Number(horizonSlider.value);
+	saveSetting('horizon', cargoSim.horizon);
 	const text = cargoSim.horizon + ' s';
 	horizonLabel.textContent = text;
 	if (horizonTagEl) horizonTagEl.textContent = text;
@@ -818,6 +791,7 @@ if (careerClockBtn) {
 if (careerPauseLandEl) {
 	careerPauseLandEl.addEventListener('change', () => {
 		pauseOnLanding = careerPauseLandEl.checked;
+		saveSetting('pauseOnLanding', pauseOnLanding);
 		/* apply at once while landed, so the setting is never a surprise */
 		if (pauseAllowed() && activeSim().status !== STATUS_FLYING &&
 			!(careerRule() && activeCareer().evacuating)) {
@@ -829,6 +803,7 @@ if (careerPauseLandEl) {
 if (careerAutoRepairEl) {
 	careerAutoRepairEl.addEventListener('change', () => {
 		autoRepair = careerAutoRepairEl.checked;
+		saveSetting('autoRepair', autoRepair);
 		refreshCareerClockUi();
 	});
 }
@@ -954,49 +929,55 @@ if (gameFoldBtn && gameHudEl) bindFold(gameFoldBtn, gameHudEl);
 if (helpClose) helpClose.addEventListener('click', () => setHelpOpen(false));
 if (statsStripEl) statsStripEl.addEventListener('toggle', () => {
 	statsOpen = statsStripEl.open === true;
-	saveStatsOpen();
+	saveSetting('statsOpen', statsOpen);
 	refreshStatsStrip();
+});
+if (soundSettingsEl) soundSettingsEl.addEventListener('toggle', () => {
+	saveSetting('soundOpen', soundSettingsEl.open === true);
+});
+if (backgroundSettingsEl) backgroundSettingsEl.addEventListener('toggle', () => {
+	saveSetting('bgOpen', backgroundSettingsEl.open === true);
 });
 refreshSoundToggle();
 if (soundToggle) soundToggle.addEventListener('click', () => {
 	soundEnabled = !soundEnabled;
 	sound.setEnabled(soundEnabled);
 	refreshSoundToggle();
-	try { root.localStorage.setItem('gravity-sound-enabled', String(soundEnabled)); }
-	catch (err) { /* Sound still works without persistent preferences. */ }
+	saveSetting('soundEnabled', soundEnabled);
 });
 refreshSoundSettings();
 if (soundEngineEl) soundEngineEl.addEventListener('change', () => {
 	sound.setEngine(soundEngineEl.value);
-	saveSoundPreference('gravity-sound-engine', sound.engine());
+	saveSetting('soundEngine', sound.engine());
 	refreshSoundSettings();
 	sound.unlock();
 });
 if (soundAimEl) soundAimEl.addEventListener('change', () => {
 	sound.setAimMode(soundAimEl.value);
-	saveSoundPreference('gravity-sound-aim', sound.aimMode());
+	saveSetting('soundAim', sound.aimMode());
 	refreshSoundSettings();
 });
 if (soundFlightEl) soundFlightEl.addEventListener('change', () => {
 	sound.setFlightMode(soundFlightEl.value);
-	saveSoundPreference('gravity-sound-flight', sound.flightMode());
+	saveSetting('soundFlight', sound.flightMode());
 	refreshSoundSettings();
 });
 if (soundVoronoiPresetEl) soundVoronoiPresetEl.addEventListener('change', () => {
 	sound.setVoronoiPreset(soundVoronoiPresetEl.value);
-	saveSoundPreference('gravity-sound-voronoi-preset', sound.voronoiPreset());
+	saveSetting('soundVoronoiPreset', sound.voronoiPreset());
 	refreshSoundSettings();
 });
 if (soundDistanceEl) soundDistanceEl.addEventListener('input', () => {
 	sound.setDistanceScale(soundDistanceEl.value);
-	if (soundDistanceLabelEl) soundDistanceLabelEl.textContent = '×' + sound.distanceScale().toFixed(2);
-	saveSoundPreference('gravity-sound-distance-scale', String(sound.distanceScale()));
+	soundDistanceScale = sound.distanceScale();
+	if (soundDistanceLabelEl) soundDistanceLabelEl.textContent = '×' + soundDistanceScale.toFixed(2);
+	saveSetting('soundDistance', soundDistanceScale);
 });
 if (soundVolumeEl) soundVolumeEl.addEventListener('input', () => {
 	soundVolumePct = Number(soundVolumeEl.value);
 	sound.setVolume(soundVolumePct / 100);
 	if (soundVolumeLabelEl) soundVolumeLabelEl.textContent = Math.round(soundVolumePct) + '%';
-	saveSoundPreference('gravity-sound-volume', String(soundVolumePct));
+	saveSetting('soundVolume', soundVolumePct);
 });
 window.addEventListener('blur', () => sound.setActive(false));
 window.addEventListener('focus', () => sound.setActive(true));
@@ -1158,6 +1139,7 @@ window.addEventListener('keyup', event => {
 	liteMode: () => liteMode,
 	fieldRenderer: () => fieldRenderer,
 	playMode: () => (game.on ? game.rule : PLAY_LAB),
+	sourceMode: () => (mode === MODE_PORTS ? 'ports' : 'planets'),
 	setPlayMode,
 	setPlayerCount,
 	setPlanetUniverseSize,
@@ -1198,9 +1180,15 @@ window.addEventListener('keyup', event => {
 	setHelpOpen: setHelpOpen,
 	helpOpen: () => helpOpen,
 	helpRule: () => helpRule,
+	presets: () => PRESETS.map(p => p.id),
+	activePreset: activePresetId,
+	applyPreset,
+	resetSettings: resetAllSettings,
+	shareUrl: (keepReplay = false) => buildShareUrl(keepReplay, false),
 	autoInterval: () => lastAutoInterval
 };
 
+applyingSettings = true;
 for (let s = 0; s < scoreBotEls.length; s++) {
 	if (scoreBotEls[s]) {
 		slotTypes[s] = scoreBotEls[s].checked ? PLAYER_BOT : PLAYER_USER;
@@ -1208,16 +1196,9 @@ for (let s = 0; s < scoreBotEls.length; s++) {
 }
 game.player = slotTypes[0];
 
-if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
-if (trailViewEl) trailViewEl.checked = trailRivalsOn;
-if (predViewEl) predRivalsOn = predViewEl.checked;
-if (careerPauseLandEl) pauseOnLanding = careerPauseLandEl.checked;
-if (careerAutoRepairEl) autoRepair = careerAutoRepairEl.checked;
+applyStoredLocalSettings();
 refreshPlaybackUi();
 refreshCareerClockUi();
-cargoSim.horizon = Number(horizonSlider.value);
-horizonLabel.textContent = cargoSim.horizon + ' s';
-if (horizonTagEl) horizonTagEl.textContent = cargoSim.horizon + ' s';
 
 if (botOffEl && botOffEl.checked) game.bot = BOT_OFF;
 else if (botEasyEl && botEasyEl.checked) game.bot = BOT_EASY;
@@ -1229,26 +1210,33 @@ cargoSim.fieldT = tradeSim.t;
 cargoSim.fieldRate = tradeRate();
 updateRuleHelp(selectedHelpRule());
 applyLite();
+const hasGameAddr = GravityGame.isGameLink(location.hash) || hasUrlGameHint(location.search);
+if (!hasGameAddr) primeStoredGameplay();
 /* the boot world's pre-history waits: a run started below resets it anyway */
 scene.reset(startupSeed(), true);
-initPlanetUniverse(PLANET_DEFAULT);
+initPlanetUniverse(planetUniverseDefault(PLAY_LAB));
 applyPlanetUniverse();
 attachWorld();
 refreshExperimentUi();
 paintZoneLegend();
 const initialView = new URLSearchParams(location.search).get('view');
 if (VIEW_MODES.includes(initialView)) setViewMode(initialView);
-statsOpen = loadStatsOpen();
-if (statsStripEl) statsStripEl.open = statsOpen;
-if (!loadLink() && !loadSearchParams()) {
-	applyPeriodicDefault();
-	const last = loadLastMode();
-	if (last) setPlayMode(last);
-	else refreshGameUi();
+if (hasGameAddr) {
+	if (!loadLink() && !loadSearchParams()) {
+		refreshGameUi();
+		syncSeedUrl();
+	}
+} else {
+	applyStoredGameplay();
 	syncSeedUrl();
 }
+if (readSetting('viewFull') && !periodicMode) setViewFrame(FRAME_FULL);
+refreshStatsStrip();
+refreshGiftUi();
 /* no run started, so the lab world still owes its pre-history */
 if (scene.settle()) attachWorld();
+refreshPresetUi();
+applyingSettings = false;
 
 resizeOverlay();
 refreshSelected();

@@ -555,6 +555,7 @@ function setSource(next, restartRoute = true) {
 	if (next === mode && cargoSim.fillField) return;
 	cancelHelperForChange('gravity source');
 	mode = next;
+	if (!careerActionReplay.active && !replay.on) saveSetting('source', mode);
 	careerRecordingMark();
 	recordCareerAction('source', { mode: next });
 	srcPlanetsEl.checked = mode === MODE_PLANETS;
@@ -562,6 +563,7 @@ function setSource(next, restartRoute = true) {
 	if (restartRoute && game.on && routeRule() && !replay.on) {
 		/* every route plan is traced in one field; changing it restarts the contest */
 		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+		refreshPresetUi();
 		return;
 	}
 	cancelAim();
@@ -573,6 +575,7 @@ function setSource(next, restartRoute = true) {
 	if (activeSim().status === STATUS_FLYING) dirty = true;
 	hudAt = -Infinity;
 	syncSeedUrl(replay.on);
+	refreshPresetUi();
 	careerRecordingCapture(true);
 }
 

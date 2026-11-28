@@ -596,15 +596,18 @@ function startMapRecord(record) {
 	if (record.kind !== 'run') {
 		refreshMapsUi();
 		syncSeedUrl(true);
+		refreshPresetUi();
 		mapNotice('loaded ' + record.name + (plannedLive ? ' · saved map planned its opening' : ''));
 		return true;
 	}
 	if (!applyRunRecord(record)) {
 		mapNotice('saved run could not be restored · fresh start');
+		refreshPresetUi();
 		return false;
 	}
 	refreshMapsUi();
 	syncSeedUrl(true);
+	refreshPresetUi();
 	mapNotice('loaded ' + record.name);
 	careerRecordingReset(true);
 	return true;
@@ -725,7 +728,11 @@ function loadSavedMapParam(params) {
 	 * seats were proven on that world for that many companies. `syncSeedUrl`
 	 * writes the two back into the address at boot, so the url says what the run
 	 * is instead of keeping a number nothing read. */
-	return startMapRecord(Object.assign({}, record, options));
+	loadingUrl = true;
+	const ok = startMapRecord(Object.assign({}, record, options));
+	loadingUrl = false;
+	if (ok) syncSeedUrl(true);
+	return ok;
 }
 
 if (mapSaveBtn) mapSaveBtn.addEventListener('click', saveStartMap);

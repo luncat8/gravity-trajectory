@@ -14,17 +14,11 @@
 
 'use strict';
 
-const LITE_STORAGE = 'gravity.lite';
 const liteModeEl = $('liteMode');
-
-function readStoredLite() {
-	try { return root.localStorage.getItem(LITE_STORAGE) === '1'; }
-	catch (err) { return false; }
-}
 
 let liteParam = new URLSearchParams(location.search).get('lite');
 if (liteParam !== '1' && liteParam !== '0') liteParam = null;
-let liteMode = liteParam === null ? readStoredLite() : liteParam === '1';
+let liteMode = liteParam === null ? readSetting('lite') : liteParam === '1';
 
 /* saved openings a career on this roster and these scales can be seated from */
 function liteRecords(universe, seats) {
@@ -50,7 +44,9 @@ function liteSeats(level) {
 
 /* the boot's unpinned seed: a saved one for the roster the address asks for */
 function liteBootSeed(params) {
-	const wantPeriodic = params.get('fft') === '1' || params.get('fft') === 'true';
+	const fftParam = params.get('fft');
+	const wantPeriodic = fftParam === null
+		? periodicMode : (fftParam === '1' || fftParam === 'true');
 	if (wantPeriodic !== periodicMode && wantPeriodic) return randomSeed();
 	const defaultUniverse = wantPeriodic ? OrbitWorld.PERIODIC_CAREER_PLANETS : PLANET_CAREER_DEFAULT;
 	const universe = Number(params.get('universe')) || defaultUniverse;
@@ -106,11 +102,16 @@ function applyLite() {
 		: 'random world';
 }
 
+function resetLiteToDefault() {
+	liteParam = null;
+	liteMode = settingDefault('lite');
+	applyLite();
+}
+
 if (liteModeEl) liteModeEl.addEventListener('change', () => {
 	liteMode = liteModeEl.checked;
 	liteParam = null;
-	try { root.localStorage.setItem(LITE_STORAGE, liteMode ? '1' : '0'); }
-	catch (err) { /* the profile still applies to this tab */ }
+	saveSetting('lite', liteMode);
 	applyLite();
 	syncSeedUrl(true);
 });

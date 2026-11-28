@@ -366,7 +366,11 @@ function applyStartGifts() {
 
 function onGiftInput() {
 	setGiftBudgets(giftAllEl.value, giftBotEl.value, giftHumanEl.value);
+	saveSetting('giftAll', giftAll);
+	saveSetting('giftBot', giftBot);
+	saveSetting('giftHuman', giftHuman);
 	syncSeedUrl();
+	refreshPresetUi();
 }
 
 function giftEntryText(entry) {
@@ -423,10 +427,12 @@ function onHarvestChange() {
 		});
 	}
 	harvestTick = next;
+	saveSetting('harvestTick', harvestTick);
 	careerRecordingMark();
 	applyExperiment();
 	refreshExperimentUi();
 	syncSeedUrl();
+	refreshPresetUi();
 	if (careerRule()) refreshLaunchList(true);
 	dirty = true;
 	hudAt = -Infinity;
@@ -456,6 +462,7 @@ function onWearInput() {
 	const next = Math.round(Number(expWearEl.value) * 100) / 100;
 	if (next === spaceWearScale) return;
 	spaceWearScale = next;
+	saveSetting('spaceWearScale', spaceWearScale);
 	applyCareerScaleChange('space wear');
 }
 
@@ -464,6 +471,7 @@ function onPadsInput() {
 	const next = Math.round(Number(expPadsEl.value) * 100) / 100;
 	if (next === padScale) return;
 	padScale = next;
+	saveSetting('padScale', padScale);
 	applyCareerScaleChange('pads');
 }
 
@@ -472,6 +480,7 @@ function onRotInput() {
 	const next = Math.round(Number(expRotEl.value) * 100) / 100;
 	if (next === rotScale) return;
 	rotScale = next;
+	saveSetting('rotScale', rotScale);
 	applyCareerScaleChange('rot');
 }
 
@@ -480,6 +489,7 @@ function onPayInput() {
 	const next = Math.round(Number(expPayEl.value) * 100) / 100;
 	if (next === payScale) return;
 	payScale = next;
+	saveSetting('payScale', payScale);
 	applyCareerScaleChange('pay');
 }
 
@@ -504,7 +514,10 @@ function onExperimentInput() {
 		cancelHelperForChange('gravity or force');
 	}
 	setExperimentScales(nextGravity, nextForce, harvestTick);
+	saveSetting('gravityScale', gravityScale);
+	saveSetting('forceScale', forceScale);
 	syncSeedUrl();
+	refreshPresetUi();
 	clampArmedToPad();
 	/* the drawer prints the pad's cap: re-render it or the number goes stale */
 	if (careerRule()) refreshCareerPanel();

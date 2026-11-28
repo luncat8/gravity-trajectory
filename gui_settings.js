@@ -1,0 +1,672 @@
+/*
+ * Universal settings storage, shareable URL subset, and built-in presets:
+ * one flat registry for localStorage persistence across all gameplay and
+ * viewer settings, mode + settings presets with a top-of-list factory reset,
+ * and current-link clipboard copy.
+ *
+ * Part of the gui family (0.5 plan): a flat global script, no IIFE, no build,
+ * file:// friendly. Loaded by index.html right after gui_tables.js.
+ */
+
+'use strict';
+
+const presetPickEl = $('presetPick');
+const settingsCopyBtn = $('settingsCopyBtn');
+const presetLinkEl = $('presetLink');
+const permanentCorruptionEl = $('permanentCorruption');
+const soundSettingsEl = $('soundSettings');
+const backgroundSettingsEl = $('backgroundSettings');
+
+const PRESET_RESET = 'reset';
+const PRESET_CUSTOM = 'custom';
+let applyingSettings = false;
+let presetMenuKey = '';
+
+function boolField(storageKey, def) {
+	return {
+		storageKey,
+		def,
+		parse: raw => (raw === '1' || raw === 'true' ? true : raw === '0' || raw === 'false' ? false : def),
+		serialize: val => (val ? '1' : '0')
+	};
+}
+
+function boolStringField(storageKey, def) {
+	return {
+		storageKey,
+		def,
+		parse: raw => (raw === 'true' || raw === '1' ? true : raw === 'false' || raw === '0' ? false : def),
+		serialize: val => (val ? 'true' : 'false')
+	};
+}
+
+function enumField(storageKey, def, choices) {
+	return {
+		storageKey,
+		def,
+		parse: raw => (choices.includes(raw) ? raw : def),
+		serialize: val => String(val)
+	};
+}
+
+function numField(storageKey, def, min, max, step = 0) {
+	return {
+		storageKey,
+		def,
+		parse(raw) {
+			if (raw === null || raw === '') return def;
+			const n = Number(raw);
+			if (!Number.isFinite(n) || n < min || n > max) return def;
+			return step > 0 ? Math.round(n / step) * step : Math.round(n * 100) / 100;
+		},
+		serialize: val => String(val)
+	};
+}
+
+function intField(storageKey, def, min, max) {
+	return {
+		storageKey,
+		def,
+		parse(raw) {
+			if (raw === null || raw === '') return def;
+			const n = Number(raw);
+			return Number.isInteger(n) && n >= min && n <= max ? n : def;
+		},
+		serialize: val => String(val)
+	};
+}
+
+const EXP_BOUNDS = GravityGame.EXPERIMENT;
+const GIFT_MAX = GravityGame.GIFT.budgetMax;
+const SETTINGS_MAX_PLAYERS = GravityBot.MAX_RIVALS + 1;
+
+const SETTINGS_DEFS = {
+	/* gameplay & world settings (saved to localStorage; essential subset synced to URL) */
+	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, RULE_CAREER, RULE_TOUR, RULE_ROUTE, RULE_MONEY]),
+	periodic: boolField('gravity.periodic', false),
+	source: {
+		storageKey: 'gravity.source',
+		def: MODE_PLANETS,
+		parse: raw => (raw === 'ports' || raw === '1' ? MODE_PORTS : MODE_PLANETS),
+		serialize: val => (val === MODE_PORTS ? 'ports' : 'planets')
+	},
+	universe: intField('gravity.universe', 0, 0, PLANETS),
+	players: intField('gravity.players', 0, 0, SETTINGS_MAX_PLAYERS),
+	startMode: enumField('gravity.startMode', GravityGame.START_PLANET, Object.keys(GravityGame.START_MODES)),
+	bot: enumField('gravity.bot', BOT_NORMAL, Object.keys(GravityGame.BOTS)),
+	player: enumField('gravity.player', PLAYER_USER, Object.keys(GravityGame.PLAYER_TYPES)),
+	permanentCorruption: boolField('gravity.permanentCorruption', false),
+	cheat: enumField('gravity.cheat', '', ['', GravityGame.CHEAT_COMMUNISM, GravityGame.CHEAT_ENDGAME]),
+	gravityScale: numField('gravity.gs', 1, EXP_BOUNDS.gravityMin, EXP_BOUNDS.gravityMax),
+	forceScale: numField('gravity.fs', 1, EXP_BOUNDS.forceMin, EXP_BOUNDS.forceMax),
+	spaceWearScale: numField('gravity.ws', 1, EXP_BOUNDS.spaceWearMin, EXP_BOUNDS.spaceWearMax),
+	padScale: numField('gravity.ps', 1, EXP_BOUNDS.padMin, EXP_BOUNDS.padMax),
+	rotScale: numField('gravity.rs', 1, EXP_BOUNDS.rotMin, EXP_BOUNDS.rotMax),
+	payScale: numField('gravity.ys', 1, EXP_BOUNDS.payMin, EXP_BOUNDS.payMax),
+	harvestTick: boolField('gravity.ht', false),
+	fleet: boolField('gravity.fleet', true),
+	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
+	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
+	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
+	tradeSpeed: numField('gravity.speed', 0.5, 0.5, 12),
+
+	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
+	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
+	viewFull: boolField('gravity.viewFull', false),
+	trails: boolField('gravity.trails', true),
+	cleanRender: boolField('gravity.cleanRender', true),
+	predicted: boolField('gravity.predicted', false),
+	lite: boolField('gravity.lite', false),
+	horizon: intField('gravity.horizon', 60, 5, 60),
+	pauseOnLanding: boolField('gravity.pauseOnLanding', true),
+	autoRepair: boolField('gravity.autoRepair', true),
+	giftPeek: boolField('gravity.giftPeek', false),
+	showOrbits: boolField('gravity.showOrbits', true),
+	showMoons: boolField('gravity.showMoons', true),
+	showLinks: boolField('gravity.showLinks', true),
+	showRoutes: boolField('gravity.showRoutes', true),
+	soundEnabled: boolStringField('gravity-sound-enabled', true),
+	soundEngine: enumField('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
+	soundAim: enumField('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),
+	soundFlight: enumField('gravity-sound-flight', 'pentatonic', ['pentatonic', 'instrument']),
+	soundVoronoiPreset: enumField('gravity-sound-voronoi-preset', 'point', ['point', 'distance']),
+	soundDistance: numField('gravity-sound-distance-scale', root.GravityVoronoiSound.DEFAULT_DISTANCE_SCALE, 0.25, 2),
+	soundVolume: numField('gravity-sound-volume', 45, 0, 100, 1),
+	statsOpen: boolField('gravity.statsOpen', false),
+	soundOpen: boolField('gravity.soundOpen', false),
+	bgOpen: boolField('gravity.bgOpen', false),
+	'fold.cargoHud': boolField('gravity.fold.cargoHud', false),
+	'fold.scoreHud': boolField('gravity.fold.scoreHud', false),
+	'fold.careerHud': boolField('gravity.fold.careerHud', false),
+	'fold.gameHud': boolField('gravity.fold.gameHud', false),
+	'fold.tradeHud': boolField('gravity.fold.tradeHud', false)
+};
+
+const GAMEPLAY_KEYS = [
+	'mode', 'periodic', 'source', 'universe', 'players', 'startMode',
+	'bot', 'player', 'permanentCorruption', 'cheat',
+	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
+	'harvestTick', 'fleet', 'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
+];
+
+const URL_GAME_HINT_KEYS = [
+	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
+	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'fft',
+	'ga', 'gb', 'gh'
+];
+
+/* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
+const PRESETS = [
+	{ id: 'career', label: 'career · standard', values: { mode: RULE_CAREER } },
+	{ id: 'career-fft', label: 'career · periodic FFT', values: { mode: RULE_CAREER, periodic: true } },
+	{ id: 'career-space', label: 'career · space start', values: { mode: RULE_CAREER, startMode: GravityGame.START_SPACE } },
+	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
+	{ id: 'career-gifts', label: 'career · starter gifts', values: { mode: RULE_CAREER, giftAll: 10 } },
+	{ id: 'career-hard', label: 'career · hard · entrenched', values: { mode: RULE_CAREER, bot: BOT_HARD, permanentCorruption: true, spaceWearScale: 1.5 } },
+	{ id: 'career-casual', label: 'career · relaxed', values: { mode: RULE_CAREER, bot: BOT_EASY, spaceWearScale: 0.5, padScale: 1.5, payScale: 1.5, giftHuman: 8 } },
+	{ id: 'career-crowded', label: 'career · 6 companies', values: { mode: RULE_CAREER, universe: 24, players: 6 } },
+	{ id: 'lab', label: 'lab · free gravity', values: { mode: PLAY_LAB } },
+	{ id: 'lab-fft', label: 'lab · periodic FFT', values: { mode: PLAY_LAB, periodic: true } },
+	{ id: 'lab-ports', label: 'lab · moving ports', values: { mode: PLAY_LAB, source: MODE_PORTS, tradeSpeed: 2 } },
+	{ id: 'tour', label: 'visit all tour', values: { mode: RULE_TOUR } },
+	{ id: 'tour-fft', label: 'tour · periodic FFT', values: { mode: RULE_TOUR, periodic: true } },
+	{ id: 'route', label: 'route length', values: { mode: RULE_ROUTE } },
+	{ id: 'money', label: 'money for visit', values: { mode: RULE_MONEY } },
+	{ id: 'money-heavy', label: 'money · heavy g ×2', values: { mode: RULE_MONEY, gravityScale: 2, bot: BOT_HARD } }
+];
+
+function storageRaw(key) {
+	try { return root.localStorage ? root.localStorage.getItem(key) : null; }
+	catch (e) { return null; }
+}
+
+function storageWrite(key, value) {
+	try { if (root.localStorage) root.localStorage.setItem(key, String(value)); }
+	catch (e) { /* private mode or file:// */ }
+}
+
+function storageRemove(key) {
+	try { if (root.localStorage) root.localStorage.removeItem(key); }
+	catch (e) { /* private mode or file:// */ }
+}
+
+function settingDefault(id) {
+	return SETTINGS_DEFS[id].def;
+}
+
+function hasStoredSetting(id) {
+	return storageRaw(SETTINGS_DEFS[id].storageKey) !== null;
+}
+
+function readSetting(id) {
+	const def = SETTINGS_DEFS[id];
+	return def.parse(storageRaw(def.storageKey));
+}
+
+function saveSetting(id, value, force = false) {
+	if (!force && (loadingUrl || applyingSettings)) return;
+	const def = SETTINGS_DEFS[id];
+	if (!def) return;
+	storageWrite(def.storageKey, def.serialize(value));
+	if (!applyingSettings && GAMEPLAY_KEYS.includes(id)) refreshPresetUi();
+}
+
+function gameplayDefaultsObj() {
+	const out = {};
+	for (let i = 0; i < GAMEPLAY_KEYS.length; i++) {
+		const key = GAMEPLAY_KEYS[i];
+		out[key] = SETTINGS_DEFS[key].def;
+	}
+	return out;
+}
+
+function readStoredGameplayObj() {
+	const out = {};
+	for (let i = 0; i < GAMEPLAY_KEYS.length; i++) {
+		const key = GAMEPLAY_KEYS[i];
+		out[key] = readSetting(key);
+	}
+	return out;
+}
+
+function hasAnyStoredGameplay() {
+	for (let i = 0; i < GAMEPLAY_KEYS.length; i++) {
+		if (hasStoredSetting(GAMEPLAY_KEYS[i])) return true;
+	}
+	return false;
+}
+
+function saveGameplaySettings(values) {
+	for (let i = 0; i < GAMEPLAY_KEYS.length; i++) {
+		const key = GAMEPLAY_KEYS[i];
+		if (values[key] !== undefined) saveSetting(key, values[key], true);
+	}
+}
+
+function clearStoredSettings() {
+	for (const id in SETTINGS_DEFS) {
+		storageRemove(SETTINGS_DEFS[id].storageKey);
+	}
+}
+
+function hasUrlGameHint(search = location.search) {
+	if (!search || search === '?') return false;
+	const params = new URLSearchParams(search);
+	for (let i = 0; i < URL_GAME_HINT_KEYS.length; i++) {
+		if (params.has(URL_GAME_HINT_KEYS[i])) return true;
+	}
+	return false;
+}
+
+function defaultSeatsFor(rule, botLevel) {
+	if (rule === PLAY_LAB) return 0;
+	if (RULES[rule] && RULES[rule].solo) return 1;
+	if (botLevel === BOT_OFF) return 1;
+	const spec = GravityBot.LEVELS[botLevel] || GravityBot.LEVELS[BOT_NORMAL];
+	return 1 + (rule === RULE_CAREER ? spec.careerCount : spec.count);
+}
+
+function presetMatchesLive(preset) {
+	if (activeFieldMapName()) return false;
+	const currentMode = game.on ? game.rule : PLAY_LAB;
+	const want = Object.assign(gameplayDefaultsObj(), preset.values);
+	if (currentMode !== want.mode || periodicMode !== want.periodic || mode !== want.source) return false;
+	const rawUniverse = game.on
+		? planetCount
+		: (game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(PLAY_LAB));
+	const normUniverse = rawUniverse === planetUniverseDefault(currentMode) ? 0 : rawUniverse;
+	if (normUniverse !== want.universe) return false;
+	if (Math.abs(gravityScale - want.gravityScale) > 1e-6 ||
+		Math.abs(forceScale - want.forceScale) > 1e-6) return false;
+	const checkSpeed = mode === MODE_PORTS || preset.values.tradeSpeed !== undefined ||
+		(!game.fixedRate && Math.abs(scene.trade.speed - scene.trade.speedDefault) > 1e-6);
+	if (checkSpeed && Math.abs(scene.trade.speed - want.tradeSpeed) > 1e-6) return false;
+	if (currentMode !== PLAY_LAB) {
+		if ((game.player || PLAYER_USER) !== want.player) return false;
+		if (!(RULES[want.mode] && RULES[want.mode].solo)) {
+			if (game.bot !== want.bot) return false;
+			const seats = game.on ? 1 + bot.count : game.playerCount;
+			const normPlayers = seats <= 0 || seats === defaultSeatsFor(currentMode, game.bot) ? 0 : seats;
+			if (normPlayers !== want.players) return false;
+		}
+	}
+	if (want.mode !== RULE_CAREER) return true;
+	const corruptOn = Boolean(permanentCorruptionEl ? permanentCorruptionEl.checked : game.market.permanentCorruption);
+	const fleetOn = Boolean(!expFleetEl || expFleetEl.checked);
+	return game.startMode === want.startMode &&
+		corruptOn === want.permanentCorruption &&
+		(game.cheat || '') === want.cheat &&
+		Math.abs(spaceWearScale - want.spaceWearScale) < 1e-6 &&
+		Math.abs(padScale - want.padScale) < 1e-6 &&
+		Math.abs(rotScale - want.rotScale) < 1e-6 &&
+		Math.abs(payScale - want.payScale) < 1e-6 &&
+		Boolean(harvestTick) === want.harvestTick &&
+		fleetOn === want.fleet &&
+		giftAll === want.giftAll && giftBot === want.giftBot && giftHuman === want.giftHuman;
+}
+
+function activePresetId() {
+	for (let i = 0; i < PRESETS.length; i++) {
+		if (presetMatchesLive(PRESETS[i])) return PRESETS[i].id;
+	}
+	return PRESET_CUSTOM;
+}
+
+function refreshPresetUi() {
+	if (!presetPickEl) return;
+	const id = activePresetId();
+	const currentMode = game.on ? game.rule : PLAY_LAB;
+	const menuKey = id === PRESET_CUSTOM ? 'custom:' + currentMode : 'std';
+	if (presetMenuKey !== menuKey) {
+		presetMenuKey = menuKey;
+		let html = '<option value="' + PRESET_RESET + '">↺ reset default · clear saved</option>';
+		for (let i = 0; i < PRESETS.length; i++) {
+			html += '<option value="' + PRESETS[i].id + '">' + PRESETS[i].label + '</option>';
+		}
+		if (id === PRESET_CUSTOM) {
+			html += '<option value="' + PRESET_CUSTOM + '">custom · ' + currentMode + '</option>';
+		}
+		presetPickEl.innerHTML = html;
+	}
+	presetPickEl.value = id;
+}
+
+function replaceBrowserUrl(url) {
+	try { root.history.replaceState(null, '', url); }
+	catch (e) { /* Some file:// viewers do not permit history updates. */ }
+}
+
+function buildShareUrl(keepReplay = false, cleanParams = false) {
+	const params = cleanParams ? new URLSearchParams() : new URLSearchParams(location.search);
+	params.set('seed', String(game.on ? game.seed : tradeSim.seed));
+	params.set('mode', game.on ? game.rule : PLAY_LAB);
+	params.set('universe', String(universeParam()));
+	params.delete('game');
+	params.delete('rule');
+	params.delete('source');
+	if (mode === MODE_PORTS) params.set('src', 'ports');
+	else params.delete('src');
+	params.delete('player');
+	const fieldMap = activeFieldMapName();
+	if (fieldMap) params.set('map', fieldMap);
+	else params.delete('map');
+	if (game.on && game.player === PLAYER_BOT) params.set('you', PLAYER_BOT);
+	else params.delete('you');
+	if (game.on && game.bot !== BOT_NORMAL) params.set('bot', game.bot);
+	else params.delete('bot');
+	if (game.on && game.cheat) params.set('cheat', game.cheat);
+	else params.delete('cheat');
+	if (!cleanParams && liteParam !== null) params.set('lite', liteParam);
+	else params.delete('lite');
+	if (cleanParams) params.delete('view');
+	const soloRule = Boolean(game.on && RULES[game.rule] && RULES[game.rule].solo);
+	if (game.on && !soloRule && game.playerCount > 0) params.set('players', String(game.playerCount));
+	else params.delete('players');
+	if (game.on && careerRule()) params.set('start', game.startMode);
+	else params.delete('start');
+	if (gravityScale !== 1) params.set('gs', String(gravityScale));
+	else params.delete('gs');
+	if (forceScale !== 1) params.set('fs', String(forceScale));
+	else params.delete('fs');
+	if (periodicMode) params.set('fft', '1');
+	else params.delete('fft');
+	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
+	else params.delete('ws');
+	if (game.on && careerRule() && padScale !== 1) params.set('ps', String(padScale));
+	else params.delete('ps');
+	if (game.on && careerRule() && rotScale !== 1) params.set('rs', String(rotScale));
+	else params.delete('rs');
+	if (game.on && careerRule() && payScale !== 1) params.set('ys', String(payScale));
+	else params.delete('ys');
+	if (game.on && careerRule() && harvestTick) params.set('ht', '1');
+	else params.delete('ht');
+	const corruptOn = Boolean(permanentCorruptionEl && permanentCorruptionEl.checked);
+	if (game.on && careerRule() && corruptOn) params.set('pc', '1');
+	else params.delete('pc');
+	const fleetOn = Boolean(!expFleetEl || expFleetEl.checked);
+	if (game.on && careerRule() && !fleetOn) params.set('af', '0');
+	else params.delete('af');
+	const giftParams = [['ga', giftAll], ['gb', giftBot], ['gh', giftHuman]];
+	for (const [key, value] of giftParams) {
+		if (game.on && careerRule() && value > 0) params.set(key, String(value));
+		else params.delete(key);
+	}
+	if (game.on && game.fixedRate) {
+		params.set('rate', String(scene.trade.speed));
+		params.delete('speed');
+	} else {
+		params.delete('rate');
+		const speed = scene.trade.speed;
+		if (speed === scene.trade.speedDefault) params.delete('speed');
+		else params.set('speed', String(speed));
+	}
+	if (!keepReplay) {
+		params.delete('shots');
+		params.delete('end');
+		params.delete('len');
+	}
+	const hash = cleanParams ? ''
+		: (keepReplay || !GravityGame.isGameLink(location.hash) ? location.hash : '');
+	const base = location.href.split('#')[0].split('?')[0];
+	return base + '?' + params.toString() + hash;
+}
+
+function copyCurrentSettingsUrl() {
+	if (presetLinkEl) {
+		presetLinkEl.hidden = true;
+		presetLinkEl.value = '';
+	}
+	hideCopyText();
+	syncSeedUrl(replay.on);
+	const url = buildShareUrl(replay.on, false);
+	const fallback = () => {
+		if (!presetLinkEl) return;
+		presetLinkEl.value = url;
+		presetLinkEl.hidden = false;
+		presetLinkEl.focus();
+		presetLinkEl.select();
+	};
+	const clipboard = navigator.clipboard;
+	if (!clipboard) { fallback(); return; }
+	clipboard.writeText(url).then(() => {
+		if (!settingsCopyBtn) return;
+		settingsCopyBtn.textContent = 'copied ✓';
+		setTimeout(() => { settingsCopyBtn.textContent = '⧉ copy'; }, 1600);
+	}, fallback);
+}
+
+/* Single-pass gameplay state transition used by presets, factory reset and plain-open restore. */
+function applyGameplaySettings(values, options = {}) {
+	const target = Object.assign(gameplayDefaultsObj(), values);
+	if (target.mode === RULE_ROUTE && target.periodic) target.periodic = false;
+	const prevApplying = applyingSettings;
+	applyingSettings = true;
+	try {
+		cancelHelperForChange('preset');
+		cancelCareerPlanning();
+		stopReplay();
+		if (typeof careerActionReplay !== 'undefined' && careerActionReplay.active) {
+			stopCareerActionsReplay();
+		}
+		clearMapField();
+		if (game.on && target.mode === PLAY_LAB) stopGame();
+		else if (game.on && game.rule === RULE_ROUTE && target.periodic) game.rule = target.mode;
+		setPeriodicMode(Boolean(target.periodic), false);
+		setExperimentScales(
+			target.gravityScale, target.forceScale,
+			target.mode === RULE_CAREER && Boolean(target.harvestTick),
+			target.spaceWearScale, target.padScale, target.rotScale, target.payScale
+		);
+		setGiftBudgets(target.giftAll, target.giftBot, target.giftHuman);
+		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
+		if (permanentCorruptionEl) permanentCorruptionEl.checked = Boolean(target.permanentCorruption);
+		cheatPanelSet(target.cheat);
+		game.startMode = GravityGame.START_MODES[target.startMode] ? target.startMode : GravityGame.START_PLANET;
+		syncStartRadios();
+		game.bot = target.bot in GravityGame.BOTS ? target.bot : BOT_NORMAL;
+		syncBotRadios();
+		const pType = target.player === PLAYER_BOT ? PLAYER_BOT : PLAYER_USER;
+		slotTypes[0] = pType;
+		game.player = pType;
+		game.playerCount = target.players > 0
+			? Math.max(1, Math.min(SETTINGS_MAX_PLAYERS, target.players)) : 0;
+		const cap = planetUniverseCap();
+		const uCount = target.universe > 0
+			? Math.max(PLANET_UNIVERSE_MIN, Math.min(cap, target.universe)) : 0;
+		game.planetUniverse = uCount;
+		scene.setSpeed(target.tradeSpeed);
+		const seed = options.seed || (game.on ? game.seed : tradeSim.seed);
+		if (target.mode === PLAY_LAB) {
+			if (game.on) stopGame();
+			tradeSim.setEmptyMask(null);
+			initPlanetUniverse(uCount > 0 ? uCount : planetUniverseDefault(PLAY_LAB));
+			if (!options.keepResetWorld) scene.reset(seed, true);
+			if (!options.deferLabSettle) scene.settle();
+			clearCargo();
+			applyPlanetUniverse();
+			attachWorld();
+			setSource(target.source === MODE_PORTS ? MODE_PORTS : MODE_PLANETS, false);
+			scene.setSpeed(target.tradeSpeed);
+			updateRuleHelp(PLAY_LAB);
+			syncModeRadios();
+			refreshMapsUi();
+			refreshGameUi();
+		} else {
+			updateRuleHelp(target.mode);
+			startGame(seed, Boolean(options.fixedRate), target.mode, game.bot, game.player,
+				target.cheat || null);
+			setSource(target.source === MODE_PORTS ? MODE_PORTS : MODE_PLANETS, true);
+			refreshMapsUi();
+		}
+	} finally {
+		applyingSettings = prevApplying;
+	}
+	if (options.persist) saveGameplaySettings(target);
+	if (!options.skipUrl) syncSeedUrl();
+	refreshPresetUi();
+}
+
+/* Pre-seed topology and scales before startupSeed() on a plain open so liteBootSeed
+ * and the initial OrbitSim reset match the remembered world in one pass. */
+function primeStoredGameplay() {
+	if (!hasAnyStoredGameplay()) return;
+	const stored = readStoredGameplayObj();
+	if (stored.mode === RULE_ROUTE && stored.periodic) stored.mode = PLAY_LAB;
+	const prevApplying = applyingSettings;
+	applyingSettings = true;
+	try {
+		if (stored.periodic !== periodicMode) {
+			periodicMode = stored.periodic;
+			syncPeriodicSims();
+		}
+		gravityScale = stored.gravityScale;
+		forceScale = stored.forceScale;
+		spaceWearScale = stored.spaceWearScale;
+		padScale = stored.padScale;
+		rotScale = stored.rotScale;
+		payScale = stored.payScale;
+		game.bot = stored.bot;
+		game.playerCount = stored.players;
+		game.planetUniverse = stored.universe;
+	} finally {
+		applyingSettings = prevApplying;
+	}
+}
+
+function applyStoredGameplay() {
+	if (!hasAnyStoredGameplay()) {
+		refreshGameUi();
+		refreshPresetUi();
+		return;
+	}
+	const stored = readStoredGameplayObj();
+	if (stored.mode === RULE_ROUTE && stored.periodic) {
+		/* Keep remembered torus over route when both were left stored separately. */
+		stored.mode = PLAY_LAB;
+		linkNote = 'route length unavailable with periodic FFT';
+	}
+	applyGameplaySettings(stored, {
+		seed: tradeSim.seed,
+		keepResetWorld: stored.mode === PLAY_LAB,
+		deferLabSettle: stored.mode === PLAY_LAB,
+		persist: false,
+		skipUrl: true
+	});
+}
+
+function applyStoredLocalSettings() {
+	const prevApplying = applyingSettings;
+	applyingSettings = true;
+	try {
+		const targetView = readSetting('view');
+		if (targetView !== VIEW_SPACE) setViewMode(targetView);
+		cleanCareerView = readSetting('cleanRender');
+		if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
+		trailRivalsOn = readSetting('trails');
+		if (trailViewEl) trailViewEl.checked = trailRivalsOn;
+		predRivalsOn = readSetting('predicted');
+		if (predViewEl) predViewEl.checked = predRivalsOn;
+		pauseOnLanding = readSetting('pauseOnLanding');
+		autoRepair = readSetting('autoRepair');
+		refreshCareerClockUi();
+		if (giftPeekEl) giftPeekEl.checked = readSetting('giftPeek');
+		const h = readSetting('horizon');
+		cargoSim.horizon = h;
+		if (horizonSlider) horizonSlider.value = String(h);
+		if (horizonLabel) horizonLabel.textContent = h + ' s';
+		if (horizonTagEl) horizonTagEl.textContent = h + ' s';
+		if (scene.setLayers) {
+			scene.setLayers({
+				orbits: readSetting('showOrbits'),
+				moons: readSetting('showMoons'),
+				links: readSetting('showLinks'),
+				routes: readSetting('showRoutes')
+			});
+		}
+		statsOpen = readSetting('statsOpen');
+		if (statsStripEl) statsStripEl.open = statsOpen;
+		if (soundSettingsEl) soundSettingsEl.open = readSetting('soundOpen');
+		if (backgroundSettingsEl) backgroundSettingsEl.open = readSetting('bgOpen');
+		applyStoredPanelFolds();
+	} finally {
+		applyingSettings = prevApplying;
+	}
+}
+
+function resetAllSettings() {
+	if (careerInputLocked()) {
+		refreshPresetUi();
+		return false;
+	}
+	clearStoredSettings();
+	const prevApplying = applyingSettings;
+	applyingSettings = true;
+	try {
+		resetLiteToDefault();
+		cleanCareerView = settingDefault('cleanRender');
+		if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
+		trailRivalsOn = settingDefault('trails');
+		if (trailViewEl) trailViewEl.checked = trailRivalsOn;
+		predRivalsOn = settingDefault('predicted');
+		if (predViewEl) predViewEl.checked = predRivalsOn;
+		setViewMode(settingDefault('view'));
+		setViewFrame(FRAME_MAIN);
+		pauseOnLanding = settingDefault('pauseOnLanding');
+		autoRepair = settingDefault('autoRepair');
+		refreshCareerClockUi();
+		if (giftPeekEl) giftPeekEl.checked = settingDefault('giftPeek');
+		const h = settingDefault('horizon');
+		cargoSim.horizon = h;
+		if (horizonSlider) horizonSlider.value = String(h);
+		if (horizonLabel) horizonLabel.textContent = h + ' s';
+		if (horizonTagEl) horizonTagEl.textContent = h + ' s';
+		if (scene.setLayers) {
+			scene.setLayers({ orbits: true, moons: true, links: true, routes: true });
+		}
+		soundEnabled = settingDefault('soundEnabled');
+		soundVolumePct = settingDefault('soundVolume');
+		soundDistanceScale = settingDefault('soundDistance');
+		sound.setEnabled(soundEnabled && !liteMode);
+		sound.setEngine(settingDefault('soundEngine'));
+		sound.setAimMode(settingDefault('soundAim'));
+		sound.setFlightMode(settingDefault('soundFlight'));
+		sound.setVoronoiPreset(settingDefault('soundVoronoiPreset'));
+		sound.setDistanceScale(soundDistanceScale);
+		sound.setVolume(soundVolumePct / 100);
+		refreshSoundToggle();
+		refreshSoundSettings();
+		statsOpen = false;
+		if (statsStripEl) statsStripEl.open = false;
+		refreshStatsStrip();
+		if (soundSettingsEl) soundSettingsEl.open = false;
+		if (backgroundSettingsEl) backgroundSettingsEl.open = false;
+		resetAllPanelFolds();
+	} finally {
+		applyingSettings = prevApplying;
+	}
+	applyGameplaySettings({}, { seed: randomSeed(), persist: false, skipUrl: true });
+	replaceBrowserUrl(buildShareUrl(false, true));
+	refreshPresetUi();
+	return true;
+}
+
+function applyPreset(id) {
+	if (id === PRESET_RESET) return resetAllSettings();
+	const preset = PRESETS.find(entry => entry.id === id);
+	if (!preset || careerInputLocked()) {
+		refreshPresetUi();
+		return false;
+	}
+	applyGameplaySettings(preset.values, { persist: true });
+	return true;
+}
+
+if (presetPickEl) {
+	presetPickEl.addEventListener('change', () => {
+		applyPreset(presetPickEl.value);
+	});
+}
+if (settingsCopyBtn) {
+	settingsCopyBtn.addEventListener('click', copyCurrentSettingsUrl);
+}

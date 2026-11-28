@@ -104,6 +104,7 @@ function fieldLost() {
 
 function setViewMode(next) {
 	viewDesired = VIEW_MODES.includes(next) ? next : VIEW_SPACE;
+	saveSetting('view', viewDesired);
 	syncViewState();
 }
 
@@ -115,6 +116,7 @@ function nextViewMode() {
  * whole flight area, where a ship that left the canvas is still visible */
 function setViewFrame(next) {
 	if (!scene.setFrame(next)) return false;
+	saveSetting('viewFull', scene.view.frame === FRAME_FULL);
 	if (fieldRenderer) fieldRenderer.invalidate();
 	refreshViewUi();
 	hudAt = -Infinity;

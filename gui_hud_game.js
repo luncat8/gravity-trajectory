@@ -48,6 +48,7 @@ function refreshGameUi() {
 	if (playbackGroupEl) playbackGroupEl.hidden = route;
 	srcPlanetsEl.disabled = flightLock;
 	srcPortsEl.disabled = flightLock;
+	if (presetPickEl) presetPickEl.disabled = flightLock;
 	/* a flight locks the rule; lab stays reachable as the way out */
 	for (let i = 0; i < modeEls.length; i++) {
 		const el = modeEls[i][1];
@@ -94,8 +95,8 @@ function refreshGameUi() {
 			: expPeriodicDefaultTitle;
 		expPeriodicEl.title = tip;
 		if (expPeriodicLabelEl) expPeriodicLabelEl.title = tip;
-		if (periodicDefaultBtn) periodicDefaultBtn.disabled = experimentLock || route;
 	}
+	refreshPresetUi();
 	syncFleetCheckbox();
 	for (const el of [giftAllEl, giftBotEl, giftHumanEl, giftPeekEl]) if (el) el.disabled = !career;
 	cheatPanelSyncUi(career);

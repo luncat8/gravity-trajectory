@@ -197,6 +197,11 @@
 		</div>
 	</div>
 	<div id="cargoBody">
+	<div id="presetRow" class="presetRow">
+		<select id="presetPick" class="miniSelect presetSelect" aria-label="preset" title="pick a game mode + settings preset, or reset saved storage and URL to factory default"></select>
+		<button id="settingsCopyBtn" class="miniBtn" type="button" title="copy current shareable link to clipboard">⧉ copy</button>
+	</div>
+	<input id="presetLink" class="replayText" type="text" readonly hidden spellcheck="false" aria-label="Copy link manually: clipboard not available">
 	<div class="clock" id="expClock">exp + 00:00.0</div>
 	<div class="stats">
 		<div class="stat"><span>status</span><b id="cargoStatus">ready</b></div>
@@ -374,8 +379,7 @@
 		</label>
 		<label class="ctl" title="career only · entering a system always collects everything it has accrued since the last encounter; with this on, every step the ship stays inside also collects what regrew during that step, and predictions, the launch list and rival plans price the full stay trail."><input id="expHarvest" type="checkbox"> stay-pay · per tick</label>
 		<label class="ctl" title="career only · allow buying automatic ships that fly for the company: they share the purse, pads, owned gear and science, wear twice as fast, and keep flying when this box is off again"><input id="expFleet" type="checkbox" checked> allow automatic ships</label>
-		<label id="expPeriodicLabel" class="ctl" title="toroidal wrap on a 3200×2000 world: edges wrap seamlessly with no exit, 4× planet roster (up to 192 worlds), half well strength (×0.50), static planet field solved on a 512×256 FFT grid (&amp;fft=1); the choice is remembered for plain opens"><input id="expPeriodic" type="checkbox"> periodic · FFT</label>
-		<button id="periodicDefaultBtn" class="miniBtn" title="forget the remembered periodic · FFT default: unwraps the torus now and the next plain open boots classic; a url or link naming &amp;fft=1 still boots the torus">clear default</button>
+		<label id="expPeriodicLabel" class="ctl" title="toroidal wrap on a 3200×2000 world: edges wrap seamlessly with no exit, 4× planet roster (up to 192 worlds), half well strength (×0.50), static planet field solved on a 512×256 FFT grid (&amp;fft=1); remembered in local storage"><input id="expPeriodic" type="checkbox"> periodic · FFT</label>
 		<div id="giftBlock" class="giftBlock">
 			<div class="giftHead"><span>start gifts</span><label title="show a sample draw at these budgets · never what a company actually gets"><input id="giftPeek" type="checkbox"> 👀 example</label></div>
 			<label class="ctl" title="career only · start-gift budget for every company, drawn at the next start as 1+ gifts (engine kit, science) and the rest as cash"><span>for all</span>
@@ -392,14 +396,6 @@
 			</label>
 			<div id="giftPreview" class="giftPreview">gifts off</div>
 		</div>
-	</div>
-
-	<div class="group">
-		<div class="caption"><span>relative trim</span><span id="trimTarget">—</span></div>
-		<label class="ctl">±
-			<input id="trim" type="range" min="-5" max="5" step="0.5" value="0" disabled>
-			<output id="trimLabel">0%</output>
-		</label>
 	</div>
 
 	<div id="horizonGroup" class="group">
@@ -659,6 +655,7 @@
 <script src="gravity_trajectory_sound.js"></script>
 <script src="gravity_sound.js"></script>
 <script src="gui_tables.js"></script>
+<script src="gui_settings.js"></script>
 <script src="gui_help.js"></script>
 <script src="gui_share.js"></script>
 <script src="gui_maps.js"></script>

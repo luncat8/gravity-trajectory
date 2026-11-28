@@ -187,30 +187,39 @@ function loadLink(hash = location.hash) {
 			refreshGameUi();
 			return false;
 		}
+			syncSeedUrl(true);
+			refreshPresetUi();
+			return true;
+		}
+		const link = GravityGame.decodeLink(hash);
+		if (!link) {
+			linkNote = game.on ? 'invalid game link' : 'invalid link · back to lab';
+			refreshGameUi();
+			refreshPresetUi();
+			return false;
+		}
+		loadingUrl = true;
+		clearMapField();
+		setPeriodicMode(Boolean(link.periodic), false);
+		game.planetUniverse = 0;
+		game.playerCount = 0;
+		game.startMode = GravityGame.START_PLANET;
+		syncStartRadios();
+		if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
+		if (expFleetEl) expFleetEl.checked = true;
+		scene.setSpeed(link.rate);
+		setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
+			link.spaceWearScale, link.padScale, link.rotScale, link.payScale);
+		setGiftBudgets(link.giftAll, link.giftBot, link.giftHuman);
+		startGame(link.seed, true, link.rule, link.bot, link.player, link.cheat);
+		setSource(MODE_PLANETS, true);
+		if (link.shots.length > 0) startReplay(link.shots, link.end, link.length);
+		loadingUrl = false;
+		refreshMapsUi();
 		syncSeedUrl(true);
+		refreshPresetUi();
 		return true;
 	}
-	const link = GravityGame.decodeLink(hash);
-	if (!link) {
-		linkNote = game.on ? 'invalid game link' : 'invalid link · back to lab';
-		refreshGameUi();
-		return false;
-	}
-	loadingUrl = true;
-	clearMapField();
-	setPeriodicMode(Boolean(link.periodic), false);
-	game.planetUniverse = 0;
-	scene.setSpeed(link.rate);
-	setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
-		link.spaceWearScale, link.padScale, link.rotScale, link.payScale);
-	setGiftBudgets(link.giftAll, link.giftBot, link.giftHuman);
-	startGame(link.seed, true, link.rule, link.bot, link.player, link.cheat);
-	if (link.shots.length > 0) startReplay(link.shots, link.end, link.length);
-	loadingUrl = false;
-	refreshMapsUi();
-	syncSeedUrl(true);
-	return true;
-}
 
 /* `universe=` and `players=` are the two numbers the scoreboard edits, and a
  * url that carries them boots the map it describes (`syncSeedUrl` writes both
@@ -228,7 +237,7 @@ function readUniverseParam(params) {
 }
 
 function readPlayersParam(params, rule) {
-	if (!params.has('players') || rule !== RULE_CAREER) return true;
+	if (!params.has('players') || (RULES[rule] && RULES[rule].solo)) return true;
 	const count = Number(params.get('players'));
 	if (!Number.isInteger(count) || count < 1 || count > MAX_PLAYERS) return false;
 	game.playerCount = count;
@@ -238,7 +247,10 @@ function readPlayersParam(params, rule) {
 /* 0.7.47 WS5: a career address may name its start mode; anything else is
  * refused rather than silently falling back to a mode the link did not ask for. */
 function readStartParam(params, rule) {
-	if (!params.has('start') || rule !== RULE_CAREER) return true;
+	if (!params.has('start') || rule !== RULE_CAREER) {
+		game.startMode = GravityGame.START_PLANET;
+		return true;
+	}
 	const mode = params.get('start');
 	if (!GravityGame.START_MODES[mode]) return false;
 	game.startMode = mode;
@@ -265,28 +277,29 @@ function readUrlScale(params, name, min, max) {
 	return Math.round(value * 100) / 100;
 }
 
+function readUrlBool(params, name, def) {
+	if (!params.has(name)) return def;
+	const raw = params.get(name);
+	if (raw === '1' || raw === 'true') return true;
+	if (raw === '0' || raw === 'false') return false;
+	return null;
+}
+
 function loadSearchParams() {
 	const search = location.search || '';
 	if (!search || search === '?') return false;
 	const params = new URLSearchParams(search);
 	const viewParam = params.get('view');
-	if (VIEW_MODES.includes(viewParam)) setViewMode(viewParam);
+	if (VIEW_MODES.includes(viewParam)) {
+		loadingUrl = true;
+		setViewMode(viewParam);
+		loadingUrl = false;
+	}
 	/* a saved map is a local file, not a shareable seed: it wins over the rest */
 	if (params.has('map')) return loadSavedMapParam(params);
-	const hasGameHint = params.has('mode') || params.has('game') || params.has('rule') ||
-		params.has('seed') || params.has('rate') || params.has('bot') || params.has('src') ||
-		params.has('source') || params.has('player') || params.has('you') || params.has('shots') ||
-		params.has('universe') || params.has('players') || params.has('start') ||
-		params.has('gs') || params.has('fs') || params.has('ws') ||
-		params.has('ps') || params.has('rs') || params.has('ys') || params.has('ht') ||
-		params.has('fft') ||
-		params.has('ga') || params.has('gb') || params.has('gh');
-	if (!hasGameHint) return false;
-	const fftStr = params.get('fft');
-	if (fftStr !== null && fftStr !== '1' && fftStr !== '0' && fftStr !== 'true' && fftStr !== 'false') {
-		return false;
-	}
-	const fftFlag = fftStr === '1' || fftStr === 'true';
+	if (!hasUrlGameHint(search)) return false;
+	const fftFlag = readUrlBool(params, 'fft', false);
+	if (fftFlag === null) return false;
 	const exp = GravityGame.EXPERIMENT;
 	const gsNum = readUrlScale(params, 'gs', exp.gravityMin, exp.gravityMax);
 	const fsNum = readUrlScale(params, 'fs', exp.forceMin, exp.forceMax);
@@ -296,17 +309,17 @@ function loadSearchParams() {
 	const ysNum = readUrlScale(params, 'ys', exp.payMin, exp.payMax);
 	if (gsNum === null || fsNum === null || wsNum === null ||
 		psNum === null || rsNum === null || ysNum === null) return false;
-	const htStr = params.get('ht');
-	if (htStr !== null && htStr !== '1' && htStr !== '0' && htStr !== 'true' && htStr !== 'false') {
-		return false;
-	}
-	const htFlag = htStr === '1' || htStr === 'true';
+	const htFlag = readUrlBool(params, 'ht', false);
+	const pcFlag = readUrlBool(params, 'pc', false);
+	const afFlag = readUrlBool(params, 'af', true);
+	if (htFlag === null || pcFlag === null || afFlag === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
-	const hasCareerScale = params.has('ht') || params.has('ws') ||
+	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('af') ||
+		params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
 	const shouldGame = modeParam === 'game' || gameParam === '1' || modeRule !== null ||
@@ -341,6 +354,8 @@ function loadSearchParams() {
 			return false;
 		}
 		stopGame();
+		if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
+		if (expFleetEl) expFleetEl.checked = afFlag;
 		setExperimentScales(gsNum, fsNum, false, wsNum, psNum, rsNum, ysNum);
 		setGiftBudgets(gifts[0], gifts[1], gifts[2]);
 		if (seedNum !== tradeSim.seed || topologyChanged) {
@@ -355,12 +370,14 @@ function loadSearchParams() {
 			syncPlanetGravity();
 		}
 		if (sourceStr === 'ports' || sourceStr === 'port') setSource(MODE_PORTS);
-		else if (sourceStr === 'planets' || sourceStr === 'planet') setSource(MODE_PLANETS);
+		else setSource(MODE_PLANETS);
 		if (speedStr !== null) scene.setSpeed(rateNum);
+		else scene.setSpeed(scene.trade.speedDefault);
 		loadingUrl = false;
 		refreshMapsUi();
 		refreshGameUi();
 		syncSeedUrl(true);
+		refreshPresetUi();
 		return true;
 	}
 	if (!shouldGame) return false;
@@ -381,29 +398,35 @@ function loadSearchParams() {
 	const cheatStr = params.get('cheat');
 	if (cheatStr !== null && !(ruleStr === RULE_CAREER && GravityGame.CHEATS[cheatStr])) return false;
 	const prevPeriodic = periodicMode;
+	loadingUrl = true;
 	setPeriodicMode(fftFlag, false);
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
 	} else if (!readUniverseParam(params)) {
 		setPeriodicMode(prevPeriodic, false);
+		loadingUrl = false;
 		return false;
 	}
 	/* a roster the url names replaces whatever the previous run left set */
-	if (params.has('players')) game.playerCount = 0;
+	game.playerCount = 0;
 	if (!readPlayersParam(params, ruleStr) || !readStartParam(params, ruleStr)) {
 		setPeriodicMode(prevPeriodic, false);
+		loadingUrl = false;
 		return false;
 	}
-	loadingUrl = true;
+	syncStartRadios();
 	clearMapField();
+	if (permanentCorruptionEl) permanentCorruptionEl.checked = ruleStr === RULE_CAREER && pcFlag;
+	if (expFleetEl) expFleetEl.checked = afFlag;
 	if (speedStr !== null) scene.setSpeed(rateNum);
+	else scene.setSpeed(scene.trade.speedDefault);
 	setExperimentScales(gsNum, fsNum, ruleStr === RULE_CAREER && htFlag,
 		wsNum, psNum, rsNum, ysNum);
 	setGiftBudgets(gifts[0], gifts[1], gifts[2]);
-	startGame(seedNum, rateStr !== null, ruleStr, botStr || undefined, playerStr || undefined,
-		cheatStr || undefined);
+	startGame(seedNum, rateStr !== null, ruleStr, botStr || BOT_NORMAL, playerStr || PLAYER_USER,
+		cheatStr || null);
 	if (sourceStr === 'ports' || sourceStr === 'port') setSource(MODE_PORTS);
-	else if (sourceStr === 'planets' || sourceStr === 'planet') setSource(MODE_PLANETS);
+	else setSource(MODE_PLANETS);
 	const shotsParam = params.get('shots');
 	const endParam = params.get('end');
 	const lenParam = params.get('len');
@@ -418,6 +441,7 @@ function loadSearchParams() {
 	loadingUrl = false;
 	refreshMapsUi();
 	syncSeedUrl(true);
+	refreshPresetUi();
 	return true;
 }
 

@@ -24,14 +24,19 @@ game clock so the animated map stays in sync with physics.
 ## run
 
 Open `index.html` (`file://` works, no build, no modules). A seedless startup
-draws a fresh random world; the address then carries the current world seed and
-mode, for example `?mode=career&seed=42`. Copy it to regenerate the same world,
-or use `new seed` to update it. An explicit `?seed=…` (or a replay hash seed)
-pins the world on load. Other query options such as `?view=field` or
-`?view=potential` are preserved. A copied replay adds a `#game=…` hash that
-takes priority over the query; starting a new run removes the old replay hash.
-Per-body lab edits, experimental multipliers and roster-size changes are not saved
-in the seed URL; copied replays include their experimental multipliers.
+draws a fresh random world; the address then carries the current world seed,
+mode and essential gameplay settings, for example `?seed=42&mode=career&universe=16&players=3&start=planet`.
+Use `⧉ copy` beside the top **preset** selector to copy the shareable URL, or
+`new seed` to roll another world. All gameplay and local viewer settings (view
+mode, zoom frame, trails/clean/predicted, lite, horizon, pause at landing,
+auto-repair, background layers, sound and panel folds) persist in
+`localStorage` and restore on a plain open; opening a URL with parameters
+overrides gameplay settings for that session only while keeping stored defaults
+intact. Selecting a preset applies a built-in `mode + settings` combination, and
+selecting the top item (`↺ reset default · clear saved`) clears `localStorage`,
+strips URL overrides and reverts to factory `lab`. A copied replay adds a
+`#game=…` hash that takes priority over the query; starting a new run removes
+the old replay hash. Per-body lab gravity edits stay local to the tab.
 
 The **saved maps** group keeps career openings in `saved_maps.js` and designed
 fields in `map_fields.js`, next to the page. `save map` appends the current
@@ -69,6 +74,7 @@ Career HQs, A.R.F. and the Capital start at gravity 1. The usual presets remain
 
 | input | action |
 | --- | --- |
+| preset dropdown (`#presetPick`) + `⧉ copy` (`#settingsCopyBtn`) | top of the right panel: pick one of 16 built-in `mode + settings` presets (`career`, `career-fft`, `career-space`, `career-capital`, `career-gifts`, `career-hard`, `career-casual`, `career-crowded`, `lab`, `lab-fft`, `lab-ports`, `tour`, `tour-fft`, `route`, `money`, `money-heavy`), or pick the top item `↺ reset default · clear saved` to clear `localStorage`, strip URL query/hash overrides and revert to factory `lab`; `⧉ copy` copies the current shareable URL to the clipboard |
 | drag from a planet | aim; direction is planet → grip, push grows with drag length · in career the whole range ends at the pad's live cap, so a full drag is always a shot the rail can fire |
 | `sound on` / `sound off` | mute or enable all sound; playback starts after a user gesture and the choice is remembered |
 | `sound` settings | choose **voronoi** (default), **trajectory synth**, **selected samples** or **classic synths**; choose aim mapping for the first two, flight mapping for trajectory synth, preset and distance scale for Voronoi, and master volume |
@@ -82,7 +88,7 @@ Career HQs, A.R.F. and the Capital start at gravity 1. The usual presets remain
 | `experimental` · `rot ×` slider | career only · multiplies passive corruption growth and reporting decay (`×0…×3`, default `×1`; `×0` freezes passive rot while bribe corruption and 60 s rebellion rolls remain live, `&rs=`) |
 | `experimental` · `pay ×` slider | career only · multiplies planetary visit payouts including rebel fly-by harvest (`×0.25…×3`, default `×1`, `&ys=`); Capital `−3.00` and A.R.F. `0.00` stay fixed, and passive neglect rot continues to read the unscaled curve |
 | `experimental` · `stay-pay · per tick` | career only (the box is dark in every other mode) · the visit profit is always collected on the **first** encounter with a system — everything it accrued since the last one, paid the step the ship enters it — so a long flight that crosses the same system again later collects what regrew in between; with this on, every step the ship *stays* inside a system also collects what regrew during that step, so a slow or looping pass earns more than a fly-by and one system can pay a flight several times. Predictions, the launch list and the rival plans record each pass's dwell steps and price the exact stay-pay trail (cutting off at `reportUntil` if the observation device wears out mid-pass). Links and URLs carry `ht=1` |
-| `experimental` · `periodic · FFT` | wraps the world into a borderless 3200×2000 torus (twice the classic field per axis): ships, trajectories and gravity cross edges seamlessly with no map exit, the planet roster expands 4× (defaults 104, or 64 in career; cap 192), per-well strength halves (`×0.50`), static planet gravity solves once per field change via radix-2 FFT on a 512×256 grid while moving ports use minimum-image direct force, `full view` hides, and `route` is unavailable (`&fft=1`); the choice is remembered for plain opens (any address that names a world — `&fft=1`, a game hash, a saved map — boots its own topology instead) and the panel's `clear default` button forgets it |
+| `experimental` · `periodic · FFT` | wraps the world into a borderless 3200×2000 torus (twice the classic field per axis): ships, trajectories and gravity cross edges seamlessly with no map exit, the planet roster expands 4× (defaults 104, or 64 in career; cap 192), per-well strength halves (`×0.50`), static planet gravity solves once per field change via radix-2 FFT on a 512×256 grid while moving ports use minimum-image direct force, `full view` hides, and `route` is unavailable (`&fft=1`); remembered in `localStorage` for plain opens (any address that names a world boots its own topology instead) and cleared by `↺ reset default · clear saved` at the top of the preset picker |
 | `experimental` · `start gifts` | career only · three whole-cr budgets (`0…20`, default `0`): **for all**, **+ bots** and **+ humans**. At the next start every company draws from its own budget (all + bots, or all + humans) `1…3` gifts — an engine kit (`IMP-1 + FT-1`, `IMP-2 + FT-2`, `IMP-3 + FT-3`, priced at the shop's build cost), a science product (one free invention of `3`, `6` or `10` cr beyond the starter hull) or the radar (`radar at HQ` — the facility flag granted even before an HQ exists, spendable once one settles) — and keeps the rest as cash. Gifted parts are **owned, not fitted**, so the start ship (and the fair-start seating) is unchanged and a refit to them is free; the shop block names the gift (`start gift 14 cr · IMP-1 + FT-1 · R1 catapult · cash 0.23`). The draw comes from each company's seed: a run replays its gifts, a new seed re-rolls. A slider moved mid-run waits for the next start; `👀 example` previews a sample draw that is never a competitor's real one. The address, career links and saved records carry `ga=`/`gb=`/`gh=` (omitted at 0) |
 | `±` trim slider | relative nudge (`-5%…+5%`) of the aim speed, of an armed in-flight `burn Δv`, or of selected gravity when no shot is armed |
 | release drag | arms the shot/plan (or in-flight impulse burn) and draws the predicted net career outcome after the launch fee, a repair if the main button will repair first, estimated flight wear and a physically viable departure cost; green means profit, neutral means a loss, and red means there is no affordable way off the destination · a warning marks predicted 0% condition and whether reports stop in flight, or whether only the launch-without-repair option would wear out · it also shows gross income per time of flight (`+0.25/s`), time of flight (`13.0 s`) and system visits · aiming at an accepted delivery pickup (`loads <N> t → <to>`) previews the post-pickup ship mass |

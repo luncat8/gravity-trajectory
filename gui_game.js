@@ -430,29 +430,34 @@ function setPlayMode(next) {
 	if (next === PLAY_LAB) {
 		if (game.on) stopGame();
 		cancelCareerPlanning();
-		saveLastMode(PLAY_LAB);
+		saveSetting('mode', PLAY_LAB);
 		updateRuleHelp(PLAY_LAB);
 		syncModeRadios();
+		refreshPresetUi();
 		return;
 	}
 	if (!RULES[next]) {
 		syncModeRadios();
+		refreshPresetUi();
 		return;
 	}
 	if (next === RULE_ROUTE && periodicMode) {
 		linkNote = 'route length unavailable with periodic FFT';
 		syncModeRadios();
 		refreshGameUi();
+		refreshPresetUi();
 		return;
 	}
 	if (game.on && game.rule === next) {
 		updateRuleHelp(next);
+		refreshPresetUi();
 		return;
 	}
 	cancelCareerPlanning();
-	saveLastMode(next);
+	saveSetting('mode', next);
 	updateRuleHelp(next);
 	startGame(game.on ? game.seed : tradeSim.seed, game.on ? game.fixedRate : false, next);
+	refreshPresetUi();
 }
 
 /*
@@ -465,11 +470,13 @@ function setPlayMode(next) {
  */
 function setBot(next) {
 	if (replay.on || careerInputLocked() || next === game.bot) return;
+	saveSetting('bot', next);
 	/* a live search is bound to the current roster: a difficulty change
 	 * cancels it and restarts the run with the new level */
 	if (careerPlanning) {
 		cancelCareerPlanning();
 		startGame(game.seed, game.fixedRate, game.rule, next, game.player, game.cheat);
+		refreshPresetUi();
 		return;
 	}
 	game.bot = next;
@@ -477,11 +484,13 @@ function setBot(next) {
 		syncBotRadios();
 		refreshGameUi();
 		syncSeedUrl();
+		refreshPresetUi();
 		return;
 	}
 	/* `off` fields no rivals at all, so it is a roster reset, not a skill */
 	if (next === BOT_OFF) {
 		startGame(game.seed, game.fixedRate, game.rule, next, game.player, game.cheat);
+		refreshPresetUi();
 		return;
 	}
 	if (careerRule()) recordCareerAction('difficulty', { bot: next });
@@ -500,6 +509,7 @@ function setBot(next) {
 	refreshGameUi();
 	careerRecordingCapture(true);
 	syncSeedUrl(replay.on);
+	refreshPresetUi();
 }
 
 /* the scoreboard +/- sets how many players share the run; a human-only rule
@@ -516,9 +526,13 @@ function setPlayerCount(delta, replayPlanet) {
 	if (careerPlanning) {
 		const current = playerCountShown();
 		const next = Math.max(1, Math.min(MAX_PLAYERS, current + Math.sign(delta)));
-		if (next !== current) game.playerCount = next;
+		if (next !== current) {
+			game.playerCount = next;
+			if (replayPlanet === undefined) saveSetting('players', next);
+		}
 		cancelCareerPlanning();
 		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+		refreshPresetUi();
 		return true;
 	}
 	careerRecordingMark();
@@ -566,10 +580,16 @@ function setPlayerCount(delta, replayPlanet) {
 				for (let i = 0; i < bot.count; i++) bot.rivals[i].doneSteps = -1;
 			}
 			game.playerCount = count;
+			if (replayPlanet === undefined) {
+				saveSetting('players', count);
+				saveSetting('universe', planetCount);
+			}
 			commsInvalidate();
 			refreshGameUi();
 			refreshPlanetUniverseUi();
 			careerRecordingCapture(true);
+			syncSeedUrl(replay.on);
+			refreshPresetUi();
 			return true;
 		}
 	} else if (game.on) {
@@ -582,19 +602,25 @@ function setPlayerCount(delta, replayPlanet) {
 		}
 		else bot.removeRival();
 		game.playerCount = count;
+		if (replayPlanet === undefined) saveSetting('players', count);
 		commsInvalidate();
 		syncCareerPause();
 		refreshGameUi();
 		refreshPlanetUniverseUi();
 		careerRecordingCapture(true);
+		syncSeedUrl(replay.on);
+		refreshPresetUi();
 		return true;
 	}
 	game.playerCount = count;
+	if (replayPlanet === undefined) saveSetting('players', count);
 	if (game.on) startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
 	else {
 		syncScoreControls();
 		refreshPlanetUniverseUi();
 	}
+	syncSeedUrl(replay.on);
+	refreshPresetUi();
 }
 
 /* the planet-count input and the player +/- reflect the live state */
@@ -642,7 +668,10 @@ function setSlotType(slot, next) {
 	if (slotTypes[slot] === normalized && (slot !== 0 || game.player === normalized)) return;
 	recordCareerAction('controller', { player: normalized }, slot);
 	slotTypes[slot] = normalized;
-	if (slot === 0) game.player = normalized;
+	if (slot === 0) {
+		game.player = normalized;
+		saveSetting('player', normalized);
+	}
 	/* a career keeps its map, purses and pads: a ticked box hands the player
 	 * over on the spot instead of wiping the run. The whole page follows the
 	 * flip, because the helper buttons and the launch gate read who flies the
@@ -651,10 +680,14 @@ function setSlotType(slot, next) {
 		applySlotTypeNow(slot);
 		refreshGameUi();
 		careerRecordingCapture(true);
+		syncSeedUrl(replay.on);
+		refreshPresetUi();
 		return;
 	}
 	if (game.on) startGame(game.seed, game.fixedRate, game.rule, game.bot, slotTypes[0], game.cheat);
 	else syncScoreControls();
+	syncSeedUrl(replay.on);
+	refreshPresetUi();
 }
 
 /* hand one career player over between the keyboard and the bot without a restart */

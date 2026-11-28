@@ -50,6 +50,11 @@ function cheatPanelAdopt() {
 	if (cheat === GravityGame.CHEAT_ENDGAME) cheatTestEl.checked = true;
 }
 
+function cheatPanelSet(cheat) {
+	if (cheatCommunismEl) cheatCommunismEl.checked = cheat === GravityGame.CHEAT_COMMUNISM;
+	if (cheatTestEl) cheatTestEl.checked = cheat === GravityGame.CHEAT_ENDGAME;
+}
+
 /* control locks: a replay is read-only, and the career cheats only act in a
  * career run; the credit button works in every rule */
 function cheatPanelSyncUi(career) {
@@ -70,8 +75,10 @@ function cheatToggle() {
 	if (replay.on || careerInputLocked() || !careerRule()) return;
 	recordCareerAction('cheat', { communism: cheatCommunismEl.checked, test: cheatTestEl.checked });
 	cheatPanelApply();
+	saveSetting('cheat', cheatPanelCheat() || '');
 	careerChanged();
 	syncSeedUrl();
+	refreshPresetUi();
 }
 cheatCommunismEl.addEventListener('change', cheatToggle);
 cheatTestEl.addEventListener('change', cheatToggle);
