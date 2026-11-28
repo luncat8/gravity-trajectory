@@ -929,14 +929,14 @@ if (gameFoldBtn && gameHudEl) bindFold(gameFoldBtn, gameHudEl);
 if (helpClose) helpClose.addEventListener('click', () => setHelpOpen(false));
 if (statsStripEl) statsStripEl.addEventListener('toggle', () => {
 	statsOpen = statsStripEl.open === true;
-	saveSetting('statsOpen', statsOpen);
+	saveDetailsSetting('statsOpen', statsOpen);
 	refreshStatsStrip();
 });
 if (soundSettingsEl) soundSettingsEl.addEventListener('toggle', () => {
-	saveSetting('soundOpen', soundSettingsEl.open === true);
+	saveDetailsSetting('soundOpen', soundSettingsEl.open === true);
 });
 if (backgroundSettingsEl) backgroundSettingsEl.addEventListener('toggle', () => {
-	saveSetting('bgOpen', backgroundSettingsEl.open === true);
+	saveDetailsSetting('bgOpen', backgroundSettingsEl.open === true);
 });
 refreshSoundToggle();
 if (soundToggle) soundToggle.addEventListener('click', () => {

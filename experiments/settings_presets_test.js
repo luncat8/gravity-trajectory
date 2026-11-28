@@ -339,4 +339,47 @@ console.log('5. top-of-dropdown factory reset ok');
 	assert.strictEqual(page.elements.get('presetLink').value, copied.toString());
 }
 console.log('6. copy current shareable URL & fallback ok');
+
+/* Details queue toggle events after programmatic changes, including after reset. */
+{
+	const storage = {
+		'gravity.statsOpen': '1',
+		'gravity.soundOpen': '1',
+		'gravity.bgOpen': '1'
+	};
+	const page = loadPage({ storage });
+	const details = [
+		['statsStrip', 'gravity.statsOpen'],
+		['soundSettings', 'gravity.soundOpen'],
+		['backgroundSettings', 'gravity.bgOpen']
+	];
+	const restored = { ...storage };
+	const localStorage = page.context.localStorage;
+	const setItem = localStorage.setItem;
+	let writes = 0;
+	localStorage.setItem = function (...args) {
+		writes++;
+		return setItem.apply(this, args);
+	};
+	for (const [id] of details) page.fireElement(page.elements.get(id), 'toggle');
+	assert.deepStrictEqual(storage, restored, 'queued restore toggles preserve stored preferences');
+	assert.strictEqual(writes, 0, 'queued restore toggles do not write storage');
+
+	pickPreset(page, 'reset');
+	writes = 0;
+	for (const [id] of details) page.fireElement(page.elements.get(id), 'toggle');
+	assert.deepStrictEqual(storage, {}, 'queued reset toggles do not recreate cleared keys');
+	assert.strictEqual(writes, 0, 'queued reset toggles do not write storage');
+
+	for (const [id, key] of details) {
+		const el = page.elements.get(id);
+		el.open = true;
+		page.fireElement(el, 'toggle');
+		assert.strictEqual(storage[key], '1', id + ' user open is saved');
+		el.open = false;
+		page.fireElement(el, 'toggle');
+		assert.strictEqual(storage[key], '0', id + ' user close is saved');
+	}
+}
+console.log('7. queued details toggles & user persistence ok');
 console.log('SETTINGS & PRESETS TEST OK');

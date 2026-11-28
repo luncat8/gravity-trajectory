@@ -212,6 +212,12 @@ function saveSetting(id, value, force = false) {
 	if (!applyingSettings && GAMEPLAY_KEYS.includes(id)) refreshPresetUi();
 }
 
+/* Details toggle events are queued, so programmatic restore/reset may fire after
+ * applyingSettings has been cleared. Only persist a real change from storage. */
+function saveDetailsSetting(id, open) {
+	if (open !== readSetting(id)) saveSetting(id, open);
+}
+
 function gameplayDefaultsObj() {
 	const out = {};
 	for (let i = 0; i < GAMEPLAY_KEYS.length; i++) {
