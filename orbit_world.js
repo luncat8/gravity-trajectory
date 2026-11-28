@@ -125,9 +125,12 @@
 			: periodic ? PERIODIC_WORLD_W : WORLD_W;
 		const height = options && options.height ? options.height
 			: periodic ? PERIODIC_WORLD_H : WORLD_H;
+		const count = options && Number.isInteger(options.planets)
+			? Math.max(DEFAULT_PLANETS, Math.min(PLANETS, options.planets))
+			: periodic ? PLANETS : CLASSIC_PLANETS;
 		const world = {
 			seed: seed >>> 0,
-			planetCount: periodic ? PLANETS : CLASSIC_PLANETS,
+			planetCount: count,
 			periodic: periodic,
 			width: width,
 			height: height,
@@ -352,9 +355,10 @@
 	 * its economy retain their historical geometry and random draws. */
 	function placeExtraPlanets(world) {
 		const rand = seedRandom(world.seed ^ 0x48ab91);
-		for (let i = DEFAULT_PLANETS; i < CLASSIC_PLANETS; i++) {
+		for (let i = DEFAULT_PLANETS; i < world.planetCount; i++) {
 			let bestGap = -1, x = 0, y = 0;
-			for (let attempt = 0; attempt < 80; attempt++) {
+			const attempts = i < CLASSIC_PLANETS ? 80 : 300;
+			for (let attempt = 0; attempt < attempts; attempt++) {
 				const px = 110 + rand() * (world.width - 220);
 				const py = 90 + rand() * (world.height - 180);
 				let gap = Infinity;
@@ -394,7 +398,7 @@
 		 * wells distinguishable; orbits draw like classic (46..180) and may
 		 * overlap neighbours. Bounded: the roomiest of 40 tries wins. */
 		const MIN_GAP2 = 48 * 48;
-		for (let i = 0; i < PLANETS; i++) {
+		for (let i = 0; i < world.planetCount; i++) {
 			let bestX = 0, bestY = 0, bestGap = -1, placed = false;
 			for (let attempt = 0; attempt < 40 && !placed; attempt++) {
 				const px = rand() * W, py = rand() * H;

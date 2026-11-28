@@ -80,8 +80,12 @@
 		this.periodic = !!(options && options.periodic);
 		this.worldW = this.periodic ? PERIODIC_WORLD_W : WORLD_W;
 		this.worldH = this.periodic ? PERIODIC_WORLD_H : WORLD_H;
+		this.worldPlanetCount = null;
 		this.handleEvent = this.handleEvent.bind(this);
 		this.onColonyEvent = this.onColonyEvent.bind(this);
+		if (options && options.width && options.height) {
+			this.setWorldSize(options.width, options.height, options.planets);
+		}
 		this.reset(seed);
 	}
 
@@ -91,21 +95,33 @@
 		this.periodic = next;
 		this.worldW = next ? PERIODIC_WORLD_W : WORLD_W;
 		this.worldH = next ? PERIODIC_WORLD_H : WORLD_H;
+		this.worldPlanetCount = null;
 		this.tradePlanetLimit = next ? OrbitWorld.PERIODIC_DEFAULT_PLANETS : OrbitWorld.DEFAULT_PLANETS;
 		this.planetEmpty = this.tradePlanetLimit;
 	};
 
-	Sim.prototype.areaPadX = function () { return this.periodic ? 0 : AREA_PAD_X; };
-	Sim.prototype.areaPadY = function () { return this.periodic ? 0 : AREA_PAD_Y; };
-	Sim.prototype.areaW = function () { return this.periodic ? this.worldW : AREA_W; };
-	Sim.prototype.areaH = function () { return this.periodic ? this.worldH : AREA_H; };
+	/* Configure the next reset; callers reattach the new world's arrays afterwards. */
+	Sim.prototype.setWorldSize = function (w, h, planets) {
+		if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 220 || h <= 180) return false;
+		if (planets !== undefined && (!Number.isInteger(planets) ||
+			planets < OrbitWorld.DEFAULT_PLANETS || planets > PLANETS)) return false;
+		this.worldW = w;
+		this.worldH = h;
+		this.worldPlanetCount = planets === undefined ? null : planets;
+		return true;
+	};
+
+	Sim.prototype.areaPadX = function () { return this.periodic ? 0 : this.worldW * (OrbitWorld.AREA_SCALE - 1) / 2; };
+	Sim.prototype.areaPadY = function () { return this.periodic ? 0 : this.worldH * (OrbitWorld.AREA_SCALE - 1) / 2; };
+	Sim.prototype.areaW = function () { return this.worldW + 2 * this.areaPadX(); };
+	Sim.prototype.areaH = function () { return this.worldH + 2 * this.areaPadY(); };
 
 	/*
 	 * (Re)build the world for `seed` at t = 0. Every array is fresh, so a reset
 	 * is identical to a new Sim; holders of array references must re-read them.
 	 */
 	Sim.prototype.reset = function (seed, options) {
-		if (options && options.periodic !== undefined) this.periodic = !!options.periodic;
+		if (options && options.periodic !== undefined) this.setPeriodic(options.periodic);
 		/* the run's universe filter belongs to the player, not to the world:
 		 * rebuilding the world for a new seed keeps it (applyPlanetUniverse
 		 * re-applies it anyway, and a stale mask would hide new colonies) */
@@ -173,11 +189,16 @@
 		this.shipDockAngle = new Float64Array(PORTS);
 
 		/* geometry and traits: the caller's stream, in the historical order */
-		OrbitWorld.attach(this, this.periodic
-			? OrbitWorld.create(this.seed, this.rand, { periodic: true })
-			: OrbitWorld.create(this.seed, this.rand));
+		OrbitWorld.attach(this, OrbitWorld.create(this.seed, this.rand, {
+			periodic: this.periodic,
+			width: this.worldW,
+			height: this.worldH,
+			planets: this.worldPlanetCount
+		}));
 		this.worldW = this.world.width;
 		this.worldH = this.world.height;
+		this.tradePlanetLimit = Math.min(this.tradePlanetLimit, this.planetCount);
+		this.planetEmpty = this.tradePlanetLimit;
 
 		/* one colony record per colonised planet (§1, §4) */
 		this.colonies = [];
