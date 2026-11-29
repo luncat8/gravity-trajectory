@@ -174,11 +174,11 @@ const shotLegOpts = { slot: -1, seekClaim: false, exitSpeedFn: null };
  * launch button pays first is the caller's separate choice, not the route's
  * cost, so `net` never carries it; it still gates `launchable` and the
  * budget handed to the exit. */
-function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, logStep, logDwell, logCount) {
+function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, logStep, logDwell, logCount, farthest) {
 	const career = activeCareer();
 	const sim = activeCareerSim();
 	GravityGame.careerLandingFacts(shotMoney, career, origin, body, 0, length, steps,
-		game.clockSteps, visitPay, speed);
+		game.clockSteps, visitPay, speed, farthest);
 	const fee = GravityGame.launchFee(career, origin, speed);
 	const condition = previewStartCondition(career, sim, origin, speed);
 	const repair = condition > career.ship.condition ? GravityGame.repairCost(career) : 0;
@@ -257,7 +257,8 @@ function traceMoney(probe, origin, speed) {
 	const reportUntil = GravityGame.forecastReportUntil(career, condition, speed, 0);
 	return moneyFacts(origin, speed, probe.predBody, probe.predSteps, probe.predLength,
 		GravityGame.estimateProfit(game.market, game.clockSteps, probe, career.ledger, reportUntil),
-		probe.predLogPlanet, probe.predLogStep, probe.predLogDwell, probe.predLogCount);
+		probe.predLogPlanet, probe.predLogStep, probe.predLogDwell, probe.predLogCount,
+		probe.predFarthest);
 }
 
 /* a saved trace priced at the live market: not one trace is spent */
@@ -270,7 +271,7 @@ function storedMoney(entry) {
 		GravityGame.estimateProfitLog(game.market, game.clockSteps,
 			entry.logPlanet, entry.logStep, entry.logCount, career.ledger, reportUntil,
 			undefined, entry.logDwell),
-		entry.logPlanet, entry.logStep, entry.logDwell, entry.logCount);
+		entry.logPlanet, entry.logStep, entry.logDwell, entry.logCount, entry.farthest);
 }
 
 /* the two live gates the launch button applies: the fee is covered and the

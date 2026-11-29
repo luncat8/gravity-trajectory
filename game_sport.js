@@ -11,8 +11,8 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		GravitySim, OrbitWorld, OrbitEcon, CAREER, COMPETE_SLOT, SPORT_LENGTH, TASK_NONE,
-		TASK_COMPETE, TASK_ACCEPTED, SALT_TASK, clearTask, draw01, round2, pay, colonyInPlay
+		GravitySim, OrbitWorld, OrbitEcon, CAREER, COMPETE_SLOT, SPORT_LENGTH, SPORT_MAXDIST,
+		TASK_NONE, TASK_COMPETE, TASK_ACCEPTED, SALT_TASK, clearTask, draw01, round2, pay, colonyInPlay
 	} = inner;
 
 	/* the shared race (0.7.41): one galaxy-wide event announced on a board
@@ -45,7 +45,8 @@
 	}
 
 	/* mirror the shared event into one company's slot: the event owns kind,
-	 * planet, length, window and pool; the company keeps its own entry state */
+	 * planet, length/farthest, window and pool; the company keeps its own
+	 * entry state */
 	function syncSportSlot(career, sport) {
 		const task = career.tasks[COMPETE_SLOT];
 		if (sport.kind === TASK_NONE) {
@@ -55,6 +56,8 @@
 		task.kind = TASK_COMPETE;
 		task.planet = sport.planet;
 		task.minLength = sport.minLength;
+		task.minFarthest = sport.minFarthest;
+		task.variant = sport.variant;
 		task.reward = sport.pool;
 		task.startsAt = sport.startsAt;
 		task.deadline = sport.deadline;
@@ -104,10 +107,23 @@
 		if (planet < 0) return;
 		sport.kind = TASK_COMPETE;
 		sport.serial += 1;
-		sport.discipline = SPORT_LENGTH;
+		/* the discipline and, for a max-distance event, the variant come from
+		 * the event's own draw (0.8.1 §7): a length race or a farthest race,
+		 * the latter either EMC-return or IMP-land-far */
+		const roll = sportDraw(career);
+		sport.discipline = roll < CAREER.maxdistShare ? SPORT_MAXDIST : SPORT_LENGTH;
+		if (sport.discipline === SPORT_MAXDIST) {
+			sport.variant = sportDraw(career) < 0.5 ? 'emc-return' : 'imp-landfar';
+			sport.minFarthest = Math.round((CAREER.competeMinPx +
+				sportDraw(career) * CAREER.competeSpanPx) / 50) * 50;
+			sport.minLength = 0;
+		} else {
+			sport.variant = '';
+			sport.minFarthest = 0;
+			sport.minLength = Math.round((CAREER.competeMinPx +
+				sportDraw(career) * CAREER.competeSpanPx) / 50) * 50;
+		}
 		sport.planet = planet;
-		sport.minLength = Math.round((CAREER.competeMinPx +
-			sportDraw(career) * CAREER.competeSpanPx) / 50) * 50;
 		sport.baseReward = round2(CAREER.competeBase + sportDraw(career) * CAREER.competeSpan);
 		sport.pool = sport.baseReward;
 		sport.startsAt = step + Math.round(ANNOUNCE_SEC / GravitySim.DT);
@@ -168,14 +184,21 @@
 	}
 
 	/* the race judged at a landing: an entered company that launched from the
-	 * race planet at or after the gun, flew the discipline length and lands
-	 * inside the window takes the pool and closes the event for every actor */
+	 * race planet at or after the gun, met the discipline's bar and lands
+	 * inside the window takes the pool and closes the event for every actor.
+	 * A max-distance event scores the geometric `farthest` from the race
+	 * planet; the `emc-return` variant also requires landing back on it, so a
+	 * flight that ends elsewhere is a DNF and does not settle (0.8.1 §7) */
 	function settleSport(career, sim, step) {
 		const sport = sportStateOf(career);
 		if (sport.kind !== TASK_COMPETE) return;
 		if (career.tasks[COMPETE_SLOT].state !== TASK_ACCEPTED) return;
 		if (sim.origin !== sport.planet || career.flightStartStep < sport.startsAt ||
-			sim.flightLength < sport.minLength || step > sport.deadline) return;
+			step > sport.deadline) return;
+		if (sport.discipline === SPORT_MAXDIST) {
+			if (sim.farthest < sport.minFarthest) return;
+			if (sport.variant === 'emc-return' && sim.endBody !== sport.planet) return;
+		} else if (sim.flightLength < sport.minLength) return;
 		closeSport(career, sport, career, step);
 	}
 

@@ -420,6 +420,9 @@ const STATS_SAMPLES = 256;
 		competeSpanPx: 1500,
 		competeBase: 2,
 		competeSpan: 2,
+		/* share of announced sport events that are max-distance rather than
+		 * length races (0.8.1 §7) */
+		maxdistShare: 0.5,
 		turretMinSec: 2,
 		turretSpanSec: 3
 	};
@@ -429,6 +432,11 @@ const STATS_SAMPLES = 256;
 	const MEDIC_SLOT = CAREER.deliverySlots + 1;
 	const BOARD_SIZE = CAREER.deliverySlots + 2;
 	const SPORT_LENGTH = 0;
+	/* the max-distance sport (0.8.1 §7): same shared-event flow as
+	 * SPORT_LENGTH, but scored on `farthest` from the race planet instead of
+	 * flight length, with an `emc-return` variant that requires landing back
+	 * on the start planet (DNF otherwise) */
+	const SPORT_MAXDIST = 1;
 	const TASK_NONE = 0;
 	const TASK_DELIVERY = 1;
 	const TASK_COMPETE = 2;
@@ -600,7 +608,7 @@ const STATS_SAMPLES = 256;
 		decodeLink, isGameLink, compareScores, ruleIsMaxDist, setSpecialPlanets, specialPlanets: specialPlanetsOn,
 		BOOK_LOG_MAX, CAREER, FUEL_BUY_STEP, START_MODES, CAPITAL_VISIT_PAY, CAPITAL_REFUND,
 		TOURIST_WEIGHT, FRAGILE_ACCEL, FRAGILE_SPEED, BOARD_SIZE, COMPETE_SLOT, MEDIC_SLOT,
-		SPORT_LENGTH, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,
+		SPORT_LENGTH, SPORT_MAXDIST, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,
 		TASK_ACCEPTED, TASK_LOADED, LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS,
 		LEG_CREDIT, CAREER_OPEN, COMMERCIAL_PAD, OWNER_COMMERCIAL, CAPITAL_PAD, OWNER_CAPITAL,
 		OWNER_REBEL, OWNER_EMPTY, reserveEnergy, releaseEnergy
@@ -610,6 +618,7 @@ const STATS_SAMPLES = 256;
 		CAP_SECONDS, CAP_STEPS, STATS_SAMPLES, RULES, CHEAT_COMMUNISM, CHEAT_ENDGAME, MONEY,
 		EXPERIMENT, planetGravity, estScratch, BOOK_LOG_MAX, angleUnits, angleOf, speedOf,
 		BRIBE_OPEN, FRAGILE_SPEED, CAREER, COMPETE_SLOT, MEDIC_SLOT, BOARD_SIZE, SPORT_LENGTH,
+		SPORT_MAXDIST,
 		TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED, TASK_ACCEPTED, TASK_LOADED,
 		LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS, LEG_CREDIT, CAREER_OPEN, SALT_HQ,
 		SALT_TASK, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD, CAPITAL_VISIT_PAY,

@@ -49,7 +49,13 @@
 		const sport = GravityGame.sportStateOf(career);
 		if (sport.kind !== GravityGame.TASK_COMPETE ||
 			(sport.enteredMask & (1 << career.index)) !== 0 ||
-			plan.origin !== sport.planet || plan.length < sport.minLength) return false;
+			plan.origin !== sport.planet) return false;
+		/* a max-distance event is entered on the predicted farthest, a length
+		 * event on the predicted flown length (0.8.1 §7) */
+		const bar = sport.discipline === GravityGame.SPORT_MAXDIST
+			? plan.farthest < sport.minFarthest
+			: plan.length < sport.minLength;
+		if (bar) return false;
 		if (sim && !sim.fieldStatic && runStep < sport.startsAt) return false;
 		const holdStep = runStep < sport.startsAt ? sport.startsAt : runStep;
 		const period = GravityGame.turretPeriod(career.galaxy, plan.origin);

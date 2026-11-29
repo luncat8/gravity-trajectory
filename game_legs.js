@@ -44,7 +44,7 @@
 	function makeLegTraceSlot() {
 		return {
 			valid: false, origin: -1, angleU: 0, speedU: 0, body: -1,
-			steps: 0, time: 0, length: 0,
+			steps: 0, time: 0, length: 0, farthest: 0,
 			logPlanet: new Int16Array(BOOK_LOG_MAX),
 			logStep: new Int32Array(BOOK_LOG_MAX),
 			logDwell: new Int32Array(BOOK_LOG_MAX),
@@ -69,6 +69,7 @@
 		way.steps = probe.predSteps;
 		way.time = probe.predTime;
 		way.length = probe.predLength;
+		way.farthest = probe.predFarthest;
 		const count = probe.predLogCount < BOOK_LOG_MAX ? probe.predLogCount : BOOK_LOG_MAX;
 		way.logCount = count;
 		for (let i = 0; i < count; i++) {
@@ -312,6 +313,7 @@
 		const speed1 = leg1.speed || 0;
 		const flownLen = leg1.flownLen || 0;
 		const length1 = leg1.length || 0;
+		const farthest1 = leg1.farthest || 0;
 		const steps1 = leg1.steps || 0;
 		const visitPay1 = leg1.visitPay || 0;
 		const bribe1 = leg1.bribe || 0;
@@ -365,12 +367,18 @@
 			if (runStep + steps1 > effectiveDeadline) return out;
 			const compete = career.tasks[COMPETE_SLOT];
 			if (compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
-				origin === compete.planet && flownLen + length1 >= compete.minLength &&
+				origin === compete.planet &&
 				!(career.flying && career.flightStartStep < compete.startsAt)) {
-				const launchStep = !career.flying && runStep < compete.startsAt
-					? compete.startsAt : runStep;
-				if (launchStep + steps1 <= compete.deadline) cash1 += compete.reward;
-			}
+				/* a max-distance sport scores the farthest, a length sport the
+				 * flown distance (0.8.1 §7) */
+				const met1 = compete.discipline === GravityGame.SPORT_MAXDIST
+					? farthest1 >= compete.minFarthest
+					: flownLen + length1 >= compete.minLength;
+				if (met1) {
+					const launchStep = !career.flying && runStep < compete.startsAt
+						? compete.startsAt : runStep;
+					if (launchStep + steps1 <= compete.deadline) cash1 += compete.reward;
+				}
 			if (task.kind === TASK_DELIVERY && origin === task.from) {
 				if (body !== task.to || (task.fragile && speed1 > FRAGILE_SPEED + 1e-9)) return out;
 				cash1 += task.reward;
@@ -403,7 +411,7 @@
 			}
 		} else {
 			careerLandingFacts(legFactsScratch, career, origin, body, flownLen, length1,
-				steps1, runStep, visitPay1, speed1);
+				steps1, runStep, visitPay1, speed1, farthest1);
 			cash1 = legFactsScratch.cash + bribe1;
 			credit1 = legFactsScratch.credit;
 			leg1Kind = legFactsScratch.leg;
@@ -568,9 +576,16 @@
 			let cash2 = visitPay2 + reward2;
 			const compete = career.tasks[COMPETE_SLOT];
 			if (compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
-				body === compete.planet && cand.length >= compete.minLength) {
-				const launchStep = step2 < compete.startsAt ? compete.startsAt : step2;
-				if (launchStep + cand.steps <= compete.deadline) cash2 += compete.reward;
+				body === compete.planet) {
+				/* a max-distance sport scores the farthest, a length sport the
+				 * flown distance (0.8.1 §7) */
+				const met2 = compete.discipline === GravityGame.SPORT_MAXDIST
+					? cand.farthest >= compete.minFarthest
+					: cand.length >= compete.minLength;
+				if (met2) {
+					const launchStep = step2 < compete.startsAt ? compete.startsAt : step2;
+					if (launchStep + cand.steps <= compete.deadline) cash2 += compete.reward;
+				}
 			}
 
 			const avail2 = postPurse - fee2 + cash2 - mandatory2 - endEscrow;

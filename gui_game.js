@@ -66,6 +66,54 @@ function setupMaxDistRun() {
 	slotAim[0].armed = false;
 }
 
+/* clear the long-strip stamp from every sim and drop the mode ships. Rival
+ * sims are reused across runs (`ensureRivals` only grows the roster), so a
+ * max-distance run's stamps must be cleared on any path that leaves the mode,
+ * not only on `stopGame` */
+function clearMaxDistStamps() {
+	tradeSim.maxDist = false;
+	tradeSim.returnToStart = false;
+	cargoSim.maxDist = false;
+	cargoSim.returnToStart = false;
+	helperProbe.maxDist = false;
+	helperProbe.returnToStart = false;
+	bot.probe.maxDist = false;
+	bot.probe.returnToStart = false;
+	bot.exitProbe.maxDist = false;
+	bot.exitProbe.returnToStart = false;
+	bot.burnShotSim.maxDist = false;
+	bot.burnShotSim.returnToStart = false;
+	for (let i = 0; i < bot.count; i++) {
+		const r = bot.rivals[i];
+		if (!r || !r.sim) continue;
+		r.sim.maxDist = false;
+		r.sim.returnToStart = false;
+		r.sim.ship = null;
+		r.sim.setLaunchNetwork(null, null);
+	}
+	if (bot.player && bot.player.sim) {
+		bot.player.sim.maxDist = false;
+		bot.player.sim.returnToStart = false;
+		bot.player.sim.ship = null;
+	}
+	for (let s = 0; s < MAX_PLAYERS; s++) slotModeShip[s] = null;
+	game.modeShip = null;
+	bot.maxDistStart = -1;
+}
+
+/* the mirror of `setupMaxDistRun`: clear the long-strip stamp from every sim,
+ * drop the mode ships and the run rule, and return the world to the topology's
+ * own dimensions. Called from `stopGame` when a max-distance run ends, so a
+ * later lab/tour run starts clean (0.8.1 §3) */
+function resetMaxDistRun() {
+	clearMaxDistStamps();
+	game.startPlanet = -1;
+	game.rule = RULE_TOUR;
+	game.farthest = 0;
+	game.length = 0;
+	resetWorldSize();
+}
+
 /* copy a finished flight's farthest record into the slot's score fields; the
  * score is the geometric maximum, or 0 when a return run did not land back
  * on the start planet (0.8.1 §1, §5) */
@@ -146,6 +194,9 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 		maxDistMode = true;
 		syncMaxDistSims();
 	} else {
+		/* a non-maxdist run never carries the long-strip stamp; rival sims are
+		 * reused across runs, so clear any maxdist residue before sizing back */
+		clearMaxDistStamps();
 		resetWorldSize();
 	}
 	/* Select the new rule's universe before the trade world is rebuilt and
@@ -877,6 +928,11 @@ function stopGame() {
 	clearBurnAim();
 	linkNote = '';
 	game.on = false;
+	/* leaving a max-distance run: drop the long-strip stamp from every sim and
+	 * the mode ships, and return the world to the topology's own dimensions, so
+	 * a later lab/tour run does not inherit the 4800 × 1000 strip, its
+	 * maxDist/returnToStart flags or a stale rule (0.8.1 §3 cleanup) */
+	if (maxDistMode) resetMaxDistRun();
 	applyExperiment();
 	activeSlot = 0;
 	turret = slotTurrets[0];

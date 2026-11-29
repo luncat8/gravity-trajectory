@@ -201,7 +201,7 @@ function helperOfferTag(slot) {
 const helperPlanScratch = GravityGame.createLegPlan();
 const helperPlanWin = GravityGame.createLegPlan();
 const helperPlanInput = {
-	origin: -1, body: -1, speed: 0, flownLen: 0, length: 0, steps: 0,
+	origin: -1, body: -1, speed: 0, flownLen: 0, length: 0, farthest: 0, steps: 0,
 	visitPay: 0, bribe: 0, condition: 1, burnDv: 0, fee: undefined,
 	logPlanet: null, logStep: null, logDwell: null, logCount: 0
 };

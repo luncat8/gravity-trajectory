@@ -48,15 +48,17 @@
 	const FRAME_FULL = 'full';
 	const FRAMES = [FRAME_MAIN, FRAME_FULL];
 	/* the two frames the zoom switch picks between: the planet field as drawn,
-	 * and the whole flight area around it. The field follows the live world
-	 * size (classic 1600×1000, FFT torus 3200×2000); the area is classic-only. */
+	 * and the whole flight area around it. Both follow the live world size
+	 * (classic 1600×1000, FFT torus 3200×2000, max-distance strip 4800×1000);
+	 * the area adds the classic 1.5× pad around whatever world is live. */
 	function fieldBox() {
 		return { x: 0, y: 0, w: sim.worldW, h: sim.worldH };
 	}
-	const AREA_BOX = {
-		x: -OrbitSim.AREA_PAD_X, y: -OrbitSim.AREA_PAD_Y,
-		w: OrbitSim.AREA_W, h: OrbitSim.AREA_H
-	};
+	function areaBox() {
+		const padX = sim.worldW * (OrbitWorld.AREA_SCALE - 1) / 2;
+		const padY = sim.worldH * (OrbitWorld.AREA_SCALE - 1) / 2;
+		return { x: -padX, y: -padY, w: sim.worldW + padX * 2, h: sim.worldH + padY * 2 };
+	}
 	const MOON_CAP = 2048;
 	const TRACK_CAP = 512;
 	const MOON_GRAV_K = 75;
@@ -305,7 +307,7 @@
 		 * again, and both edges are drawn so a flight that leaves the framed
 		 * canvas still reads as inside the area; on a periodic torus the world
 		 * has no outer pad box */
-		const box = sim.periodic ? fieldBox() : AREA_BOX;
+		const box = sim.periodic ? fieldBox() : areaBox();
 		const areaX = box.x;
 		const areaY = box.y;
 		const areaR = areaX + box.w;
@@ -349,7 +351,7 @@
 		const foot = Math.min(VIEW_FOOT_MAX, Math.max(VIEW_FOOT_MIN, height * 0.08));
 		const availW = width - VIEW_INSET * 2;
 		const availH = height - VIEW_INSET - foot;
-		const box = view.frame === FRAME_FULL && !sim.periodic ? AREA_BOX : fieldBox();
+		const box = view.frame === FRAME_FULL && !sim.periodic ? areaBox() : fieldBox();
 		view.scale = Math.min(availW / box.w, availH / box.h);
 		view.offX = VIEW_INSET + (availW - box.w * view.scale) / 2 - box.x * view.scale;
 		view.offY = VIEW_INSET + (availH - box.h * view.scale) / 2 - box.y * view.scale;
@@ -1046,9 +1048,10 @@
 		ctx.scale(view.scale, view.scale);
 		if (!showBackdrop) {
 			if (!sim.periodic) {
+				const area = areaBox();
 				ctx.strokeStyle = 'rgba(103, 224, 255, 0.08)';
 				ctx.lineWidth = 1;
-				ctx.strokeRect(AREA_BOX.x, AREA_BOX.y, AREA_BOX.w, AREA_BOX.h);
+				ctx.strokeRect(area.x, area.y, area.w, area.h);
 			}
 			ctx.strokeStyle = 'rgba(103, 224, 255, 0.16)';
 			ctx.lineWidth = 1;

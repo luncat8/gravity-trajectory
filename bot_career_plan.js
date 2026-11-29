@@ -89,7 +89,7 @@
 		this.careerLogCount = count;
 	};
 
-	GravityBot.prototype.careerTakeBest = function (origin, angleU, speedU, score, body, length, steps) {
+	GravityBot.prototype.careerTakeBest = function (origin, angleU, speedU, score, body, length, steps, farthest) {
 		const best = this.careerBest;
 		best.origin = origin;
 		best.body = body;
@@ -111,6 +111,7 @@
 		best.builds = this.careerEval.builds;
 		best.length = length;
 		best.steps = steps;
+		best.farthest = farthest || 0;
 	};
 
 	/* the fan winner joins the book, so the next plan can score it for free */
@@ -211,7 +212,7 @@
 			(Math.abs(score - best.score) <= 1e-12 &&
 				(angleU < best.angleU || (angleU === best.angleU && speedU < best.speedU)));
 		if (better) {
-			this.careerTakeBest(origin, angleU, speedU, score, probe.predBody, probe.predLength, probe.predSteps);
+			this.careerTakeBest(origin, angleU, speedU, score, probe.predBody, probe.predLength, probe.predSteps, probe.predFarthest);
 			this.careerLogStore(probe);
 			best.fromBook = false;
 		}
@@ -304,7 +305,7 @@
 				this.careerBurnOffer(score, entry.angleU, entry.speedU, true);
 				if (!(score > best.score + 1e-12)) continue;
 				this.careerTakeBest(entry.origin, entry.angleU, entry.speedU, score,
-					entry.body, entry.length, entry.steps);
+					entry.body, entry.length, entry.steps, entry.farthest);
 				best.fromBook = true;
 				bookNet = this.careerEval.cashNet - best.exitCost;
 			}

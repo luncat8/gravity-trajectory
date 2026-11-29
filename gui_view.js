@@ -21,11 +21,14 @@ function refreshViewUi() {
 	if (document.body && document.body.classList) {
 		document.body.classList.toggle('periodicWorld', periodicMode);
 	}
-	if (viewFullLabelEl) viewFullLabelEl.hidden = periodicMode;
+	/* the full-area frame is classic-only: hidden on a periodic torus and on
+	 * the max-distance strip, whose camera fits the live world size (0.8.1 §2) */
+	const fullHidden = periodicMode || maxDistRule();
+	if (viewFullLabelEl) viewFullLabelEl.hidden = fullHidden;
 	if (viewFullEl) {
-		viewFullEl.hidden = periodicMode;
-		viewFullEl.checked = !periodicMode && scene.view.frame === FRAME_FULL;
-		viewFullEl.disabled = periodicMode;
+		viewFullEl.hidden = fullHidden;
+		viewFullEl.checked = !fullHidden && scene.view.frame === FRAME_FULL;
+		viewFullEl.disabled = fullHidden;
 	}
 	if (viewSpaceEl) viewSpaceEl.checked = viewMode === VIEW_SPACE;
 	if (viewFieldEl) viewFieldEl.checked = viewMode === VIEW_FIELD;

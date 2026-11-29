@@ -515,7 +515,7 @@
 	 * `speed` is the launch speed of a shot still on the pad (a fragile load
 	 * is priced by it); a flight already under way passes none.
 	 */
-	function careerLandingFacts(out, career, origin, body, flownLen, length, steps, runStep, visitPay, speed) {
+	function careerLandingFacts(out, career, origin, body, flownLen, length, steps, runStep, visitPay, speed, farthest) {
 		out.cash = visitPay;
 		out.credit = 0;
 		out.leg = LEG_NONE;
@@ -556,13 +556,17 @@
 		}
 		const compete = career.tasks[COMPETE_SLOT];
 		if (compete.kind === TASK_COMPETE && origin === compete.planet &&
-			(flownLen || 0) + length >= compete.minLength &&
 			!(career.flying && career.flightStartStep < compete.startsAt)) {
+			/* a max-distance sport scores the geometric farthest from the race
+			 * planet; a length sport scores the flown distance (0.8.1 §7) */
+			const met = compete.discipline === GravityGame.SPORT_MAXDIST
+				? (farthest || 0) >= compete.minFarthest
+				: (flownLen || 0) + length >= compete.minLength;
 			/* the barrel hold puts an on-pad launch at the gun; a flight
 			 * already in space keeps its actual launch stamp */
 			const launchStep = !career.flying && runStep < compete.startsAt
 				? compete.startsAt : runStep;
-			if (launchStep + steps <= compete.deadline) {
+			if (met && launchStep + steps <= compete.deadline) {
 				if (compete.state === TASK_ACCEPTED) {
 					out.cash += compete.reward;
 					if (out.leg === LEG_NONE) out.leg = LEG_COMPETE;

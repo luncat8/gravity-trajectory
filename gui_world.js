@@ -81,8 +81,6 @@ function syncPlanetStrengths() {
 
 function syncPeriodicSims() {
 	const topologyChanged = tradeSim.periodic !== periodicMode;
-	game.periodic = periodicMode;
-	tradeSim.setPeriodic(periodicMode);
 	/* the max-distance trial rides the same topology sims on a 4800 × 1000
 	 * strip; `setPeriodic` just reset the trade world to its ordinary
 	 * dimensions, so re-apply the long one (or the ordinary one) here */
@@ -90,6 +88,9 @@ function syncPeriodicSims() {
 		: (periodicMode ? OrbitWorld.PERIODIC_WORLD_W : OrbitWorld.WORLD_W);
 	const h = maxDistMode ? MAXDIST_H
 		: (periodicMode ? OrbitWorld.PERIODIC_WORLD_H : OrbitWorld.WORLD_H);
+	const sizeChanged = tradeSim.worldW !== w || tradeSim.worldH !== h;
+	game.periodic = periodicMode;
+	tradeSim.setPeriodic(periodicMode);
 	tradeSim.setWorldSize(w, h, maxDistMode ? MAXDIST_PLANETS : undefined);
 	cargoSim.setWorldSize(w, h);
 	cargoSim.setPeriodic(periodicMode);
@@ -106,8 +107,10 @@ function syncPeriodicSims() {
 			}
 		}
 	}
-	if (topologyChanged && scene.syncTopology) scene.syncTopology();
-	if (topologyChanged) resizeOverlay();
+	/* the camera frames the live world size, so a dimension change (the long
+	 * strip ↔ the ordinary world) reframes even when the topology did not */
+	if ((topologyChanged || sizeChanged) && scene.syncTopology) scene.syncTopology();
+	if (topologyChanged || sizeChanged) resizeOverlay();
 	if (fieldRenderer) fieldRenderer.invalidate();
 	refreshViewUi();
 }

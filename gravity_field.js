@@ -21,7 +21,9 @@
 	const MU = 400000;
 	const SOFT = 60;
 	const SOFT2 = 3600;
-	const MAX_BODIES = 48;
+	/* the classic field path sums bodies directly, so the cap must cover the
+	 * largest classic roster: the 78-planet max-distance strip (0.8.1 §2) */
+	const MAX_BODIES = 96;
 	const PERIODIC_BODIES = 192;
 	const LOW_DIV = 4;
 	const SLOW_LIMIT = 6;

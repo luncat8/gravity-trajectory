@@ -137,6 +137,7 @@
 		out.steps = trace.steps;
 		out.time = trace.time;
 		out.length = trace.length;
+		out.farthest = trace.farthest === undefined ? 0 : trace.farthest;
 		out.mask = mask;
 		out.score = trace.score;
 		/* the cash the flight itself collected: launch time is priced against it */

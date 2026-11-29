@@ -71,7 +71,8 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	function createSportRecord() {
 		return {
 			kind: TASK_NONE, serial: 0, discipline: SPORT_LENGTH, planet: -1,
-			minLength: 0, startsAt: 0, deadline: 0, baseReward: 0, pool: 0,
+			minLength: 0, minFarthest: 0, variant: '', startsAt: 0, deadline: 0,
+			baseReward: 0, pool: 0,
 			enteredMask: 0, attemptedMask: 0, winner: -1, nextAt: 0
 		};
 	}

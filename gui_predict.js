@@ -66,7 +66,8 @@ function refreshPredGain() {
 		/* a load that is already flying survived its launch */
 		const launchSpeed = sim.status === STATUS_FLYING ? 0 : aimSpeed;
 		GravityGame.careerLandingFacts(predLanding, career, origin, sim.predBody,
-			flown, sim.predLength, sim.predSteps, game.clockSteps, gain, launchSpeed);
+			flown, sim.predLength, sim.predSteps, game.clockSteps, gain, launchSpeed,
+			sim.predFarthest);
 		gain = predLanding.cash;
 	}
 	predGain = gain;
