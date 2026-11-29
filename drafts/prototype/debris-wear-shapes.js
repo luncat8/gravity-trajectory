@@ -1,0 +1,262 @@
+/* Debris wear prototype — shapes engine (the current weather approach).
+ * Debris is a fixed pool of polar-noise blobs. A source spends a mass budget
+ * on new blobs on its ring (renewable: the budget shrinks as the halo fills);
+ * blobs ride DebrisScene.flowAt, widen by diffusion and lose mass to
+ * DebrisScene.clearAt. The sampled grid is a plain mass sum of the blobs, so
+ * the same DebrisScene.measure reads it as reads the WebGL grid.
+ * Deterministic: a seeded stream and fixed DebrisScene.DT steps, never frames. */
+(function (root) {
+	'use strict';
+
+	const isNode = typeof module !== 'undefined' && module.exports;
+	const World = isNode ? require('../../orbit_world.js') : root.OrbitWorld;
+	const Scene = isNode ? require('./debris-wear-scene.js') : root.DebrisScene;
+
+	const MAX_BLOBS = 600;
+	const ANGLES = 16;
+	const TAU = Math.PI * 2;
+	const SALT_SPAWN = 0xb10b;
+	const SALT_RIM = 0x217;
+	const SPAWN_R = 0.22;	// new blob radius × H
+	const SPAWN_PEAK = 0.45;	// new blob peak density × cap
+	const SPAWN_TRIES = 6;	// candidate angles; the clumpiest wins
+	const MIN_MASS = 2;	// a thinner blob is swept up as cleared
+	const COS = new Float64Array(ANGLES), SIN = new Float64Array(ANGLES);
+	for (let k = 0; k < ANGLES; k++) {
+		COS[k] = Math.cos(TAU * k / ANGLES);
+		SIN[k] = Math.sin(TAU * k / ANGLES);
+	}
+
+	function create(scene, gw, gh) {
+		return {
+			name: 'shapes', scene: scene, gw: gw, gh: gh,
+			grid: new Float32Array(gw * gh),
+			alive: new Uint8Array(MAX_BLOBS),
+			x: new Float64Array(MAX_BLOBS), y: new Float64Array(MAX_BLOBS),
+			m: new Float64Array(MAX_BLOBS), r2: new Float64Array(MAX_BLOBS),
+			age: new Float64Array(MAX_BLOBS),
+			budget: new Float64Array(Scene.MAX_PLANETS),
+			rand: World.seedRandom((scene.p.seed ^ SALT_SPAWN) >>> 0),
+			seedRim: (scene.p.seed ^ SALT_RIM) >>> 0,
+			rim: new Float64Array(ANGLES), flow: new Float64Array(2), probe: new Float64Array(2),
+			t: 0, steps: 0, live: 0, cursor: 0,
+			produced: 0, cleared: 0, exported: 0, dropped: 0
+		};
+	}
+
+	function haloMass(engine, i) {
+		const s = engine.scene;
+		const R2 = s.H[i] * s.H[i];
+		let sum = 0;
+		for (let b = 0; b < MAX_BLOBS; b++) {
+			if (!engine.alive[b]) continue;
+			const dx = engine.x[b] - s.x[i], dy = engine.y[b] - s.y[i];
+			if (dx * dx + dy * dy < R2) sum += engine.m[b];
+		}
+		return sum;
+	}
+
+	function freeSlot(engine) {
+		for (let k = 0; k < MAX_BLOBS; k++) {
+			const b = (engine.cursor + k) % MAX_BLOBS;
+			if (!engine.alive[b]) { engine.cursor = b + 1; return b; }
+		}
+		return -1;
+	}
+
+	/* Budget rate = produce · (cap · ringArea − halo mass): the blob form of
+	 * the grid's produce · (cap · target − ρ) with the mean pulse ≈ 1; the
+	 * pulse instead picks where on the ring the next blob appears. */
+	function spawn(engine) {
+		const s = engine.scene, p = s.p, rand = engine.rand;
+		for (let i = 0; i < s.count; i++) {
+			if (!s.source[i]) continue;
+			const capMass = p.cap * s.ringArea[i];
+			engine.budget[i] += p.produce * Math.max(0, capMass - haloMass(engine, i)) * Scene.DT;
+			const r = SPAWN_R * s.H[i];
+			const mass = SPAWN_PEAK * p.cap * Math.PI * r * r / 3;
+			while (engine.budget[i] >= mass) {
+				engine.budget[i] -= mass;
+				const b = freeSlot(engine);
+				if (b < 0) { engine.dropped += mass; continue; }
+				let bestA = 0, best = -1;
+				for (let k = 0; k < SPAWN_TRIES; k++) {
+					const a = TAU * rand();
+					const w = Scene.pulseAt(s, i, Math.cos(a), Math.sin(a));
+					if (w > best) { best = w; bestA = a; }
+				}
+				const d = (Scene.RING_U + Scene.RING_W * 1.2 * (rand() - 0.5)) * s.H[i];
+				engine.alive[b] = 1;
+				engine.x[b] = s.x[i] + d * Math.cos(bestA);
+				engine.y[b] = s.y[i] + d * Math.sin(bestA);
+				engine.m[b] = mass;
+				engine.r2[b] = r * r;
+				engine.age[b] = 0;
+				engine.produced += mass;
+			}
+		}
+	}
+
+	function outside(engine, b) {
+		const r = Math.sqrt(engine.r2[b]), x = engine.x[b], y = engine.y[b];
+		return x < -r || y < -r || x > Scene.WORLD_W + r || y > Scene.WORLD_H + r;
+	}
+
+	/* Flow averaged over the blob footprint (centre + 4 points at r/2):
+	 * a centre sample keeps a ring blob fully held while its rim already sits
+	 * where the grid engine's cells leak. Result in engine.flow. */
+	function footprintFlow(engine, x, y, h) {
+		const s = engine.scene, f = engine.flow, o = engine.probe;
+		Scene.flowAt(s, x, y, f);
+		let vx = f[0] * 2, vy = f[1] * 2;
+		for (let k = 0; k < 4; k++) {
+			Scene.flowAt(s, x + (k === 0 ? h : k === 1 ? -h : 0), y + (k === 2 ? h : k === 3 ? -h : 0), o);
+			vx += o[0];
+			vy += o[1];
+		}
+		f[0] = vx / 6;
+		f[1] = vy / 6;
+		return f;
+	}
+
+	/* Midpoint step through the footprint flow; kernel variance r²/8 grows by 2·D·dt. */
+	function step(engine) {
+		const s = Scene.prepare(engine.scene, engine.t), p = s.p, f = engine.flow, dt = Scene.DT;
+		spawn(engine);
+		let live = 0;
+		for (let b = 0; b < MAX_BLOBS; b++) {
+			if (!engine.alive[b]) continue;
+			const x = engine.x[b], y = engine.y[b], h = Math.sqrt(engine.r2[b]) * 0.5;
+			footprintFlow(engine, x, y, h);
+			footprintFlow(engine, x + f[0] * dt * 0.5, y + f[1] * dt * 0.5, h);
+			engine.x[b] = x + f[0] * dt;
+			engine.y[b] = y + f[1] * dt;
+			engine.r2[b] += 16 * p.spread * dt;
+			engine.age[b] += dt;
+			const lost = engine.m[b] * (1 - Math.exp(-Scene.clearAt(s, engine.x[b], engine.y[b]) * dt));
+			engine.m[b] -= lost;
+			engine.cleared += lost;
+			if (outside(engine, b)) { engine.exported += engine.m[b]; engine.alive[b] = 0; continue; }
+			if (engine.m[b] < MIN_MASS) { engine.cleared += engine.m[b]; engine.alive[b] = 0; continue; }
+			live++;
+		}
+		engine.live = live;
+		engine.t += dt;
+		engine.steps++;
+	}
+
+	function run(engine, steps) {
+		for (let k = 0; k < steps; k++) step(engine);
+	}
+
+	/* Polar-noise rim of blob b at its age; returns the mean rim² so the
+	 * splat keeps the blob's mass whatever its outline. */
+	function prepareRim(engine, b) {
+		const rim = engine.rim;
+		let sum2 = 0;
+		for (let k = 0; k < ANGLES; k++) {
+			const n = Scene.noise3(engine.seedRim, COS[k] * 1.3 + b * 7.31, SIN[k] * 1.3, engine.age[b] / 80);
+			rim[k] = 0.72 + 0.56 * n;
+			sum2 += rim[k] * rim[k];
+		}
+		return sum2 / ANGLES;
+	}
+
+	/* Mass sum of all blobs on the cell-centred grid (density, not intensity). */
+	function splat(engine) {
+		const grid = engine.grid, gw = engine.gw, gh = engine.gh, rim = engine.rim;
+		const cw = Scene.WORLD_W / gw, ch = Scene.WORLD_H / gh;
+		grid.fill(0);
+		for (let b = 0; b < MAX_BLOBS; b++) {
+			if (!engine.alive[b]) continue;
+			const mean2 = prepareRim(engine, b);
+			const r2 = engine.r2[b], bx = engine.x[b], by = engine.y[b];
+			const peak = 3 * engine.m[b] / (Math.PI * r2 * mean2);
+			const reach = Math.sqrt(r2) * 1.28, reach2 = reach * reach;
+			const i0 = Math.max(0, Math.floor((bx - reach) / cw)), i1 = Math.min(gw - 1, Math.floor((bx + reach) / cw));
+			const j0 = Math.max(0, Math.floor((by - reach) / ch)), j1 = Math.min(gh - 1, Math.floor((by + reach) / ch));
+			for (let j = j0; j <= j1; j++) {
+				const dy = (j + 0.5) * ch - by;
+				for (let i = i0; i <= i1; i++) {
+					const dx = (i + 0.5) * cw - bx;
+					const d2 = dx * dx + dy * dy;
+					if (d2 >= reach2) continue;
+					const a = (Math.atan2(dy, dx) / TAU + 1) * ANGLES;
+					const fa = Math.floor(a), k = fa % ANGLES, w = a - fa;
+					const edge = rim[k] * (1 - w) + rim[(k + 1) % ANGLES] * w;
+					const u2 = d2 / (r2 * edge * edge);
+					if (u2 < 1) grid[j * gw + i] += peak * (1 - u2) * (1 - u2);
+				}
+			}
+		}
+		return grid;
+	}
+
+	/* Exact-equality fingerprint for the determinism check. */
+	function checksum(engine) {
+		let sum = engine.live;
+		for (let b = 0; b < MAX_BLOBS; b++) {
+			if (engine.alive[b]) sum += (b + 1) * (engine.x[b] * 1.37 + engine.y[b] * 0.61 + engine.m[b] * 2.11);
+		}
+		return sum;
+	}
+
+	/* ── 2D painter: the approved contour look (fill by levels reached, lines per level) ── */
+
+	function createPainter(gw, gh) {
+		const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+		if (canvas) { canvas.width = gw; canvas.height = gh; }
+		const ctx = canvas ? canvas.getContext('2d') : null;
+		return { gw: gw, gh: gh, canvas: canvas, ctx: ctx, image: ctx ? ctx.createImageData(gw, gh) : null };
+	}
+
+	function paint(painter, ctx, grid, w, h, gain) {
+		const gw = painter.gw, gh = painter.gh, data = painter.image.data;
+		const levels = Scene.CONTOURS, fill = Scene.FILL;
+		for (let c = 0; c < gw * gh; c++) {
+			const v = grid[c] * gain;
+			let level = 0;
+			while (level < levels.length && v >= levels[level]) level++;
+			const color = fill[level], o = c * 4;
+			data[o] = color[0]; data[o + 1] = color[1]; data[o + 2] = color[2]; data[o + 3] = 255;
+		}
+		painter.ctx.putImageData(painter.image, 0, 0);
+		ctx.imageSmoothingEnabled = true;
+		ctx.drawImage(painter.canvas, 0, 0, w, h);
+		ctx.lineWidth = 1;
+		for (let k = 0; k < levels.length; k++) {
+			ctx.strokeStyle = Scene.LINES[k];
+			contour(ctx, grid, gw, gh, levels[k] / gain, w / gw, h / gh);
+		}
+	}
+
+	/* Marching squares between cell centres, emitted as short segments. */
+	function contour(ctx, grid, gw, gh, th, sx, sy) {
+		ctx.beginPath();
+		for (let j = 0; j < gh - 1; j++) {
+			for (let i = 0; i < gw - 1; i++) {
+				const o = j * gw + i;
+				const a = grid[o], b = grid[o + 1], c = grid[o + gw + 1], d = grid[o + gw];
+				const code = (a >= th ? 1 : 0) | (b >= th ? 2 : 0) | (c >= th ? 4 : 0) | (d >= th ? 8 : 0);
+				if (code === 0 || code === 15) continue;
+				let n = 0, x0 = 0, y0 = 0;
+				for (let e = 0; e < 4; e++) {
+					let ex, ey;
+					if (e === 0) { if ((code & 1) === ((code >> 1) & 1)) continue; ex = i + (th - a) / (b - a); ey = j; }
+					else if (e === 1) { if (((code >> 1) & 1) === ((code >> 2) & 1)) continue; ex = i + 1; ey = j + (th - b) / (c - b); }
+					else if (e === 2) { if (((code >> 3) & 1) === ((code >> 2) & 1)) continue; ex = i + (th - d) / (c - d); ey = j + 1; }
+					else { if ((code & 1) === ((code >> 3) & 1)) continue; ex = i; ey = j + (th - a) / (d - a); }
+					ex = (ex + 0.5) * sx; ey = (ey + 0.5) * sy;
+					if (n & 1) { ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); }
+					else { x0 = ex; y0 = ey; }
+					n++;
+				}
+			}
+		}
+		ctx.stroke();
+	}
+
+	const api = { MAX_BLOBS, create, step, run, splat, checksum, createPainter, paint };
+	if (isNode) module.exports = api;
+	else root.DebrisShapes = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

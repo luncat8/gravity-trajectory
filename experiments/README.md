@@ -88,6 +88,7 @@ with no fair opening: the registry is also the pool `load map` draws from, so
 | full career save, clipboard fallback and H calls | `career_replay_test` |
 | remembered view checkboxes: `trails`, `clean render` (`gravity.trails`, `gravity.cleanRender`) | `view_prefs_test` |
 | `orbit_weather` natural field; career weather preview (`gui_weather.js`, `gravity.weatherView`) | `space_weather_field_test`, `space_weather_motion_test` (prototype), `space_weather_view_test` (page); `space_weather_view_bench` for rebuild costs |
+| debris wear prototype (`drafts/prototype/debris-wear-*`) | `debris_wear_test` (laws, shapes determinism and ledger, GLSL mirror constants); GPU compile + GPU-vs-JS probe in the page's checks panel or `debris_wear_browser_check.mjs` |
 | universal settings storage, shareable URL subset, presets, factory reset and `⧉ copy` (`gui_settings.js`) | `settings_presets_test` |
 | the cheat panel: `gui_cheat.js`, `installStockUpgrades`, the recorded `cheat`/`credit` actions | `cheat_panel_test` |
 | the lite profile: `gui_lite.js`, the still backdrop in `orbit_view.js`, the boot pre-history, sound/postcard gates | `lite_mode_test` |
@@ -209,6 +210,12 @@ Previously fixed:
 `field_gl_test.js` (the real GLSL against the CPU reference) and
 `sound_browser_test.js` (file:// playback) need a real Chromium:
 `CHROME_PATH=/path/to/chrome node experiments/field_gl_test.js`.
+
+`debris_wear_browser_check.mjs` boots `drafts/prototype/debris-wear.html` in the
+npm `@sparticuz/chromium` (SwiftShader), prints the page's own checks (shader
+compile/link, GPU-vs-JS law probe, readback health) and saves a screenshot:
+`CHROMIUM_DIR=/tmp node experiments/debris_wear_browser_check.mjs '?glGrid=200'`
+(~20 s). It proves the shaders compile and run, not speed or pixels.
 
 ## probes
 

@@ -41,6 +41,7 @@ const KNOWN_RED = {
 const FAST = [
 	['space_weather_field_test.js', 0.5],
 	['space_weather_motion_test.js', 5],
+	['debris_wear_test.js', 1],
 	['parts_test.js', 0.3],
 	['classic_physics_test.js', 0.1],
 	['world_size_test.js', 1],

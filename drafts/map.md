@@ -20,6 +20,12 @@ planet placement in fft mode should be similar (random) to other career (not gri
 - corrupted planet (>50% corruption level) : has chance to install jammer reducing observation report range 4×. act similar to space weather so we can add it to same field as just another source of weather.
 - rebel planet: has chance to add high-ship-wear field to weather map every N frames: and it fly from planet with space wind. (storyline - it may be space debris)
 
+→ **prototype** · `prototype/debris-wear.html` (note `prototype/debris-wear.md`):
+planets with orbital ports; source planets fill a debris ring, gravity holds it
+until a gust beats the hold, clumps drift downwind, every planet and port clears.
+Two engines (shapes blobs, WebGL grid) over one set of laws. Not gameplay: the
+source chance/lifetime and the density → wear mapping are still open.
+
 some type of zones are - slowly move 2d noise x,y offset += change
 some change like 3d noise z+= change
 what type of zone will be looks better with what type of movement - open question.
