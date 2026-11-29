@@ -24,6 +24,44 @@ slider speed of whole animation and generation
 
 ## existing implementations
 
+### current working
+
+drafts/prototype/debris-wear.html
+drafts/prototype/debris-wear.md
+
+we choose by default to use engine 'shapes' in game, it looks very good now. webGL need some work on visual behavior - it smooth create thin line shapes that looks no so good as rounded in CPU version, we think about it later.
+
+simulation speed is ok - 1x to be game 1sec.
+
+
+add to tooltip short concise actual effect purpose, because not clear what to expect of settings
+
+### decisions
+
+- Density → wear factor (and whether it adds to the natural wear field or
+  replaces it there).
+
+what is  natural wear field now? isnt it constant? if yes - yes we have const level and add new wear field map to it
+
+  
+- Which planets become sources, how often and for how long (rebel status?).
+  When a source stops, does its ring decay or blow away?
+rebelion event - has big level, then decrease to med-high level . when become normal - slowly (1000+ sec)  decrease to natural level. 
+natural level - some planets has high level, like 0.2...0.5 of rebel, typically these are heavy planets with belts. use random. i suggest 30% of heavy planets and 5% of lighter. Except clean: Capital and ARF and start HQ in career that has HQ at start.
+  
+  
+- Persistence: blob pool or grid state must be saved with a run, because seed
+  and time alone do not rebuild it (unlike the natural field). A GPU grid is not
+  bit-exact, so it cannot be the gameplay truth. The shapes engine or a CPU grid
+  would have to be.
+
+i suggest if some difficulties or to optimize: make not strict byte-to-byte save/restore but save just particles pos and value to more or less recreate it. it is ok to be somewhat random in this field.
+  
+- Port exposure (`port ρ`) is the number a port/repair economy would read.
+disabled, deferred, until we think and do draft. only ship wear for now.
+
+### other
+
 drafts/prototype/space-weather-2clouds-c55h.html
 this has slider to change weather from 0 (fast, less predictable) to 1 (more stable, slow).
 add 50% wind speed to 0.
