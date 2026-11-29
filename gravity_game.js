@@ -222,7 +222,9 @@ const STATS_SAMPLES = 256;
 	 * replayed, so it never carries shots. */
 	function encodeLink(game) {
 		const rulePart = game.rule && game.rule !== RULE_TOUR ? '&rule=' + game.rule : '';
-		const fftPart = game.periodic ? '&fft=1' : '';
+		const fftPart = ruleIsMaxDist(game.rule)
+			? '&fft=' + (game.periodic ? '1' : '0')
+			: (game.periodic ? '&fft=1' : '');
 		const botPart = game.bot && game.bot !== BOT_OFF ? '&bot=' + game.bot : '';
 		const playerPart = game.player === PLAYER_BOT ? '&you=' + PLAYER_BOT : '';
 		const cheatPart = game.rule === RULE_CAREER && game.cheat ? '&cheat=' + game.cheat : '';
@@ -304,7 +306,7 @@ const STATS_SAMPLES = 256;
 		if (!rule) return null;
 		const fftText = params.get('fft');
 		if (fftText !== null && fftText !== '1' && fftText !== '0') return null;
-		const periodic = fftText === '1';
+		const periodic = fftText === null ? Boolean(rule.maxDist) : fftText === '1';
 		if (periodic && rule.name === RULE_ROUTE) return null;
 		const botText = params.get('bot');
 		const bot = botText === null ? BOT_OFF : BOTS[botText];
@@ -333,15 +335,17 @@ const STATS_SAMPLES = 256;
 		if (rule.name !== RULE_CAREER && giftAll + giftBot + giftHuman > 0) return null;
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
-		if (rule.planner && parts.length > 1) return null;
+		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
 		if (rule.name === RULE_CAREER && parts.length > 0) return null;
 		const shots = [];
-		const originCap = rule.maxDist ? OrbitWorld.PLANETS
+		const originCap = rule.maxDist ? MAXDIST_PLANETS
 			: (periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS);
 		for (const part of parts) {
 			const shot = decodeShot(part, rule.capSteps);
 			if (!shot || (shot.src === SRC_PLANETS && shot.origin >= originCap) ||
-				(rule.planner && (shot.abort !== NO_ABORT || shot.burns.length > 0))) {
+				(rule.planner && (shot.abort !== NO_ABORT || shot.burns.length > 0)) ||
+				(rule.maxDist && (shot.src !== SRC_PLANETS ||
+					(!rule.allowImpulse && shot.burns.length > 0)))) {
 				return null;
 			}
 			shots.push(shot);
@@ -566,8 +570,8 @@ const STATS_SAMPLES = 256;
 	function compareScores(ruleName, a, b) {
 		if (ruleIsMaxDist(ruleName)) {
 			if (Math.abs(a.score - b.score) > 0.5) return a.score - b.score;
-			if (a.farthestStep !== b.farthestStep) return a.farthestStep - b.farthestStep;
-			return a.slot - b.slot;
+			if (a.farthestStep !== b.farthestStep) return b.farthestStep - a.farthestStep;
+			return b.slot - a.slot;
 		}
 		if (ruleName === RULE_ROUTE) {
 			return Math.abs(a.length - b.length) > 0.5 ? a.length - b.length : 0;

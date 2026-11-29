@@ -150,4 +150,21 @@ if (!/[1-9]\d* px|DNF/.test(rivalScore)) {
 }
 console.log('rival: score', rivalScore);
 
-console.log('MAXDIST MODE OK · long strip, locked start, farthest launch & impulse');
+/* Shared starts must preserve topology through the actual hash-loading path,
+ * independent of the mode row's default and the query's selected topology. */
+for (const rule of ['maxdist-emc', 'maxdist-imp']) {
+	for (const fft of ['0', '1', null]) {
+		const hash = '#game=1&seed=7&rate=1&rule=' + rule +
+			(fft === null ? '' : '&fft=' + fft);
+		const linked = loadPage({ search: '?mode=lab&fft=0', hash });
+		const linkedSim = linked.context.GravityScene.sim;
+		if (linkedSim.periodic !== (fft !== '0')) {
+			throw new Error('shared trial lost topology: ' + hash);
+		}
+		if (linkedSim.worldW !== 4800 || linkedSim.planetCount !== 78) {
+			throw new Error('shared trial lost long-world geometry: ' + hash);
+		}
+	}
+}
+
+console.log('MAXDIST MODE OK · long strip, locked start, farthest launch, impulse & shared topology');
