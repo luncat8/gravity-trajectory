@@ -60,15 +60,9 @@ scratch.height = H;
 const scratchContext = scratch.getContext('2d');
 const image = scratchContext.createImageData(W, H);
 const values = new Float32Array((W + 1) * (H + 1));
-const thresholds = [0.16, 0.30, 0.47, 0.66];
-const palette = [
-	[[8, 14, 28], [54, 35, 91], [102, 49, 112], [171, 67, 105], [232, 114, 77]],
-	[[8, 14, 28], [35, 41, 104], [52, 66, 152], [77, 102, 192], [133, 160, 235]]
-];
-const lines = [
-	['#8170d5', '#b389e6', '#e6a0bb', '#ffc099'],
-	['#7c80d4', '#899ee8', '#a2bdf2', '#d0dfff']
-];
+const thresholds = OrbitWeather.CONTOURS;
+const palette = OrbitWeather.FILL;
+const lines = OrbitWeather.LINES;
 let world, scenes;
 let seconds = 0;
 let running = false;

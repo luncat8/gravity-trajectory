@@ -196,7 +196,21 @@
 		return Math.min(1, natural);
 	}
 
-	const api = { WEAR, INTERFERENCE, DRIFT, EVOLVE, COMBINED, createField, prepareField, sampleField };
+	/* Approved appearance (2026-11-29): contour levels, the fill below/between
+	 * them (index = levels reached) and one line colour per level, per effect.
+	 * Rendering only; intensity is not a wear or report factor. */
+	const CONTOURS = [0.16, 0.30, 0.47, 0.66];
+	const FILL = [
+		[[8, 14, 28], [54, 35, 91], [102, 49, 112], [171, 67, 105], [232, 114, 77]],
+		[[8, 14, 28], [35, 41, 104], [52, 66, 152], [77, 102, 192], [133, 160, 235]]
+	];
+	const LINES = [
+		['#8170d5', '#b389e6', '#e6a0bb', '#ffc099'],
+		['#7c80d4', '#899ee8', '#a2bdf2', '#d0dfff']
+	];
+
+	const api = { WEAR, INTERFERENCE, DRIFT, EVOLVE, COMBINED, CONTOURS, FILL, LINES,
+		createField, prepareField, sampleField };
 	if (typeof module !== 'undefined' && module.exports) module.exports = api;
 	else root.OrbitWeather = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

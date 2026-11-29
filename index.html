@@ -21,6 +21,8 @@
 	<label id="trailViewLabel" class="viewCheck" title="other players&rsquo; past-flight trails in every mode: rival companies in career, rival ships in the lab &middot; the own trail is the clean-render checkbox&rsquo;s job"><input id="trailView" type="checkbox" checked> trails</label>
 	<label id="predViewLabel" class="viewCheck" title="other players&rsquo; predicted trajectories with the time to their next landing, in every mode &middot; career: needs the HQ radar &mdash; the box locks until the facility is built, and building it also ticks this box &middot; hovering or pressing a rival ship reveals its path even with the box off &middot; display only, bots still read the radar &middot; best on long flights and simultaneous starts: see a rival&rsquo;s move, then out-aim or dodge"><input id="predView" type="checkbox"> predicted</label>
 	<label id="careerCleanLabel" class="viewCheck" title="clean canvas: hide the own past-flight trail and thick orbit visit highlights, highlighting planet outlines instead &middot; other players&rsquo; trails and predictions have their own checkboxes"><input id="careerClean" type="checkbox" checked> clean render</label>
+	<label id="weatherViewLabel" class="viewCheck" hidden title="career natural-weather preview; no gameplay effects yet &middot; seeded drifting and evolving clouds and belt on the shared world clock (pauses with it) &middot; wear warm, interference cool &middot; four contour levels of a 0&ndash;1 intensity that is not yet a wear or report factor">weather <select id="weatherView" class="miniSelect" aria-label="natural-weather preview layer"><option value="off">off</option><option value="wear">wear</option><option value="interference">interference</option></select></label>
+	<span id="weatherNote" class="viewBarTag" hidden>natural-weather preview &middot; no gameplay effects yet</span>
 	<label id="liteModeLabel" class="viewCheck" title="lite profile for slow devices: careers start on saved maps, a still background over static planets, no sound or postcards (?lite=1)"><input id="liteMode" type="checkbox"> lite</label>
 	<span id="viewTag" class="viewBarTag">space</span>
 	<div id="potentialLegend" class="potentialLegend" hidden aria-label="gravity zone legend" title="each planet spreads its g around it and nearby planets add up · clear is about 0, solid from 1 up">
@@ -605,6 +607,7 @@
 <script src="exec_queue.js"></script>
 <script src="gravity_fft.js"></script>
 <script src="orbit_world.js"></script>
+<script src="orbit_weather.js"></script>
 <script src="orbit_econ.js"></script>
 <script src="orbit_sim.js"></script>
 <script src="orbit_view.js"></script>
@@ -666,6 +669,7 @@
 <script src="gui_shop.js"></script>
 <script src="gui_book.js"></script>
 <script src="gui_view.js"></script>
+<script src="gui_weather.js"></script>
 <script src="gui_route.js"></script>
 <script src="gui_helper.js"></script>
 <script src="gui_replay.js"></script>

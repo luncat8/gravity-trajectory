@@ -112,6 +112,7 @@ const SLOW = [
 	['lite_mode_test.js', 6],
 	['periodic_gui_test.js', 12],
 	['view_prefs_test.js', 1],
+	['space_weather_view_test.js', 6],
 	['settings_presets_test.js', 9],
 	['maxdist_mode_test.js', 4],
 	['maxdist_cleanup_test.js', 4],
@@ -132,7 +133,8 @@ const BENCH = [
 	['game_bench.js', 40],
 	['career_bench.js', 240],
 	['career_bot_bench.js', 330],
-	['career_gravity_bench.js', 240]
+	['career_gravity_bench.js', 240],
+	['space_weather_view_bench.js', 2]
 ];
 
 /* the whole page wiring in a stub DOM: once per plan, not per step */

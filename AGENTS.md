@@ -74,7 +74,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | file | lines | owns |
 |---|---|---|
 | `gui_tables.js` | 280 | constants, gear/tech/science/help tables, speed presets, rule copy, stats plot sizes/labels |
-| `gui_settings.js` | 530 | declarative `localStorage` registry (46 settings), shareable URL builder, 16 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
+| `gui_settings.js` | 530 | declarative `localStorage` registry (52 settings), shareable URL builder, 16 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
 | `gui_help.js` | 62 | rule help drawer: open, pin, hold to preview |
 | `gui_share.js` | 197 | url copy, replay/bot links, load from link, bot log |
 | `gui_maps.js` | 505 | saved maps: the four buttons, the `?map=` boot, run capture and restore, status line |
@@ -83,6 +83,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | `gui_shop.js` | 752 | cost/cap/pad/gear text, purse checks, shop buttons, EMC claims, part and proto rows |
 | `gui_book.js` | 391 | task board, launch book, money trace, ranked launch list, rail lines |
 | `gui_view.js` | 480 | view mode, canvas resize, HUD rects and hit tests, world<->screen, slot accessors, playback |
+| `gui_weather.js` | 275 | career natural-weather preview: `#weatherView` select, render-owned `OrbitWeather` fields, sliced raster + contour bitmap on the shared clock (no gameplay effects) |
 | `gui_route.js` | 266 | route plan rows, best-route record/restore, route leader |
 | `gui_helper.js` | 594 | career helpers: goal table over the rule's landing factors, broad/focus/profit/quest scans, candidates, budgeted tick |
 | `gui_replay.js` | 194 | replay lifecycle, per-shot aim replay, verdicts, skip |

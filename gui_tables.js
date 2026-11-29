@@ -144,6 +144,11 @@ const VIEW_SPACE = 'space';
 const VIEW_FIELD = 'field';
 const VIEW_POTENTIAL = 'potential';
 const VIEW_MODES = [VIEW_SPACE, VIEW_FIELD, VIEW_POTENTIAL];
+/* career natural-weather preview layer (0.8.8 slice B), independent of the backdrop */
+const WEATHER_OFF = 'off';
+const WEATHER_WEAR = 'wear';
+const WEATHER_INTERFERENCE = 'interference';
+const WEATHER_VIEWS = [WEATHER_OFF, WEATHER_WEAR, WEATHER_INTERFERENCE];
 /* zoom frames owned by the renderer: the planet field, or the whole flight area */
 const FRAME_MAIN = OrbitScene.FRAME_MAIN;
 const FRAME_FULL = OrbitScene.FRAME_FULL;

@@ -87,6 +87,7 @@ with no fair opening: the registry is also the pool `load map` draws from, so
 | compact career playback and bot history | `career_actions_test`, `career_history_seed_test` (handover), `career_evacuation_test` (reported P8 returns and tow) |
 | full career save, clipboard fallback and H calls | `career_replay_test` |
 | remembered view checkboxes: `trails`, `clean render` (`gravity.trails`, `gravity.cleanRender`) | `view_prefs_test` |
+| `orbit_weather` natural field; career weather preview (`gui_weather.js`, `gravity.weatherView`) | `space_weather_field_test`, `space_weather_motion_test` (prototype), `space_weather_view_test` (page); `space_weather_view_bench` for rebuild costs |
 | universal settings storage, shareable URL subset, presets, factory reset and `⧉ copy` (`gui_settings.js`) | `settings_presets_test` |
 | the cheat panel: `gui_cheat.js`, `installStockUpgrades`, the recorded `cheat`/`credit` actions | `cheat_panel_test` |
 | the lite profile: `gui_lite.js`, the still backdrop in `orbit_view.js`, the boot pre-history, sound/postcard gates | `lite_mode_test` |

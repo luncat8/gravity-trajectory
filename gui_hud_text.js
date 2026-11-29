@@ -168,6 +168,7 @@ function draw(now) {
 		ctx.rect(0, 0, tradeSim.worldW, tradeSim.worldH);
 		ctx.clip();
 	}
+	drawWeather(now);
 	drawSystemVisits(tickNow);
 	if (careerRule()) drawCareerEmc();
 	drawWells();

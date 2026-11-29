@@ -115,6 +115,7 @@ const SETTINGS_DEFS = {
 	viewFull: boolField('gravity.viewFull', false),
 	trails: boolField('gravity.trails', true),
 	cleanRender: boolField('gravity.cleanRender', true),
+	weatherView: enumField('gravity.weatherView', WEATHER_OFF, WEATHER_VIEWS),
 	predicted: boolField('gravity.predicted', false),
 	lite: boolField('gravity.lite', false),
 	horizon: intField('gravity.horizon', 60, 5, 60),
@@ -575,6 +576,7 @@ function applyStoredLocalSettings() {
 		if (trailViewEl) trailViewEl.checked = trailRivalsOn;
 		predRivalsOn = readSetting('predicted');
 		if (predViewEl) predViewEl.checked = predRivalsOn;
+		setWeatherView(readSetting('weatherView'));
 		pauseOnLanding = readSetting('pauseOnLanding');
 		autoRepair = readSetting('autoRepair');
 		refreshCareerClockUi();
@@ -619,6 +621,7 @@ function resetAllSettings() {
 		predRivalsOn = settingDefault('predicted');
 		if (predViewEl) predViewEl.checked = predRivalsOn;
 		setViewMode(settingDefault('view'));
+		setWeatherView(settingDefault('weatherView'));
 		setViewFrame(FRAME_MAIN);
 		pauseOnLanding = settingDefault('pauseOnLanding');
 		autoRepair = settingDefault('autoRepair');

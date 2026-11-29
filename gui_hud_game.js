@@ -38,6 +38,7 @@ function refreshGameUi() {
 	if (careerHudEl) careerHudEl.hidden = !career;
 	if (gameHudEl) gameHudEl.hidden = !career;
 	if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
+	syncWeatherUi();
 	syncTrajectoryUi(career && !careerPlanning ? activeCareer() : null);
 	refreshCareerClockUi();
 	if (rivalGroupEl) rivalGroupEl.hidden = !game.on || RULES[game.rule].solo;
