@@ -265,6 +265,7 @@ function copyLegPlanSummary(dst, src) {
 		d2.steps = s2.steps;
 		d2.time = s2.time;
 		d2.length = s2.length;
+		d2.farthest = s2.farthest;
 		d2.cash = s2.cash;
 		d2.fee = s2.fee;
 		d2.wear = s2.wear;
@@ -276,7 +277,7 @@ function copyLegPlanSummary(dst, src) {
 }
 
 function evaluatePlanQuestHit(career, sim, origin, speed, body, steps, length,
-	logPlanet, logStep, logDwell, logCount, outWin) {
+	logPlanet, logStep, logDwell, logCount, outWin, farthest) {
 	bot.prepareCareerExitProbe(sim);
 	const condition = previewStartCondition(career, sim, origin, speed);
 	const reportUntil = GravityGame.forecastReportUntil(career, condition, speed, 0);
@@ -287,6 +288,7 @@ function evaluatePlanQuestHit(career, sim, origin, speed, body, steps, length,
 	helperPlanInput.speed = speed;
 	helperPlanInput.flownLen = 0;
 	helperPlanInput.length = length;
+	helperPlanInput.farthest = farthest;
 	helperPlanInput.steps = steps;
 	helperPlanInput.visitPay = visitPay;
 	helperPlanInput.bribe = 0;
@@ -345,7 +347,7 @@ function helperScore(probe, cand) {
 			const speed = GravityGame.speedOf(cand.speedU);
 			const total = evaluatePlanQuestHit(career, sim, origin, speed, probe.predBody,
 				probe.predSteps, probe.predLength, probe.predLogPlanet, probe.predLogStep,
-				probe.predLogDwell, probe.predLogCount, helperPlanScratch);
+				probe.predLogDwell, probe.predLogCount, helperPlanScratch, probe.predFarthest);
 			if (!Number.isFinite(total)) return -Infinity;
 			helperLastMoney.net = helperPlanScratch.leg1Net;
 			helperLastMoney.cash = helperPlanScratch.leg1Cash;
@@ -584,7 +586,7 @@ function helperMakeProfit(origin, count, requireEmc) {
 
 /* the seed slot: a saved shot priced for the scan, reused between presses */
 const helperSeed = {
-	origin: -1, angleU: 0, speedU: 0, length: 0, steps: 0,
+	origin: -1, angleU: 0, speedU: 0, length: 0, farthest: 0, steps: 0,
 	reason: END_IMPACT, body: -1, score: -Infinity, money: 0, credit: 0, leg: 0,
 	hasSecond: false, twoLegTotal: -Infinity, leg1StepNet: -Infinity,
 	leg2Body: -1, leg2Net: -Infinity, leg2Leg: 0, slot: -1, prospective: false
@@ -608,7 +610,7 @@ function helperBookSeed(career, origin, goalKey) {
 		if (goalKey === 'planQuest') {
 			const score = evaluatePlanQuestHit(career, activeCareerSim(), entry.origin, speed,
 				entry.body, entry.steps, entry.length, entry.logPlanet, entry.logStep,
-				entry.logDwell, entry.logCount, helperPlanScratch);
+				entry.logDwell, entry.logCount, helperPlanScratch, entry.farthest);
 			if (!Number.isFinite(score) || (best !== null && score <= best.score)) continue;
 			copyLegPlanSummary(helperPlanWin, helperPlanScratch);
 			helperBestLeg1Log.time = entry.time;
@@ -619,6 +621,7 @@ function helperBookSeed(career, origin, goalKey) {
 			helperSeed.angleU = entry.angleU;
 			helperSeed.speedU = entry.speedU;
 			helperSeed.length = entry.length;
+			helperSeed.farthest = entry.farthest;
 			helperSeed.steps = entry.steps;
 			helperSeed.body = entry.body;
 			helperSeed.score = score;
@@ -645,6 +648,7 @@ function helperBookSeed(career, origin, goalKey) {
 		helperSeed.angleU = entry.angleU;
 		helperSeed.speedU = entry.speedU;
 		helperSeed.length = entry.length;
+		helperSeed.farthest = entry.farthest;
 		helperSeed.steps = entry.steps;
 		helperSeed.body = entry.body;
 		helperSeed.score = score;
@@ -690,6 +694,7 @@ function helperStartCareer(goal, mode, build) {
 			helperSeed.angleU = GravityGame.angleUnits(aimAngle);
 			helperSeed.speedU = GravityGame.speedUnits(aimSpeed);
 			helperSeed.length = sim.predLength;
+			helperSeed.farthest = sim.predFarthest;
 			helperSeed.steps = sim.predSteps;
 			helperSeed.body = sim.predBody;
 			helperSeed.score = score;
@@ -895,7 +900,7 @@ function helperTick(budgetMs) {
 					}
 					helperState.best = {
 						origin: cand.origin, angleU: cand.angleU, speedU: cand.speedU,
-						length: helperProbe.predLength, steps: helperProbe.predSteps,
+						length: helperProbe.predLength, farthest: helperProbe.predFarthest, steps: helperProbe.predSteps,
 						reason: helperProbe.predReason, body: helperProbe.predBody,
 						score: score, money: helperLastMoney.net, leg: helperLastMoney.leg,
 						hasSecond: helperLastMoney.hasSecond,
@@ -924,7 +929,7 @@ function helperTick(budgetMs) {
 							saveBookTraceData({
 								origin: best.origin, angleU: best.angleU, speedU: best.speedU,
 								body: best.body, steps: best.steps, time: helperBestLeg1Log.time,
-								length: best.length, score: helperBestLeg1Log.net,
+								length: best.length, farthest: best.farthest, score: helperBestLeg1Log.net,
 								money: helperBestLeg1Log.cash,
 								logPlanet: helperBestLeg1Log.logPlanet,
 								logStep: helperBestLeg1Log.logStep,
@@ -936,7 +941,7 @@ function helperTick(budgetMs) {
 								saveBookTraceData({
 									origin: l2.origin, angleU: l2.angleU, speedU: l2.speedU,
 									body: l2.body, steps: l2.steps, time: l2.time,
-									length: l2.length, score: l2.net, money: l2.cash,
+									length: l2.length, farthest: l2.farthest, score: l2.net, money: l2.cash,
 									logPlanet: l2.logPlanet, logStep: l2.logStep,
 									logDwell: l2.logDwell, logCount: l2.logCount
 								});

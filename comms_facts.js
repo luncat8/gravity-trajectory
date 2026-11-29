@@ -188,6 +188,7 @@
 			sportOpen: sportOpen,
 			sportPlanet: sportOpen ? sport.planet : -1,
 			sportMinLength: sportOpen ? sport.minLength : 0,
+			sportGoal: sportOpen ? GravityGame.sportGoalText(sport) : '',
 			sportReward: sportOpen ? sport.reward : 0,
 			sportLeftSec: sportOpen
 				? Math.max(0, Math.round((sport.deadline - clockSteps) * GravitySim.DT)) : 0,
@@ -312,6 +313,7 @@
 			sportOpen: false,
 			sportPlanet: -1,
 			sportMinLength: 0,
+			sportGoal: '',
 			sportReward: 0,
 			sportLeftSec: 0,
 			contractOpen: false,
@@ -967,6 +969,7 @@
 		bribeArrestPct: s => whole(s.bribeArrestPct) + '%',
 		sportPlanetTag: s => planetLabel(s.sportPlanet),
 		sportMinLength: s => whole(s.sportMinLength) + ' px',
+		sportGoal: s => s.sportGoal,
 		sportReward: s => money(s.sportReward),
 		sportLeft: s => whole(s.sportLeftSec) + ' s',
 		contractSummary: s => s.contractOpen

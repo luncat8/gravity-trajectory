@@ -549,7 +549,8 @@
 			shots: r.shots,
 			visited: route ? r.routeVisits : r.sim.visitedCount,
 			steps: this.scoreSteps(idx),
-			length: route ? r.routeLength : undefined
+			length: route ? r.routeLength : GravityGame.ruleIsMaxDist(this.rule)
+				? (r.sim.dnf ? 0 : r.sim.farthest) : undefined
 		});
 	};
 	GravityBot.SLICE_CANDIDATES = SLICE_CANDIDATES;

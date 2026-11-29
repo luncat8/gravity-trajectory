@@ -83,7 +83,7 @@ function clearMaxDistStamps() {
 	bot.exitProbe.returnToStart = false;
 	bot.burnShotSim.maxDist = false;
 	bot.burnShotSim.returnToStart = false;
-	for (let i = 0; i < bot.count; i++) {
+	for (let i = 0; i < bot.rivals.length; i++) {
 		const r = bot.rivals[i];
 		if (!r || !r.sim) continue;
 		r.sim.maxDist = false;
@@ -111,7 +111,15 @@ function resetMaxDistRun() {
 	game.rule = RULE_TOUR;
 	game.farthest = 0;
 	game.length = 0;
+	game.planetUniverse = 0;
 	resetWorldSize();
+	initPlanetUniverse(planetUniverseDefault(PLAY_LAB));
+	tradeSim.setEmptyMask(null);
+	scene.reset(tradeSim.seed, true);
+	scene.settle();
+	clearCargo();
+	applyPlanetUniverse();
+	attachWorld();
 }
 
 /* copy a finished flight's farthest record into the slot's score fields; the

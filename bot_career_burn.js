@@ -535,6 +535,7 @@
 		to.fromBook = from.fromBook;
 		to.builds = from.builds;
 		to.length = from.length;
+		to.farthest = from.farthest;
 		to.steps = from.steps;
 		to.burnGain = from.burnGain;
 		to.burnBody = from.burnBody;
@@ -772,6 +773,7 @@
 		best.exitSource = shot.exitSource;
 		best.builds = shot.builds;
 		best.length = 0;
+		best.farthest = 0;
 		best.steps = shot.steps;
 		best.fromBook = false;
 		best.burnGain = shot.burnGain;

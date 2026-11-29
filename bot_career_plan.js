@@ -121,7 +121,7 @@
 		GravityGame.recordLaunch(career.launchBook, tag, {
 			origin: best.origin, angleU: best.angleU, speedU: best.speedU,
 			body: best.body, steps: best.steps, time: best.steps * GravitySim.DT,
-			length: best.length, score: best.score, money: best.taskPay,
+			length: best.length, farthest: best.farthest, score: best.score, money: best.taskPay,
 			logPlanet: this.careerLogPlanet, logStep: this.careerLogStep,
 			logDwell: this.careerLogDwell,
 			logCount: this.careerLogCount

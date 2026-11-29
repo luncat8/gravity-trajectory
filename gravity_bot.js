@@ -274,7 +274,7 @@
 			score: -Infinity, taskPay: 0, cashNet: 0, leg: GravityGame.LEG_NONE,
 			padValue: 0, energy: 0, wait: 0, fee: 0,
 			exitCost: Infinity, exitSource: '', fromBook: false,
-			builds: false, length: 0, steps: 0, burnGain: 0, burnBody: -1,
+			builds: false, length: 0, farthest: 0, steps: 0, burnGain: 0, burnBody: -1,
 			fuelKg: 0, fuelProducedKg: 0, fuelBoughtKg: 0
 		};
 		this.careerSparePlan = {
@@ -282,7 +282,7 @@
 			score: -Infinity, taskPay: 0, cashNet: 0, leg: GravityGame.LEG_NONE,
 			padValue: 0, energy: 0, wait: 0, fee: 0,
 			exitCost: Infinity, exitSource: '', fromBook: false,
-			builds: false, length: 0, steps: 0, burnGain: 0, burnBody: -1,
+			builds: false, length: 0, farthest: 0, steps: 0, burnGain: 0, burnBody: -1,
 			fuelKg: 0, fuelProducedKg: 0, fuelBoughtKg: 0
 		};
 		this.careerFuelQuote = { kg: 0, produceKg: 0, buyKg: 0 };
@@ -316,7 +316,7 @@
 		};
 		this.careerLeg = GravityGame.createLegPlan();
 		this.careerLegInput = {
-			origin: -1, body: -1, speed: 0, flownLen: 0, length: 0, steps: 0,
+			origin: -1, body: -1, speed: 0, flownLen: 0, length: 0, farthest: 0, steps: 0,
 			visitPay: 0, bribe: 0, condition: undefined, burnDv: 0, fee: 0,
 			logPlanet: null, logStep: null, logDwell: null, logCount: 0
 		};

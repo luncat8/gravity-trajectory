@@ -53,7 +53,7 @@ function taskRowHtml(career, index) {
 			: 'starts in ' + toGun + ' s';
 		let sportHtml = '<div class="careerRow"><span class="careerKind">sport</span>' +
 			'<span class="careerNow">' + planetName(task.planet) + ' · ' + when +
-			' · land ≥ ' + task.minLength + ' px</span><span class="careerBtns">pool +' +
+			' · ' + GravityGame.sportGoalText(task) + '</span><span class="careerBtns">pool +' +
 			task.reward.toFixed(2);
 		if (task.state === GravityGame.TASK_OFFERED) {
 			const ok = GravityGame.canAccept(career, index);
@@ -217,6 +217,7 @@ function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, log
 			shotLegInput.speed = speed;
 			shotLegInput.flownLen = 0;
 			shotLegInput.length = length;
+			shotLegInput.farthest = farthest;
 			shotLegInput.steps = steps;
 			shotLegInput.visitPay = visitPay;
 			shotLegInput.bribe = 0;
@@ -299,7 +300,7 @@ function saveBookTraceData(trace) {
 		Number.isFinite(entry.score) ? entry.score : null, entry.money,
 		Array.from(entry.logPlanet.subarray(0, entry.logCount)),
 		Array.from(entry.logStep.subarray(0, entry.logCount)),
-		Array.from(entry.logDwell.subarray(0, entry.logCount))] });
+		Array.from(entry.logDwell.subarray(0, entry.logCount)), entry.farthest] });
 	return entry;
 }
 
@@ -310,27 +311,27 @@ function saveTrace(probe, origin, angleU, speedU, precomputedMoney) {
 	const money = precomputedMoney || traceMoney(probe, origin, GravityGame.speedOf(speedU));
 	saveBookTraceData({
 		origin: origin, angleU: angleU, speedU: speedU, body: probe.predBody,
-		steps: probe.predSteps, time: probe.predTime, length: probe.predLength,
+		steps: probe.predSteps, time: probe.predTime, length: probe.predLength, farthest: probe.predFarthest,
 		score: money.net, money: money.cash, logPlanet: probe.predLogPlanet,
 		logStep: probe.predLogStep, logDwell: probe.predLogDwell, logCount: probe.predLogCount
 	});
 }
 
-/* A 13-element tuple carries `logDwell`; recordings from before the stay-pay
- * trail (12 elements) re-price their rows with zero dwell. */
+/* The trace tuple carries dwell and geometric farthest for sport pricing. */
 function applyCareerBookTrace(trace) {
-	if (!Array.isArray(trace) || (trace.length !== 12 && trace.length !== 13) ||
+	if (!Array.isArray(trace) || (trace.length < 12 || trace.length > 14) ||
 		!trace.slice(0, 8).every(Number.isFinite) ||
 		(trace[8] !== null && !Number.isFinite(trace[8])) || !Number.isFinite(trace[9])) return false;
 	const [tag, origin, angleU, speedU, body, steps, time, length, score, money, logPlanet, logStep,
-		logDwell] = trace;
+		logDwell, farthest = 0] = trace;
+	if (!Number.isFinite(farthest) || farthest < 0) return false;
 	if (!Array.isArray(logPlanet) || !Array.isArray(logStep) || logPlanet.length !== logStep.length ||
 		logStep.length > GravityGame.BOOK_LOG_MAX ||
 		(logDwell !== undefined && logDwell.length !== logStep.length) ||
 		!logPlanet.every(p => Number.isInteger(p) && p >= 0 && p < PLANETS) || !logStep.every(Number.isInteger) ||
 		(logDwell !== undefined && !logDwell.every(Number.isInteger))) return false;
 	GravityGame.recordLaunch(activeCareer().launchBook, tag, {
-		origin, angleU, speedU, body, steps, time, length, score: score ?? -Infinity, money,
+		origin, angleU, speedU, body, steps, time, length, farthest, score: score ?? -Infinity, money,
 		logPlanet, logStep, logDwell, logCount: logStep.length
 	});
 	return true;

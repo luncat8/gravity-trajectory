@@ -13,7 +13,7 @@
 	'use strict';
 	const {
 		GravitySim, OrbitWorld, OrbitTech, OrbitScience, STATS_SAMPLES, RULES, CHEAT_ENDGAME, CAREER,
-		BOARD_SIZE, TASK_NONE, TASK_OFFERED, CAREER_OPEN, SALT_HQ, COMMERCIAL_PAD, specialPlanetsOn,
+		BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, SALT_HQ, COMMERCIAL_PAD, specialPlanetsOn,
 		price, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
 		openFlight, planetInPlay, createLaunchBook, resetLaunchBook, createSportRecord,
 		setCommercial, refreshNetwork, syncCareerNetwork, returnLandingVisits, hqMask, pickHq,
@@ -47,7 +47,7 @@
 
 	function createTask() {
 		return { kind: TASK_NONE, state: TASK_OFFERED, good: 0, tons: 0, from: -1, to: -1,
-			planet: -1, minLength: 0, reward: 0, deadline: 0, startsAt: 0, tourist: false,
+			planet: -1, discipline: SPORT_LENGTH, minLength: 0, minFarthest: 0, variant: '', reward: 0, deadline: 0, startsAt: 0, tourist: false,
 			fragile: false, deep: false, medics: 0, patients: 0, aboard: 0, capitalRefund: 0 };
 	}
 

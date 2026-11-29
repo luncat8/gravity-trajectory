@@ -12,7 +12,7 @@
 	'use strict';
 	const {
 		GravitySim, OrbitWorld, OrbitEcon, CAREER, COMPETE_SLOT, SPORT_LENGTH, SPORT_MAXDIST,
-		TASK_NONE, TASK_COMPETE, TASK_ACCEPTED, SALT_TASK, clearTask, draw01, round2, pay, colonyInPlay
+		TASK_NONE, TASK_COMPETE, TASK_ACCEPTED, SALT_TASK, clearTask, draw01, round2, pay, colonyInPlay, planetInPlay
 	} = inner;
 
 	/* the shared race (0.7.41): one galaxy-wide event announced on a board
@@ -55,6 +55,7 @@
 		}
 		task.kind = TASK_COMPETE;
 		task.planet = sport.planet;
+		task.discipline = sport.discipline;
 		task.minLength = sport.minLength;
 		task.minFarthest = sport.minFarthest;
 		task.variant = sport.variant;
@@ -80,7 +81,9 @@
 		if (sport.kind !== task.kind) return true;
 		return sport.kind === TASK_COMPETE &&
 			(task.reward !== sport.pool || task.startsAt !== sport.startsAt ||
-				task.deadline !== sport.deadline);
+				task.deadline !== sport.deadline || task.planet !== sport.planet ||
+				task.discipline !== sport.discipline || task.variant !== sport.variant ||
+				task.minLength !== sport.minLength || task.minFarthest !== sport.minFarthest);
 	}
 
 	/* the race planet: a colonized, in-play planet with people still on it */
@@ -95,6 +98,23 @@
 			return colony.planet;
 		}
 		return -1;
+	}
+
+	/* Unlike odometer length, displacement is bounded on a wrapped map. Size
+	 * the bar from the active map's spread, not the length race's 1500–3000 px. */
+	function sportFarthestBar(career, trade, planet) {
+		let spread = 0;
+		for (let p = 0; p < trade.planetCount; p++) {
+			if (!planetInPlay(career, p)) continue;
+			let dx = trade.planetX[p] - trade.planetX[planet];
+			let dy = trade.planetY[p] - trade.planetY[planet];
+			if (trade.periodic) {
+				dx = GravitySim.minImage(dx, trade.worldW);
+				dy = GravitySim.minImage(dy, trade.worldH);
+			}
+			spread = Math.max(spread, Math.hypot(dx, dy));
+		}
+		return Math.max(1, Math.floor(spread * (0.35 + 0.3 * sportDraw(career)) / 50)) * 50;
 	}
 
 	/* announce the next event on a board refresh once the idle wait drawn at the
@@ -114,8 +134,7 @@
 		sport.discipline = roll < CAREER.maxdistShare ? SPORT_MAXDIST : SPORT_LENGTH;
 		if (sport.discipline === SPORT_MAXDIST) {
 			sport.variant = sportDraw(career) < 0.5 ? 'emc-return' : 'imp-landfar';
-			sport.minFarthest = Math.round((CAREER.competeMinPx +
-				sportDraw(career) * CAREER.competeSpanPx) / 50) * 50;
+			sport.minFarthest = sportFarthestBar(career, trade, planet);
 			sport.minLength = 0;
 		} else {
 			sport.variant = '';
@@ -183,6 +202,21 @@
 		return step;
 	}
 
+	/* Shared by settlement, forecasts and bot entry; a missing distance is not
+	 * evidence of a winning trace. EMC-return permits no impulse assistance. */
+	function sportFlightMeets(sport, origin, body, length, farthest, burned) {
+		if (origin !== sport.planet || !(body >= 0)) return false;
+		if (sport.discipline !== SPORT_MAXDIST) return length >= sport.minLength;
+		if (!(farthest >= sport.minFarthest)) return false;
+		return sport.variant !== 'emc-return' || (body === sport.planet && !burned);
+	}
+
+	function sportGoalText(sport) {
+		if (sport.discipline !== SPORT_MAXDIST) return 'land ≥ ' + sport.minLength + ' px';
+		return 'farthest ≥ ' + sport.minFarthest + ' px · ' +
+			(sport.variant === 'emc-return' ? 'EMC · return to start' : 'IMP allowed · land anywhere');
+	}
+
 	/* the race judged at a landing: an entered company that launched from the
 	 * race planet at or after the gun, met the discipline's bar and lands
 	 * inside the window takes the pool and closes the event for every actor.
@@ -195,17 +229,16 @@
 		if (career.tasks[COMPETE_SLOT].state !== TASK_ACCEPTED) return;
 		if (sim.origin !== sport.planet || career.flightStartStep < sport.startsAt ||
 			step > sport.deadline) return;
-		if (sport.discipline === SPORT_MAXDIST) {
-			if (sim.farthest < sport.minFarthest) return;
-			if (sport.variant === 'emc-return' && sim.endBody !== sport.planet) return;
-		} else if (sim.flightLength < sport.minLength) return;
+		if (!sportFlightMeets(sport, sim.origin, sim.endBody, sim.flightLength,
+			sim.farthest, career.lastFuel > 0)) return;
 		closeSport(career, sport, career, step);
 	}
 
 	Object.assign(GravityGame, {
-		ANNOUNCE_SEC, sportStateOf, sportHoldStep, sportMirrorStale
+		ANNOUNCE_SEC, sportStateOf, sportHoldStep, sportMirrorStale, sportFlightMeets, sportGoalText
 	});
 	Object.assign(inner, {
-		sportStateOf, syncSportSlot, syncSportMirrors, announceSport, expireSport, settleSport
+		sportStateOf, syncSportSlot, syncSportMirrors, announceSport, expireSport, settleSport,
+		sportFlightMeets
 	});
 });

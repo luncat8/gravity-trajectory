@@ -68,7 +68,7 @@ const FAST = [
 	['fragile_test.js', 10],
 	['politics_test.js', 15],
 	['saved_map_test.js', 10],
-	['competition_test.js', 0.5],
+	['competition_test.js', 4],
 	['map_gen_test.js', 0.2]
 ];
 
@@ -107,6 +107,7 @@ const SLOW = [
 	['view_prefs_test.js', 1],
 	['settings_presets_test.js', 9],
 	['maxdist_mode_test.js', 4],
+	['maxdist_cleanup_test.js', 4],
 	['career_departure_test.js', 85],
 	['career_start_seat_test.js', 8],
 	['career_start_fairness.js', 20],

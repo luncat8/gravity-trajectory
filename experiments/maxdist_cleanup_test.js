@@ -1,160 +1,106 @@
-/*
- * Max-distance mode-switch cleanup (0.8.1 §3): stopping a maxdist run must
- * return every sim to the topology's own dimensions, clear the maxDist /
- * returnToStart stamps and the mode ships, and resync the camera. Also
- * covers the field renderer's body cap (the 78-planet strip) and the
- * dynamic area box.
- */
+/* Max-distance transitions must rebuild the world, not just relabel its size.
+ * Run: node experiments/maxdist_cleanup_test.js */
 'use strict';
 
+const assert = require('assert');
+const vm = require('vm');
 const { loadPage } = require('./dom_stub.js');
+const Field = require('../gravity_field.js');
 
-let failures = 0;
-function check(name, cond, detail) {
-	if (cond) {
-		console.log('ok - ' + name);
-	} else {
-		failures += 1;
-		console.log('FAIL - ' + name + (detail ? ' :: ' + detail : ''));
-	}
+function get(env, source) {
+	return vm.runInContext(source, env.context);
 }
 
-/* the ordinary world sizes each topology defaults to */
-const CLASSIC_W = 1600, CLASSIC_H = 1000;
-const PERIODIC_W = 3200, PERIODIC_H = 2000;
-const STRIP_W = 4800, STRIP_H = 1000;
-
-function simStamps(env) {
+function checkOrdinaryWorld(env, periodic) {
 	const ctx = env.context;
 	const trade = ctx.OrbitScene.sim;
-	const cargo = ctx.GravityScene.sim;
-	const bot = ctx.GravityScene.bot;
-	return {
-		trade: { w: trade.worldW, h: trade.worldH, maxDist: trade.maxDist, ret: trade.returnToStart },
-		cargo: { w: cargo.worldW, h: cargo.worldH, maxDist: cargo.maxDist, ret: cargo.returnToStart, ship: cargo.ship },
-		probe: { w: bot.probe.worldW, maxDist: bot.probe.maxDist, ret: bot.probe.returnToStart },
-		exit: { w: bot.exitProbe.worldW, maxDist: bot.exitProbe.maxDist, ret: bot.exitProbe.returnToStart },
-		burn: { w: bot.burnShotSim.worldW, maxDist: bot.burnShotSim.maxDist, ret: bot.burnShotSim.returnToStart },
-		rival0: bot.rivals[0] && bot.rivals[0].sim
-			? { w: bot.rivals[0].sim.worldW, maxDist: bot.rivals[0].sim.maxDist, ret: bot.rivals[0].sim.returnToStart, ship: bot.rivals[0].sim.ship }
-			: null
-	};
+	const w = periodic ? 3200 : 1600;
+	const h = periodic ? 2000 : 1000;
+	const count = periodic ? 104 : 26;
+	assert.strictEqual(trade.worldW, w);
+	assert.strictEqual(trade.worldH, h);
+	assert.strictEqual(trade.world.width, w, 'generated geometry must match metadata');
+	assert.strictEqual(trade.world.height, h);
+	assert.strictEqual(trade.world.planetCount, periodic ? 192 : 48);
+	assert.strictEqual(get(env, 'planetCount'), count, 'ordinary active roster');
+	assert.strictEqual(ctx.GravityScene.sim.planetCount, count);
+	assert.strictEqual(get(env, 'planetMask.reduce((n, p) => n + p, 0)'), count);
+	assert.ok(get(env, 'slotModeShip.every(s => s === null)'));
+	assert.strictEqual(ctx.GravityScene.game.modeShip, null);
+	assert.strictEqual(ctx.GravityScene.bot.maxDistStart, -1);
+	assert.strictEqual(env.elements.get('viewFullLabel').hidden, periodic);
+	for (let p = 0; p < trade.planetCount; p++) {
+		assert.ok(trade.planetX[p] >= 0 && trade.planetX[p] <= w, 'planet x inside rebuilt world');
+		assert.ok(trade.planetY[p] >= 0 && trade.planetY[p] <= h, 'planet y inside rebuilt world');
+	}
+	const sims = get(env, '[cargoSim, helperProbe, bot.probe, bot.exitProbe, bot.burnShotSim, ...bot.rivals.map(r => r.sim)]');
+	for (const sim of sims) {
+		assert.strictEqual(sim.worldW, w);
+		assert.strictEqual(sim.worldH, h);
+		assert.strictEqual(sim.periodic, periodic);
+		assert.strictEqual(sim.maxDist, false);
+		assert.strictEqual(sim.returnToStart, false);
+		assert.strictEqual(sim.ship, null);
+	}
+	assert.strictEqual(trade.maxDist, false);
+	assert.strictEqual(trade.returnToStart, false);
+	assert.ok(ctx.OrbitScene.view.scale > 0);
 }
 
-function allClean(s, w, h) {
-	if (s.trade.w !== w || s.trade.h !== h) return 'trade ' + s.trade.w + 'x' + s.trade.h;
-	if (s.cargo.w !== w || s.cargo.h !== h) return 'cargo ' + s.cargo.w + 'x' + s.cargo.h;
-	if (s.probe.w !== w) return 'probe ' + s.probe.w;
-	if (s.exit.w !== w) return 'exit ' + s.exit.w;
-	if (s.burn.w !== w) return 'burn ' + s.burn.w;
-	if (s.rival0 && (s.rival0.w !== w || s.rival0.maxDist || s.rival0.ret || s.rival0.ship)) {
-		return 'rival0 ' + JSON.stringify(s.rival0);
+for (const periodic of [false, true]) {
+	for (const rule of ['maxdist-emc', 'maxdist-imp']) {
+		const env = loadPage({ search: '?mode=' + rule + '&seed=7&fft=' + Number(periodic) });
+		env.runFrames(2);
+		assert.strictEqual(env.context.OrbitScene.sim.world.width, 4800);
+		assert.strictEqual(env.context.GravityScene.sim.planetCount, 78);
+		assert.strictEqual(env.elements.get('viewFullLabel').hidden, true);
+		const priorX = env.context.OrbitScene.sim.planetX;
+		env.context.GravityScene.stopGame();
+		env.runFrames(2);
+		checkOrdinaryWorld(env, periodic);
+		assert.notStrictEqual(env.context.OrbitScene.sim.planetX, priorX, 'lab gets fresh world arrays');
+		assert.strictEqual(env.context.GravityScene.game.on, false);
+		assert.strictEqual(env.context.GravityScene.sim.status, 0, 'old trial cannot keep flying in lab');
+		console.log('ok - ' + rule + ' → lab · ' + (periodic ? 'periodic' : 'open'));
 	}
-	for (const k of ['trade', 'cargo', 'probe', 'exit', 'burn']) {
-		if (s[k].maxDist || s[k].ret) return k + ' flags';
-	}
-	if (s.cargo.ship) return 'cargo.ship';
-	return null;
-}
-
-/* ── 1. maxdist (periodic default) → lab: full cleanup ── */
-{
-	const env = loadPage({ search: '?mode=maxdist-emc&seed=7' });
-	env.runFrames(4);
-	const ctx = env.context;
-	const s0 = simStamps(env);
-	check('maxdist boot: trade is the 4800x1000 strip',
-		s0.trade.w === STRIP_W && s0.trade.h === STRIP_H, JSON.stringify(s0.trade));
-	check('maxdist boot: cargo carries maxDist/returnToStart',
-		s0.cargo.maxDist === true && s0.cargo.ret === true, JSON.stringify(s0.cargo));
-
-	ctx.GravityScene.stopGame();
+	const env = loadPage({ search: '?mode=maxdist-emc&seed=7&fft=' + Number(periodic) });
 	env.runFrames(2);
-	const s1 = simStamps(env);
-	/* maxdist defaults to periodic, so the reset returns to the torus default */
-	const bad = allClean(s1, PERIODIC_W, PERIODIC_H);
-	check('stopGame from maxdist: every sim back to 3200x2000 with no maxDist stamp',
-		bad === null, bad || JSON.stringify(s1));
-	check('stopGame from maxdist: cargo.ship cleared', s1.cargo.ship === null);
-	check('stopGame from maxdist: game.rule back to tour',
-		ctx.GravityScene.rule() === 'tour', 'rule ' + ctx.GravityScene.rule());
-	const view = ctx.OrbitScene.view;
-	check('stopGame from maxdist: view scale reframes the 1600x1000 world',
-		view.scale > 0 && view.scale < 1, 'scale ' + view.scale);
-}
-
-/* ── 2. maxdist → tour: cleanup on a rule switch ── */
-{
-	const env = loadPage({ search: '?mode=maxdist-emc&seed=7' });
-	env.runFrames(4);
 	env.context.GravityScene.setPlayMode('tour');
-	env.runFrames(4);
-	const s = simStamps(env);
-	/* the topology checkbox survives the switch: periodic stays, so the tour
-	 * world is the 3200x2000 torus, not classic */
-	const bad = allClean(s, PERIODIC_W, PERIODIC_H);
-	check('maxdist → tour: sims back to 3200x2000 with no maxDist stamp',
-		bad === null, bad || JSON.stringify(s));
-	check('maxdist → tour: cargo.ship cleared', s.cargo.ship === null);
-}
-
-/* ── 3. periodic maxdist → lab keeps periodic dimensions ── */
-{
-	const env = loadPage({ search: '?mode=maxdist-emc&seed=7&fft=1' });
-	env.runFrames(4);
-	const s0 = simStamps(env);
-	check('maxdist periodic boot: 4800x1000 strip', s0.trade.w === STRIP_W && s0.trade.h === STRIP_H,
-		JSON.stringify(s0.trade));
-	env.context.GravityScene.stopGame();
 	env.runFrames(2);
-	const s1 = simStamps(env);
-	const bad = allClean(s1, PERIODIC_W, PERIODIC_H);
-	check('maxdist periodic → lab: sims back to 3200x2000 torus with no maxDist stamp',
-		bad === null, bad || JSON.stringify(s1));
+	checkOrdinaryWorld(env, periodic);
+	assert.strictEqual(env.context.GravityScene.game.rule, 'tour');
+	console.log('ok - maxdist → tour · ' + (periodic ? 'periodic' : 'open'));
 }
 
-/* ── 4. open-strip maxdist → lab keeps open dimensions ── */
+/* A topology change inside the trial must retain the strip and rebuild its
+ * snapshot; returning to lab must then use the newly selected topology. */
 {
-	const env = loadPage({ search: '?mode=maxdist-emc&seed=7&fft=0' });
-	env.runFrames(4);
-	const s0 = simStamps(env);
-	check('maxdist open boot: 4800x1000 strip, not periodic',
-		s0.trade.w === STRIP_W && s0.trade.h === STRIP_H && s0.trade.maxDist === true,
-		JSON.stringify(s0.trade));
-	env.context.GravityScene.stopGame();
+	const env = loadPage({ search: '?mode=maxdist-emc&seed=7' });
 	env.runFrames(2);
-	const s1 = simStamps(env);
-	const bad = allClean(s1, CLASSIC_W, CLASSIC_H);
-	check('maxdist open → lab: sims back to 1600x1000 with no maxDist stamp',
-		bad === null, bad || JSON.stringify(s1));
+	env.context.GravityScene.setPeriodic(false);
+	env.runFrames(2);
+	assert.strictEqual(env.context.OrbitScene.sim.world.width, 4800);
+	assert.strictEqual(env.context.GravityScene.sim.periodic, false);
+	assert.strictEqual(env.context.GravityScene.sim.returnToStart, true);
+	env.context.GravityScene.setPlayMode('lab');
+	env.runFrames(2);
+	checkOrdinaryWorld(env, false);
+	console.log('ok - periodic trial → open trial → lab');
 }
 
-/* ── 5. field renderer caps: the 78-planet strip renders fully ── */
+/* The CPU raster must include the last strip planet, not silently stop at 48. */
 {
-	/* MAX_BODIES must cover MAXDIST_PLANETS (78) on the classic/2D path */
-	const fs = require('fs');
-	const src = fs.readFileSync(require('path').join(__dirname, '..', 'gravity_field.js'), 'utf8');
-	const m = /const MAX_BODIES = (\d+)/.exec(src);
-	check('gravity_field MAX_BODIES covers the 78-planet strip',
-		m && Number(m[1]) >= 78, 'MAX_BODIES=' + (m && m[1]));
+	const sim = { bodyCount: 78, bodyX: new Float64Array(78), bodyY: new Float64Array(78),
+		strength: new Float64Array(78), gravityScale: 1 };
+	const view = { scale: 1, offX: 0, offY: 0 };
+	for (const mode of ['field', 'potential']) {
+		const blank = Field.renderBuffer(new Uint8ClampedArray(4 * 4 * 4), 4, 4, sim, view, 4, 4, mode);
+		sim.strength[77] = 2;
+		const lit = Field.renderBuffer(new Uint8ClampedArray(4 * 4 * 4), 4, 4, sim, view, 4, 4, mode);
+		assert.notDeepStrictEqual(lit, blank, mode + ' includes planet 77');
+		sim.strength[77] = 0;
+	}
+	console.log('ok - 78-body field and potential raster');
 }
 
-/* ── 6. area box follows the live world size ── */
-{
-	const fs = require('fs');
-	const src = fs.readFileSync(require('path').join(__dirname, '..', 'orbit_view.js'), 'utf8');
-	check('orbit_view: static AREA_BOX replaced by a live areaBox()',
-		!/const AREA_BOX = \{/.test(src) && /function areaBox\(\)/.test(src));
-}
-
-/* ── 7. full-area checkbox hidden in maxdist mode ── */
-{
-	const fs = require('fs');
-	const src = fs.readFileSync(require('path').join(__dirname, '..', 'gui_view.js'), 'utf8');
-	check('gui_view: refreshViewUi hides full area under maxDistRule()',
-		/maxDistRule\(\)/.test(src) && /fullHidden/.test(src));
-}
-
-console.log(failures === 0 ? 'CLEANUP OK · mode-switch cleanup, field cap, area box, full-area gating'
-	: failures + ' cleanup check(s) failed');
-process.exit(failures === 0 ? 0 : 1);
+console.log('MAXDIST CLEANUP OK · generated worlds, rosters, probes, ships, topology and raster');

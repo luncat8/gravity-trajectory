@@ -66,7 +66,7 @@
 	 */
 	GravityBot.prototype.careerScoreFacts = function (career, origin, market, runStep,
 		flownLen, fee, body, visitPay, length, steps, speed, wearCost, arrivalCondition,
-		landingValue, farthest) {
+		landingValue, farthest, burned) {
 		this.careerEval.reject = '';
 		if (GravityGame.emptyWorld(career, body) && !career.ship.colonyKit) {
 			this.careerEval.reject = 'uninhabited';
@@ -79,7 +79,7 @@
 		this.careerEval.leg2Feasible = true;
 		/* the rule's one landing table: cash for the purse, credit for the leg */
 		GravityGame.careerLandingFacts(this.careerEval, career, origin, body,
-			flownLen, length, steps, runStep, visitPay, speed, farthest);
+			flownLen, length, steps, runStep, visitPay, speed, farthest, burned);
 		/* a bribe is cash in the purse before the next launch, so it also
 		 * widens what the exit can afford */
 		const bribe = this.careerBribeOffer(career, market, body, landingValue || 0);
@@ -109,6 +109,7 @@
 				inp.speed = speed || 0;
 				inp.flownLen = flownLen || 0;
 				inp.length = length;
+				inp.farthest = farthest;
 				inp.steps = steps;
 				inp.visitPay = visitPay;
 				inp.bribe = bribe;
@@ -394,7 +395,7 @@
 		const launchSpeed = prefixSim ? prefixSim.speed : speed;
 		const res = this.careerScoreFacts(career, origin, market, continuationStep, flownLen, fee,
 			probe.predBody, visitPay, probe.predLength, probe.predSteps, launchSpeed, wear,
-			arrival, landing.value, probe.predFarthest);
+			arrival, landing.value, probe.predFarthest, burnDv > 0);
 		this.careerLegInput.condition = undefined;
 		this.careerLegInput.burnDv = 0;
 		this.careerLegInput.logPlanet = null;

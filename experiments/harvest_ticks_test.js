@@ -466,11 +466,15 @@ console.log('   stay-pay earned more on ' + dwellWins + '/4 probe flights');
 	const tuples = history.filter(a => a.type === 'bookTrace');
 	check(tuples.length >= 1, 'saveTrace recorded no bookTrace action');
 	const tuple = tuples[tuples.length - 1].trace;
-	check(tuple.length === 13, 'bookTrace tuple has ' + tuple.length + ' elements, want 13');
+	check(tuple.length === 14, 'bookTrace tuple has ' + tuple.length + ' elements, want 14');
 	check(tuple[12].length === tuple[11].length && tuple[12].join() === traceDwells.join(),
 		'element 12 must be the dwell trail');
-	/* the replay importer takes both the 13-tuple and the pre-trail 12-tuple */
-	check(ctx.applyCareerBookTrace(tuple) === true, 'a 13-tuple must apply');
+	check(tuple[13] === sim.predFarthest && entry.farthest === sim.predFarthest,
+		'element 13 and the saved entry keep the farthest record');
+	check(ctx.applyCareerBookTrace(tuple) === true, 'a 14-tuple must apply');
+	check(ctx.applyCareerBookTrace(tuple.slice(0, 13)) === true, 'a 13-tuple must apply');
+	check(ctx.applyCareerBookTrace(tuple.slice(0, 13).concat(-1)) === false, 'negative farthest rejected');
+	check(ctx.applyCareerBookTrace(tuple.slice(0, 13).concat(NaN)) === false, 'NaN farthest rejected');
 	check(ctx.applyCareerBookTrace(tuple.slice(0, 12)) === true, 'a legacy 12-tuple must apply');
 	check(ctx.applyCareerBookTrace(tuple.slice(0, 11)) === false, 'an 11-tuple must be rejected');
 	const shortDwell = tuple.slice(0, 12).concat([tuple[12].slice(0, -1)]);
@@ -492,6 +496,7 @@ console.log('   stay-pay earned more on ' + dwellWins + '/4 probe flights');
 	check(back && back.logCount === traceRows, 'restored entry lost its rows');
 	check(Array.from(back.logDwell.subarray(0, back.logCount)).join() === traceDwells.join(),
 		'restored entry lost its dwell trail');
+	check(back.farthest === entry.farthest, 'restored entry lost its farthest record');
 	const moneyA = page.context.storedMoney(entry).net;
 	const moneyB = page2.context.storedMoney(back).net;
 	check(Math.abs(moneyA - moneyB) < 1e-9,
@@ -554,7 +559,7 @@ console.log('   stay-pay earned more on ' + dwellWins + '/4 probe flights');
 		Math.abs(stats40Tick.minPay - stats40Entry.minPay) < 1e-12 &&
 		Math.abs(stats40Tick.maxPay - stats40Entry.maxPay) < 1e-12,
 		'openingGroupStats and prepareCareerStarts must not vary with harvestMode');
-	console.log('7. page: 13-tuple + runRecord + ?map=&ht=1 + seat-cache round trip, stored price ' + moneyA.toFixed(4));
+	console.log('7. page: 14-tuple + runRecord + ?map=&ht=1 + seat-cache round trip, stored price ' + moneyA.toFixed(4));
 }
 
 console.log('HARVEST TICKS OK · ' + checks + ' checks');

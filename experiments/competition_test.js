@@ -94,6 +94,8 @@ function seedEvent(sport, planet, minLength, pool, startsAt, deadline) {
 	sport.discipline = GravityGame.SPORT_LENGTH;
 	sport.planet = planet;
 	sport.minLength = minLength;
+	sport.minFarthest = 0;
+	sport.variant = '';
 	sport.baseReward = sport.pool = pool;
 	sport.startsAt = startsAt;
 	sport.deadline = deadline;
@@ -103,13 +105,15 @@ function seedEvent(sport, planet, minLength, pool, startsAt, deadline) {
 }
 
 /* fake a landing: the flight already flew, only the settle runs */
-function land(w, who, from, startStep, length, landStep) {
+function land(w, who, from, startStep, length, landStep, farthest = 0, body = from, burned = false) {
 	const sim = who.sim;
 	sim.launch(from, 0, 100);
 	GravityGame.careerBeginFlight(who.career, sim, startStep);
 	sim.endReason = GravitySim.END_IMPACT;
-	sim.endBody = from;
+	sim.endBody = body;
 	sim.flightLength = length;
+	sim.farthest = farthest;
+	who.career.lastFuel = burned ? 1 : 0;
 	GravityGame.careerEndFlight(who.career, sim, w.trade, landStep);
 }
 
@@ -136,9 +140,15 @@ check('a fresh galaxy announces its first event on the first board refresh', () 
 		'the gun is one announce window out');
 	assert.strictEqual(sport.deadline,
 		sport.startsAt + Math.round(CAREER.competeSec / GravitySim.DT), 'the deadline span');
-	assert.ok(sport.minLength >= CAREER.competeMinPx &&
-		sport.minLength <= CAREER.competeMinPx + CAREER.competeSpanPx, 'length band');
-	assert.strictEqual(sport.minLength % 50, 0, 'lengths round to 50 px');
+	if (sport.discipline === GravityGame.SPORT_LENGTH) {
+		assert.ok(sport.minLength >= CAREER.competeMinPx &&
+			sport.minLength <= CAREER.competeMinPx + CAREER.competeSpanPx, 'length band');
+		assert.strictEqual(sport.minLength % 50, 0, 'lengths round to 50 px');
+	} else {
+		assert.strictEqual(sport.discipline, GravityGame.SPORT_MAXDIST);
+		assert.ok(sport.minFarthest > 0);
+		assert.strictEqual(sport.minFarthest % 50, 0, 'distance rounds to 50 px');
+	}
 	assert.ok(sport.baseReward >= CAREER.competeBase, 'the base reward');
 	assert.strictEqual(sport.pool, sport.baseReward, 'the pool starts as the purse');
 	assert.ok(sport.planet === -1 ||
@@ -155,7 +165,7 @@ check('the same seed announces the same event: planet, length and purse', () => 
 		GravityGame.placeShip(w.career, w.sim, w.career.hq);
 		GravityGame.refreshBoard(w.career, w.trade, 0);
 		const s = w.galaxy.sport;
-		return [s.planet, s.minLength, s.baseReward, s.startsAt, s.deadline].join(':');
+		return [s.planet, s.discipline, s.variant, s.minLength, s.minFarthest, s.baseReward, s.startsAt, s.deadline].join(':');
 	};
 	assert.strictEqual(fields(7), fields(7), 'seed parity');
 	assert.notStrictEqual(fields(7), fields(8), 'seeds diverge');
@@ -469,6 +479,142 @@ check('GUI careerAct allows late race accept (re-floors barrel) and race drop (c
 		'careerAct dropped COMPETE_SLOT while barrel held');
 	assert.strictEqual(vm.runInContext('turret.pending', ctx), false,
 		'dropping COMPETE_SLOT canceled the held barrel');
+});
+
+/* --- 7. Max-distance disciplines ----------------------------------------- */
+
+function farthestEvent(w, variant) {
+	const sport = w.galaxy.sport;
+	seedEvent(sport, w.career.hq, 0, 3, 50, 500);
+	sport.discipline = GravityGame.SPORT_MAXDIST;
+	sport.minFarthest = 300;
+	sport.variant = variant;
+	GravityGame.placeShip(w.career, w.sim, w.career.hq);
+	GravityGame.refreshBoard(w.career, w.trade, 5);
+	assert.ok(GravityGame.acceptTask(w.career, GravityGame.COMPETE_SLOT));
+	return sport;
+}
+
+check('seeded events generate both variants and length races with map-sized bars', () => {
+	const kinds = new Set();
+	for (let seed = 1; seed <= 20; seed++) {
+		const w = makeWorld(seed);
+		const s = w.galaxy.sport;
+		kinds.add(s.discipline === GravityGame.SPORT_LENGTH ? 'length' : s.variant);
+		if (s.discipline !== GravityGame.SPORT_MAXDIST) continue;
+		let spread = 0;
+		for (let p = 0; p < UNIVERSE; p++) {
+			spread = Math.max(spread, Math.hypot(w.trade.planetX[p] - w.trade.planetX[s.planet],
+				w.trade.planetY[p] - w.trade.planetY[s.planet]));
+		}
+		assert.ok(s.minFarthest <= spread * 0.65, 'bar is bounded by map spread');
+		assert.strictEqual(s.minLength, 0);
+		const mirror = w.career.tasks[GravityGame.COMPETE_SLOT];
+		for (const key of ['discipline', 'variant', 'minFarthest']) {
+			assert.strictEqual(mirror[key], s[key], key + ' is mirrored');
+			mirror[key] = key === 'variant' ? 'wrong' : -1;
+			assert.ok(GravityGame.sportMirrorStale(w.career), key + ' drift is detected');
+			GravityGame.refreshBoard(w.career, w.trade, 5);
+			assert.strictEqual(mirror[key], s[key], key + ' is healed');
+		}
+	}
+	assert.deepStrictEqual([...kinds].sort(), ['emc-return', 'imp-landfar', 'length']);
+});
+
+check('max-distance settlement and forecast use the same bar, return, burn and gun gates', () => {
+	for (const variant of ['emc-return', 'imp-landfar']) {
+		for (const [distance, returns, burned, start, end, wins] of [
+			[299, true, false, 50, 100, false],
+			[300, true, false, 50, 500, true],
+			[300, false, false, 50, 100, variant === 'imp-landfar'],
+			[300, true, true, 50, 100, variant === 'imp-landfar'],
+			[300, true, false, 49, 100, false],
+			[300, true, false, 50, 501, false]
+		]) {
+			const w = makeWorld(23);
+			const sport = farthestEvent(w, variant);
+			const c = w.career;
+			const body = returns ? c.hq : (c.hq + 1) % UNIVERSE;
+			c.flying = true;
+			c.flightStartStep = start;
+			c.lastFuel = burned ? 1 : 0;
+			const facts = {};
+			GravityGame.careerLandingFacts(facts, c, c.hq, body,
+				0, 9000, end - start, start, 0, 80, distance);
+			assert.strictEqual(facts.cash, wins ? sport.pool : 0, variant + ' forecast');
+			land(w, w, c.hq, start, 9000, end, distance, body, burned);
+			assert.strictEqual(c.competitions, wins ? 1 : 0, variant + ' settlement');
+			if (wins) assert.strictEqual(sport.kind, GravityGame.TASK_NONE);
+		}
+	}
+});
+
+check('single-leg and prospective contract forecasts carry the farthest value', () => {
+	const w = makeWorld(23);
+	const sport = farthestEvent(w, 'imp-landfar');
+	const c = w.career;
+	c.ledger.purse = 100;
+	w.sim.setPlanets(OrbitWorld.PLANETS, w.trade.planetX, w.trade.planetY, w.trade.planetR,
+		w.trade.orbitRX, w.trade.orbitRY, w.trade.orbitTiltCos, w.trade.orbitTiltSin);
+	w.sim.setPlanetMask(universe());
+	const body = c.capitalPlanet;
+	const leg = { origin: c.hq, body, speed: 60, length: 9000, steps: 40,
+		visitPay: 0, fee: 0, farthest: 299 };
+	const out = GravityGame.createLegPlan();
+	const opts = { exitSpeedFn: () => 60 };
+	for (const prospective of [false, true]) {
+		if (prospective) {
+			c.ship.hold = OrbitTech.HOLDS[1];
+			Object.assign(c.tasks[0], { kind: GravityGame.TASK_DELIVERY,
+				state: GravityGame.TASK_OFFERED, from: c.hq, to: body,
+				tons: 1, fragile: false, reward: 2, deadline: 10000 });
+			opts.slot = 0;
+		}
+		for (const farthest of [299, 300]) {
+			leg.farthest = farthest;
+			GravityGame.careerLegPlan(out, c, w.market, w.sim, leg, 50, opts);
+			assert.ok(out.feasible, 'test leg is affordable');
+			assert.strictEqual(out.leg1Cash, (prospective ? 2 : 0) + (farthest >= 300 ? sport.pool : 0));
+		}
+	}
+});
+
+check('on-pad and burn forecasts cannot invent a max-distance prize', () => {
+	const w = makeWorld(23);
+	const s = farthestEvent(w, 'emc-return');
+	const c = w.career;
+	const facts = {};
+	for (const [distance, burned, expected] of [[undefined, false, 0], [299, false, 0],
+		[300, true, 0], [300, false, s.pool]]) {
+		GravityGame.careerLandingFacts(facts, c, c.hq, c.hq, 0, 9000, 40, 5, 0, 80,
+			distance, burned);
+		assert.strictEqual(facts.cash, expected);
+	}
+	GravityGame.careerLandingFacts(facts, c, c.hq, c.hq, 0, 9000, 451, 5, 0, 80, 300);
+	assert.strictEqual(facts.cash, 0, 'barrel wait counts against deadline');
+});
+
+check('bot entry rejects short or non-returning EMC traces, including missing distance', () => {
+	const GravityBot = require(path.join(root, 'gravity_bot.js'));
+	for (const variant of ['emc-return', 'imp-landfar']) {
+		const w = makeWorld(23);
+		const s = farthestEvent(w, variant);
+		GravityGame.dropTask(w.career, GravityGame.COMPETE_SLOT);
+		w.career.ledger.purse = 100;
+		const bot = new GravityBot();
+		const plan = { origin: s.planet, body: s.planet, angle: 0, speed: 70,
+			length: 9000, steps: 40, fee: 0, cashNet: 0, exitCost: 0 };
+		assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50), false);
+		plan.farthest = 299;
+		assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50), false);
+		plan.farthest = 300;
+		plan.body = (s.planet + 1) % UNIVERSE;
+		if (variant === 'emc-return') {
+			assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50), false);
+			plan.body = s.planet;
+		}
+		assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50), true);
+	}
 });
 
 finish();

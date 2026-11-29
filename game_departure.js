@@ -69,6 +69,7 @@
 				steps: 0,
 				time: 0,
 				length: 0,
+				farthest: 0,
 				visitPay: 0,
 				reward: 0,
 				cash: 0,

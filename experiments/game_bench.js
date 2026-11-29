@@ -83,13 +83,15 @@ function benchCodec() {
 		const shots = [];
 		const rule = ruleList[n % ruleList.length];
 		const planner = GravityGame.RULES[rule].planner;
+		const periodic = !planner && n % 2 === 0;
+		const originCap = periodic ? PLANETS : Sim.CLASSIC_PLANETS;
 		const count = planner ? Math.floor(rand() * 2) : Math.floor(rand() * 40);
 		const bot = botList[(n * 3) % botList.length];
 		const player = n % 4 === 0 ? GravityGame.PLAYER_BOT : GravityGame.PLAYER_USER;
 		const cap = GravityGame.RULES[rule].capSteps;
 		const length = Math.floor(rand() * 20000);
 		for (let k = 0; k < count; k++) {
-			shots.push(GravityGame.createShot(rand() < 0.5 ? 0 : 1, Math.floor(rand() * PLANETS),
+			shots.push(GravityGame.createShot(rand() < 0.5 ? 0 : 1, Math.floor(rand() * originCap),
 				GravityGame.angleUnits(rand() * 7 - 3.5),
 				GravityGame.speedUnits(GravitySim.SPEED_MIN + rand() * (GravitySim.SPEED_MAX - GravitySim.SPEED_MIN)),
 				planner || rand() >= 0.2 ? GravityGame.NO_ABORT : Math.floor(rand() * cap)));
@@ -97,13 +99,14 @@ function benchCodec() {
 		const gravityScale = n % 7 === 0 ? Math.round(rand() * 90) / 10 : 1;
 		const forceScale = n % 5 === 0 ? Math.round((0.25 + rand() * 2.75) * 100) / 100 : 1;
 		const game = { seed: 1 + Math.floor(rand() * 4e9), rate: (1 + Math.floor(rand() * 24)) / 2,
-			rule, bot, player, gravityScale, forceScale, shots, visited: Math.floor(rand() * 27),
+			rule, bot, player, periodic, gravityScale, forceScale, shots, visited: Math.floor(rand() * 27),
 			steps: Math.floor(rand() * 1e6), length };
 		const text = GravityGame.encodeLink(game);
 		const back = GravityGame.decodeLink('#' + text);
 		const same = back && back.seed === game.seed && back.rate === game.rate &&
 			back.rule === game.rule && back.bot === game.bot && back.player === game.player &&
 			back.gravityScale === gravityScale && back.forceScale === forceScale &&
+			back.periodic === periodic &&
 			JSON.stringify(back.shots) === JSON.stringify(shots) &&
 			(count === 0 ? back.end === null : back.end.visited === game.visited && back.end.steps === game.steps) &&
 			(!planner || count === 0 || back.length === length);
@@ -125,8 +128,12 @@ function benchCodec() {
 		'game=1&seed=5&rate=1&fs=3.01', 'game=1&seed=5&rate=1&gs=abc',
 		'game=1&seed=5&rate=1&fs='];
 	for (const text of rejects) check(GravityGame.decodeLink(text) === null, 'accepted bad link ' + text);
-	check(GravityGame.decodeLink('game=1&seed=5&rate=1&shots=p' + (PLANETS - 1) + '.0.p00') !== null,
-		'the last valid planet was rejected');
+	check(GravityGame.decodeLink('game=1&seed=5&rate=1&shots=p' + (Sim.CLASSIC_PLANETS - 1) + '.0.p00') !== null,
+		'the last valid classic planet was rejected');
+	check(GravityGame.decodeLink('game=1&seed=5&rate=1&fft=1&shots=p' + (PLANETS - 1) + '.0.p00') !== null,
+		'the last valid periodic planet was rejected');
+	check(GravityGame.decodeLink('game=1&seed=5&rate=1&shots=p' + Sim.CLASSIC_PLANETS + '.0.p00') === null,
+		'classic link accepted a periodic-only origin');
 	/* route is a one-plan link: its traced length is part of the verdict */
 	check(GravityGame.decodeShot('p0.0.3aio.ba0', GravityGame.CAP_STEPS) === null,
 		'a tour link accepted an abort past its 120 s cap');
@@ -187,7 +194,9 @@ function pageState(page) {
 			scene.game.shots.length, cargo.status,
 			tradeFingerprint(page.context.OrbitScene.sim)].join('|');
 	}
-	return [cargo.cargo.x, cargo.cargo.y, cargo.visitedCount, scene.scoreSteps(), scene.game.steps,
+	const trial = GravityGame.ruleIsMaxDist(scene.rule())
+		? [cargo.farthest, cargo.farthestStep, cargo.dnf, scene.game.length].join(':') : '';
+	return [trial, cargo.cargo.x, cargo.cargo.y, cargo.visitedCount, scene.scoreSteps(), scene.game.steps,
 		Math.round(scene.routeLength()), cargo.landedBody, cargo.endReason,
 		scene.game.shots.length, scene.game.money.purse.toFixed(4),
 		tradeFingerprint(page.context.OrbitScene.sim)].join('|');
@@ -278,6 +287,36 @@ function replayAt(link, label, stepMs, speedClicks) {
 	page.runFrames(1, 16.7);
 	return { label, frames, ms: Date.now() - started, state: pageState(page),
 		verdict: page.elements.get('replayReadout').textContent };
+}
+
+function benchMaxDist() {
+	for (const rule of ['maxdist-emc', 'maxdist-imp']) {
+		for (const fft of [0, 1]) {
+			const page = loadPage({ hash: '#game=1&seed=7&rate=1&rule=' + rule + '&fft=' + fft });
+			page.runFrames(2, 16.7);
+			const scene = page.context.GravityScene;
+			page.dragAim(scene.game.startPlanet, 0.25, 170);
+			page.runFrames(1, 16.7);
+			page.click('launch');
+			check(scene.game.shots.length === 1, 'trial launch ' + rule + '/' + fft);
+			let frames = 0;
+			while (scene.sim.status === STATUS_FLYING && frames++ < 20000) page.runFrames(1, 16.7);
+			check(scene.sim.status !== STATUS_FLYING, 'trial finished ' + rule + '/' + fft);
+			page.runFrames(2, 16.7);
+			page.click('gameCopy');
+			const link = page.clipboardText;
+			const decoded = GravityGame.decodeLink(link.slice(link.indexOf('#')));
+			check(decoded && decoded.length === Math.round(scene.game.length), 'trial link score');
+			const replay = replayAt(link, rule + '/' + fft, 'skip', 0);
+			check(replay.state === pageState(page), 'trial replay state ' + rule + '/' + fft +
+				'\n  ' + replay.state + '\n  ' + pageState(page));
+			check(replay.verdict.startsWith('verified ✓'), 'trial replay verdict ' + replay.verdict);
+			const tampered = link.replace(/&len=\d+/, '&len=' + (Math.round(scene.game.length) + 1));
+			check(replayAt(tampered, 'changed score', 'skip', 0).verdict.startsWith('differs'),
+				'trial replay accepted a changed score');
+			console.log('max-distance replay:', rule, 'fft=' + fft, '·', replay.verdict);
+		}
+	}
 }
 
 function benchReplay() {
@@ -584,6 +623,7 @@ function benchUlp() {
 	sweepUlp(cargo, 'ports x3 · every port position', t0, 3, true);
 }
 
+benchMaxDist();
 benchTrade();
 benchCodec();
 benchReplay();

@@ -9,6 +9,18 @@
 const vm = require('vm');
 const { loadPage } = require('./dom_stub.js');
 
+/* Trial start links must boot their own geometry before any ordinary mode. */
+for (const rule of ['maxdist-emc', 'maxdist-imp']) {
+	const trial = loadPage({ hash: '#game=1&seed=7&rate=1&rule=' + rule });
+	trial.runFrames(2);
+	const scene = trial.context.GravityScene;
+	if (scene.game.rule !== rule || scene.sim.worldW !== 4800 ||
+		scene.sim.planetCount !== 78 || !scene.sim.periodic || !scene.sim.maxDist) {
+		throw new Error('max-distance start link did not boot: ' + rule);
+	}
+	console.log('max-distance start link:', rule, '· 4800×1000 · 78 planets');
+}
+
 const env = loadPage({ search: '?mode=lab&seed=7' });
 
 const scene = env.context.OrbitScene;

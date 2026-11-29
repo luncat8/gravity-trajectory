@@ -653,8 +653,8 @@ for (const mode of ['entry', 'tick']) {
 	check(actionText.startsWith('GRAVITY_ACTIONS:'), 'expected GRAVITY_ACTIONS recording');
 	const decoded = runEnv.context.CareerActions.decode(actionText);
 	const bookTraces = decoded.actions.filter(a => a.type === 'bookTrace');
-	check(bookTraces.length >= 2 && bookTraces.every(b => b.trace.length === 13),
-		'expected two 13-tuple bookTrace actions in GRAVITY_ACTIONS');
+	check(bookTraces.length >= 2 && bookTraces.every(b => b.trace.length === 14 && Number.isFinite(b.trace[13])),
+		'expected two 14-tuple bookTrace actions in GRAVITY_ACTIONS');
 
 	const replayEnv = loadPage({ search: '?mode=lab&seed=7' });
 	replayEnv.elements.get('replayInput').value = actionText;

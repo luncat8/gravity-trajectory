@@ -148,6 +148,14 @@ while (rguard < 8000) {
 if (!/[1-9]\d* px|DNF/.test(rivalScore)) {
 	throw new Error('rival score never populated: ' + rivalScore);
 }
+const raceScene = race.context.GravityScene;
+const rival = raceScene.bot.rivals[0];
+const rivalLink = raceScene.bot.rivalLink(7, 1, 0, 1, 1, 1, false);
+const rivalBack = race.context.GravityGame.decodeLink(rivalLink);
+if (!rivalBack || rivalBack.length !== Math.round(rival.sim.dnf ? 0 : rival.sim.farthest)) {
+	throw new Error('rival link did not preserve max-distance score: ' + rivalLink);
+}
+
 console.log('rival: score', rivalScore);
 
 /* Shared starts must preserve topology through the actual hash-loading path,

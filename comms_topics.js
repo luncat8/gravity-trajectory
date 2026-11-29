@@ -430,7 +430,7 @@
 					when: 'bribe-taken'
 				}),
 				Object.freeze({
-					text: '· winning the sport slot on {sportPlanetTag}: land ≥ {sportMinLength} for +{sportReward} ({sportLeft} left)',
+					text: '· winning the sport slot on {sportPlanetTag}: {sportGoal} for +{sportReward} ({sportLeft} left)',
 					when: 'sport-open'
 				}),
 				Object.freeze({

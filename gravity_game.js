@@ -543,6 +543,9 @@ const STATS_SAMPLES = 256;
 		task.aboard = 0;
 		task.capitalRefund = 0;
 		task.startsAt = 0;
+		task.discipline = SPORT_LENGTH;
+		task.minFarthest = 0;
+		task.variant = '';
 	}
 
 	function price(career, cost) {

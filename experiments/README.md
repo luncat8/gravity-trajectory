@@ -70,7 +70,8 @@ with no fair opening: the registry is also the pool `load map` draws from, so
 | colonization and seeded planet mix | `found_colony_test`, `colony_distribution.js` (measurement, not reachability) |
 | classic geometry / direct gravity before FFT | `classic_physics_test` (fixed 47c4288 fingerprints: first 48 worlds, PRNG state, static/moving 240-step arithmetic; no page boot) |
 | configurable world dimensions and generated capacity | `world_size_test` (long strip geometry, seed prefixes, reset/topology defaults, FFT grid sizing) |
-| max-distance trials | `maxdist_test` (open and periodic distance, live and prediction agreement, return DNF), `maxdist_rules_test` (ranking, replay topology and trial-shot validation), `maxdist_mode_test` (long world, shared start, launch, impulse and rival score UI) |
+| max-distance trials | `maxdist_test` (open and periodic distance, live and prediction agreement, return DNF), `maxdist_rules_test` (ranking, replay topology and trial-shot validation), `maxdist_mode_test` (long world, shared start, launch, impulse and rival score UI), `maxdist_cleanup_test` (rebuilt geometry/roster, probe/ship cleanup, topology switches and 78-body raster) |
+| career sport races | `competition_test` (both disciplines, variant/return/burn/time gates, mirrors, pool settlement, bot entry and contract forecasts); `harvest_ticks_test` / `two_leg_test` retain farthest in books, run saves and action replays |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
 | `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test` |
 | `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the `AGENTS.md` pairing table, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |

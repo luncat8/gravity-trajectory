@@ -165,8 +165,17 @@ function finishReplay(problem) {
 
 function verdictText(end) {
 	if (!end) return 'replayed ' + replay.shots.length + ' shots';
+	const sameEnd = end.visited === cargoSim.visitedCount && end.steps === scoreSteps();
+	if (maxDistRule()) {
+		const score = Math.round(slotScore(0));
+		if (sameEnd && (replay.length === null || replay.length === score)) {
+			return 'verified ✓ · ' + (cargoSim.dnf ? 'DNF · ' : '') + score + ' px';
+		}
+		return 'differs · recorded ' + (replay.length === null ? '—' : replay.length + ' px') +
+			' · ' + (end.steps * DT).toFixed(2) + ' s';
+	}
 	/* the purse is re-derived by the replay itself, not carried by the link */
-	if (end.visited === cargoSim.visitedCount && end.steps === scoreSteps()) {
+	if (sameEnd) {
 		return 'verified ✓ · purse ' + game.money.purse.toFixed(2);
 	}
 	return 'differs · recorded ' + end.visited + ' / ' + planetCount + ' · ' +

@@ -19,7 +19,7 @@
 		visitReports, walkProfitLog, launchBookTag, bookReady, commercialPadAt, padAt, padOwner,
 		commercialFee, launchFee, medicLoad, canAccept, careerLandingFacts, createDepartureOut,
 		legDepScratch1, prepareLegProbe, legFieldTag, careerRefundEscrow, careerArrivalMass,
-		careerArrivalCharge, checkExitSpeed, careerDeparture, emptyWorld
+		careerArrivalCharge, checkExitSpeed, careerDeparture, emptyWorld, sportFlightMeets
 	} = inner;
 
 	function speedUnits(speed) {
@@ -220,6 +220,7 @@
 		dst.steps = src.steps;
 		dst.time = src.time;
 		dst.length = src.length;
+		dst.farthest = src.farthest;
 		dst.visitPay = visitPay2;
 		dst.reward = reward2;
 		dst.cash = cash2;
@@ -319,6 +320,13 @@
 		const bribe1 = leg1.bribe || 0;
 		const burnDv1 = leg1.burnDv || 0;
 		const cond0 = leg1.condition === undefined ? career.ship.condition : leg1.condition;
+		const compete = career.tasks[COMPETE_SLOT];
+		const launchStep1 = !career.flying ? Math.max(runStep, compete.startsAt) : runStep;
+		const winsSport1 = compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
+			!(career.flying && career.flightStartStep < compete.startsAt) &&
+			launchStep1 + steps1 <= compete.deadline &&
+			sportFlightMeets(compete, origin, body, flownLen + length1, farthest1,
+				burnDv1 > 0 || (career.flying && career.lastFuel > 0));
 		const repair0 = cond0 > career.ship.condition + 1e-9 ? repairCost(career) : 0;
 		const seekClaim = Boolean(opts && opts.seekClaim);
 		const exitSpeedFn = opts && opts.exitSpeedFn ? opts.exitSpeedFn : null;
@@ -365,20 +373,7 @@
 
 		if (prospective && task) {
 			if (runStep + steps1 > effectiveDeadline) return out;
-			const compete = career.tasks[COMPETE_SLOT];
-			if (compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
-				origin === compete.planet &&
-				!(career.flying && career.flightStartStep < compete.startsAt)) {
-				/* a max-distance sport scores the farthest, a length sport the
-				 * flown distance (0.8.1 §7) */
-				const met1 = compete.discipline === GravityGame.SPORT_MAXDIST
-					? farthest1 >= compete.minFarthest
-					: flownLen + length1 >= compete.minLength;
-				if (met1) {
-					const launchStep = !career.flying && runStep < compete.startsAt
-						? compete.startsAt : runStep;
-					if (launchStep + steps1 <= compete.deadline) cash1 += compete.reward;
-				}
+			if (winsSport1) cash1 += compete.reward;
 			if (task.kind === TASK_DELIVERY && origin === task.from) {
 				if (body !== task.to || (task.fragile && speed1 > FRAGILE_SPEED + 1e-9)) return out;
 				cash1 += task.reward;
@@ -411,7 +406,7 @@
 			}
 		} else {
 			careerLandingFacts(legFactsScratch, career, origin, body, flownLen, length1,
-				steps1, runStep, visitPay1, speed1, farthest1);
+				steps1, runStep, visitPay1, speed1, farthest1, burnDv1 > 0);
 			cash1 = legFactsScratch.cash + bribe1;
 			credit1 = legFactsScratch.credit;
 			leg1Kind = legFactsScratch.leg;
@@ -460,12 +455,7 @@
 					releasedEscrow += contractTask.capitalRefund;
 				}
 			}
-			const compete1 = career.tasks[COMPETE_SLOT];
-			if (compete1.kind === TASK_COMPETE && compete1.state === TASK_ACCEPTED &&
-				compete1.capitalRefund > 0 && origin === compete1.planet &&
-				!(career.flying && career.flightStartStep < compete1.startsAt)) {
-				releasedEscrow += compete1.capitalRefund;
-			}
+			if (winsSport1) releasedEscrow += compete.capitalRefund;
 			const escrow1 = Math.max(0, careerRefundEscrow(career) - releasedEscrow);
 			if (escrow1 > 0 && career.ledger.purse + acceptRefund - repair0 - fee1 - mandatoryRepair1 - escrow1 < -1e-9) {
 				return out;
@@ -494,7 +484,8 @@
 		const postMass = OrbitTech.shipMass(career.ship, tons2);
 		const postCond = arrival1 === 0 ? 1 : arrival1;
 		const taskEscrow = !prospective && task && task.capitalRefund > 0 ? task.capitalRefund : 0;
-		const otherEscrow = Math.max(0, careerRefundEscrow(career) - taskEscrow);
+		const otherEscrow = Math.max(0, careerRefundEscrow(career) - taskEscrow -
+			(winsSport1 ? compete.capitalRefund : 0));
 		if (otherEscrow > 0 && career.ledger.purse + acceptRefund - repair0 - fee1 - mandatoryRepair1 - otherEscrow < -1e-9) {
 			return out;
 		}
@@ -574,14 +565,9 @@
 					cand.logCount, career.ledger, reportUntil2, undefined, cand.logDwell);
 			}
 			let cash2 = visitPay2 + reward2;
-			const compete = career.tasks[COMPETE_SLOT];
-			if (compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
+			if (!winsSport1 && compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
 				body === compete.planet) {
-				/* a max-distance sport scores the farthest, a length sport the
-				 * flown distance (0.8.1 §7) */
-				const met2 = compete.discipline === GravityGame.SPORT_MAXDIST
-					? cand.farthest >= compete.minFarthest
-					: cand.length >= compete.minLength;
+				const met2 = sportFlightMeets(compete, body, cand.body, cand.length, cand.farthest);
 				if (met2) {
 					const launchStep = step2 < compete.startsAt ? compete.startsAt : step2;
 					if (launchStep + cand.steps <= compete.deadline) cash2 += compete.reward;

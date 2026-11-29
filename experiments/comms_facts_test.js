@@ -326,12 +326,21 @@ assert.ok(moneyText.includes('3/' + UNIVERSE), moneyText);
 const sport = w.career.tasks[Game.COMPETE_SLOT];
 sport.kind = Game.TASK_COMPETE;
 sport.planet = 5;
+sport.discipline = Game.SPORT_LENGTH;
 sport.minLength = 2345;
 sport.reward = 3.42;
 sport.deadline = w.clockSteps + Math.round(97 / GravitySim.DT);
 moneyText = Comms.renderTopic('money', snap(w)).text;
 assert.ok(moneyText.includes('P5') && moneyText.includes('2345 px') &&
 	moneyText.includes('+3.42') && moneyText.includes('97 s'), moneyText);
+sport.discipline = Game.SPORT_MAXDIST;
+sport.minFarthest = 450;
+for (const variant of ['emc-return', 'imp-landfar']) {
+	sport.variant = variant;
+	moneyText = Comms.renderTopic('money', snap(w)).text;
+	assert.ok(moneyText.includes(Game.sportGoalText(sport)), moneyText);
+	assert.ok(!moneyText.includes('2345 px'), moneyText);
+}
 sport.kind = Game.TASK_NONE;
 moneyText = Comms.renderTopic('money', snap(w)).text;
 assert.ok(moneyText.includes('nothing on the board now'), moneyText);

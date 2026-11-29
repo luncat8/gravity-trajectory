@@ -63,7 +63,7 @@ function copyLink() {
 		shots: game.shots,
 		visited: routeRule() ? routePlan.visits : cargoSim.visitedCount,
 		steps: scoreSteps(),
-		length: routeRule() ? routePlan.length : undefined
+		length: routeRule() ? routePlan.length : maxDistRule() ? slotScore(0) : undefined
 	});
 	copyUrlText(url, gameCopyBtn, 'copy replay');
 }
