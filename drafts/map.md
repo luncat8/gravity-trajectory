@@ -33,10 +33,11 @@ add another band that will consist from 20-40 of smaller noise-rounds (instead o
 add adjust to choose number of bands, and some other characteristics and button to copy settings, to i can paste it to chat and ask use it as next default
 
 
-→ **open** · `../0.8.8-plan-space-weather.md` covers the whole note for career
-mode. Compare drifting and evolving noise in a visual prototype before choosing
-motion; `careerWearAt` is the existing wear hook. Gameplay parameters and the
-open rules in the plan need decisions before implementation.
+→ **partial** · `../0.8.8-plan-space-weather.md` covers the whole note for career
+mode. The drift + evolution visual prototype is approved (sparse clouds,
+curved distance-field belt with 12 accents); `../orbit_weather.js` supplies the
+shared natural intensity field. Gameplay is not enabled. Next is a read-only
+career overlay; wear, jammer/debris and OBS rules still need decisions.
 
 ## generate
 

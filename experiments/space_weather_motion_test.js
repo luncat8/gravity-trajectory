@@ -1,6 +1,9 @@
-/* Prototype motion comparison: determinism, temporal behavior and torus seams. */
+/* Prototype adapter: deterministic demo sources and torus seams. */
 'use strict';
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
 const { performance } = require('perf_hooks');
 const World = require('../orbit_world.js');
 const Motion = require('../drafts/prototype/space-weather-motion.js');
@@ -11,23 +14,10 @@ function map(seed, periodic) {
 function near(a, b, message) {
 	assert.ok(Math.abs(a - b) < 1e-10, message + ': ' + a + ' vs ' + b);
 }
-function sample(world, x, y, t, mode) {
-	return Motion.sample(world, x, y, t, mode, {});
-}
 
 for (const periodic of [false, true]) {
 	const world = map(42, periodic);
 	const duplicate = map(42, periodic);
-	for (const mode of [Motion.DRIFT, Motion.EVOLVE, Motion.COMBINED]) {
-		const a = sample(world, 145, 256, 123, mode);
-		assert.deepStrictEqual(a, sample(duplicate, 145, 256, 123, mode));
-		assert.ok(a.wear >= 0 && a.wear <= 1 && a.interference >= 0 && a.interference <= 1);
-		if (periodic) {
-			const b = sample(world, 145 + world.width, 256 - world.height, 123, mode);
-			near(a.wear, b.wear, 'wear seam');
-			near(a.interference, b.interference, 'interference seam');
-		}
-	}
 	for (const effect of [0, 1]) {
 		for (const mode of [Motion.DRIFT, Motion.EVOLVE, Motion.COMBINED]) {
 			const shape = Motion.prepareShape(Motion.createShape(world, effect), 123, mode);
@@ -39,26 +29,55 @@ for (const periodic of [false, true]) {
 				256 - world.height, 123), 'shape seam');
 		}
 	}
-	/* In drift-only mode translating with the wind exactly preserves noise. */
-	const t = 60;
-	near(Motion.noise(42, 140, 220, 0, Motion.DRIFT, world),
-		Motion.noise(42, 140 + world.width * t / (8 * 180),
-			220 + world.height * t / (5 * 300), t, Motion.DRIFT, world), 'drift advection');
-	assert.notStrictEqual(Motion.noise(42, 140, 220, 0, Motion.EVOLVE, world),
-		Motion.noise(42, 140, 220, 120, Motion.EVOLVE, world));
-	/* No jumps across a z-slice or the wrap seam. */
-	const epsilon = 1e-5;
-	for (const mode of [Motion.DRIFT, Motion.EVOLVE, Motion.COMBINED]) {
-		const before = Motion.noise(42, 145, 256, 240 - epsilon, mode, world);
-		const after = Motion.noise(42, 145, 256, 240 + epsilon, mode, world);
-		assert.ok(Math.abs(before - after) < 1e-5, 'time continuity');
-		if (periodic) {
-			const left = Motion.noise(42, -epsilon, 256, 123, mode, world);
-			const right = Motion.noise(42, epsilon, 256, 123, mode, world);
-			assert.ok(Math.abs(left - right) < 1e-5, 'seam continuity');
-		}
-	}
 }
+
+/* Boot the actual classic-script page with a small canvas stub. This checks
+ * script order, all six renders, controls and 10x playback, not visual quality. */
+const htmlPath = path.resolve(__dirname, '../drafts/prototype/space-weather-motion.html');
+const html = fs.readFileSync(htmlPath, 'utf8');
+let rasterCount = 0;
+const context = {
+	createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+	putImageData: () => { rasterCount++; },
+	drawImage() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {}, fillText() {}
+};
+const elements = {};
+for (const match of html.matchAll(/id="([^"]+)"/g)) {
+	elements[match[1]] = {
+		value: '', handlers: {}, getContext: () => context,
+		addEventListener(event, handler) { this.handlers[event] = handler; }
+	};
+}
+elements.seed.value = '42';
+elements.topology.value = 'bounded';
+elements.time.value = '0';
+assert.match(html, /<option value="10" selected>10×<\/option>/, '10x remains the default');
+elements.speed.value = '10';
+const page = vm.createContext({
+	document: {
+		getElementById: id => elements[id],
+		createElement: () => ({ getContext: () => context })
+	},
+	performance: performance,
+	requestAnimationFrame() {}
+});
+for (const match of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
+	const filename = match[1] ? path.resolve(path.dirname(htmlPath), match[1]) : htmlPath + ':inline';
+	vm.runInContext(match[1] ? fs.readFileSync(filename, 'utf8') : match[2], page, { filename: filename });
+}
+assert.strictEqual(rasterCount, 6, 'all six panels boot');
+elements.topology.value = 'periodic';
+elements.topology.handlers.change();
+assert.strictEqual(rasterCount, 12, 'topology reset redraws');
+elements.time.value = '420';
+elements.time.handlers.change();
+elements.play.handlers.click();
+page.frame(16);
+page.frame(200);
+assert.ok(Number(elements.time.value) > 421.7 && Number(elements.time.value) < 421.9, '10x animation clock');
+assert.strictEqual(elements.play.textContent, 'Pause');
+elements.play.handlers.click();
+assert.strictEqual(elements.play.textContent, 'Play');
 
 /* Report a reproducible work size, not a frame-time requirement. */
 const world = map(42, true);

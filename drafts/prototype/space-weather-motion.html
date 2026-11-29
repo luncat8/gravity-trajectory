@@ -20,11 +20,12 @@
 </head>
 <body>
 <h1>Space weather: shapes and motion</h1>
-<p>Organic polar-noise clouds, overlapping round bands and layered contours, inspired by
+<p>Sparse polar-noise clouds, a curved distance-field belt with 12 low-value accents, and layered contours, inspired by
 <code>space-weather-shape.html</code>. Every column uses the same seeded map and clock.
 Top: <span class="wear">wear</span> (R marks the moving rebel debris source).
 Bottom: <span class="obs">interference</span> (J marks the stationary planet jammer).
-These are visual prototypes, not gameplay balance.</p>
+Approved visual direction: drift + evolution, sparse clouds and a continuous low-value belt.
+The two planet sources are examples, not approved gameplay balance.</p>
 <div class="controls">
 	<label>Seed <input id="seed" type="number" min="0" max="4294967295" value="42"></label>
 	<label>Map <select id="topology"><option value="bounded">bounded</option><option value="periodic">periodic torus</option></select></label>
@@ -39,6 +40,7 @@ These are visual prototypes, not gameplay balance.</p>
 	<figure><figcaption>Drift + evolution</figcaption><canvas id="combined-wear" width="400" height="250"></canvas><canvas id="combined-obs" width="400" height="250"></canvas></figure>
 </div>
 <script src="../../orbit_world.js"></script>
+<script src="../../orbit_weather.js"></script>
 <script src="space-weather-motion.js"></script>
 <script>
 'use strict';
