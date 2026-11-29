@@ -78,6 +78,28 @@ Scene.measure(one.scene, one.grid, one.gw, one.gh, metrics);
 assert.ok(Math.abs(metrics.mass / live - 1) < 0.1, 'grid mass ' + metrics.mass + ' vs blobs ' + live);
 assert.ok(metrics.halo[0] > 0 && metrics.produceRate > 0 && metrics.clearRate > 0);
 
+/* view blend: splat(0) rebuilds the previous step's exact grid, splat(1) is
+ * the current one and the same as splat() without f */
+Shapes.run(one, 40);
+Shapes.splat(one);
+const prevGrid = Float32Array.from(one.grid);
+Shapes.run(one, 1);
+Shapes.splat(one, 0);
+let same = true;
+for (let c = 0; c < prevGrid.length; c++) if (prevGrid[c] !== one.grid[c]) { same = false; break; }
+assert.ok(same, 'splat(0) is not the previous step grid');
+Shapes.splat(one, 1);
+const curGrid = Float32Array.from(one.grid);
+Shapes.splat(one);
+for (let c = 0; c < curGrid.length; c++) if (curGrid[c] !== one.grid[c]) { same = false; break; }
+assert.ok(same, 'splat(1) differs from the exact splat');
+const mid = Shapes.create(Scene.create(Scene.defaults()), 200, 125);
+Shapes.run(mid, 100);
+Shapes.splat(mid, 0.5);
+let clean = true;
+for (let c = 0; c < mid.grid.length; c++) if (!(mid.grid[c] >= 0)) { clean = false; break; }
+assert.ok(clean, 'blended splat produced a negative cell');
+
 /* GLSL mirror: constants come from the scene, one entry point per pass */
 for (const name of ['RING_U', 'RING_W', 'HOLD_IN', 'SWIRL_IN', 'CORE_CLEAR_U', 'PORT_CLEAR_R']) {
 	assert.ok(GL.STEP.includes(`const float ${name} = ${Scene[name].toFixed(4)};`), name);

@@ -4,8 +4,11 @@
  * through the shared flow, a 5-tap diffusion, source relaxation toward a
  * noisy target and exponential clearing. The view
  * pass upsamples with a 4-tap B-spline and draws the approved contour bands
- * with derivative-width lines. The GLSL laws mirror debris-wear-scene.js.
- * Needs WebGL2 + EXT_color_buffer_float; create() reports why it cannot run. */
+ * with derivative-width lines; it blends the current texture with a copy of
+ * the previous step's (uPrev/uMix), so slow speeds animate every frame while
+ * the simulation stays on its fixed step grid. The GLSL laws mirror
+ * debris-wear-scene.js. Needs WebGL2 + EXT_color_buffer_float; create()
+ * reports why it cannot run. */
 (function (root) {
 	'use strict';
 
@@ -187,6 +190,8 @@ void main() {
 	const VIEW = `#version 300 es
 precision highp float;
 uniform sampler2D uField;
+uniform sampler2D uPrev;
+uniform float uMix;
 uniform vec2 uGrid;
 uniform vec2 uView;
 uniform float uGain;
@@ -203,7 +208,7 @@ vec4 cubic(float v) {
 }
 
 /* B-spline upsampling in 4 bilinear taps: smooth contours, no texel kinks. */
-float smoothField(vec2 uv) {
+float smoothField(sampler2D tex, vec2 uv) {
 	vec2 st = uv * uGrid - 0.5;
 	vec2 f = fract(st);
 	st -= f;
@@ -211,15 +216,15 @@ float smoothField(vec2 uv) {
 	vec4 c = st.xxyy + vec2(-0.5, 1.5).xyxy;
 	vec4 s = vec4(xc.xz + xc.yw, yc.xz + yc.yw);
 	vec4 o = (c + vec4(xc.yw, yc.yw) / s) / uGrid.xxyy;
-	float s0 = texture(uField, o.xz).r, s1 = texture(uField, o.yz).r;
-	float s2 = texture(uField, o.xw).r, s3 = texture(uField, o.yw).r;
+	float s0 = texture(tex, o.xz).r, s1 = texture(tex, o.yz).r;
+	float s2 = texture(tex, o.xw).r, s3 = texture(tex, o.yw).r;
 	float sx = s.x / (s.x + s.y), sy = s.z / (s.z + s.w);
 	return mix(mix(s3, s2, sx), mix(s1, s0, sx), sy);
 }
 
 void main() {
 	vec2 uv = vec2(gl_FragCoord.x / uView.x, 1.0 - gl_FragCoord.y / uView.y);
-	float v = smoothField(uv) * uGain;
+	float v = mix(smoothField(uPrev, uv), smoothField(uField, uv), uMix) * uGain;
 	float w = max(fwidth(v), 1e-5);
 	vec3 color = uFill[0];
 	for (int k = 0; k < 4; k++) color = mix(color, uFill[k + 1], smoothstep(uLevels[k] - w, uLevels[k] + w, v));
@@ -228,6 +233,15 @@ void main() {
 		color = mix(color, uLine[k], line * 0.9);
 	}
 	outColor = vec4(color, 1.0);
+}`;
+
+	/* View blend source: a plain copy of the state one step back. */
+	const COPY = `#version 300 es
+precision highp float;
+uniform highp sampler2D uField;
+out vec4 outColor;
+void main() {
+	outColor = texelFetch(uField, ivec2(gl_FragCoord.xy), 0);
 }`;
 
 	function hexColor(hex, out, o) {
@@ -308,9 +322,11 @@ void main() {
 		checks.push({ name: 'EXT_color_buffer_float', ok: !!float, info: float ? '' : 'R16F is not renderable' });
 		engine.stepProgram = link(gl, 'step', STEP, checks);
 		engine.viewProgram = link(gl, 'view', VIEW, checks);
-		if (!float || !engine.stepProgram || !engine.viewProgram) return engine;
+		engine.copyProgram = link(gl, 'copy', COPY, checks);
+		if (!float || !engine.stepProgram || !engine.viewProgram || !engine.copyProgram) return engine;
 		engine.targets = [texture(gl, gw, gh), texture(gl, gw, gh)];
-		const complete = engine.targets[0].complete && engine.targets[1].complete;
+		engine.prev = texture(gl, gw, gh);
+		const complete = engine.targets[0].complete && engine.targets[1].complete && engine.prev.complete;
 		checks.push({ name: 'R16F framebuffer complete', ok: complete, info: '' });
 		if (!complete) return engine;
 		for (let k = 0; k < 5; k++) for (let c = 0; c < 3; c++) engine.fill[k * 3 + c] = Scene.FILL[k][c] / 255;
@@ -345,6 +361,31 @@ void main() {
 		gl.uniform2f(u.uDiffP, p.spread, p.decay);
 	}
 
+	function stepOnce(engine) {
+		const gl = engine.gl;
+		Scene.prepare(engine.scene, engine.t);
+		uploadLaws(engine);
+		const from = engine.targets[engine.current], to = engine.targets[1 - engine.current];
+		gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb);
+		gl.bindTexture(gl.TEXTURE_2D, from.tex);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		engine.current = 1 - engine.current;
+		engine.t += Scene.DT;
+		engine.steps++;
+	}
+
+	/* Copy the state before the run's last step into engine.prev: after the
+	 * run, prev = state t − DT and targets[current] = state t, the pair the
+	 * view mixes. Only one copy per run, however many steps it ran. */
+	function blit(engine) {
+		const gl = engine.gl;
+		gl.bindFramebuffer(gl.FRAMEBUFFER, engine.prev.fb);
+		gl.useProgram(engine.copyProgram.program);
+		gl.bindTexture(gl.TEXTURE_2D, engine.targets[engine.current].tex);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		gl.useProgram(engine.stepProgram.program);
+	}
+
 	function run(engine, steps) {
 		if (!engine.ready || steps <= 0) return;
 		const gl = engine.gl, u = engine.stepProgram.u;
@@ -356,20 +397,14 @@ void main() {
 		gl.uniform1f(u.uDt, Scene.DT);
 		gl.uniform1i(u.uField, 0);
 		gl.activeTexture(gl.TEXTURE0);
-		for (let k = 0; k < steps; k++) {
-			Scene.prepare(engine.scene, engine.t);
-			uploadLaws(engine);
-			const from = engine.targets[engine.current], to = engine.targets[1 - engine.current];
-			gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb);
-			gl.bindTexture(gl.TEXTURE_2D, from.tex);
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-			engine.current = 1 - engine.current;
-			engine.t += Scene.DT;
-			engine.steps++;
-		}
+		for (let k = 1; k < steps; k++) stepOnce(engine);
+		blit(engine);
+		stepOnce(engine);
 	}
 
-	function render(engine, width, height) {
+	/* mix in [0, 1]: 0 shows the state one step back, 1 the current one.
+	 * Without mix the view shows the exact simulation state. */
+	function render(engine, width, height, mix) {
 		if (!engine.ready) return;
 		const gl = engine.gl, u = engine.viewProgram.u;
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -378,7 +413,11 @@ void main() {
 		gl.bindVertexArray(engine.vao);
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, engine.targets[engine.current].tex);
+		gl.activeTexture(gl.TEXTURE1);
+		gl.bindTexture(gl.TEXTURE_2D, engine.prev.tex);
 		gl.uniform1i(u.uField, 0);
+		gl.uniform1i(u.uPrev, 1);
+		gl.uniform1f(u.uMix, mix == null ? 1 : mix);
 		gl.uniform2f(u.uGrid, engine.gw, engine.gh);
 		gl.uniform2f(u.uView, width, height);
 		gl.uniform1f(u.uGain, engine.scene.p.gain);

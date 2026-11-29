@@ -54,7 +54,7 @@
 		clearR: [1, 0.3, 2, 0.05, 'clear radius ×'],
 		portClear: [3, 0, 10, 0.1, 'port clearing ×'],
 		spread: [0.8, 0, 6, 0.1, 'diffusion px²/s'],
-		decay: [0.002, 0, 0.02, 0.0005, 'natural thinning /s'],
+		decay: [0.001, 0, 0.02, 0.0005, 'natural thinning /s'],
 		gain: [1, 0.2, 4, 0.05, 'view gain']
 	};
 

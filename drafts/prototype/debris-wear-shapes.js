@@ -4,7 +4,9 @@
  * blobs ride DebrisScene.flowAt, widen by diffusion and lose mass to
  * DebrisScene.clearAt. The sampled grid is a plain mass sum of the blobs, so
  * the same DebrisScene.measure reads it as reads the WebGL grid.
- * Deterministic: a seeded stream and fixed DebrisScene.DT steps, never frames. */
+ * Deterministic: a seeded stream and fixed DebrisScene.DT steps, never frames.
+ * Only the view may blend the last two states (splat's f); the simulation,
+ * samples and checks always read exact states. */
 (function (root) {
 	'use strict';
 
@@ -35,6 +37,12 @@
 			x: new Float64Array(MAX_BLOBS), y: new Float64Array(MAX_BLOBS),
 			m: new Float64Array(MAX_BLOBS), r2: new Float64Array(MAX_BLOBS),
 			age: new Float64Array(MAX_BLOBS),
+			/* previous step's state, for the view blend (see splat) */
+			pAlive: new Uint8Array(MAX_BLOBS),
+			px: new Float64Array(MAX_BLOBS), py: new Float64Array(MAX_BLOBS),
+			pm: new Float64Array(MAX_BLOBS), pr2: new Float64Array(MAX_BLOBS),
+			pAge: new Float64Array(MAX_BLOBS),
+			view: new Float64Array(5),
 			budget: new Float64Array(Scene.MAX_PLANETS),
 			rand: World.seedRandom((scene.p.seed ^ SALT_SPAWN) >>> 0),
 			seedRim: (scene.p.seed ^ SALT_RIM) >>> 0,
@@ -145,49 +153,97 @@
 		engine.steps++;
 	}
 
-	function run(engine, steps) {
-		for (let k = 0; k < steps; k++) step(engine);
+	/* Copy the current blob state aside: the view blends between this snapshot
+	 * (state t − DT) and the state after the next step. Simulation state only,
+	 * never touched by rendering. */
+	function snapshot(engine) {
+		engine.pAlive.set(engine.alive);
+		engine.px.set(engine.x);
+		engine.py.set(engine.y);
+		engine.pm.set(engine.m);
+		engine.pr2.set(engine.r2);
+		engine.pAge.set(engine.age);
 	}
 
-	/* Polar-noise rim of blob b at its age; returns the mean rim² so the
+	function run(engine, steps) {
+		if (steps <= 0) return;
+		for (let k = 1; k < steps; k++) step(engine);
+		snapshot(engine);
+		step(engine);
+	}
+
+	/* Polar-noise rim of blob b at age; returns the mean rim² so the
 	 * splat keeps the blob's mass whatever its outline. */
-	function prepareRim(engine, b) {
+	function prepareRim(engine, b, age) {
 		const rim = engine.rim;
 		let sum2 = 0;
 		for (let k = 0; k < ANGLES; k++) {
-			const n = Scene.noise3(engine.seedRim, COS[k] * 1.3 + b * 7.31, SIN[k] * 1.3, engine.age[b] / 80);
+			const n = Scene.noise3(engine.seedRim, COS[k] * 1.3 + b * 7.31, SIN[k] * 1.3, age / 80);
 			rim[k] = 0.72 + 0.56 * n;
 			sum2 += rim[k] * rim[k];
 		}
 		return sum2 / ANGLES;
 	}
 
-	/* Mass sum of all blobs on the cell-centred grid (density, not intensity). */
-	function splat(engine) {
-		const grid = engine.grid, gw = engine.gw, gh = engine.gh, rim = engine.rim;
+	/* One blob's mass contribution around (x, y) with peak 3m/(πr²·mean rim²). */
+	function splatBlob(engine, grid, b, x, y, m, r2, age) {
+		const gw = engine.gw, gh = engine.gh, rim = engine.rim;
 		const cw = Scene.WORLD_W / gw, ch = Scene.WORLD_H / gh;
-		grid.fill(0);
-		for (let b = 0; b < MAX_BLOBS; b++) {
-			if (!engine.alive[b]) continue;
-			const mean2 = prepareRim(engine, b);
-			const r2 = engine.r2[b], bx = engine.x[b], by = engine.y[b];
-			const peak = 3 * engine.m[b] / (Math.PI * r2 * mean2);
-			const reach = Math.sqrt(r2) * 1.28, reach2 = reach * reach;
-			const i0 = Math.max(0, Math.floor((bx - reach) / cw)), i1 = Math.min(gw - 1, Math.floor((bx + reach) / cw));
-			const j0 = Math.max(0, Math.floor((by - reach) / ch)), j1 = Math.min(gh - 1, Math.floor((by + reach) / ch));
-			for (let j = j0; j <= j1; j++) {
-				const dy = (j + 0.5) * ch - by;
-				for (let i = i0; i <= i1; i++) {
-					const dx = (i + 0.5) * cw - bx;
-					const d2 = dx * dx + dy * dy;
-					if (d2 >= reach2) continue;
-					const a = (Math.atan2(dy, dx) / TAU + 1) * ANGLES;
-					const fa = Math.floor(a), k = fa % ANGLES, w = a - fa;
-					const edge = rim[k] * (1 - w) + rim[(k + 1) % ANGLES] * w;
-					const u2 = d2 / (r2 * edge * edge);
-					if (u2 < 1) grid[j * gw + i] += peak * (1 - u2) * (1 - u2);
-				}
+		const mean2 = prepareRim(engine, b, age);
+		const peak = 3 * m / (Math.PI * r2 * mean2);
+		const reach = Math.sqrt(r2) * 1.28, reach2 = reach * reach;
+		const i0 = Math.max(0, Math.floor((x - reach) / cw)), i1 = Math.min(gw - 1, Math.floor((x + reach) / cw));
+		const j0 = Math.max(0, Math.floor((y - reach) / ch)), j1 = Math.min(gh - 1, Math.floor((y + reach) / ch));
+		for (let j = j0; j <= j1; j++) {
+			const dy = (j + 0.5) * ch - y;
+			for (let i = i0; i <= i1; i++) {
+				const dx = (i + 0.5) * cw - x;
+				const d2 = dx * dx + dy * dy;
+				if (d2 >= reach2) continue;
+				const a = (Math.atan2(dy, dx) / TAU + 1) * ANGLES;
+				const fa = Math.floor(a), k = fa % ANGLES, w = a - fa;
+				const edge = rim[k] * (1 - w) + rim[(k + 1) % ANGLES] * w;
+				const u2 = d2 / (r2 * edge * edge);
+				if (u2 < 1) grid[j * gw + i] += peak * (1 - u2) * (1 - u2);
 			}
+		}
+	}
+
+	/* Render state of blob b at blend f into the shared scratch (x, y, m, r2,
+	 * age); null when the blob shows nothing at f. f = 1 is the exact
+	 * simulation state. Blobs alive on both steps lerp, blobs born this step
+	 * fade in, blobs cleared this step fade out at their previous place. */
+	function renderBlob(engine, b, f) {
+		const alive = engine.alive[b] === 1, was = engine.pAlive[b] === 1;
+		if (!alive && !was) return null;
+		const v = engine.view;
+		if (alive && was) {
+			v[0] = engine.px[b] + (engine.x[b] - engine.px[b]) * f;
+			v[1] = engine.py[b] + (engine.y[b] - engine.py[b]) * f;
+			v[2] = engine.pm[b] + (engine.m[b] - engine.pm[b]) * f;
+			v[3] = engine.pr2[b] + (engine.r2[b] - engine.pr2[b]) * f;
+			v[4] = engine.pAge[b] + (engine.age[b] - engine.pAge[b]) * f;
+		} else if (alive) {
+			v[0] = engine.x[b]; v[1] = engine.y[b]; v[3] = engine.r2[b]; v[4] = engine.age[b];
+			v[2] = engine.m[b] * f;
+		} else {
+			v[0] = engine.px[b]; v[1] = engine.py[b]; v[3] = engine.pr2[b]; v[4] = engine.pAge[b];
+			v[2] = engine.pm[b] * (1 - f);
+		}
+		return v[2] > 0.5 ? v : null;
+	}
+
+	/* Mass sum of all blobs on the cell-centred grid (density, not intensity).
+	 * f in [0, 1] blends the previous step's state (f = 0) into the current
+	 * one (f = 1) for the view only; metrics, samples and checks splat
+	 * without f, which is always the exact simulation state. */
+	function splat(engine, f) {
+		const grid = engine.grid;
+		grid.fill(0);
+		const blend = f == null || f >= 1 ? 1 : f;
+		for (let b = 0; b < MAX_BLOBS; b++) {
+			const v = renderBlob(engine, b, blend);
+			if (v) splatBlob(engine, grid, b, v[0], v[1], v[2], v[3], v[4]);
 		}
 		return grid;
 	}

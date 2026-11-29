@@ -34,9 +34,16 @@ separate, stateful source model for wear: debris from planets, not natural weath
   everywhere. Free blobs that drift into another planet's halo slow down and are
   cleared there.
 - **wind**: `wind` px/s with a slow sway of `±windTurn°` over `windPeriod`.
-- Fixed `DT = 1` simulation-second steps and a seeded stream. Playback speed
-  only changes how many steps run per frame. The step cap adapts to frame cost,
-  and the clock shows the speed actually achieved.
+- Fixed `DT = 1` simulation-second steps and a seeded stream. Speed multiplies
+  the simulation clock (1× = one game second per real second) and only changes
+  how many steps run per frame. The step cap adapts to frame cost, and the
+  clock shows the speed actually achieved.
+- **view blend**: drawing never waits for the next step. Both engines keep the
+  state one step back (a blob snapshot / a copied GL texture) and the view
+  mixes the two by the fraction of the next second already accrued, so at 1×
+  the picture animates every frame while metrics, samples and checks always
+  read exact states. `splat(e, f)` with f = 0 / 1 reproduces the previous /
+  current grid exactly (tested).
 
 ## engines
 
@@ -60,11 +67,16 @@ represent. Blobs give crisper clumps; the grid gives continuous tongues.
 
 ## page
 
+- Defaults: engine `shapes`, speed `1×`, GL grid `200×125` (chosen by eye;
+  the density grid is not the view, so larger grids change little but cost
+  step time on the GPU readback sync).
 - `shapes / WebGL / both` side by side on one clock. In "both" mode, series rows
   are taken at the same simulation times (every 20 s).
 - Sliders for every law (`DebrisScene.PARAMS`; the layout keys rebuild the map).
   `copy settings` gives the parameters as JSON; `copy link` gives a URL with
   non-default values (`?seed=7&gust=1.2&engine=both&speed=60&glGrid=400`).
+- **perf counter** next to the clock: display fps and frame ms (0.5 s
+  exponential window), steps run in the last frame and the adaptive cap.
 - `+600 s` runs 600 steps now and records the wall time per engine in
   `costs.warm600_*`.
 - Hovering a map shows position, density per engine (WebGL: at its last
