@@ -39,6 +39,7 @@ const KNOWN_RED = {
 
 /* logic only, no page boot: the tier you can afford after every edit */
 const FAST = [
+	['space_weather_motion_test.js', 0.5],
 	['parts_test.js', 0.3],
 	['classic_physics_test.js', 0.1],
 	['world_size_test.js', 1],

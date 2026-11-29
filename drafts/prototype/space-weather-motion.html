@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space weather shape and motion comparison</title>
+<style>
+	body { margin: 0; padding: 16px; background: #080e19; color: #e5ecf7; font: 14px system-ui, sans-serif; }
+	h1 { font-size: 20px; margin: 0 0 8px; }
+	p { color: #aabbd1; max-width: 1000px; }
+	.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0; }
+	input, select, button { font: inherit; color: inherit; background: #1c2a40; border: 1px solid #50617b; border-radius: 4px; padding: 4px; }
+	input[type=number] { width: 100px; }
+	.maps { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; }
+	figure { margin: 0; background: #101a2c; padding: 8px; border-radius: 6px; }
+	figcaption { margin: 0 0 6px; font-weight: 600; }
+	canvas { display: block; width: 100%; height: auto; margin-bottom: 6px; }
+	.wear { color: #ffad80; } .obs { color: #a5a6ff; }
+</style>
+</head>
+<body>
+<h1>Space weather: shapes and motion</h1>
+<p>Organic polar-noise clouds, overlapping round bands and layered contours, inspired by
+<code>space-weather-shape.html</code>. Every column uses the same seeded map and clock.
+Top: <span class="wear">wear</span> (R marks the moving rebel debris source).
+Bottom: <span class="obs">interference</span> (J marks the stationary planet jammer).
+These are visual prototypes, not gameplay balance.</p>
+<div class="controls">
+	<label>Seed <input id="seed" type="number" min="0" max="4294967295" value="42"></label>
+	<label>Map <select id="topology"><option value="bounded">bounded</option><option value="periodic">periodic torus</option></select></label>
+	<label>Time (s) <input id="time" type="number" min="0" step="10" value="0"></label>
+	<button id="play" type="button">Play</button>
+	<label>Speed <select id="speed"><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option></select></label>
+	<span id="cost" aria-live="polite"></span>
+</div>
+<div class="maps">
+	<figure><figcaption>Drifting shapes</figcaption><canvas id="drift-wear" width="400" height="250"></canvas><canvas id="drift-obs" width="400" height="250"></canvas></figure>
+	<figure><figcaption>Evolving shapes</figcaption><canvas id="evolve-wear" width="400" height="250"></canvas><canvas id="evolve-obs" width="400" height="250"></canvas></figure>
+	<figure><figcaption>Drift + evolution</figcaption><canvas id="combined-wear" width="400" height="250"></canvas><canvas id="combined-obs" width="400" height="250"></canvas></figure>
+</div>
+<script src="../../orbit_world.js"></script>
+<script src="space-weather-motion.js"></script>
+<script>
+'use strict';
+const seed = document.getElementById('seed');
+const topology = document.getElementById('topology');
+const clock = document.getElementById('time');
+const play = document.getElementById('play');
+const speed = document.getElementById('speed');
+const cost = document.getElementById('cost');
+const canvases = ['drift-wear', 'drift-obs', 'evolve-wear', 'evolve-obs', 'combined-wear', 'combined-obs']
+	.map(id => document.getElementById(id));
+const contexts = canvases.map(canvas => canvas.getContext('2d'));
+const W = 160, H = 100;
+const scratch = document.createElement('canvas');
+scratch.width = W;
+scratch.height = H;
+const scratchContext = scratch.getContext('2d');
+const image = scratchContext.createImageData(W, H);
+const values = new Float32Array((W + 1) * (H + 1));
+const thresholds = [0.16, 0.30, 0.47, 0.66];
+const palette = [
+	[[8, 14, 28], [54, 35, 91], [102, 49, 112], [171, 67, 105], [232, 114, 77]],
+	[[8, 14, 28], [35, 41, 104], [52, 66, 152], [77, 102, 192], [133, 160, 235]]
+];
+const lines = [
+	['#8170d5', '#b389e6', '#e6a0bb', '#ffc099'],
+	['#7c80d4', '#899ee8', '#a2bdf2', '#d0dfff']
+];
+let world, scenes;
+let seconds = 0;
+let running = false;
+let previous = 0;
+let lastRender = 0;
+
+function resetMap() {
+	const value = Number(seed.value) >>> 0;
+	world = OrbitWorld.create(value, OrbitWorld.seedRandom(value), { periodic: topology.value === 'periodic' });
+	scenes = canvases.map((canvas, i) => WeatherMotion.createShape(world, i % 2));
+	render();
+}
+
+/* Independent short segments keep contours open at the map boundary. */
+function traceContours(ctx, threshold) {
+	ctx.beginPath();
+	for (let y = 0; y < H; y++) {
+		for (let x = 0; x < W; x++) {
+			const i = y * (W + 1) + x;
+			const a = values[i], b = values[i + 1];
+			const c = values[i + W + 2], d = values[i + W + 1];
+			let count = 0, x0 = 0, y0 = 0;
+			if ((a >= threshold) !== (b >= threshold)) {
+				x0 = x + (threshold - a) / (b - a); y0 = y; count = 1;
+			}
+			if ((b >= threshold) !== (c >= threshold)) {
+				const ex = x + 1, ey = y + (threshold - b) / (c - b);
+				if (count) { ctx.moveTo(x0 * 2.5, y0 * 2.5); ctx.lineTo(ex * 2.5, ey * 2.5); count = 0; }
+				else { x0 = ex; y0 = ey; count = 1; }
+			}
+			if ((d >= threshold) !== (c >= threshold)) {
+				const ex = x + (threshold - d) / (c - d), ey = y + 1;
+				if (count) { ctx.moveTo(x0 * 2.5, y0 * 2.5); ctx.lineTo(ex * 2.5, ey * 2.5); count = 0; }
+				else { x0 = ex; y0 = ey; count = 1; }
+			}
+			if ((a >= threshold) !== (d >= threshold) && count) {
+				ctx.moveTo(x0 * 2.5, y0 * 2.5);
+				ctx.lineTo(x * 2.5, (y + (threshold - a) / (d - a)) * 2.5);
+			}
+		}
+	}
+	ctx.stroke();
+}
+
+function drawScene(index) {
+	const effect = index % 2;
+	const scene = WeatherMotion.prepareShape(scenes[index], seconds, Math.floor(index / 2));
+	for (let y = 0; y <= H; y++) {
+		for (let x = 0; x <= W; x++) {
+			values[y * (W + 1) + x] = WeatherMotion.shapeAt(scene, x * world.width / W,
+				y * world.height / H, seconds);
+		}
+	}
+	for (let y = 0; y < H; y++) {
+		for (let x = 0; x < W; x++) {
+			const v = values[y * (W + 1) + x];
+			let level = 0;
+			while (level < thresholds.length && v >= thresholds[level]) level++;
+			const color = palette[effect][level], i = (y * W + x) * 4;
+			image.data[i] = color[0]; image.data[i + 1] = color[1];
+			image.data[i + 2] = color[2]; image.data[i + 3] = 255;
+		}
+	}
+	scratchContext.putImageData(image, 0, 0);
+	const ctx = contexts[index];
+	ctx.imageSmoothingEnabled = true;
+	ctx.drawImage(scratch, 0, 0, 400, 250);
+	ctx.lineWidth = 0.8;
+	for (let i = 0; i < thresholds.length; i++) {
+		ctx.strokeStyle = lines[effect][i];
+		traceContours(ctx, thresholds[i]);
+	}
+	for (let p = 0; p < world.planetCount; p++) {
+		const x = world.planetX[p] * 400 / world.width;
+		const y = world.planetY[p] * 250 / world.height;
+		const source = p === (effect === 0 ? 1 : 0);
+		ctx.beginPath(); ctx.arc(x, y, source ? 5 : 1.2, 0, Math.PI * 2);
+		ctx.strokeStyle = source ? '#ffffff' : '#a8b6c4'; ctx.stroke();
+		if (source) {
+			ctx.fillStyle = '#ffffff'; ctx.font = '11px sans-serif';
+			ctx.fillText(effect === 0 ? 'R' : 'J', x + 6, y - 4);
+		}
+	}
+}
+
+function render() {
+	const start = performance.now();
+	for (let i = 0; i < canvases.length; i++) drawScene(i);
+	cost.textContent = '6 fields: ' + (performance.now() - start).toFixed(1) + ' ms';
+}
+
+function frame(now) {
+	if (running && previous) seconds += (now - previous) * Number(speed.value) / 1000;
+	previous = now;
+	if (running && now - lastRender >= 150) {
+		clock.value = seconds.toFixed(1);
+		render();
+		lastRender = now;
+	}
+	requestAnimationFrame(frame);
+}
+
+seed.addEventListener('change', resetMap);
+topology.addEventListener('change', resetMap);
+clock.addEventListener('change', () => { seconds = Math.max(0, Number(clock.value) || 0); render(); });
+play.addEventListener('click', () => {
+	running = !running;
+	play.textContent = running ? 'Pause' : 'Play';
+	previous = 0;
+});
+resetMap();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
