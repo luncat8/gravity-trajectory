@@ -9,7 +9,6 @@ drafts/prototype/space-weather-shape.html
 {"mix":0,"speed":0.25,"windDeg":-160,"bandMode":"both","weatherBands":5,"contourBands":4,"bandRounds":31,"bandRoundR":46,"bandScatter":32,"metaball":0.12,"polarNoise":0.32,"polarDetail":1,"clouds":26,"cloudSize":1.2,"morph":0.45}
 
 and optional port this in webGL engine after it will be implemented:
-
 drafts/prototype/space-weather-2clouds-c55h.html
 
 
@@ -30,27 +29,10 @@ this has slider to change weather from 0 (fast, less predictable) to 1 (more sta
 add 50% wind speed to 0.
 implement band crossing map.
 
-→ implemented in `drafts/prototype/space-weather-2clouds-c55h.html` — `1.5×` wind speed at `0` (`1 + 0.5 * (1 - mix)` integrated smoothly into `driftX`/`driftY`), `speed` slider (`0..4×`), and two selectable band options (`bar 1`: integer-shifted border-fed FBM texture `B`; `bar 2`: continuous drift-frame value-noise bar amplified onto the live field, from `7812a90`), preserving `W` and `B` across resize.
+→ implemented in `space-weather-2clouds-c55h.html` — `1.5×` wind speed at `0` (`1 + 0.5 * (1 - mix)` integrated smoothly into `driftX`/`driftY`), `speed` slider (`0..4×`), and two selectable band options (`bar 1`: integer-shifted border-fed FBM texture `B`; `bar 2`: continuous drift-frame value-noise bar amplified onto the live field
 
 alternate way is to define it by shapes without textures like example drafts/prototype/space-weather-shape-c55h.html
 this is just example, do not copy-paste it: i need clouds and band but not shapes from planet.
-implement
-drafts/prototype/space-weather-shape.html
-with similar clouds as drafts/prototype/space-weather-2clouds-c55h.html and band but using shapes (curves)
+similar clouds as drafts/prototype/space-weather-2clouds-c55h.html and band but using shapes (curves) as in example: drafts/prototype/space-weather-shape.html
 
-→ implemented in `drafts/prototype/space-weather-shape.html` — circular 3D quintic Perlin polar-noise rounds (no `sin(kθ)` petals), `L4/L2/L1` metaball contour surface traced into arc-length-smoothed `quadraticCurveTo` isolines (`fill('evenodd')`), both ribbon line-bands and 20–40 smaller noise-round metaball bands, live adjust panel (`weather bands`, `contour bands`, `band rounds`, `round size`, `band scatter`, `metaball`, `polar noise`, `polar detail`, `clouds`, `cloud size`, `morph`, `band type`), and `copy settings` JSON button.
-
-need fix:
-
-drafts/prototype/space-weather-GLM5.3.html
-some not-moving trails remain on canvas, until clouds overwrite them
-change Wind direction should not cause wrong cracks. need proper generate from borders
-
-→ fixed in `drafts/prototype/space-weather-GLM5.3.html` — view canvas cleared before translucent texture composite (`stale: 0`), newly exposed border texels seeded at fade equilibrium (`FIELD_RATE / FADE`) so wind turns leave no dark ramp, and band lifecycle tracked in integer-shift frame with stall cleanup.
-
-space-weather-a.html
-change Wind direction should not cause redraw.
-
-→ fixed in `drafts/prototype/space-weather-a.html` — `updateWind()` no longer calls `reset()`; fields and birth-anchored band drift continuously via integrated `(driftX, driftY)` with equilibrium inflow seeding on panel 02. Gameplay choices remain **open** in `../../0.8.8-plan-space-weather.md`.
-
-
+→ implemented in `space-weather-shape.html` — circular 3D quintic Perlin polar-noise rounds (no `sin(kθ)` petals), `L4/L2/L1` metaball contour surface traced into arc-length-smoothed `quadraticCurveTo` isolines (`fill('evenodd')`), both ribbon line-bands and 20–40 smaller noise-round metaball bands, live adjust panel (`weather bands`, `contour bands`, `band rounds`, `round size`, `band scatter`, `metaball`, `polar noise`, `polar detail`, `clouds`, `cloud size`, `morph`, `band type`), and `copy settings` JSON button.
