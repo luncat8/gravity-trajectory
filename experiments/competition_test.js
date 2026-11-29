@@ -101,6 +101,7 @@ function seedEvent(sport, planet, minLength, pool, startsAt, deadline) {
 	sport.deadline = deadline;
 	sport.enteredMask = 0;
 	sport.attemptedMask = 0;
+	sport.placedMask = 0;
 	sport.winner = -1;
 }
 
@@ -494,6 +495,187 @@ function farthestEvent(w, variant) {
 	assert.ok(GravityGame.acceptTask(w.career, GravityGame.COMPETE_SLOT));
 	return sport;
 }
+
+/* --- 8. §7 gun placement and the single-attempt lifecycle ----------------- */
+
+check('the max-distance gun places an entered company on the start planet', () => {
+	const w = makeWorld(23);
+	const host = w.career;
+	const racePlanet = (host.hq + 1) % UNIVERSE;
+	const sport = w.galaxy.sport;
+	seedEvent(sport, racePlanet, 0, 3, 50, 10000);
+	sport.discipline = GravityGame.SPORT_MAXDIST;
+	sport.minFarthest = 300;
+	sport.variant = 'imp-landfar';
+	GravityGame.placeShip(host, w.sim, host.hq);
+	GravityGame.refreshBoard(host, w.trade, 5);
+	assert.ok(GravityGame.acceptTask(host, GravityGame.COMPETE_SLOT));
+	/* before the gun nothing moves */
+	assert.strictEqual(GravityGame.sportGunStep(host, w.sim, 5, false), false);
+	assert.strictEqual(host.at, host.hq, 'placement waits for the gun');
+	assert.strictEqual(sport.placedMask, 0, 'nothing placed pre-gun');
+	/* at the gun the ship is placed and the bit is spent */
+	assert.strictEqual(GravityGame.sportGunStep(host, w.sim, 50, false), true);
+	assert.strictEqual(host.at, racePlanet, 'the ship sits on the start planet');
+	assert.strictEqual(w.sim.landedBody, racePlanet, 'the sim landed there');
+	assert.strictEqual(sport.placedMask, 1, 'the placed bit is spent');
+	/* idempotent: a placed entrant is never moved again */
+	assert.strictEqual(GravityGame.sportGunStep(host, w.sim, 51, false), false);
+	/* a company that never entered is not placed */
+	const rival = addRival(w, 24);
+	GravityGame.placeShip(rival.career, rival.sim, host.hq);
+	assert.strictEqual(GravityGame.sportGunStep(rival.career, rival.sim, 51, false), false);
+	assert.strictEqual(rival.career.at, host.hq, 'the un-entered rival stays put');
+	/* a length race never places */
+	seedEvent(sport, racePlanet, 300, 3, 50, 10000);
+	sport.placedMask = 0;
+	assert.strictEqual(GravityGame.sportGunStep(host, w.sim, 51, false), false);
+	/* a late entrant is placed at its first check inside the window */
+	const other = addRival(w, 25);
+	GravityGame.placeShip(other.career, other.sim, other.career.hq);
+	sport.discipline = GravityGame.SPORT_MAXDIST;
+	sport.variant = 'imp-landfar';
+	sport.placedMask = 0;
+	GravityGame.refreshBoard(other.career, w.trade, 60);
+	assert.ok(GravityGame.acceptTask(other.career, GravityGame.COMPETE_SLOT),
+		'the late entry is open past the gun');
+	assert.strictEqual(GravityGame.sportGunStep(other.career, other.sim, 61, false), true);
+	assert.strictEqual(other.career.at, racePlanet, 'the late entrant is placed');
+	/* a lost ship (at = -1) is never rescued by the race */
+	other.career.at = -1;
+	sport.placedMask = 0;
+	sport.enteredMask |= 1 << other.career.index;
+	assert.strictEqual(GravityGame.sportGunStep(other.career, other.sim, 62, false), false);
+	assert.strictEqual(sport.placedMask, 0, 'no placement from lost space');
+});
+
+check('placement waits for a queued barrel, a flight, an arrest or an evacuation', () => {
+	const w = makeWorld(23);
+	const host = w.career;
+	const racePlanet = (host.hq + 1) % UNIVERSE;
+	const sport = w.galaxy.sport;
+	seedEvent(sport, racePlanet, 0, 3, 50, 10000);
+	sport.discipline = GravityGame.SPORT_MAXDIST;
+	sport.minFarthest = 300;
+	sport.variant = 'imp-landfar';
+	GravityGame.placeShip(host, w.sim, host.hq);
+	GravityGame.refreshBoard(host, w.trade, 5);
+	assert.ok(GravityGame.acceptTask(host, GravityGame.COMPETE_SLOT));
+	/* a queued barrel defers the placement until it has fired */
+	assert.strictEqual(GravityGame.sportGunStep(host, w.sim, 50, true), false);
+	assert.strictEqual(sport.placedMask, 0, 'the queued barrel holds the placement');
+	assert.strictEqual(GravityGame.sportGunStep(host, w.sim, 50, false), true);
+	/* an entrant that is flying at the gun is placed when its flight ends */
+	const rival = addRival(w, 24);
+	const rsport = w.galaxy.sport;
+	seedEvent(rsport, racePlanet, 0, 3, 50, 10000);
+	rsport.discipline = GravityGame.SPORT_MAXDIST;
+	rsport.minFarthest = 300;
+	rsport.variant = 'imp-landfar';
+	GravityGame.placeShip(rival.career, rival.sim, rival.career.hq);
+	GravityGame.refreshBoard(rival.career, w.trade, 5);
+	assert.ok(GravityGame.acceptTask(rival.career, GravityGame.COMPETE_SLOT));
+	rival.sim.launch(rival.career.hq, 0, 100);
+	GravityGame.careerBeginFlight(rival.career, rival.sim, 5);
+	assert.strictEqual(GravityGame.sportGunStep(rival.career, rival.sim, 50, false), false,
+		'a flying entrant is not placed');
+	rival.sim.endReason = GravitySim.END_IMPACT;
+	rival.sim.endBody = rival.career.hq;
+	rival.sim.flightLength = 100;
+	GravityGame.careerEndFlight(rival.career, rival.sim, w.trade, 60);
+	assert.strictEqual(rival.career.at, racePlanet, 'the flight-end check placed the entrant');
+	assert.strictEqual(rsport.placedMask, 1 << rival.career.index, 'the bit is spent');
+});
+
+check('the max-distance entry fires once: a spent attempt cannot win again', () => {
+	for (const variant of ['imp-landfar', 'emc-return']) {
+		const w = makeWorld(23);
+		const host = w.career;
+		const sport = farthestEvent(w, variant);
+		const body = variant === 'imp-landfar' ? (host.hq + 1) % UNIVERSE : host.hq;
+		/* the attempt misses the bar (or lands off the start for emc-return) */
+		land(w, w, host.hq, 60, 9000, 100, 299, body);
+		assert.strictEqual(host.competitions, 0, variant + ': the attempt lost');
+		assert.strictEqual(sport.kind, GravityGame.TASK_COMPETE, 'the event outlives the loss');
+		/* a later flight that would meet the bar is not the entrant's attempt */
+		land(w, w, host.hq, 120, 9000, 200, 300, host.hq);
+		assert.strictEqual(host.competitions, 0, variant + ': the spent entry cannot win');
+		assert.strictEqual(sport.kind, GravityGame.TASK_COMPETE, 'the event is still open');
+		/* the forecast prices the spent entry at nothing */
+		const facts = {};
+		GravityGame.careerLandingFacts(facts, host, host.hq, host.hq, 0, 9000, 40, 120, 0, 80, 300);
+		assert.strictEqual(facts.cash, 0, variant + ': no pool priced after the attempt');
+		/* a company that never launched still owns its attempt */
+		const rival = addRival(w, 24);
+		GravityGame.placeShip(rival.career, rival.sim, host.hq);
+		GravityGame.refreshBoard(rival.career, w.trade, 5);
+		assert.ok(GravityGame.acceptTask(rival.career, GravityGame.COMPETE_SLOT));
+		const rfacts = {};
+		GravityGame.careerLandingFacts(rfacts, rival.career, host.hq, host.hq, 0, 9000, 40, 120, 0, 80, 300);
+		assert.strictEqual(rfacts.cash, sport.pool, variant + ': a fresh entrant is priced the pool');
+	}
+});
+
+check('a max-distance leg 2 is priced the pool only while the attempt is available', () => {
+	const w = makeWorld(23);
+	const host = w.career;
+	GravityGame.placeShip(host, w.sim, host.hq);
+	w.sim.setPlanets(OrbitWorld.PLANETS, w.trade.planetX, w.trade.planetY, w.trade.planetR,
+		w.trade.orbitRX, w.trade.orbitRY, w.trade.orbitTiltCos, w.trade.orbitTiltSin);
+	w.sim.setPlanetMask(universe());
+	/* an accepted delivery gives the two-leg evaluator its deadline window */
+	Object.assign(host.tasks[0], { kind: GravityGame.TASK_DELIVERY, state: GravityGame.TASK_ACCEPTED,
+		from: host.hq, to: (host.hq + 2) % UNIVERSE, tons: 1, fragile: false, reward: 2, deadline: 100000 });
+	host.contract = 0;
+	host.ledger.purse = 100;
+	const racePlanet = host.hq; /* a start planet the leg-2 scan can leave */
+	const sport = w.galaxy.sport;
+	const out = GravityGame.createLegPlan();
+	const opts = { exitSpeedFn: () => 60 };
+	const seedMaxdist = bar => {
+		seedEvent(sport, racePlanet, 0, 3, 0, 100000);
+		sport.discipline = GravityGame.SPORT_MAXDIST;
+		sport.minFarthest = bar;
+		sport.variant = 'imp-landfar';
+		GravityGame.refreshBoard(host, w.trade, 5);
+		assert.ok(GravityGame.acceptTask(host, GravityGame.COMPETE_SLOT));
+	};
+	/* twin run with the entry parked: same geometry, met 2 priced nowhere */
+	const withoutEntry = leg => {
+		const mirror = host.tasks[GravityGame.COMPETE_SLOT];
+		mirror.state = GravityGame.TASK_OFFERED;
+		GravityGame.careerLegPlan(out, host, w.market, w.sim, leg, 5, opts);
+		const cash = out.leg2.cash;
+		mirror.state = GravityGame.TASK_ACCEPTED;
+		return cash;
+	};
+	/* (a) leg 1 launches from the start planet and misses the bar: it spends
+	 * the one attempt, so its landing prices leg 2 nothing */
+	seedMaxdist(300);
+	const bounce = { origin: racePlanet, body: racePlanet, speed: 60, length: 400, steps: 40,
+		visitPay: 0, fee: 0, farthest: 299 };
+	GravityGame.careerLegPlan(out, host, w.market, w.sim, bounce, 5, opts);
+	assert.ok(out.hasSecond, 'the bounce leg pair exists');
+	assert.strictEqual(out.leg2.cash, withoutEntry(bounce),
+		'a spent attempt prices leg 2 nothing');
+	/* leg 1 meeting the bar wins outright instead */
+	const win = GravityGame.createLegPlan();
+	bounce.farthest = 300;
+	GravityGame.careerLegPlan(win, host, w.market, w.sim, bounce, 5, opts);
+	assert.strictEqual(win.leg1Cash, sport.pool, 'the attempt leg is priced the pool');
+	/* (b) leg 1 only positions to the start planet: leg 2 will be the
+	 * attempt, so the pool stays priced on it */
+	GravityGame.dropTask(host, GravityGame.COMPETE_SLOT);
+	seedMaxdist(1);
+	const positioning = { origin: (host.hq + 1) % UNIVERSE, body: racePlanet, speed: 60,
+		length: 400, steps: 40, visitPay: 0, fee: 0, farthest: 299 };
+	GravityGame.careerLegPlan(out, host, w.market, w.sim, positioning, 5, opts);
+	assert.ok(out.hasSecond, 'the positioning leg pair exists');
+	assert.strictEqual(out.leg2.cash, withoutEntry(positioning) + sport.pool,
+		'the positioning leg leaves the attempt for leg 2');
+});
+
+finish();
 
 check('seeded events generate both variants and length races with map-sized bars', () => {
 	const kinds = new Set();

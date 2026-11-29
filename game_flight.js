@@ -17,9 +17,9 @@
 		careerPadMinutes, launchWear, spaceWear, impulseWear, landingWear, careerWearAt, evacTarget,
 		canEvacuate, evacuationCost, evacuationSecondsForPaid, openFlight, endFlight, padAt,
 		padOwner, setCommercial, launchFee, fragileBreaks, returnLandingVisits, returnLandingVisit,
-		sportStateOf, settleSport, refreshMedicSlot, loadMedics, finishContract, dropContract,
-		refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip, checkEnded,
-		liquidateCareer
+		sportStateOf, settleSport, sportGunStep, refreshMedicSlot, loadMedics, finishContract,
+		dropContract, refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip,
+		checkEnded, liquidateCareer, SPORT_MAXDIST
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
@@ -112,9 +112,16 @@
 	/* the race is company-indexed; a fleet ship never enters one, so its
 	 * launch must not mark the flagship's attempt (0.7.45) */
 	const sport = sportStateOf(career);
+	career.sportShot = false;
 	if (!career.fleetShip && sport.kind === TASK_COMPETE && planet === sport.planet &&
 		(sport.enteredMask & (1 << career.index)) !== 0 && runStep >= sport.startsAt) {
-		sport.attemptedMask |= 1 << career.index;
+		/* a max-distance entry consumes its one attempt here; a length race
+		 * keeps stamping every post-gun launch (0.8.1 §7) */
+		if (sport.discipline !== SPORT_MAXDIST ||
+			(sport.attemptedMask & (1 << career.index)) === 0) {
+			sport.attemptedMask |= 1 << career.index;
+			career.sportShot = sport.discipline === SPORT_MAXDIST;
+		}
 	}
 		if (!freeRail && owner !== career.index) {
 			const host = career.galaxy.actors[owner];
@@ -215,6 +222,8 @@ function careerAdvanceShip(career, steps, flightStep) {
 			setShipCondition(career, career.ship.condition - landingWear(career) *
 				careerWearAt(career, sim.cargo.x, sim.cargo.y));
 		}
+		/* the one max-distance attempt ended with this flight, win or not */
+		career.sportShot = false;
 	career.at = landed ? sim.endBody : -1;
 	/* the "landed back where you launched" fact is the flagship's; a fleet
 	 * ship must not overwrite it (0.7.45) */
@@ -236,6 +245,9 @@ function careerAdvanceShip(career, steps, flightStep) {
 	 * checkEnded refuses a swapped context anyway (0.7.45) */
 	if (career.fleetShip) return CAREER_OPEN;
 	refreshBoard(career, trade, step);
+	/* §7: an entrant that was flying at the gun is placed once this flight
+	 * has settled — before the clock freezes on the landing */
+	sportGunStep(career, sim, step, false);
 	return checkEnded(career);
 }
 

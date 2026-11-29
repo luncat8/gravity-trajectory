@@ -154,8 +154,10 @@
 	 * `fieldRate` is the moving-gravity rate (trade minutes per **game** second,
 	 * numerically the sky's `trade.speed`, which counts trade minutes per real
 	 * second — a pace of 1 makes the two the same clock),
-	 * and only a map that flies a shot uses it; no career number reads it. */
-	GravityBot.prototype.stepCareer = function (runStep, market, trade, fieldRate) {
+	 * and only a map that flies a shot uses it; no career number reads it.
+	 * `handQueued` is the page's bit mask of pending slot barrels for the
+	 * companies it flies by hand (bit i = slot i+1). */
+	GravityBot.prototype.stepCareer = function (runStep, market, trade, fieldRate, handQueued) {
 		this.worldStep = runStep;
 		/* one political clock for the whole run, the GUI and the benches */
 		GravityGame.advancePolitics(market, trade, runStep);
@@ -205,6 +207,15 @@
 				if (r.sim.status === STATUS_FLYING) continue;
 				this.careerLand(r, trade, runStep);
 				continue;
+			}
+			/* §7: the max-distance gun places an entered company on the start
+			 * planet; a barrel queued for its own shot defers the placement */
+			if (career.ended === GravityGame.CAREER_OPEN && !career.fleetShip &&
+				GravityGame.sportGunStep(career, r.sim, runStep,
+					Boolean(r.turret) || ((handQueued & (1 << i)) !== 0))) {
+				r.basePlanet = career.at;
+				r.readyStep = Math.max(r.readyStep, runStep + CAREER_RIVAL_GAP);
+				this.traceAdd(i, 'race start', 'placed on P' + career.at, runStep);
 			}
 			if (boardTick && career.ended === GravityGame.CAREER_OPEN &&
 				boardStale(career, runStep)) {

@@ -12,7 +12,8 @@ played as a standalone sport, and career itself runs timed races — pay the
 gun, and land a qualifying flight before the deadline to take the pool. Races
 measure either trajectory length or the farthest point from the event planet;
 max-distance races require an unassisted EMC return or allow an impulse-assisted
-landing elsewhere. The board names the distance and variant.
+landing elsewhere, fire one shot per entrant, and place every entrant's ship on
+the start planet at the gun. The board names the distance and variant.
 
 One flat mode row: **lab** (free clock, editable gravity) and six seeded rules
 — **visit all tour**, **route length**, **money for visit**, **career** (a
@@ -221,7 +222,9 @@ Career HQs, A.R.F. and the Capital start at gravity 1. The usual presets remain
   enter for a `0.50` stake that joins the pool, a queued barrel at the event
   planet holds until the gun (`armed · race gun in N s`), and the first
   qualifying landing before the deadline takes the pool — a drop or an expired
-  race forfeits the stake. Optional deterministic
+  race forfeits the stake; a max-distance race instead places every entrant on
+  its start planet at the gun and judges the one shot that entrant fires from
+  there. Optional deterministic
   competitors (`easy`, `normal`, `hard` with 2 rivals + 1-ply lookahead) fly in
   integer-step lockstep and compete for the same growing planet values without
   dropping 60 fps (`3 ms` / 64-candidate background slices). In the upper-left

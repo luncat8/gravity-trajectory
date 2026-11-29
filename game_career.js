@@ -381,6 +381,9 @@
 			/* the world step this company's current flight launched at (the race
 			 * judges it against `startsAt`, so the stamp rides on the career) */
 			flightStartStep: 0,
+			/* the current flight is this max-distance entrant's one attempt
+			 * (0.8.1 §7); set at launch, cleared when the flight ends */
+			sportShot: false,
 			/* solo fallback event: headless careers without a galaxy race here */
 			sport: createSportRecord(),
 			earned: 0,
@@ -614,6 +617,7 @@
 		career.competitions = 0;
 		career.stakeSpent = 0;
 		career.flightStartStep = 0;
+		career.sportShot = false;
 		career.sport = createSportRecord();
 		career.earned = 0;
 		career.taxPaid = 0;

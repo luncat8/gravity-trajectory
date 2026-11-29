@@ -1035,7 +1035,13 @@ function careerPlayerBotLaunch() {
 function advanceCareerWorld() {
 	tradeSim.advanceTo(tradeSim.t + DT * scene.trade.speed);
 	cargoSim.fieldT = tradeSim.t;
-	bot.stepCareer(game.clockSteps, game.market, tradeSim, scene.trade.speed);
+	/* pending hand-flown barrels keep their slot: the gun must not place a
+	 * company while its queued shot is still waiting to fire */
+	let handQueued = 0;
+	for (let s = 1; s < slotTurrets.length; s++) {
+		if (slotTurrets[s].pending) handQueued |= 1 << (s - 1);
+	}
+	bot.stepCareer(game.clockSteps, game.market, tradeSim, scene.trade.speed, handQueued);
 	/* the bought fleet flies after the rivals: the company pads are already
 	 * advanced by the owner's careerAdvance above (0.7.45) */
 	bot.stepFleet(game.clockSteps, game.market, tradeSim, scene.trade.speed);
@@ -1063,6 +1069,14 @@ function advanceCareerOneStep() {
 	const medicSlot = !flying && game.career ? game.career.tasks[GravityGame.MEDIC_SLOT] : null;
 	const medicKindBefore = medicSlot ? medicSlot.kind : -1;
 	const medicPatientsBefore = medicSlot ? medicSlot.patients : -1;
+	/* §7 automatic race-start placement: the gun moves the entered flagship to
+	 * the race planet (a queued barrel or a live flight defers it) */
+	if (game.career && GravityGame.sportGunStep(game.career, cargoSim,
+			game.clockSteps, slotTurrets[0].pending)) {
+		hudAt = -Infinity;
+		careerNotice('race start · placed on ' + planetName(game.career.at));
+		refreshGameUi();
+	}
 	advanceCareerWorld();
 	if (!flying && game.career && game.career.ended === GravityGame.CAREER_OPEN) {
 		let dirtyTasks = medicSlot !== null &&

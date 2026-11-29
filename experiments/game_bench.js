@@ -612,6 +612,105 @@ function sweepUlp(cargo, label, t0, rate, nudgeField) {
 	check(flips === 0, label + ' flipped ' + flips + ' outcomes');
 }
 
+/* The plan-level acceptance trials (0.8.1): an EMC aim searched on the page
+ * sim that leaves the start planet and lands back on it, and an impulse
+ * trial whose mid-flight burn rides the shot record — each replayed across
+ * the same frame cadences as the scripted game. */
+function searchReturningShot(page) {
+	const scene = page.context.GravityScene;
+	const sim = scene.sim;
+	const start = scene.game.startPlanet;
+	const speeds = [40, 55, 70, 85, 100, 115, 130, 150, 170, 190, 210, 230]
+		.map(s => GravityGame.speedOf(GravityGame.speedUnits(s)));
+	let best = null;
+	for (let a = 0; a < 96; a++) {
+		const angle = (a + 0.5) / 96 * Math.PI * 2;
+		for (const speed of speeds) {
+			sim.predictFast(start, angle, speed, GravityGame.MAXDIST_SECONDS);
+			if (sim.predReason === END_IMPACT && sim.predBody === start &&
+				(!best || sim.predFarthest > best.farthest)) {
+				best = { angle: angle, speed: speed, farthest: sim.predFarthest };
+			}
+		}
+	}
+	return best;
+}
+
+function trialReplays(jitter, link, playedState, label) {
+	const cases = [
+		replayAt(link, label + ' · 144 Hz', 1000 / 144, 1),
+		replayAt(link, label + ' · jitter 4-45 ms + 120 ms stalls', () => (jitter() < 0.03 ? 120 : 4 + jitter() * 41), 0),
+		replayAt(link, label + ' · 60 Hz x16', 16.7, 2),
+		replayAt(link, label + ' · skip', 'skip', 0)
+	];
+	for (const c of cases) {
+		const same = c.state === playedState;
+		check(same, label + ' replay differs:\n  ' + c.state + '\n  ' + playedState);
+		check(c.verdict.startsWith('verified ✓'), label + ' replay verdict ' + c.verdict);
+		console.log('  ' + label + ' replay:', same ? 'identical' : 'DIFFERS', '·', c.verdict);
+	}
+}
+
+function benchMaxDistTrials() {
+	const jitter = seededRandom(77);
+	/* the return puzzle: the searched aim must land back on the start planet
+	 * and score its farthest, not a DNF */
+	const emc = loadPage({ hash: '#game=1&seed=7&rate=1&rule=maxdist-emc&fft=1' });
+	emc.runFrames(2, 16.7);
+	const scene = emc.context.GravityScene;
+	const start = scene.game.startPlanet;
+	const shot = searchReturningShot(emc);
+	check(Boolean(shot), 'no returning EMC aim found on the bench seed');
+	if (shot) {
+		emc.dragAim(start, shot.angle, shot.speed);
+		emc.runFrames(1, 16.7);
+		emc.click('launch');
+		let frames = 0;
+		while (scene.sim.status === STATUS_FLYING && frames++ < 20000) emc.runFrames(1, 16.7);
+		check(scene.sim.endReason === END_IMPACT && scene.sim.endBody === start,
+			'the EMC trial did not land back on the start planet');
+		check(!scene.sim.dnf, 'the EMC return scored as a DNF');
+		emc.runFrames(2, 16.7);
+		emc.click('gameCopy');
+		const link = emc.clipboardText;
+		const decoded = GravityGame.decodeLink(link.slice(link.indexOf('#')));
+		check(decoded && decoded.length === Math.round(scene.game.length) &&
+			Math.round(scene.game.length) === Math.round(scene.sim.farthest),
+			'the EMC trial link lost its distance score');
+		console.log('emc-return trial: farthest ' + Math.round(scene.sim.farthest) + ' px · ' +
+			scene.sim.liveSteps + ' steps · landed on the start planet');
+		trialReplays(jitter, link, pageState(emc), 'emc-return trial');
+	}
+	/* the one-tank variant: launch, burn mid-flight, score the farthest */
+	const imp = loadPage({ hash: '#game=1&seed=7&rate=1&rule=maxdist-imp&fft=1' });
+	imp.runFrames(2, 16.7);
+	const iscene = imp.context.GravityScene;
+	imp.dragAim(iscene.game.startPlanet, 0.9, 190);
+	imp.runFrames(1, 16.7);
+	imp.click('launch');
+	let warm = 0;
+	while (iscene.sim.status === STATUS_FLYING && iscene.sim.liveSteps < 300 && warm++ < 2000) {
+		imp.runFrames(1, 16.7);
+	}
+	imp.dragBurn(1.1, 45);
+	imp.runFrames(1, 16.7);
+	imp.click('launch');
+	check(iscene.game.shots.length === 1 && iscene.game.shots[0].burns.length === 1,
+		'the impulse trial recorded no burn');
+	let frames = 0;
+	while (iscene.sim.status === STATUS_FLYING && frames++ < 20000) imp.runFrames(1, 16.7);
+	imp.runFrames(2, 16.7);
+	imp.click('gameCopy');
+	const ilink = imp.clipboardText;
+	const idecoded = GravityGame.decodeLink(ilink.slice(ilink.indexOf('#')));
+	check(idecoded && idecoded.length === Math.round(iscene.game.length) &&
+		idecoded.shots.length === 1 && idecoded.shots[0].burns.length === 1,
+		'the impulse trial link lost its burn or score');
+	console.log('imp-burn trial: farthest ' + Math.round(iscene.sim.farthest) + ' px · ' +
+		iscene.sim.liveSteps + ' steps · one burn on the record');
+	trialReplays(jitter, ilink, pageState(imp), 'imp-burn trial');
+}
+
 function benchUlp() {
 	const page = loadPage({ search: '?mode=lab&seed=7' });
 	const cargo = page.context.GravityScene.sim;
@@ -624,6 +723,7 @@ function benchUlp() {
 }
 
 benchMaxDist();
+benchMaxDistTrials();
 benchTrade();
 benchCodec();
 benchReplay();

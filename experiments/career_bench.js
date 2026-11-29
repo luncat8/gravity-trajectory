@@ -724,6 +724,11 @@ check('career competition: pays once for a long enough landing flight from its p
 	const task = career.tasks[GravityGame.COMPETE_SLOT];
 	event.kind = GravityGame.TASK_COMPETE;
 	event.planet = career.hq;
+	/* a length race by draw: the seeded start may have announced a
+	 * max-distance event (0.8.17), and this check judges flight length */
+	event.discipline = GravityGame.SPORT_LENGTH;
+	event.variant = '';
+	event.minFarthest = 0;
 	event.minLength = 300;
 	event.baseReward = event.pool = 2.5;
 	event.startsAt = 0;
@@ -758,8 +763,13 @@ check('career competition: pays once for a long enough landing flight from its p
 			const c = v.career.tasks[GravityGame.COMPETE_SLOT];
 			if (c.kind !== GravityGame.TASK_COMPETE) continue;
 			seen += 1;
-			assert.ok(c.minLength >= CAREER.competeMinPx && c.reward >= CAREER.competeBase);
-			assert.ok(c.minLength % 50 === 0);
+			assert.ok(c.reward >= CAREER.competeBase);
+			if (c.discipline === GravityGame.SPORT_MAXDIST) {
+				assert.ok(c.minLength === 0 && c.minFarthest >= 50 && c.minFarthest % 50 === 0,
+					'a max-distance bar is a 50 px multiple, no length floor');
+			} else {
+				assert.ok(c.minLength >= CAREER.competeMinPx && c.minLength % 50 === 0);
+			}
 		}
 	}
 	assert.ok(seen >= 6, 'competitions appear: ' + seen);

@@ -12,7 +12,8 @@
 	'use strict';
 	const {
 		GravitySim, OrbitWorld, OrbitEcon, CAREER, COMPETE_SLOT, SPORT_LENGTH, SPORT_MAXDIST,
-		TASK_NONE, TASK_COMPETE, TASK_ACCEPTED, SALT_TASK, clearTask, draw01, round2, pay, colonyInPlay, planetInPlay
+		TASK_NONE, TASK_COMPETE, TASK_ACCEPTED, CAREER_OPEN, SALT_TASK, clearTask, draw01, round2,
+		pay, colonyInPlay, planetInPlay
 	} = inner;
 
 	/* the shared race (0.7.41): one galaxy-wide event announced on a board
@@ -149,6 +150,7 @@
 		sport.deadline = sport.startsAt + Math.round(CAREER.competeSec / GravitySim.DT);
 		sport.enteredMask = 0;
 		sport.attemptedMask = 0;
+		sport.placedMask = 0;
 		sport.winner = -1;
 		syncSportMirrors(career);
 	}
@@ -178,6 +180,7 @@
 		sport.pool = 0;
 		sport.enteredMask = 0;
 		sport.attemptedMask = 0;
+		sport.placedMask = 0;
 		sport.winner = winner ? winner.index : -1;
 		/* the next event waits a few competition windows before it announces */
 		sport.nextAt = step + Math.round(CAREER.competeEvery * CAREER.competeSec *
@@ -202,6 +205,39 @@
 		return step;
 	}
 
+	/* §7 single-attempt lifecycle: a max-distance entrant fires once from the
+	 * start planet and the landing ends the run; a length race keeps its
+	 * shipped relaunch-until-deadline flow. The attempt's own flight stays
+	 * live until it ends (`career.sportShot`, cleared by careerEndFlight). */
+	function sportAttemptLive(career, sport) {
+		if (sport.kind !== TASK_COMPETE || sport.discipline !== SPORT_MAXDIST) return true;
+		if ((sport.attemptedMask & (1 << career.index)) === 0) return true;
+		return Boolean(career.sportShot);
+	}
+
+	/* §7 automatic race-start placement: a max-distance race puts every
+	 * entrant's ship on the start planet — at the gun, or for an entrant that
+	 * joined later, at its first placement check inside the window. A ship in
+	 * flight, in an evacuation ride, under arrest, with a barrel queued or
+	 * lost in space is placed when a later check finds it settled and landed;
+	 * the flagship only, never a borrowed fleet context. The ship already on
+	 * the start planet just spends its placed bit. */
+	function sportGunStep(career, sim, step, queued) {
+		const sport = sportStateOf(career);
+		if (sport.kind !== TASK_COMPETE || sport.discipline !== SPORT_MAXDIST) return false;
+		if (career.ended !== CAREER_OPEN || career.fleetShip) return false;
+		const bit = 1 << career.index;
+		if ((sport.enteredMask & bit) === 0 || (sport.placedMask & bit) !== 0) return false;
+		if (step < sport.startsAt || step > sport.deadline) return false;
+		if (career.flying || career.evacuating || career.arrested || queued ||
+			career.at < 0) return false;
+		sport.placedMask |= bit;
+		if (career.at === sport.planet || !sim) return false;
+		/* placeShip lands in a later part: called at call time, not load time */
+		inner.placeShip(career, sim, sport.planet);
+		return true;
+	}
+
 	/* Shared by settlement, forecasts and bot entry; a missing distance is not
 	 * evidence of a winning trace. EMC-return permits no impulse assistance. */
 	function sportFlightMeets(sport, origin, body, length, farthest, burned) {
@@ -214,7 +250,8 @@
 	function sportGoalText(sport) {
 		if (sport.discipline !== SPORT_MAXDIST) return 'land ≥ ' + sport.minLength + ' px';
 		return 'farthest ≥ ' + sport.minFarthest + ' px · ' +
-			(sport.variant === 'emc-return' ? 'EMC · return to start' : 'IMP allowed · land anywhere');
+			(sport.variant === 'emc-return' ? 'EMC · return to start' : 'IMP allowed · land anywhere') +
+			' · one shot';
 	}
 
 	/* the race judged at a landing: an entered company that launched from the
@@ -229,16 +266,19 @@
 		if (career.tasks[COMPETE_SLOT].state !== TASK_ACCEPTED) return;
 		if (sim.origin !== sport.planet || career.flightStartStep < sport.startsAt ||
 			step > sport.deadline) return;
+		/* the settled landing must be the entrant's own attempt (0.8.1 §7) */
+		if (!sportAttemptLive(career, sport)) return;
 		if (!sportFlightMeets(sport, sim.origin, sim.endBody, sim.flightLength,
 			sim.farthest, career.lastFuel > 0)) return;
 		closeSport(career, sport, career, step);
 	}
 
 	Object.assign(GravityGame, {
-		ANNOUNCE_SEC, sportStateOf, sportHoldStep, sportMirrorStale, sportFlightMeets, sportGoalText
+		ANNOUNCE_SEC, sportStateOf, sportHoldStep, sportAttemptLive, sportGunStep,
+		sportMirrorStale, sportFlightMeets, sportGoalText
 	});
 	Object.assign(inner, {
 		sportStateOf, syncSportSlot, syncSportMirrors, announceSport, expireSport, settleSport,
-		sportFlightMeets
+		sportAttemptLive, sportGunStep, sportFlightMeets
 	});
 });

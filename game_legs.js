@@ -19,7 +19,8 @@
 		visitReports, walkProfitLog, launchBookTag, bookReady, commercialPadAt, padAt, padOwner,
 		commercialFee, launchFee, medicLoad, canAccept, careerLandingFacts, createDepartureOut,
 		legDepScratch1, prepareLegProbe, legFieldTag, careerRefundEscrow, careerArrivalMass,
-		careerArrivalCharge, checkExitSpeed, careerDeparture, emptyWorld, sportFlightMeets
+		careerArrivalCharge, checkExitSpeed, careerDeparture, emptyWorld, sportFlightMeets,
+		sportAttemptLive, sportStateOf, SPORT_MAXDIST
 	} = inner;
 
 	function speedUnits(speed) {
@@ -322,11 +323,21 @@
 		const cond0 = leg1.condition === undefined ? career.ship.condition : leg1.condition;
 		const compete = career.tasks[COMPETE_SLOT];
 		const launchStep1 = !career.flying ? Math.max(runStep, compete.startsAt) : runStep;
+		const sport = sportStateOf(career);
 		const winsSport1 = compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
 			!(career.flying && career.flightStartStep < compete.startsAt) &&
+			sportAttemptLive(career, sport) &&
 			launchStep1 + steps1 <= compete.deadline &&
 			sportFlightMeets(compete, origin, body, flownLen + length1, farthest1,
 				burnDv1 > 0 || (career.flying && career.lastFuel > 0));
+		/* a max-distance win comes from the one attempt: leg 2 is priced the
+		 * pool only while the attempt is still available for it — leg 1 has
+		 * neither spent it already nor spends it at its own launch (0.8.1 §7) */
+		const leg1Consumes = compete.discipline === SPORT_MAXDIST && origin === compete.planet &&
+			launchStep1 >= compete.startsAt;
+		const sport2Live = compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
+			(compete.discipline !== SPORT_MAXDIST ||
+				((sport.attemptedMask & (1 << career.index)) === 0 && !leg1Consumes));
 		const repair0 = cond0 > career.ship.condition + 1e-9 ? repairCost(career) : 0;
 		const seekClaim = Boolean(opts && opts.seekClaim);
 		const exitSpeedFn = opts && opts.exitSpeedFn ? opts.exitSpeedFn : null;
@@ -565,8 +576,7 @@
 					cand.logCount, career.ledger, reportUntil2, undefined, cand.logDwell);
 			}
 			let cash2 = visitPay2 + reward2;
-			if (!winsSport1 && compete.kind === TASK_COMPETE && compete.state === TASK_ACCEPTED &&
-				body === compete.planet) {
+			if (!winsSport1 && sport2Live && body === compete.planet) {
 				const met2 = sportFlightMeets(compete, body, cand.body, cand.length, cand.farthest);
 				if (met2) {
 					const launchStep = step2 < compete.startsAt ? compete.startsAt : step2;

@@ -142,6 +142,22 @@ base revision, not just a count.
 - `balance_knobs_test.js` — pre-existing, not the 0.8.0 periodic-FFT work:
   the pinned pre-0.7.42 600-step career state hash diverges at base `8d6abdc`
   (reproduced with the step-2 `gravity_sim.js` changes stashed aside).
+- `career_evacuation_test.js` — pre-existing, not the 0.8.17/0.8.18 work:
+  the recorded `v: 3` action payload carries a 48-character mask, and
+  `validCareerActions` has required `mask.length === PLANETS` since 0.8.0
+  raised `PLANETS` to 192, so the replay input is refused with
+  `not a valid replay` before the tow under test. Reproduced on base
+  `e6f8ec1` (2026-11-29). The fix is regenerating the fixture's mask (13
+  settled planets, zero-padded to 192) and re-checking its pinned events.
+- `colony_bench.js` — pre-existing balance inversion, not the 0.8.17/0.8.18
+  work: the `rock sites beat ice giants` check measures higher settlement
+  rates on ice giants than on rock sites for every drawn seed (1, 7, 42,
+  99, 1234 — e.g. 0.18 vs 0.25), 11577/11582 checks. Reproduced on base
+  `e6f8ec1` (2026-11-29) with byte-identical failure lines. The fix is a
+  site-quality law change, not a bench edit, so it waits for a balancing
+  plan. Note for runners: `gravity_bench.js` pins a prediction wall-time
+  budget and fails under machine contention (it passed standalone in the
+  same session); give the bench tier an idle box.
 - `two_leg_test.js` — was a pre-existing GC-timing flaky retained-heap
   assertion (passed standalone on rerun, failed once on a cold run); it now
   passes in the fast tier, so it is no longer exempt.

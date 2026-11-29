@@ -16,8 +16,8 @@
 		TASK_ACCEPTED, TASK_LOADED, LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS,
 		LEG_CREDIT, CAREER_OPEN, SALT_TASK, CAPITAL_REFUND, specialPlanetsOn, clearTask, price,
 		draw01, round2, careerShipUsable, refitShip, repairCost, planetInPlay, colonyInPlay,
-		commercialPadAt, padAt, padOwner, commercialFee, fragileBreaks, sportStateOf, syncSportSlot,
-		syncSportMirrors, announceSport, expireSport, emptyWorld, careerGravity
+		commercialPadAt, padAt, padOwner, commercialFee, fragileBreaks, sportStateOf, sportAttemptLive,
+		syncSportSlot, syncSportMirrors, announceSport, expireSport, emptyWorld, careerGravity
 	} = inner;
 
 	/* offered only from planets this light and for loads this heavy at most
@@ -556,7 +556,8 @@
 		}
 		const compete = career.tasks[COMPETE_SLOT];
 		if (compete.kind === TASK_COMPETE && origin === compete.planet &&
-			!(career.flying && career.flightStartStep < compete.startsAt)) {
+			!(career.flying && career.flightStartStep < compete.startsAt) &&
+			sportAttemptLive(career, sportStateOf(career))) {
 			const met = inner.sportFlightMeets(compete, origin, body,
 				(flownLen || 0) + length, farthest, burned || (career.flying && career.lastFuel > 0));
 			/* the barrel hold puts an on-pad launch at the gun; a flight

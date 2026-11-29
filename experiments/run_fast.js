@@ -21,15 +21,20 @@ const { spawnSync } = require('child_process');
 const path = require('path');
 
 /* An exemption needs a named, reproduced failure (see experiments/README.md).
- * The three below were reproduced on base 68905ee (2026-11-24) with the named
- * failure each note carries; see experiments/README.md. */
+ * Each note carries the failure it was reproduced with and the base revision;
+ * see experiments/README.md. */
 const KNOWN_RED = {
 	'bot_gravity_test.js': 'score(6) finite, no build (exit/claim on a saved field)',
 	'career_guidance_test.js': 'restored departure rule: HQ contract aim prices neutral, not green',
 	'dom_smoke.js': '0.4.17: no landing with a commercial exit from HQ',
 	/* pre-existing, not 0.8.0 periodic-FFT work: reproduced on the pristine
 	 * base with the step-2 sim changes stashed aside. */
-	'balance_knobs_test.js': 'pinned pre-0.7.42 600-step state hash diverges at base 8d6abdc'
+	'balance_knobs_test.js': 'pinned pre-0.7.42 600-step state hash diverges at base 8d6abdc',
+	/* pre-existing, not 0.8.17/0.8.18 work: reproduced on base e6f8ec1 (2026-11-29). */
+	'career_evacuation_test.js': 'not a valid replay: the v3 fixture mask is 48 chars, PLANETS is 192 since 0.8.0',
+	/* pre-existing balance inversion, not 0.8.17/0.8.18 work: reproduced on
+	 * base e6f8ec1 with identical counts. */
+	'colony_bench.js': 'rock sites beat ice giants: ice rates higher on every drawn seed'
 };
 
 /* logic only, no page boot: the tier you can afford after every edit */
