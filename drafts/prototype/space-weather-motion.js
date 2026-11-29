@@ -80,8 +80,8 @@
 	 * small rounds. The L4/L2 blend follows the reference's metaball rule.
 	 * prepareShape is called once per displayed time, never per sample. */
 	const ANGLES = 32;
-	const CLOUDS = 18;
-	const BAND_ROUNDS = 25;
+	const CLOUDS = 9;
+	const BAND_ROUNDS = 40;
 	const SOURCES = CLOUDS + BAND_ROUNDS;
 	const TAU = Math.PI * 2;
 
@@ -105,16 +105,20 @@
 		const drift = mode !== EVOLVE;
 		const evolve = mode !== DRIFT;
 		for (let i = 0; i < SOURCES; i++) {
-			let x, y, r;
+			let x, y, r, peak;
 			if (i < CLOUDS) {
 				x = random(seed, i, 1) * world.width;
 				y = random(seed, i, 2) * world.height;
 				r = size * (0.08 + 0.13 * random(seed, i, 3));
+				/* Wide low-skewed peak: some clouds stop at a single band. */
+				peak = 0.20 + 0.75 * Math.pow(random(seed, i, 7), 1.6);
 			} else {
 				const u = (i - CLOUDS + 0.5) / BAND_ROUNDS;
 				x = (0.16 + 0.66 * u + 0.035 * (random(seed, i, 4) - 0.5)) * world.width;
 				y = (0.17 + 0.58 * u + 0.08 * (random(seed, i, 5) - 0.5)) * world.height;
-				r = size * (0.06 + 0.035 * random(seed, i, 6));
+				r = size * (0.05 + 0.03 * random(seed, i, 6));
+				/* Belt points stay dense but sit at lower values. */
+				peak = 0.16 + 0.26 * random(seed, i, 7);
 			}
 			/* Bounded maps recycle beyond the viewport; periodic maps wrap at
 			 * the seam itself. The pad is wider than every natural cloud. */
@@ -126,7 +130,7 @@
 			scene.x[i] = shiftedX - spanX * Math.floor(shiftedX / spanX) - pad;
 			scene.y[i] = shiftedY - spanY * Math.floor(shiftedY / spanY) - pad;
 			scene.radius[i] = r;
-			scene.strength[i] = 0.65 + 0.28 * random(seed, i, 7);
+			scene.strength[i] = peak;
 			const z = evolve ? t / 240 : 0;
 			for (let k = 0; k < ANGLES; k++) {
 				const angle = TAU * k / ANGLES;
