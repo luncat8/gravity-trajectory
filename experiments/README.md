@@ -135,12 +135,6 @@ base revision, not just a count.
   one (the fixture skips uninhabited worlds) and the file fails later at
   `restored departure rule should recover the green aim state`: the profit
   helper's earlier armed contract shot back onto the HQ prices neutral (−0.36).
-- `dom_smoke.js` — the three plan-caused `CHECKFAIL`s of 0.7.44 are fixed
-  (2026-11-26, [verification worklog](../archive/0.7.44-verification-worklog.md)):
-  `career rule tag` and `cheat rule tag` now expect the 16-planet career.
-  At base `75872b3` it stops at `0.4.17: no landing with a commercial exit
-  from HQ` (classic career, reproduced on a pristine worktree), so later
-  blocks such as the 0.8.0 torus smoke only run when they are extracted.
 - `balance_knobs_test.js` — pre-existing, not the 0.8.0 periodic-FFT work:
   the pinned pre-0.7.42 600-step career state hash diverges at base `8d6abdc`
   (reproduced with the step-2 `gravity_sim.js` changes stashed aside).
@@ -163,17 +157,24 @@ base revision, not just a count.
 - `two_leg_test.js` — was a pre-existing GC-timing flaky retained-heap
   assertion (passed standalone on rerun, failed once on a cold run); it now
   passes in the fast tier, so it is no longer exempt.
-  default, and the build-env landing picks an unclaimed settled world (an
-  empty world has no pad block, a rival's claim hides the first-catapult
-  button). The file now reaches its older named failure
-  `0.4.17: no landing with a commercial exit from HQ` — reproduced on base
-  `68905ee` (2026-11-24, before colonization): on seed 42 every settled
-  planet reachable from the HQ at the test speed prices its exit as `build`,
-  none as `commercial`, and a probe of that accept fails identically at base
-  and on the tree.
 
 Previously fixed:
 
+- `dom_smoke.js` (2026-11-29): `SMOKE OK` again, exemption removed. Three
+  stale fixtures, none a game bug. (1) `0.4.17: no landing with a commercial
+  exit from HQ` assumed a padless landing leaves on the commercial rail. The
+  commercial EMC-1 and a starter EMC-1 share one rail and one exit speed, and
+  `careerDeparture` takes the cheaper of the two. The commercial fee beats the
+  3.04 starter only below ~59 px/s, and no exit that slow lands on seeds 1, 3,
+  7 or 42 (every settled padless planet prices `build`). The block now accepts
+  either starter-tier exit and pays a fixed 5.00 so the net stays positive.
+  (2) The 0.4.25 book-seeded helper fixture logged its visits 30000 steps
+  apart. Wear ends the observation device long before that, and a step-0 row
+  is a spawn-inside stay, so the seed priced 0. Its visits now go round the
+  paying planets inside `forecastReportUntil`. (3) The planet-count block
+  expected the old 13-planet career; it now reads `CLASSIC_CAREER_PLANETS`.
+  The first red check hid the other two, so all three surfaced only once
+  (1) was fixed.
 - `career_bot_bench` (2026-11-26): the `padless solvency gate counts this
   flight's launch fee` note (reproduced at `68905ee`, 2026-11-24) is stale —
   green at base `6134d4f` (677 s) and on the tree (680 s); exemption removed.

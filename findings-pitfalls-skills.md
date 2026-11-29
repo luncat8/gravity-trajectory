@@ -954,6 +954,27 @@ a distinct-site matching, then checks the game's chosen sites in the same
 pinned rows. Match with `exitOk` **inside** the search: checking only the final
 highest-minimum match can call an otherwise valid map a dead end.
 
+## a fixture that names a rail or a price goes stale with the balance
+
+`dom_smoke` sat in `KNOWN_RED` for weeks at `0.4.17: no landing with a commercial
+exit from HQ`, and every session re-diagnosed it. The fixture wanted a padless landing
+that leaves on the commercial rail. The commercial EMC-1 and a starter EMC-1 share one
+rail, so `careerDeparture` picks whichever is cheaper, and with a 3.04 starter the
+commercial fee only wins when an exit slower than ~59 px/s lands. On the stock seeds
+none does. Check what the law actually prices before you pin a `source` or a sum:
+accept the set of answers that are equally valid (here `commercial` or a starter
+`build`). Do not wait for a lucky seed. Two more pitfalls from the same pass:
+
+- `bot.careerDeparture(…)` returns the bot's shared scratch. A second call overwrites
+  the first result, so copy `source` and `cost` before calling again.
+- A hand-built visit log has to sit inside `forecastReportUntil` (wear ends the
+  observation device), and a row at step 0 is a spawn-inside stay, not a visit.
+  Otherwise the trace prices 0.
+
+When a known-red file is fixed, run a scratch copy whose `check` logs instead of
+throwing. The first red check hides every later one, and here it hid two more
+stale fixtures.
+
 ## time budgets: compare the same workload on the same box
 
 The `route_bench` 60 ms wall and `gravity_bench` 16 ms field raster were red on

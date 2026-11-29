@@ -3089,18 +3089,28 @@ function protoOf(career, family, id) {
 		'career playReset must return to ×4: ' + cui.get('playTag').textContent);
 
 	/* Predicted route info includes wear, launch fee and a viable departure;
-	 * profit/s and time of flight remain visible beside the net outcome. */
+	 * profit/s and time of flight remain visible beside the net outcome.
+	 * The padless exit is whichever careerDeparture prices cheapest, not
+	 * always the commercial one: the commercial rail and a starter EMC-1
+	 * share one rail, so the commercial fee wins only when a slow exit
+	 * lands — on seeds 1, 3, 7 and 42 none does and the starter build wins.
+	 * A starter-tier exit keeps the stranded build/commercial row below. */
+	const PRED_GAIN = 5;
+	const starterRail = cEnv.context.OrbitTech.CATAPULTS[0];
+	const padlessExit = departure => departure.ok && (departure.source === 'commercial' ||
+		(departure.source === 'build' && departure.catapult === starterRail));
 	const exits = new Map();
 	const shotAngle = landingAngle(cSim, cCareer.hq, CAREER_TEST_SPEED, cCareer, planet => {
 		if (!exits.has(planet)) {
-			const departure = cScene.bot.careerDeparture(cCareer, planet,
-				cCareer.ledger.purse + 3.25, cCareer.ship.mass, cSim);
-			exits.set(planet, departure.ok && departure.source === 'commercial');
+			exits.set(planet, cCareer.pads[planet].catapult === null && padlessExit(
+				cScene.bot.careerDeparture(cCareer, planet, cCareer.ledger.purse + PRED_GAIN,
+					cCareer.ship.mass, cSim)));
 		}
 		return exits.get(planet);
 	});
-	check(shotAngle !== null, '0.4.17: no landing with a commercial exit from HQ');
-	/* age planets so predicted visit + task profit is 3.25 on landing at a padless planet */
+	check(shotAngle !== null, '0.4.17: no padless landing from HQ with a starter-tier exit');
+	/* age planets so predicted visit + task profit is PRED_GAIN on landing at
+	 * a padless planet, enough to clear the exit and the wear */
 	cScene.game.clockSteps = 20000;
 	cCareer.contract = 0;
 	cCareer.tasks[0].kind = cEnv.context.GravityGame.TASK_DELIVERY;
@@ -3114,7 +3124,7 @@ function protoOf(career, family, id) {
 		cScene.game.market, cScene.game.clockSteps, cSim);
 	cCareer.tasks[0].to = targetPlanet;
 	cCareer.tasks[0].deadline = cScene.game.clockSteps + cSim.predSteps + 100;
-	cCareer.tasks[0].reward = +(3.25 - baseVisitGain).toFixed(2);
+	cCareer.tasks[0].reward = +(PRED_GAIN - baseVisitGain).toFixed(2);
 	cEnv.dragAim(cCareer.hq, shotAngle, CAREER_TEST_SPEED);
 	cEnv.runFrames(2, 16.0);
 	/* the readout's rate uses the unrounded predicted gain, so derive the
@@ -3127,8 +3137,10 @@ function protoOf(career, family, id) {
 	const arrivalMass = cScene.bot.careerArrivalMass(cCareer, targetPlanet);
 	const departure = cScene.bot.careerDeparture(cCareer, targetPlanet,
 		cCareer.ledger.purse + actualGain - fee, arrivalMass, cSim);
-	check(departure.ok && departure.source === 'commercial',
-		'padless destination must use its affordable commercial departure: ' + departure.source);
+	/* careerDeparture fills the bot's shared scratch: keep the source now */
+	const exitSource = departure.source;
+	check(padlessExit(departure),
+		'padless destination must price its cheapest starter-tier departure: ' + exitSource);
 	const wear = cEnv.context.GravityGame.forecastWearCost(cCareer, cCareer.ship.condition,
 		cSim.predSteps, cScene.aimState().speed, 0, true);
 	const net = actualGain - fee - departure.cost - wear;
@@ -3248,7 +3260,8 @@ function protoOf(career, family, id) {
 	check(cScene.playScale() === 32 && cui.get('playFaster').disabled,
 		'the lab ceiling is the same ×32 the loop caps');
 	console.log('0.4.17 verified: separate #flightHud panel · inline rail actions and evacuation menu · ' +
-		'career ×4..×32 playback (game seconds per real second) · net outcome / rate / TOF route prediction');
+		'career ×4..×32 playback (game seconds per real second) · net outcome / rate / TOF route prediction (' +
+		exitSource + ' exit)');
 		console.log('0.4.19 verified: commercial rail + EMC claims · ' +
 			'flying rival careers · the commercial fee / 6.00 evacuation');
 	console.log('0.4.20 verified: commercial EMC-1 button on every planet · ' +
@@ -3561,12 +3574,26 @@ function protoOf(career, family, id) {
 	tEnv.runFrames(4, 16.0);
 	check(tCareer.launchBook.entries.length === 1, 'the fixture shot must rejoin the book');
 	const tSeed = tCareer.launchBook.entries[0];
-	/* 64 visits, a world-minute each: no short fresh trace can pay this much */
+	/* a full log of visits round every paying planet, spread over the window
+	 * the observation device still reports in (wear ends it; a row at step 0
+	 * is a spawn-inside stay, not a visit): no short fresh trace pays this */
+	const tMarket = tScene.game.market;
+	const tPaying = [];
+	for (let p = 0; p < tSim.planetCapacity; p++) {
+		if (tSim.planetActive(p) && p !== tMarket.capitalPlanet && p !== tMarket.arfPlanet &&
+			!tMarket.quiet[p]) tPaying.push(p);
+	}
+	const tReportUntil = tGame.forecastReportUntil(tCareer, tCareer.ship.condition,
+		tGame.speedOf(tSeed.speedU), 0);
 	tSeed.logCount = tGame.BOOK_LOG_MAX;
 	for (let i = 0; i < tSeed.logCount; i++) {
-		tSeed.logPlanet[i] = tSeed.body;
-		tSeed.logStep[i] = i * 30000;
+		tSeed.logPlanet[i] = tPaying[i % tPaying.length];
+		tSeed.logStep[i] = 1 + Math.floor(i * (tReportUntil - 2) / tSeed.logCount);
+		tSeed.logDwell[i] = 0;
 	}
+	const tSeedPay = tGame.estimateProfitLog(tMarket, tScene.game.clockSteps, tSeed.logPlanet,
+		tSeed.logStep, tSeed.logCount, tCareer.ledger, tReportUntil, undefined, tSeed.logDwell);
+	check(tSeedPay > 5, 'the seeded book shot must price far above a fresh scan: ' + tSeedPay);
 	/* a scan trace can land on the same dedup key and rewrite this entry
 	 * object mid-press; the armed aim must match the seed as pressed */
 	const tSeedAim = { angleU: tSeed.angleU, speedU: tSeed.speedU };
@@ -3655,31 +3682,35 @@ function protoOf(career, family, id) {
 	check(g.planetCount() === 10, 'planet universe persists across restart: ' + g.planetCount());
 }
 
-/* career defaults to 13 planets and keeps its two rivals; the scoreboard
- * shows pads/planets on one line and the rule tag drops the pad count */
+/* career defaults to the classic career universe and keeps its two rivals;
+ * the scoreboard shows pads/planets on one line and the rule tag drops the
+ * pad count */
 {
 	const cEnv = loadPage({ search: '?rule=career&seed=11&rate=1', clipboard: false });
 	cEnv.runFrames(2, 16.0);
 	const cui = cEnv.elements;
 	const cg = cEnv.context.GravityScene;
-	check(String(cui.get('planetCountInput').value) === '13' && cg.planetCount() === 13,
-		'career planet input defaults to 13: ' + cui.get('planetCountInput').value);
+	const universe = cEnv.context.OrbitWorld.CLASSIC_CAREER_PLANETS;
+	const smaller = universe - 1;
+	check(String(cui.get('planetCountInput').value) === String(universe) && cg.planetCount() === universe,
+		'career planet input defaults to ' + universe + ': ' + cui.get('planetCountInput').value);
 	check(String(cui.get('playerCountValue').textContent) === '3' && cg.bot.count === 2,
 		'career keeps two rivals: ' + cui.get('playerCountValue').textContent + ' · ' + cg.bot.count);
-	check(cg.freePlanetCount() === 10, 'free planets = 13 − 3 HQs: ' + cg.freePlanetCount());
+	check(cg.freePlanetCount() === universe - 3,
+		'free planets = ' + universe + ' − 3 HQs: ' + cg.freePlanetCount());
 	check(cui.get('scoreRuleTag').textContent === 'career',
 		'career scoreboard tag drops the pad count: ' + cui.get('scoreRuleTag').textContent);
 	check(!cui.get('planetPadsLabel').hidden &&
-		String(cui.get('padCount').textContent) === '1' && String(cui.get('padTotal').textContent) === '13',
+		String(cui.get('padCount').textContent) === '1' && String(cui.get('padTotal').textContent) === String(universe),
 		'scoreboard shows the pads/planets line: ' + cui.get('padCount').textContent + ' / ' + cui.get('padTotal').textContent);
 	const purseBefore = cg.game.money.purse;
-	cui.get('planetCountInput').value = '12';
+	cui.get('planetCountInput').value = String(smaller);
 	cui.get('planetCountInput').listeners.change[0]();
 	cEnv.runFrames(2, 16.0);
-	check(cg.planetCount() === 12 && cg.career.planetCount === 12,
-		'career planet universe shrinks to 12: ' + cg.planetCount());
+	check(cg.planetCount() === smaller && cg.career.planetCount === smaller,
+		'career planet universe shrinks to ' + smaller + ': ' + cg.planetCount());
 	check(cg.game.money.purse <= purseBefore, 'removing a planet does not refund');
-	check(String(cui.get('padTotal').textContent) === '12',
+	check(String(cui.get('padTotal').textContent) === String(smaller),
 		'pads total follows the universe: ' + cui.get('padTotal').textContent);
 }
 
