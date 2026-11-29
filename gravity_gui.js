@@ -114,6 +114,7 @@ const predProfitEl = $('predProfitReadout');
 const aimEl = $('aimReadout');
 const pathEl = $('pathReadout');
 const lengthEl = $('lengthReadout');
+const lengthLabelEl = $('lengthLabel');
 const calcEl = $('calcReadout');
 const bodyTagEl = $('bodyTag');
 const viewTagEl = $('viewTag');
@@ -236,7 +237,9 @@ const modeEls = [
 	[PLAY_LAB, $('modeLab')],
 	[RULE_TOUR, $('modeTour')],
 	[RULE_ROUTE, $('modeRoute')],
-	[RULE_MONEY, $('modeMoney')]
+	[RULE_MONEY, $('modeMoney')],
+	[RULE_MAXDIST_EMC, $('modeMaxdistEmc')],
+	[RULE_MAXDIST_IMP, $('modeMaxdistImp')]
 ];
 const runBoxEl = $('runBox');
 const rivalGroupEl = $('rivalGroup');
@@ -482,7 +485,8 @@ const game = { on: false, seed: 0, fixedRate: false, rule: RULE_TOUR, bot: BOT_N
 	startMode: GravityGame.START_PLANET,
 	gravityScale: 1, forceScale: 1, spaceWearScale: 1, padScale: 1, rotScale: 1, payScale: 1, harvestTick: false,
 	giftAll: 0, giftBot: 0, giftHuman: 0,
-	shots: [], steps: 0, clockSteps: 0, doneSteps: -1, length: 0,
+	shots: [], steps: 0, clockSteps: 0, doneSteps: -1, length: 0, farthest: 0,
+	startPlanet: -1,
 	market: GravityGame.createMarket(), money: GravityGame.createLedger(),
 	galaxy: GravityGame.createGalaxy() };
 game.career = GravityGame.createCareer(game.money);
@@ -537,6 +541,12 @@ for (let i = 1; i < MAX_PLAYERS; i++) slotPlans.push(makeRoutePlanSlot());
 /* per-slot best manual plan, scoped to one start planet and one game run */
 const slotBest = Array.from({ length: MAX_PLAYERS }, makeBestSlot);
 const slotAim = Array.from({ length: MAX_PLAYERS }, makeAimSlot);
+/* max-distance mode (0.8.1): a per-slot mode ship (its own fuel tank) and the
+ * per-slot farthest record the scoreboard reads */
+const slotModeShip = Array.from({ length: MAX_PLAYERS }, () => null);
+const slotFarthest = new Array(MAX_PLAYERS).fill(0);
+const slotFarthestStep = new Array(MAX_PLAYERS).fill(0);
+const slotDnf = new Array(MAX_PLAYERS).fill(false);
 let routeLeader = -2;
 let routeBotVersion = -1;
 let playerBotSyncNeeded = true;

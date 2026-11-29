@@ -24,6 +24,20 @@
 	GravityBot.prototype.scoreProbe = function (rival, origin, market, baseStep) {
 		const probe = this.probe;
 		if (probe.predReason === END_EXIT) return -1e9;
+		/* the max-distance trial aims by the farthest point the launch reaches;
+		 * the plan horizon is the flight clock, so the probe traces the whole arc */
+		if (this.rule === GravityGame.RULE_MAXDIST_EMC ||
+			this.rule === GravityGame.RULE_MAXDIST_IMP) {
+			const farthest = probe.predFarthest || 0;
+			if (this.rule === GravityGame.RULE_MAXDIST_EMC) {
+				/* only a landing back on the start planet banks the farthest */
+				const returns = probe.predReason === END_IMPACT && probe.predBody === origin ? 1 : 0;
+				return farthest * returns - probe.predTime * 0.02;
+			}
+			/* the impulse trial banks the farthest wherever the ship ends */
+			const lands = probe.predReason === END_IMPACT ? 1 : 0;
+			return farthest - probe.predTime * 0.02 + lands * 2;
+		}
 		const profit = GravityGame.estimateProfit(market, baseStep, probe);
 		const lands = probe.predReason === END_IMPACT && probe.predBody !== origin ? 1 : 0;
 		const samePad = probe.predReason === END_IMPACT && probe.predBody === origin ? 1 : 0;
@@ -87,7 +101,8 @@
 		this.jobIndex = 0;
 		this.jobPrimaryTotal = spec.angles * spec.speeds.length;
 		this.jobLookTotal = 0;
-		this.jobHorizon = spec.horizon;
+		this.jobHorizon = (this.rule === GravityGame.RULE_MAXDIST_EMC ||
+			this.rule === GravityGame.RULE_MAXDIST_IMP) ? MAXDIST_SECONDS : spec.horizon;
 		this.topCount = 0;
 		this.bestScore = -Infinity;
 		this.bestAngleU = 0;
@@ -471,6 +486,33 @@
 				body: r.routeBody,
 				ready: r.routeReady,
 				planning: isBot ? !r.routeDone : r.sim.routeActive
+			};
+		}
+		if (this.rule === GravityGame.RULE_MAXDIST_EMC ||
+			this.rule === GravityGame.RULE_MAXDIST_IMP) {
+			/* read the live/final farthest straight off the sim: bot rivals
+			 * finish through the bot's own step, not the manual flight-end
+			 * hook, so the recorded slot fields alone would leave them at 0 */
+			const slot = index + 1;
+			const farthest = r.sim.farthest || 0;
+			const dnf = Boolean(r.sim.dnf);
+			return {
+				purse: r.ledger.purse,
+				visited: r.sim.visitedCount,
+				done: r.doneSteps >= 0,
+				length: r.length,
+				shots: r.shots.length,
+				steps: this.scoreSteps(index),
+				origin: r.sim.landedBody >= 0 ? r.sim.landedBody : r.basePlanet,
+				reason: r.sim.endReason,
+				body: r.sim.endBody,
+				ready: r.shots.length > 0,
+				planning: false,
+				score: dnf ? 0 : farthest,
+				farthest: farthest,
+				farthestStep: r.sim.farthestStep || 0,
+				dnf: dnf,
+				slot: slot
 			};
 		}
 		const flyingLength = r.sim.status === STATUS_FLYING ? r.sim.flightLength : 0;

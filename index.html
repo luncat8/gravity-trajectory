@@ -209,7 +209,7 @@
 		<div class="stat goalStat"><span id="predVisitLabel">pred visits</span><b id="predVisitReadout">—</b></div>
 		<div id="predProfitRow" class="stat goalStat" hidden><span>pred profit</span><b id="predProfitReadout">—</b></div>
 		<div class="stat"><span>aim</span><b id="aimReadout">—</b></div>
-		<div class="stat"><span>traj length</span><b id="lengthReadout">—</b></div>
+		<div class="stat"><span id="lengthLabel">traj length</span><b id="lengthReadout">—</b></div>
 		<div class="stat"><span>time to end</span><b id="pathReadout">—</b></div>
 		<div class="stat"><span>calc</span><b id="calcReadout">—</b></div>
 	</div>
@@ -222,6 +222,8 @@
 			<label title="visit every planet system within the flight cap"><input id="modeTour" type="radio" name="playMode" value="tour"> visit all tour</label>
 			<label title="plan the longest single trajectory"><input id="modeRoute" type="radio" name="playMode" value="route"> route length</label>
 			<label title="collect planet visit profit for 10 launches"><input id="modeMoney" type="radio" name="playMode" value="money"> money for visit</label>
+			<label title="farthest path point on the long map, no impulse, land back on the start planet"><input id="modeMaxdistEmc" type="radio" name="playMode" value="maxdist-emc"> max distance · EMC · return</label>
+			<label title="farthest path point on the long map, one impulse burn, land far"><input id="modeMaxdistImp" type="radio" name="playMode" value="maxdist-imp"> max distance · IMP · land far</label>
 		</div>
 		<div id="startRow" class="radioRow startRow" role="radiogroup" aria-label="start" hidden>
 			<label title="seat every company on its own HQ and plan the opening"><input id="startPlanet" type="radio" name="startMode" value="planet" checked> planet HQ</label>

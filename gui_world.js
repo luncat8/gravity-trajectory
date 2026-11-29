@@ -8,16 +8,37 @@
 'use strict';
 
 function planetUniverseCap() {
+	if (maxDistMode) return MAXDIST_PLANETS;
 	return periodicMode ? PLANETS : PLANET_UNIVERSE_MAX;
 }
 
 function planetUniverseDefault(rule) {
+	if (maxDistMode) return MAXDIST_PLANETS;
 	if (periodicMode) {
 		return rule === RULE_CAREER
 			? OrbitWorld.PERIODIC_CAREER_PLANETS
 			: OrbitWorld.PERIODIC_DEFAULT_PLANETS;
 	}
 	return rule === RULE_CAREER ? PLANET_CAREER_DEFAULT : PLANET_DEFAULT;
+}
+
+/* the max-distance start planet (0.8.1 §3): the left-edge band, one planet for
+ * every entrant, chosen deterministically from the seed */
+const MAXDIST_START_MARGIN = 110;
+function pickMaxDistStart(seed) {
+	const world = tradeSim.world;
+	const limit = MAXDIST_START_MARGIN + 200;
+	let count = 0;
+	for (let i = 0; i < planetCount; i++) if (world.planetX[i] < limit) count += 1;
+	if (count === 0) return 0;
+	const pick = Math.floor(OrbitWorld.hash01(seed >>> 0, 0, 0x5eed) * count);
+	let seen = 0;
+	for (let i = 0; i < planetCount; i++) {
+		if (world.planetX[i] >= limit) continue;
+		if (seen === pick) return i;
+		seen += 1;
+	}
+	return 0;
 }
 
 /* a uniform draw over the run's in-play planets */
@@ -62,8 +83,14 @@ function syncPeriodicSims() {
 	const topologyChanged = tradeSim.periodic !== periodicMode;
 	game.periodic = periodicMode;
 	tradeSim.setPeriodic(periodicMode);
-	const w = periodicMode ? OrbitWorld.PERIODIC_WORLD_W : OrbitWorld.WORLD_W;
-	const h = periodicMode ? OrbitWorld.PERIODIC_WORLD_H : OrbitWorld.WORLD_H;
+	/* the max-distance trial rides the same topology sims on a 4800 × 1000
+	 * strip; `setPeriodic` just reset the trade world to its ordinary
+	 * dimensions, so re-apply the long one (or the ordinary one) here */
+	const w = maxDistMode ? MAXDIST_W
+		: (periodicMode ? OrbitWorld.PERIODIC_WORLD_W : OrbitWorld.WORLD_W);
+	const h = maxDistMode ? MAXDIST_H
+		: (periodicMode ? OrbitWorld.PERIODIC_WORLD_H : OrbitWorld.WORLD_H);
+	tradeSim.setWorldSize(w, h, maxDistMode ? MAXDIST_PLANETS : undefined);
 	cargoSim.setWorldSize(w, h);
 	cargoSim.setPeriodic(periodicMode);
 	helperProbe.setWorldSize(w, h);
@@ -83,6 +110,22 @@ function syncPeriodicSims() {
 	if (topologyChanged) resizeOverlay();
 	if (fieldRenderer) fieldRenderer.invalidate();
 	refreshViewUi();
+}
+
+/* the max-distance long map (0.8.1 §2): the same topology sims, sized to the
+ * 4800 × 1000 strip (or torus) and carrying the 78-body roster. `periodicMode`
+ * picks wrap (FFT) or the open strip; setPeriodic first so its topology
+ * defaults do not overwrite the long dimensions */
+function syncMaxDistSims() {
+	maxDistMode = true;
+	syncPeriodicSims();
+}
+
+/* back to the ordinary world: the topology's own default dimensions and the
+ * ordinary roster, so a later lab/tour run is not stuck on the long strip */
+function resetWorldSize() {
+	maxDistMode = false;
+	syncPeriodicSims();
 }
 
 function setPeriodicMode(next, rebuild = true) {

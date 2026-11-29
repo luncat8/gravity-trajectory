@@ -400,6 +400,12 @@ function loadSearchParams() {
 	const prevPeriodic = periodicMode;
 	loadingUrl = true;
 	setPeriodicMode(fftFlag, false);
+	/* the max-distance rules default to the wrapped FFT map; only an explicit
+	 * &fft=0 drops to the open strip (0.8.1 §2) */
+	if (RULES[ruleStr] && RULES[ruleStr].maxDist && !params.has('fft') && !periodicMode) {
+		periodicMode = true;
+		if (expPeriodicEl) expPeriodicEl.checked = true;
+	}
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
 	} else if (!readUniverseParam(params)) {

@@ -43,7 +43,7 @@ function pickPreset(page, value) {
 	const pickHtml = page.elements.get('presetPick').innerHTML;
 	assert.match(pickHtml, /^<option value="reset">↺ reset default · clear saved<\/option>/,
 		'reset is the top item in the presets dropdown');
-	assert.strictEqual(scene.presets().length, 16, '16 curated built-in presets');
+	assert.strictEqual(scene.presets().length, 18, '18 curated built-in presets');
 }
 console.log('1. factory boot & markup invariants ok');
 
@@ -274,6 +274,16 @@ console.log('3. shareable URL subset & session-only precedence ok');
 	assert.strictEqual(scene.experimentScales().gravity, 2);
 	assert.strictEqual(scene.botLevel(), 'hard');
 	assert.strictEqual(scene.activePreset(), 'money-heavy');
+
+	/* the max-distance presets select their rule and the wrapped long map */
+	pickPreset(page, 'maxdist-imp');
+	assert.strictEqual(scene.playMode(), 'maxdist-imp');
+	assert.strictEqual(scene.periodic(), true, 'max-distance preset wraps the strip');
+	assert.strictEqual(scene.activePreset(), 'maxdist-imp');
+	pickPreset(page, 'maxdist-emc');
+	assert.strictEqual(scene.playMode(), 'maxdist-emc');
+	assert.strictEqual(scene.periodic(), true, 'max-distance preset wraps the strip');
+	assert.strictEqual(scene.activePreset(), 'maxdist-emc');
 }
 console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 

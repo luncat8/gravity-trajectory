@@ -161,12 +161,20 @@ function scoreValue(summary) {
 	if (routeRule()) {
 		return summary.ready ? Math.round(summary.length) + ' px' : 'planning…';
 	}
+	if (maxDistRule()) {
+		return summary.done && summary.dnf ? 'DNF' : Math.round(summary.score) + ' px';
+	}
 	if (moneyRule() || careerRule()) return summary.purse.toFixed(2) + ' purse';
 	return summary.visited + ' / ' + planetCount + (summary.done ? ' ✓' : '');
 }
 
 function scoreMeta(summary) {
 	const time = (summary.steps * DT).toFixed(1) + ' s';
+	if (maxDistRule()) {
+		const px = Math.round(summary.score) + ' px';
+		if (summary.done) return summary.dnf ? 'DNF · ' + px : 'landed ' + planetName(summary.body) + ' · ' + px;
+		return 'flying · ' + px;
+	}
 	if (routeRule()) {
 		if (!summary.ready) {
 			return summary.origin >= 0
@@ -227,6 +235,32 @@ function playerSummary() {
 			body: routePlan.body,
 			ready: routePlan.ready,
 			planning: isBot0 ? !bot.player.routeDone : cargoSim.routeActive
+		};
+	}
+	if (maxDistRule()) {
+		const slot = activeSlotIndex();
+		/* while the shot is still in the air the farthest is live on the sim;
+		 * the recorded slot fields only carry the finished result */
+		const flying = cargoSim.status === STATUS_FLYING;
+		const farthest = flying ? cargoSim.farthest : slotFarthest[slot];
+		const dnf = slotDnf[slot];
+		return {
+			visited: cargoSim.visitedCount,
+			done: game.shots.length >= 1 && !flying,
+			steps: scoreSteps(),
+			shots: game.shots.length,
+			length: game.length,
+			purse: game.money.purse,
+			origin: cargoSim.landedBody,
+			reason: cargoSim.endReason,
+			body: cargoSim.endBody,
+			ready: game.shots.length > 0,
+			planning: false,
+			score: dnf ? 0 : farthest,
+			farthest: farthest,
+			farthestStep: flying ? cargoSim.farthestStep : slotFarthestStep[slot],
+			dnf: dnf,
+			slot: slot
 		};
 	}
 	const flyingLength = cargoSim.status === STATUS_FLYING ? cargoSim.flightLength : 0;

@@ -574,6 +574,16 @@ function careerRule() {
 	return game.on && game.rule === RULE_CAREER;
 }
 
+function maxDistRule() {
+	return game.on && GravityGame.ruleIsMaxDist(game.rule);
+}
+
+/* the aim preview horizon: the max-distance rows trace the whole 240 s shot,
+ * not the default 61 s, or the preview would stop short and lie (0.8.1 §3) */
+function aimTraceSeconds() {
+	return maxDistRule() ? MAXDIST_SECONDS : ruleSpec().horizon;
+}
+
 /* a flown slot stops when the purse cannot cover a launch; a career when it ended */
 function slotBroke(slot) {
 	if (careerRule()) return slotCareer(slot).ended !== GravityGame.CAREER_OPEN;
@@ -696,6 +706,13 @@ function canAimFrom(planet) {
 	if (planet < 0) return false;
 	if (playerIsBot()) return false;
 	if (routeRule()) return routeOccupiedBy(planet) < 0;
+	if (maxDistRule()) {
+		/* the aim is locked to the shared start planet until the first launch */
+		const sim = activeSim();
+		const launched = sim.status === STATUS_FLYING ||
+			slotShots(activeSlotIndex()).length > 0;
+		if (!launched && planet !== game.startPlanet) return false;
+	}
 	return activeSim().canLaunchFrom(planet);
 }
 
@@ -723,9 +740,16 @@ function aimTraceStale(bodiesMoved) {
 
 function startAimTrace(budgetMs) {
 	const sim = activeSim();
-	if (game.on && ruleSpec().horizon !== null) {
-		sim.routeBegin(aimBody, aimAngle, aimSpeed, ruleSpec().horizon);
-		if (!replay.on) sim.routeStep(ROUTE_STEP_MS);
+	const secs = aimTraceSeconds();
+	if (game.on && secs !== null) {
+		if (maxDistRule()) {
+			/* the long shot is traced to its end as a sliced job, not the
+			 * route planner's step-by-step trace */
+			sim.predictFull(aimBody, aimAngle, aimSpeed, secs);
+		} else {
+			sim.routeBegin(aimBody, aimAngle, aimSpeed, secs);
+			if (!replay.on) sim.routeStep(ROUTE_STEP_MS);
+		}
 	} else sim.predict(aimBody, aimAngle, aimSpeed, budgetMs);
 	refreshPredGain();
 	syncRoutePlan();
@@ -735,8 +759,9 @@ function startAimTrace(budgetMs) {
 /* a launch—and a copied route plan—always sees a finished path */
 function predictShot() {
 	const sim = activeSim();
-	if (game.on && ruleSpec().horizon !== null) {
-		sim.predictFull(aimBody, aimAngle, aimSpeed, ruleSpec().horizon);
+	const secs = aimTraceSeconds();
+	if (game.on && secs !== null) {
+		sim.predictFull(aimBody, aimAngle, aimSpeed, secs);
 	} else sim.predict(aimBody, aimAngle, aimSpeed);
 	refreshPredGain();
 	syncRoutePlan();

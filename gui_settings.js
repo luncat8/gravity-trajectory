@@ -82,7 +82,7 @@ const SETTINGS_MAX_PLAYERS = GravityBot.MAX_RIVALS + 1;
 
 const SETTINGS_DEFS = {
 	/* gameplay & world settings (saved to localStorage; essential subset synced to URL) */
-	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, RULE_CAREER, RULE_TOUR, RULE_ROUTE, RULE_MONEY]),
+	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, RULE_CAREER, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
 	periodic: boolField('gravity.periodic', false),
 	source: {
 		storageKey: 'gravity.source',
@@ -173,7 +173,9 @@ const PRESETS = [
 	{ id: 'tour-fft', label: 'tour · periodic FFT', values: { mode: RULE_TOUR, periodic: true } },
 	{ id: 'route', label: 'route length', values: { mode: RULE_ROUTE } },
 	{ id: 'money', label: 'money for visit', values: { mode: RULE_MONEY } },
-	{ id: 'money-heavy', label: 'money · heavy g ×2', values: { mode: RULE_MONEY, gravityScale: 2, bot: BOT_HARD } }
+	{ id: 'money-heavy', label: 'money · heavy g ×2', values: { mode: RULE_MONEY, gravityScale: 2, bot: BOT_HARD } },
+	{ id: 'maxdist-emc', label: 'max distance · EMC', values: { mode: RULE_MAXDIST_EMC, periodic: true } },
+	{ id: 'maxdist-imp', label: 'max distance · IMP', values: { mode: RULE_MAXDIST_IMP, periodic: true } }
 ];
 
 function storageRaw(key) {

@@ -584,6 +584,14 @@ function activeCareerSim() {
 	return sim;
 }
 
+/* the ship the burn and the fuel HUD read: the selected career's ship in
+ * career, the slot's mode ship in a max-distance trial, null elsewhere */
+function activeShip() {
+	if (careerRule()) return playerCareer().ship;
+	if (maxDistRule()) return slotModeShip[activeSlotIndex()];
+	return null;
+}
+
 /* any company still in business keeps the shared world clock turning */
 function careerWorldOpen() {
 	for (let s = 0; s < slotCount(); s++) {

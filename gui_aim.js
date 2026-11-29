@@ -274,13 +274,22 @@ function cancelAim() {
 /* the manual burn belongs to the selected player's own ship: another player's
  * coasting drive must not take the launch row, and a bot burns by itself */
 function canImpulse() {
-	if (!careerRule() || replay.on || careerInputLocked() || playerIsBot()) return false;
+	if (replay.on || careerInputLocked() || playerIsBot()) return false;
 	const sim = activeSim();
+	if (maxDistRule()) {
+		const ship = activeShip();
+		return Boolean(ship && ship.engine) &&
+			sim.status === STATUS_FLYING && sim.burnLimit() > 0;
+	}
+	if (!careerRule()) return false;
 	return sim.status === STATUS_FLYING && sim.burnLimit() > 0 &&
 		GravityGame.careerShipUsable(playerCareer());
 }
 
 function isBurnPaused() {
+	/* the max-distance impulse is a one-shot point burn: it aims while the
+	 * flight clock runs, so the arm does not need the shared clock held */
+	if (maxDistRule()) return canImpulse();
 	return careerPaused && canImpulse();
 }
 
@@ -382,12 +391,15 @@ function executeBurn() {
 	const slot = activeSlotIndex();
 	const sim = slotSim(slot);
 	const step = sim.liveSteps;
-	const career = playerCareer();
-	const ship = career.ship;
+	const maxDist = maxDistRule();
+	const ship = activeShip();
 	const beforeFuel = ship.fuelKg;
-	if (!GravityGame.careerBurn(career, sim, angle, dv)) return false;
-	recordCareerAction('burn', { angleU: angleU, dvU: dvU, live: step });
-	bot.traceCareerBurn(career, sim, angle, dv, game.clockSteps);
+	if (maxDist ? !GravityGame.modeBurn(ship, sim, angle, dv)
+		: !GravityGame.careerBurn(playerCareer(), sim, angle, dv)) return false;
+	if (!maxDist) {
+		recordCareerAction('burn', { angleU: angleU, dvU: dvU, live: step });
+		bot.traceCareerBurn(playerCareer(), sim, angle, dv, game.clockSteps);
+	}
 	const used = beforeFuel - ship.fuelKg;
 	const shots = slotShots(slot);
 	if (shots.length > 0) {
@@ -395,8 +407,10 @@ function executeBurn() {
 	}
 	setCareerPaused(false);
 	const remDv = OrbitTech.impulseDeltaV(ship.fuelKg, ship.engine, ship.mass, ship.fuelKg);
+	const refill = maxDist ? '' : ' · replacement ' +
+		costText(used * GravityGame.fuelPrice(playerCareer()));
 	careerNotice('burned Δv ' + dv.toFixed(1) + ' px/s (−' + used.toFixed(1) + ' kg) · fuel ' +
-		ship.fuelKg.toFixed(1) + ' kg · replacement ' + costText(used * GravityGame.fuelPrice(career)) +
+		ship.fuelKg.toFixed(1) + ' kg' + refill +
 		(remDv > 0.05 ? ' · Δv ' + remDv.toFixed(1) + ' px/s left' : ' · tank empty'));
 	refreshGameUi();
 	return true;

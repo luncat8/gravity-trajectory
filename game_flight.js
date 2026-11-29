@@ -155,6 +155,17 @@
 		return true;
 	}
 
+	/* the standalone max-distance burn: the same impulse spend on a mode ship,
+	 * with no career wear, pads or ledger (0.8.1 §4) */
+	function modeBurn(ship, sim, angle, dv) {
+		if (!ship || !ship.engine || !sim.canBurn(dv)) return false;
+		const used = OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg);
+		if (!(used > 0)) return false;
+		if (!sim.burn(angle, dv)) return false;
+		ship.fuelKg = ship.fuelKg > used ? ship.fuelKg - used : 0;
+		return true;
+	}
+
 /* pads charge on the sun clock, never on the flight clock: the career sees
  * SUN_SEC_PER_GAME_SEC pad seconds of sunlight per game second, so a step
  * buys DT of sunlight against the battery's leak in pad minutes */
@@ -305,6 +316,6 @@ function careerAdvanceShip(career, steps, flightStep) {
 
 	Object.assign(GravityGame, {
 		ENDGAME_LIMIT_STEPS, advanceEvacuation, settleMedic, careerBeginFlight, careerBurn,
-		careerAdvance, careerAdvanceShip, careerEndFlight, evacuate
+		modeBurn, careerAdvance, careerAdvanceShip, careerEndFlight, evacuate
 	});
 });

@@ -307,7 +307,14 @@ function updateLiveHud() {
 		hudPredProfitText = profitText;
 		if (predProfitEl) predProfitEl.textContent = profitText;
 	}
-	const lenText = sim.predCount >= 2 ? Math.round(sim.predLength) + ' px' : '—';
+	const maxDist = maxDistRule();
+	const lenLabel = maxDist ? 'farthest' : 'traj length';
+	if (lengthLabelEl && lengthLabelEl.textContent !== lenLabel) lengthLabelEl.textContent = lenLabel;
+	const lenText = maxDist
+		? (sim.status === STATUS_FLYING ? Math.round(sim.farthest) + ' px'
+			: sim.predCount >= 2 ? Math.round(sim.predFarthest) + ' px'
+			: Math.round(slotFarthest[activeSlotIndex()]) + ' px')
+		: sim.predCount >= 2 ? Math.round(sim.predLength) + ' px' : '—';
 	if (lenText !== hudLengthText) {
 		hudLengthText = lenText;
 		lengthEl.textContent = lenText;

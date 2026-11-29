@@ -77,6 +77,18 @@ const STATS_SAMPLES = 256;
 	const RULE_ROUTE = 'route';
 	const RULE_MONEY = 'money';
 	const RULE_CAREER = 'career';
+	const RULE_MAXDIST_EMC = 'maxdist-emc';
+	const RULE_MAXDIST_IMP = 'maxdist-imp';
+	/* the two max-distance time trials (0.8.1): a 4800 px strip (or torus),
+	 * 78 planets, one shot per slot, scored on the farthest path point from the
+	 * shared start planet. `maxdistEmc` must return to the start planet,
+	 * `maxdistImp` lands far on one impulse burn */
+	const MAXDIST_SCREENS = 3;
+	const MAXDIST_W = OrbitWorld.WORLD_W * MAXDIST_SCREENS;
+	const MAXDIST_H = OrbitWorld.WORLD_H;
+	const MAXDIST_PLANETS = Math.round(OrbitWorld.DEFAULT_PLANETS * MAXDIST_SCREENS);
+	const MAXDIST_SECONDS = 240;
+	const MAXDIST_STEPS = Math.round(MAXDIST_SECONDS / GravitySim.DT);
 	/*
 	 * One table for everything a rule changes: flight cap, preview horizon
 	 * (null = the lab slider; a number is traced to its end as a job sliced
@@ -88,7 +100,9 @@ const STATS_SAMPLES = 256;
 		tour: { name: RULE_TOUR, capSteps: CAP_STEPS, horizon: null, maxShots: 0, stopOnTour: true, planner: false, solo: false, pause: false },
 		route: { name: RULE_ROUTE, capSteps: ROUTE_STEPS, horizon: ROUTE_SECONDS, maxShots: 1, stopOnTour: false, planner: true, solo: false, pause: false },
 		money: { name: RULE_MONEY, capSteps: CAP_STEPS, horizon: null, maxShots: MONEY_SHOTS, stopOnTour: false, planner: false, solo: false, pause: false },
-		career: { name: RULE_CAREER, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true }
+		career: { name: RULE_CAREER, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true },
+		'maxdist-emc': { name: RULE_MAXDIST_EMC, capSteps: MAXDIST_STEPS, horizon: null, maxShots: 1, stopOnTour: false, planner: false, solo: false, pause: false, maxDist: true, returnToStart: true, allowImpulse: false },
+		'maxdist-imp': { name: RULE_MAXDIST_IMP, capSteps: MAXDIST_STEPS, horizon: null, maxShots: 1, stopOnTour: false, planner: false, solo: false, pause: false, maxDist: true, returnToStart: false, allowImpulse: true }
 	};
 	const CHEAT_COMMUNISM = 'communism';
 	const CHEAT_ENDGAME = 'endgame';
@@ -224,8 +238,8 @@ const STATS_SAMPLES = 256;
 				? giftPart('ga', game.giftAll) + giftPart('gb', game.giftBot) + giftPart('gh', game.giftHuman)
 				: '');
 		if (game.shots.length === 0 || game.rule === RULE_CAREER) return head;
-		const lengthPart = game.rule === RULE_ROUTE && Number.isFinite(game.length)
-			? '&len=' + Math.round(game.length) : '';
+		const lengthPart = (game.rule === RULE_ROUTE || ruleIsMaxDist(game.rule)) &&
+			Number.isFinite(game.length) ? '&len=' + Math.round(game.length) : '';
 		return head + '&shots=' + game.shots.map(encodeShot).join('_') +
 			'&end=' + game.visited + '.' + game.steps + lengthPart;
 	}
@@ -322,7 +336,8 @@ const STATS_SAMPLES = 256;
 		if (rule.planner && parts.length > 1) return null;
 		if (rule.name === RULE_CAREER && parts.length > 0) return null;
 		const shots = [];
-		const originCap = periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS;
+		const originCap = rule.maxDist ? OrbitWorld.PLANETS
+			: (periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS);
 		for (const part of parts) {
 			const shot = decodeShot(part, rule.capSteps);
 			if (!shot || (shot.src === SRC_PLANETS && shot.origin >= originCap) ||
@@ -541,8 +556,19 @@ const STATS_SAMPLES = 256;
 		career.lastReward += amount;
 	}
 
+	/* true for the two max-distance time trials */
+	function ruleIsMaxDist(ruleName) {
+		const rule = RULES[ruleName];
+		return Boolean(rule && rule.maxDist);
+	}
+
 	/* > 0 when actor `a` beats `b` under `ruleName` */
 	function compareScores(ruleName, a, b) {
+		if (ruleIsMaxDist(ruleName)) {
+			if (Math.abs(a.score - b.score) > 0.5) return a.score - b.score;
+			if (a.farthestStep !== b.farthestStep) return a.farthestStep - b.farthestStep;
+			return a.slot - b.slot;
+		}
 		if (ruleName === RULE_ROUTE) {
 			return Math.abs(a.length - b.length) > 0.5 ? a.length - b.length : 0;
 		}
@@ -560,12 +586,14 @@ const STATS_SAMPLES = 256;
 
 	const GravityGame = {
 		FORMAT, ANGLE_STEPS, SPEED_STEPS, CAP_SECONDS, CAP_STEPS, RATE_MIN, RATE_MAX, ROUTE_SECONDS,
-		ROUTE_STEPS, MONEY_SHOTS, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_CAREER, RULES, BOT_OFF,
+		ROUTE_STEPS, MONEY_SHOTS, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_CAREER,
+		RULE_MAXDIST_EMC, RULE_MAXDIST_IMP, MAXDIST_SCREENS, MAXDIST_W, MAXDIST_H,
+		MAXDIST_PLANETS, MAXDIST_SECONDS, MAXDIST_STEPS, RULES, BOT_OFF,
 		BOT_EASY, BOT_NORMAL, BOT_HARD, BOTS, PLAYER_USER, PLAYER_BOT, PLAYER_TYPES, CHEAT_COMMUNISM,
 		CHEAT_ENDGAME, CHEATS, SRC_PLANETS, SRC_PORTS, NO_ABORT, MONEY, PURSE_PRESETS, EXPERIMENT,
 		PLANET_GRAVITY_MIN, PLANET_GRAVITY_MAX, PLANET_GRAVITY_STEPS, planetGravity, angleUnits,
 		angleOf, speedOf, createBurn, encodeBurn, createShot, encodeShot, encodeLink, decodeShot,
-		decodeLink, isGameLink, compareScores, setSpecialPlanets, specialPlanets: specialPlanetsOn,
+		decodeLink, isGameLink, compareScores, ruleIsMaxDist, setSpecialPlanets, specialPlanets: specialPlanetsOn,
 		BOOK_LOG_MAX, CAREER, FUEL_BUY_STEP, START_MODES, CAPITAL_VISIT_PAY, CAPITAL_REFUND,
 		TOURIST_WEIGHT, FRAGILE_ACCEL, FRAGILE_SPEED, BOARD_SIZE, COMPETE_SLOT, MEDIC_SLOT,
 		SPORT_LENGTH, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,

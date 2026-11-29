@@ -29,8 +29,7 @@ const KNOWN_RED = {
 	'dom_smoke.js': '0.4.17: no landing with a commercial exit from HQ',
 	/* pre-existing, not 0.8.0 periodic-FFT work: reproduced on the pristine
 	 * base with the step-2 sim changes stashed aside. */
-	'balance_knobs_test.js': 'pinned pre-0.7.42 600-step state hash diverges at base 8d6abdc',
-	'two_leg_test.js': 'retained-heap assertion, GC-timing flaky; passes standalone, fails once cold'
+	'balance_knobs_test.js': 'pinned pre-0.7.42 600-step state hash diverges at base 8d6abdc'
 };
 
 /* logic only, no page boot: the tier you can afford after every edit */
@@ -106,6 +105,7 @@ const SLOW = [
 	['periodic_gui_test.js', 12],
 	['view_prefs_test.js', 1],
 	['settings_presets_test.js', 9],
+	['maxdist_mode_test.js', 4],
 	['career_departure_test.js', 85],
 	['career_start_seat_test.js', 8],
 	['career_start_fairness.js', 20],

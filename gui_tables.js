@@ -24,6 +24,9 @@ const END_ABORT = GravitySim.END_ABORT;
 const DT = GravitySim.DT;
 const PLANETS = OrbitSim.PLANETS;
 let periodicMode = false;
+/* true while a max-distance time trial is running: the world is the long strip
+ * (or torus) and the planet universe is the 78-body roster (0.8.1) */
+let maxDistMode = false;
 let loadingUrl = false;
 const NO_PORT = OrbitSim.NO_PORT;
 const MODE_PLANETS = GravityGame.SRC_PLANETS;
@@ -34,6 +37,12 @@ const RULE_TOUR = GravityGame.RULE_TOUR;
 const RULE_ROUTE = GravityGame.RULE_ROUTE;
 const RULE_MONEY = GravityGame.RULE_MONEY;
 const RULE_CAREER = GravityGame.RULE_CAREER;
+const RULE_MAXDIST_EMC = GravityGame.RULE_MAXDIST_EMC;
+const RULE_MAXDIST_IMP = GravityGame.RULE_MAXDIST_IMP;
+const MAXDIST_W = GravityGame.MAXDIST_W;
+const MAXDIST_H = GravityGame.MAXDIST_H;
+const MAXDIST_PLANETS = GravityGame.MAXDIST_PLANETS;
+const MAXDIST_SECONDS = GravityGame.MAXDIST_SECONDS;
 const BOT_OFF = GravityGame.BOT_OFF;
 const BOT_EASY = GravityGame.BOT_EASY;
 const BOT_NORMAL = GravityGame.BOT_NORMAL;
@@ -316,6 +325,22 @@ const RULE_HELP = {
 		detailLabel: 'Money',
 		detail: 'Launch costs 1.00. Entering a system collects its shown profit; profit grows while unvisited, easing toward +4.00 the longer it waits.',
 		controls: ''
+	},
+	'maxdist-emc': {
+		name: 'max distance · EMC · return',
+		goal: 'Reach the farthest point of one launch and land back on the start planet.',
+		score: 'Farthest point from the start, in px. A landing elsewhere is a DNF (score 0).',
+		detailLabel: 'The run',
+		detail: 'A 4800 × 1000 strip of 78 planets and a 240 s flight clock. No impulse: aim one launch from the shared start planet on the left edge and let the arc carry it. Only a landing back on the start planet banks the farthest point; a flight that ends by the clock or by leaving the map is a DNF.',
+		controls: 'Launch once; the aim is locked to the start planet until then. The scoreboard shows the live farthest point.'
+	},
+	'maxdist-imp': {
+		name: 'max distance · IMP · land far',
+		goal: 'Reach the farthest point of one launch with a single impulse burn.',
+		score: 'Farthest point from the start, in px. The ship need not return.',
+		detailLabel: 'The run',
+		detail: 'A 4800 × 1000 strip of 78 planets and a 240 s flight clock. Aim one launch from the shared start planet on the left edge, then spend the single impulse mid-flight to push the arc further. The farthest point reached counts; flying out of the strip also counts.',
+		controls: 'Launch once; the aim is locked to the start planet until then. Pause and drag from the ship to aim the impulse burn.'
 	},
 	career: {
 		name: 'career · catapult network',

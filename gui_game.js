@@ -7,6 +7,82 @@
 
 'use strict';
 
+/* the max-distance mode ship (0.8.1 §4): no pads, no career. The EMC variant
+ * is a bare hull; the IMP variant carries IMP-1 and the largest stock tank,
+ * fuelled full for one long burn */
+function makeModeShip(rule) {
+	const imp = rule === RULE_MAXDIST_IMP;
+	const ship = { hold: OrbitTech.HOLDS[0], engine: null, tank: OrbitTech.TANKS[0],
+		obs: OrbitTech.OBS[0], cargoTons: 0, fuelKg: 0, mass: 0 };
+	if (imp) {
+		ship.engine = OrbitTech.ENGINES[0];
+		ship.tank = OrbitTech.TANKS[OrbitTech.TANKS.length - 1];
+		ship.fuelKg = ship.tank.fuelCap;
+	}
+	ship.mass = OrbitTech.shipMass(ship, 0);
+	return ship;
+}
+
+/* stamp the max-distance rule on every sim and arm the shared start planet:
+ * no pads, every ship sits on the start planet, and the aim is locked to it
+ * until the first launch (0.8.1 §3) */
+function setupMaxDistRun() {
+	const ret = Boolean(RULES[game.rule].returnToStart);
+	const ship0 = slotModeShip[0];
+	tradeSim.maxDist = true;
+	tradeSim.returnToStart = ret;
+	cargoSim.maxDist = true;
+	cargoSim.returnToStart = ret;
+	cargoSim.ship = ship0;
+	cargoSim.setLaunchNetwork(null, ship0);
+	cargoSim.landedBody = game.startPlanet;
+	helperProbe.maxDist = true;
+	helperProbe.returnToStart = ret;
+	bot.probe.maxDist = true;
+	bot.probe.returnToStart = ret;
+	bot.exitProbe.maxDist = true;
+	bot.exitProbe.returnToStart = ret;
+	bot.burnShotSim.maxDist = true;
+	bot.burnShotSim.returnToStart = ret;
+	for (let i = 0; i < bot.count; i++) {
+		const r = bot.rivals[i];
+		r.sim.maxDist = true;
+		r.sim.returnToStart = ret;
+		r.sim.ship = slotModeShip[i + 1];
+		r.sim.setLaunchNetwork(null, slotModeShip[i + 1]);
+		r.sim.landedBody = game.startPlanet;
+	}
+	if (bot.player && bot.player.sim) {
+		bot.player.sim.maxDist = true;
+		bot.player.sim.returnToStart = ret;
+		bot.player.sim.ship = ship0;
+	}
+	game.modeShip = ship0;
+	aimBody = game.startPlanet;
+	armed = false;
+	aiming = false;
+	pressing = false;
+	slotAim[0].body = game.startPlanet;
+	slotAim[0].armed = false;
+}
+
+/* copy a finished flight's farthest record into the slot's score fields; the
+ * score is the geometric maximum, or 0 when a return run did not land back
+ * on the start planet (0.8.1 §1, §5) */
+function recordSlotFarthest(slot, sim) {
+	slotFarthest[slot] = sim.farthest;
+	slotFarthestStep[slot] = sim.farthestStep;
+	slotDnf[slot] = Boolean(sim.dnf);
+	if (slot === 0) {
+		game.farthest = sim.farthest;
+		game.length = slotDnf[slot] ? 0 : sim.farthest;
+	}
+}
+
+function slotScore(slot) {
+	return slotDnf[slot] ? 0 : slotFarthest[slot];
+}
+
 /* ── start ── startGame, the career run start, strengths, seat plans */
 
 function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
@@ -48,6 +124,11 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	game.steps = 0;
 	game.clockSteps = 0;
 	game.length = 0;
+	game.farthest = 0;
+	game.startPlanet = -1;
+	slotFarthest.fill(0);
+	slotFarthestStep.fill(0);
+	slotDnf.fill(false);
 	game.doneSteps = -1;
 	resetRoutePlan();
 	resetAllRouteBest();
@@ -57,11 +138,23 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	GravityGame.resetMarket(game.market);
 	game.market.permanentCorruption = $('permanentCorruption').checked;
 	GravityGame.resetLedger(game.money);
+	/* the max-distance long map (0.8.1 §2) is a world property: size every
+	 * live, rival and helper sim before the trade world is rebuilt, and pick
+	 * the 78-body roster before the universe is initialised */
+	const maxDist = Boolean(RULES[game.rule] && RULES[game.rule].maxDist);
+	if (maxDist) {
+		maxDistMode = true;
+		syncMaxDistSims();
+	} else {
+		resetWorldSize();
+	}
 	/* Select the new rule's universe before the trade world is rebuilt and
 	 * fast-forwarded. Otherwise a career first simulates the previous 26-world
 	 * map, then retires half its ports at t+07:00; ships already in flight keep
 	 * route coordinates from that discarded map. */
-	if (!pendingUniverse()) {
+	if (maxDist) {
+		initPlanetUniverse(MAXDIST_PLANETS);
+	} else if (!pendingUniverse()) {
 		initPlanetUniverse(game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(game.rule));
 	}
 	tradeSim.setEmptyMask(null);
@@ -78,6 +171,13 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	}
 	scene.settle();
 	clearCargo();
+	/* the max-distance start planet is one planet for every entrant, and each
+	 * slot gets its own mode ship so a race does not share one fuel tank */
+	if (maxDist) {
+		game.startPlanet = pickMaxDistStart(seed);
+		bot.maxDistStart = game.startPlanet;
+		for (let s = 0; s < MAX_PLAYERS; s++) slotModeShip[s] = makeModeShip(game.rule);
+	}
 	cargoSim.fieldT = tradeSim.t;
 	cargoSim.fieldRate = scene.trade.speed;
 	bot.reset(seed, game.rule, game.bot, game.player, rivalTypesArg,
@@ -92,7 +192,8 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	} else {
 		careerPaused = false;
 		if (scene.setFrozen) scene.setFrozen(false);
-		cargoSim.setLaunchNetwork(null, null);
+		if (maxDist) setupMaxDistRun();
+		else cargoSim.setLaunchNetwork(null, null);
 	}
 	careerFollow = true;
 	careerNotice('');
@@ -448,10 +549,17 @@ function setPlayMode(next) {
 		refreshPresetUi();
 		return;
 	}
-	if (game.on && game.rule === next) {
+	if (game.on && game.rule === next && !RULES[next].maxDist) {
 		updateRuleHelp(next);
 		refreshPresetUi();
 		return;
+	}
+	/* a max-distance rule defaults to the wrapped FFT map; the checkbox stays
+	 * enabled so unchecking it (&fft=0) drops to the open strip (0.8.1 §2) */
+	if (RULES[next].maxDist && !periodicMode) {
+		periodicMode = true;
+		if (expPeriodicEl) expPeriodicEl.checked = true;
+		saveSetting('periodic', true);
 	}
 	cancelCareerPlanning();
 	saveSetting('mode', next);
@@ -1192,6 +1300,7 @@ function endGameFlight() {
 	} else GravityGame.endFlight(game.money);
 	game.steps += cargoSim.liveSteps;
 	game.length += cargoSim.flightLength;
+	if (maxDistRule()) recordSlotFarthest(0, cargoSim);
 	playerBotSyncNeeded = true;
 	const settleRivals = !careerRule() && !hasLiveUser() &&
 		((slotBroke(0) && !(spec.stopOnTour && game.doneSteps >= 0)) ||
@@ -1213,6 +1322,7 @@ function endUserRivalFlight(rIdx) {
 	if (pauseAllowed() && pauseOnLanding && !careerActionReplay.active) setCareerPaused(true, rIdx + 1);
 	const r = bot.rivals[rIdx];
 	if (!careerRule()) settleBotsWhenUsersDone();
+	if (maxDistRule()) recordSlotFarthest(rIdx + 1, r.sim);
 	moneyToastFor(rIdx + 1, r.sim, r.ledger, r.shots.length);
 	refreshGameUi();
 }

@@ -141,9 +141,9 @@ base revision, not just a count.
 - `balance_knobs_test.js` — pre-existing, not the 0.8.0 periodic-FFT work:
   the pinned pre-0.7.42 600-step career state hash diverges at base `8d6abdc`
   (reproduced with the step-2 `gravity_sim.js` changes stashed aside).
-- `two_leg_test.js` — pre-existing, GC-timing flaky retained-heap assertion;
-  passes standalone on rerun, fails once on a cold run (reproduced on the
-  pristine base).
+- `two_leg_test.js` — was a pre-existing GC-timing flaky retained-heap
+  assertion (passed standalone on rerun, failed once on a cold run); it now
+  passes in the fast tier, so it is no longer exempt.
   default, and the build-env landing picks an unclaimed settled world (an
   empty world has no pad block, a rival's claim hides the first-catapult
   button). The file now reaches its older named failure
