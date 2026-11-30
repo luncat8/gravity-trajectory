@@ -46,7 +46,10 @@
 		/* the bought fleet (0.7.45) is captured record by record, its boards
 		 * and swap scratch are live */
 		'fleet', 'fleetTasks', 'contextBase'];
-	const MARKET_SKIP = ['galaxy', 'planetMask', 'planetCount'];
+	/* the debris field (0.8.8) is captured explicitly as its own compact pool
+	 * (captureState → GravityGame.captureDebris), not by the generic walk:
+	 * the blob pool and RNG stream ride the run, the step stamp is live */
+	const MARKET_SKIP = ['galaxy', 'planetMask', 'planetCount', 'debris', 'debrisStep'];
 	const GALAXY_SKIP = ['actors', 'market', 'period', 'phase'];
 	/* a bought fleet ship (0.7.45) is saved like a rival record: the career
 	 * back-reference, the sim, the shared task board and the queued turret
@@ -261,7 +264,10 @@
 		return out;
 	}
 
-	function captureState(info) {
+	/* opts.debris === false omits the debris pool (the recording frames: the
+	 * pool would dwarf CAREER_LINK_LIMIT) — saved runs carry it, replay
+	 * snapshots do not */
+	function captureState(info, opts) {
 		const galaxy = info.galaxy;
 		const careers = [];
 		for (let i = 0; i < galaxy.actors.length; i++) {
@@ -281,7 +287,7 @@
 				fleetShips.push(packShipKeys(fleet[i].sim));
 			}
 			const trade = info.trade;
-		return {
+		const state = {
 			mask: maskBits(info.mask),
 			clock: {
 				tradeT: round(trade.t),
@@ -316,13 +322,17 @@
 				slots: info.slots
 			})
 		};
+		/* the debris pool + levels (0.8.8): saved with the run so the field
+		 * resumes instead of being re-drawn; soft, not byte-to-byte */
+		if (!opts || opts.debris !== false) state.debris = GravityGame.captureDebris(info.market);
+		return state;
 	}
 
-	function runRecord(info) {
+	function runRecord(info, opts) {
 		const record = startRecord(info);
 		record.kind = 'run';
 		record.name = 'run · ' + record.name + ' · step ' + info.clockSteps;
-		record.state = captureState(info);
+		record.state = captureState(info, opts);
 		return record;
 	}
 
@@ -405,6 +415,10 @@
 		info.game.clockSteps = state.clock.clockSteps;
 		info.cargo.fieldT = trade.t;
 		info.cargo.fieldRate = info.rate;
+		/* the debris pool rides the run (0.8.8): restored from the record
+		 * when present (a soft resume), otherwise a fresh field at the
+		 * restored clock — the levels re-derive from the market either way */
+		GravityGame.restoreDebris(info.market, state.debris || null, trade, info.game.clockSteps);
 		return true;
 	}
 

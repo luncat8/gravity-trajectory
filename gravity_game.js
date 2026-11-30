@@ -18,7 +18,8 @@
 
 	/* load order; index.html lists the same files right after this one */
 	const PARTS = [
-		'game_ship.js',        // ship wear, repair, fuel, evacuation fare, balance knobs
+		'game_ship.js',      // ship wear, repair, fuel, evacuation fare, balance knobs
+		'game_debris.js',    // debris wear field: levels, world-clock step, density grid, pool save
 		'game_market.js',      // visit-profit market, ledger, harvest, universe mask
 		'game_book.js',        // launch book: saved trajectories and their visit logs
 		'game_network.js',     // galaxy, EMC pads and turrets, fees, launch gates
@@ -56,6 +57,12 @@
 	const PlanetGravity = typeof module !== 'undefined' && module.exports
 		? require('./planet_gravity.js')
 		: root.PlanetGravity;
+	const OrbitDebris = typeof module !== 'undefined' && module.exports
+		? require('./orbit_debris.js')
+		: root.OrbitDebris;
+	const OrbitDebrisShapes = typeof module !== 'undefined' && module.exports
+		? require('./orbit_debris_shapes.js')
+		: root.OrbitDebrisShapes;
 
 	const FORMAT = 1;
 	const ANGLE_STEPS = 1048576;
@@ -617,7 +624,8 @@ const STATS_SAMPLES = 256;
 		OWNER_REBEL, OWNER_EMPTY, reserveEnergy, releaseEnergy
 	};
 	const inner = {
-		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, OrbitScience, PlanetGravity, SPEED_STEPS,
+		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, OrbitScience, PlanetGravity,
+		OrbitDebris, OrbitDebrisShapes, SPEED_STEPS,
 		CAP_SECONDS, CAP_STEPS, STATS_SAMPLES, RULES, CHEAT_COMMUNISM, CHEAT_ENDGAME, MONEY,
 		EXPERIMENT, planetGravity, estScratch, BOOK_LOG_MAX, angleUnits, angleOf, speedOf,
 		BRIBE_OPEN, FRAGILE_SPEED, CAREER, COMPETE_SLOT, MEDIC_SLOT, BOARD_SIZE, SPORT_LENGTH,

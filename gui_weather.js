@@ -1,8 +1,11 @@
 /*
- * Career natural-weather preview (0.8.8 slice B): the off-by-default view select and a
- * cached raster + contour bitmap of the shared OrbitWeather field, drawn under the world
- * layers. Read-only: it owns its fields and buffers and never touches careers, markets,
- * trajectories, RNG or save payloads. No gameplay effects yet.
+ * Career weather view (0.8.8 slices B/D): the off-by-default view select and a
+ * cached raster + contour bitmap, drawn under the world layers. The wear view
+ * shows the live debris field (game_debris.js — the gameplay field the ship
+ * wear reads); the interference view keeps its natural-weather preview
+ * (OrbitWeather, still no gameplay effects). Read-only: it owns its fields
+ * and buffers and never touches careers, markets, trajectories, RNG or save
+ * payloads.
  *
  * Time is the shared career clock in game seconds (game.clockSteps · DT): it stops with
  * the paused world clock, follows waits step by step, restarts with a replay and is the
@@ -70,7 +73,12 @@ function syncWeatherUi() {
 	const career = careerRule();
 	if (weatherViewLabelEl) weatherViewLabelEl.hidden = !career;
 	if (weatherViewEl) weatherViewEl.value = weatherView;
-	if (weatherNoteEl) weatherNoteEl.hidden = !career || weatherView === WEATHER_OFF;
+	if (weatherNoteEl) {
+		weatherNoteEl.hidden = !career || weatherView === WEATHER_OFF;
+		weatherNoteEl.textContent = weatherView === WEATHER_WEAR
+			? 'debris wear · live gameplay field'
+			: 'natural-weather preview · no gameplay effects yet';
+	}
 }
 
 function setWeatherView(next) {
@@ -118,9 +126,21 @@ function resetWeatherGeometry(world) {
 	c.resets += 1;
 }
 
+/* the wear view's source: the live debris field captured at build start,
+ * with the fraction of the game second already accrued for the view blend
+ * (game_debris.debrisViewAt). Null = no field on this map → empty view. */
+let weatherDebris = null;
+let weatherDebrisFrac = 0;
+
 function startWeatherBuild(effect, t, now) {
 	const c = weatherCache;
-	OrbitWeather.prepareField(c.fields[effect], t);
+	if (effect === OrbitWeather.WEAR) {
+		weatherDebris = game.market && game.market.debris ? game.market.debris : null;
+		weatherDebrisFrac = weatherDebris
+			? Math.max(0, Math.min(1, t - weatherDebris.engine.t)) : 0;
+	} else {
+		OrbitWeather.prepareField(c.fields[effect], t);
+	}
 	c.buildEffect = effect;
 	c.buildTime = t;
 	c.buildRow = 0;
@@ -137,11 +157,15 @@ function sampleWeatherRows(budgetMs) {
 	const stepY = c.spanY / c.rows;
 	const start = performance.now();
 	let elapsed = 0;
+	const debris = c.buildEffect === OrbitWeather.WEAR;
 	while (c.buildRow <= c.rows && elapsed < budgetMs) {
 		const y = c.y0 + c.buildRow * stepY;
 		const row = c.buildRow * stride;
 		for (let x = 0; x <= c.cols; x++) {
-			c.values[row + x] = OrbitWeather.sampleField(field, c.x0 + x * stepX, y);
+			const sx = c.x0 + x * stepX;
+			c.values[row + x] = debris
+				? (weatherDebris ? GravityGame.debrisViewAt(weatherDebris, sx, y, weatherDebrisFrac) : 0)
+				: OrbitWeather.sampleField(field, sx, y);
 		}
 		c.buildRow += 1;
 		elapsed = performance.now() - start;

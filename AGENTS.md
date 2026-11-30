@@ -148,6 +148,7 @@ how a part is wired (`experiments/parts_test.js` checks all of it):
 | pads, turrets, fees, launch reasons | `game_network.js` | `bot_career_shot.js` | `gui_flight.js`, `gui_aim.js`, `gui_shop.js` | `launch_reason_test`, `career_departure_test` |
 | company start, gifts, endgame | `game_career.js`, `game_science.js` (gifts) | `bot_career_loop.js` | `gui_game.js`, `gui_world.js` | `career_space_start_test`, `gift_test` |
 | wear, repair, fuel | `game_ship.js` | `bot_career_shop.js`, `bot_career_burn.js` | `gui_flight.js`, `gui_shop.js` | `career_wear_test`, `wear_flight_test` |
+| debris wear field: source levels, world-clock step, density grid, pool save | `game_debris.js`, `orbit_debris.js`, `orbit_debris_shapes.js` | `bot_career_loop.js` (clock step) | `gui_game.js` (step sites), `gui_weather.js` (wear view), `gui_predict.js`, `gui_book.js` (path-mean forecasts), `saved_map.js` (pool capture/restore) | `debris_game_test`, `debris_wear_test`, `space_weather_view_test` |
 | building, parts, radar | `game_build.js` | `bot_career_shop.js`, `bot_career_score.js` | `gui_shop.js`, `gui_draw_world.js` | `radar_test`, `obs_test` |
 | research, prototypes | `game_science.js` | `bot_career_assets.js` | `gui_science.js` | `obs_test` |
 | fair start, seats, composition | `game_opening.js`, `game_seat_*.js` | — | `gui_game.js`, `gui_maps.js` | `seat_search_test`, `start_composition_test`, `career_start_fairness` |

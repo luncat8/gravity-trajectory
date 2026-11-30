@@ -29,6 +29,11 @@
 	const WEAR_SCIENCE_STEP = 0.02;
 	/* cr for a full 1.0 of condition */
 	const WEAR_REPAIR_COST = 2;
+	/* The debris field's share of the wear (0.8.8): the multiplier at a point
+	 * is 1 + GAIN · density, the density capped so a saturated clump cannot
+	 * run away — the chosen harsh scale, ×(1+2ρ), ~×5 in a full clump. */
+	const WEAR_DEBRIS_GAIN = 2;
+	const WEAR_DEBRIS_RHO_CAP = 2;
 	/* Repeated fixed-step subtraction must exhaust at the mathematical boundary. */
 	const WEAR_EPS = 1e-10;
 	let spaceWearScale = 1;
@@ -158,9 +163,24 @@
 		return price(career, (condition - end) * WEAR_REPAIR_COST);
 	}
 
-	/* space-weather hook: the wear multiplier at a world point. No zones yet. */
+	/* The debris share of a forecast, priced over the same predicted path at
+	 * its mean density (game_debris supplies the mean from the live field):
+	 * extra condition = GAIN · min(meanρ, cap) · space wear, in repair steps.
+	 * The field is frozen over the path — an estimate, not a guarantee. */
+	function debrisWear(career, steps, meanRho) {
+		if (!(meanRho > 0)) return 0;
+		const rho = meanRho > WEAR_DEBRIS_RHO_CAP ? WEAR_DEBRIS_RHO_CAP : meanRho;
+		return WEAR_DEBRIS_GAIN * rho * spaceWear(career, steps);
+	}
+	function debrisWearCost(career, steps, meanRho) {
+		return debrisWear(career, steps, meanRho) * WEAR_REPAIR_COST;
+	}
+
+	/* space-weather hook: the wear multiplier at a world point — the constant
+	 * base plus the debris field's density (game_debris.js). No field, the
+	 * base. */
 	function careerWearAt(career, x, y) {
-		return 1;
+		return inner.debrisWearAt(career, x, y);
 	}
 
 	/* careerAdvance has no position, so it charges the base space wear; the
@@ -268,10 +288,12 @@
 	Object.assign(GravityGame, {
 		FUEL_KG_PER_KWH, FUEL_PRICE, fuelPrice, produceFuel, buyFuel, WEAR_SPACE, WEAR_LANDING,
 		WEAR_EMC, WEAR_EMC_REF, WEAR_EMC_MAX, WEAR_IMP, WEAR_IMP_DV, WEAR_FLEET, WEAR_SCIENCE_MIN,
-		WEAR_SCIENCE_STEP, WEAR_REPAIR_COST, wearFactor, setSpaceWearScale, spaceWearScaleOf,
+		WEAR_SCIENCE_STEP, WEAR_REPAIR_COST, WEAR_DEBRIS_GAIN, WEAR_DEBRIS_RHO_CAP,
+		wearFactor, setSpaceWearScale, spaceWearScaleOf,
 		setPadScale, padScaleOf, setRotScale, rotScaleOf, setPayScale, payScaleOf, careerPadSeconds,
 		careerPadMinutes, careerWaitPadSeconds, launchWear, spaceWear, impulseWear, landingWear,
 		forecastCondition, forecastReportUntil, forecastRepairReserve, forecastWearCost,
+		debrisWear, debrisWearCost,
 		careerShipUsable, setShipCondition, careerWearAt, careerWeatherWear, repairCost,
 		repairCareer, evacTarget, canEvacuate, evacuationCost, evacuationSeconds
 	});
@@ -280,6 +302,6 @@
 		careerPadSeconds, careerPadMinutes, launchWear, spaceWear, impulseWear, landingWear,
 		forecastCondition, forecastReportUntil, forecastRepairReserve, forecastWearCost,
 		careerWearAt, repairCost, evacTarget, canEvacuate, evacuationCost, evacuationSecondsForPaid,
-		evacuationSeconds
+		evacuationSeconds, WEAR_DEBRIS_GAIN, WEAR_DEBRIS_RHO_CAP, debrisWear, debrisWearCost
 	});
 });

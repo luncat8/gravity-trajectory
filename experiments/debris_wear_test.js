@@ -1,12 +1,13 @@
-/* Debris wear prototype (drafts/prototype/debris-wear-*): shared laws, the
- * shapes engine's determinism and mass ledger, and the GLSL mirror's static
- * contract. GPU compile/link and GPU-vs-JS law parity run in the page's own
- * checks panel (real browser) or debris_wear_browser_check.mjs (headless). */
+/* Debris wear field (orbit_debris*): shared laws, the shapes engine's
+ * determinism and mass ledger, and the GLSL mirror's static contract in
+ * drafts/prototype/debris-wear-gl.js. GPU compile/link and GPU-vs-JS law
+ * parity run in the page's own checks panel (real browser) or
+ * debris_wear_browser_check.mjs (headless). */
 'use strict';
 const assert = require('assert');
 const World = require('../orbit_world.js');
-const Scene = require('../drafts/prototype/debris-wear-scene.js');
-const Shapes = require('../drafts/prototype/debris-wear-shapes.js');
+const Scene = require('../orbit_debris.js');
+const Shapes = require('../orbit_debris_shapes.js');
 const GL = require('../drafts/prototype/debris-wear-gl.js');
 
 const flow = new Float64Array(2);

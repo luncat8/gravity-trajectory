@@ -78,6 +78,10 @@
 			politicsSerial: 0,
 			politicsStep: -1,
 			politicsSec: 0,
+			/* the debris wear field (0.8.8 slice D, game_debris.js): built
+			 * lazily on the first clock step, saved with the run */
+			debris: null,
+			debrisStep: -1,
 			galaxy: null
 		};
 		resetMarket(market);
@@ -111,6 +115,8 @@
 		market.politicsSerial = 0;
 		market.politicsStep = -1;
 		market.politicsSec = 0;
+		market.debris = null;
+		market.debrisStep = -1;
 		market.galaxy = null;
 	}
 

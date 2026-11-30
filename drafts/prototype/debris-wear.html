@@ -41,10 +41,10 @@
 <h1>Debris wear map: planets as debris sources</h1>
 <p>Source planets (<b>D</b>) fill a noisy debris ring up to a cap; their gravity holds it, gusts of space wind strip
 clumps where the hold fades, and the clumps drift downwind. Every planet clears debris near its core and its orbital
-port (square). Both engines read the same laws from <code>debris-wear-scene.js</code>: <b>shapes</b> carries debris as
+port (square). Both engines read the same laws from <code>orbit_debris.js</code>: <b>shapes</b> carries debris as
 polar-noise blobs (current weather approach), <b>WebGL</b> as a smooth density grid. Speed multiplies the simulation
 clock, 1× = one game second per real second. The simulation keeps fixed 1-second steps for determinism; the view
-blends the last two states, so the picture animates every frame at any speed. Prototype only, no game rules.</p>
+blends the last two states, so the picture animates every frame at any speed. The game reads the same shared laws through orbit_debris.js; this page keeps the sliders and the WebGL engine.</p>
 
 <div class="bar">
 	<span>engine</span>
@@ -88,8 +88,8 @@ blends the last two states, so the picture animates every frame at any speed. Pr
 
 <script src="../../orbit_world.js"></script>
 <script src="../../orbit_weather.js"></script>
-<script src="debris-wear-scene.js"></script>
-<script src="debris-wear-shapes.js"></script>
+<script src="../../orbit_debris.js"></script>
+<script src="../../orbit_debris_shapes.js"></script>
 <script src="debris-wear-gl.js"></script>
 <script>
 'use strict';
@@ -99,11 +99,11 @@ const SHAPES_GW = 200, SHAPES_GH = 125;
 const SAMPLE_EVERY = 20;	// simulation s between series rows
 const MAX_ROWS = 3000;
 const FRAME_BUDGET_MS = 24;	// advance + draw work per frame; slower machines play slower, never spiral
-const PARAMS = DebrisScene.PARAMS;
+const PARAMS = OrbitDebris.PARAMS;
 const ENGINES = { shapes: ['shapes'], webgl: ['webgl'], both: ['shapes', 'webgl'] };
 
 const query = new URLSearchParams(location.search);
-const params = DebrisScene.defaults();
+const params = OrbitDebris.defaults();
 for (const key in PARAMS) if (query.has(key)) params[key] = Number(query.get(key));
 let mode = ENGINES[query.get('engine')] ? query.get('engine') : 'shapes';
 if (query.has('speed')) $('speed').value = query.get('speed');
@@ -116,7 +116,7 @@ const checks = [];
 const flow = new Float64Array(2);
 const costs = {};
 
-/* ── slider panel from DebrisScene.PARAMS ── */
+/* ── slider panel from OrbitDebris.PARAMS ── */
 
 const valueEls = {}, inputEls = {};
 function buildPanel() {
@@ -163,15 +163,15 @@ function createSlot(name) {
 	overlay.width = VIEW_W; overlay.height = VIEW_H;
 	stack.appendChild(overlay);
 	overlay.addEventListener('mousemove', hover);
-	const scene = DebrisScene.create(params);
+	const scene = OrbitDebris.create(params);
 	const slot = {
 		name, fig, base, overlay, scene, readout: fig.querySelector('.readout'),
-		overlayCtx: overlay.getContext('2d'), metrics: DebrisScene.createMetrics(),
+		overlayCtx: overlay.getContext('2d'), metrics: OrbitDebris.createMetrics(),
 		rows: [], sampled: false, stepMs: 0, drawMs: 0, readMs: 0, measureMs: 0, checks: []
 	};
 	if (name === 'shapes') {
-		slot.engine = DebrisShapes.create(scene, SHAPES_GW, SHAPES_GH);
-		slot.painter = DebrisShapes.createPainter(SHAPES_GW, SHAPES_GH);
+		slot.engine = OrbitDebrisShapes.create(scene, SHAPES_GW, SHAPES_GH);
+		slot.painter = OrbitDebrisShapes.createPainter(SHAPES_GW, SHAPES_GH);
 		slot.baseCtx = base.getContext('2d');
 	} else {
 		const gw = Number($('glGrid').value);
@@ -198,7 +198,7 @@ function reset() {
 
 function runSlot(slot, steps) {
 	const start = performance.now();
-	if (slot.name === 'shapes') DebrisShapes.run(slot.engine, steps);
+	if (slot.name === 'shapes') OrbitDebrisShapes.run(slot.engine, steps);
 	else DebrisGL.run(slot.engine, steps);
 	slot.stepMs = (performance.now() - start) / steps;
 }
@@ -217,7 +217,7 @@ function advance(slot, steps) {
 
 function gridOf(slot) {
 	const start = performance.now();
-	const grid = slot.name === 'shapes' ? DebrisShapes.splat(slot.engine) : DebrisGL.read(slot.engine);
+	const grid = slot.name === 'shapes' ? OrbitDebrisShapes.splat(slot.engine) : DebrisGL.read(slot.engine);
 	slot.readMs = performance.now() - start;
 	return grid;
 }
@@ -227,8 +227,8 @@ function sample(slot) {
 	if (slot.name === 'webgl' && !e.ready) return;
 	const grid = gridOf(slot);
 	const start = performance.now();
-	DebrisScene.prepare(slot.scene, e.t);
-	DebrisScene.measure(slot.scene, grid, e.gw, e.gh, slot.metrics);
+	OrbitDebris.prepare(slot.scene, e.t);
+	OrbitDebris.measure(slot.scene, grid, e.gw, e.gh, slot.metrics);
 	slot.measureMs = performance.now() - start;
 	slot.sampled = true;
 	const m = slot.metrics, n = slot.scene.count;
@@ -248,7 +248,7 @@ function round(v) {
 /* ── drawing ── */
 
 function drawOverlay(ctx, scene) {
-	const sx = VIEW_W / DebrisScene.WORLD_W, sy = VIEW_H / DebrisScene.WORLD_H;
+	const sx = VIEW_W / OrbitDebris.WORLD_W, sy = VIEW_H / OrbitDebris.WORLD_H;
 	ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 	ctx.lineWidth = 1;
 	for (let i = 0; i < scene.count; i++) {
@@ -258,7 +258,7 @@ function drawOverlay(ctx, scene) {
 		ctx.beginPath(); ctx.arc(x, y, H, 0, Math.PI * 2); ctx.stroke();
 		ctx.setLineDash([]);
 		ctx.strokeStyle = 'rgba(127, 224, 255, 0.35)';
-		ctx.beginPath(); ctx.arc(x, y, DebrisScene.PORT_U * H, 0, Math.PI * 2); ctx.stroke();
+		ctx.beginPath(); ctx.arc(x, y, OrbitDebris.PORT_U * H, 0, Math.PI * 2); ctx.stroke();
 		ctx.fillStyle = scene.source[i] ? '#ffb27a' : '#c3cfdd';
 		ctx.beginPath(); ctx.arc(x, y, 3 + H * 0.06, 0, Math.PI * 2); ctx.fill();
 		ctx.fillStyle = '#7fe0ff';
@@ -286,10 +286,10 @@ function draw(slot, alpha) {
 	const start = performance.now();
 	const e = slot.engine;
 	if (slot.name === 'shapes') {
-		DebrisShapes.splat(e, alpha);
-		DebrisShapes.paint(slot.painter, slot.baseCtx, e.grid, VIEW_W, VIEW_H, params.gain);
+		OrbitDebrisShapes.splat(e, alpha);
+		OrbitDebrisShapes.paint(slot.painter, slot.baseCtx, e.grid, VIEW_W, VIEW_H, params.gain);
 	} else DebrisGL.render(e, VIEW_W, VIEW_H, alpha);
-	DebrisScene.prepare(slot.scene, Math.max(0, e.t - (1 - alpha)));
+	OrbitDebris.prepare(slot.scene, Math.max(0, e.t - (1 - alpha)));
 	drawOverlay(slot.overlayCtx, slot.scene);
 	slot.drawMs = performance.now() - start;
 	const m = slot.metrics;
@@ -336,18 +336,18 @@ function renderPlanets() {
 
 function hover(event) {
 	const r = event.target.getBoundingClientRect();
-	const x = (event.clientX - r.left) / r.width * DebrisScene.WORLD_W;
-	const y = (event.clientY - r.top) / r.height * DebrisScene.WORLD_H;
+	const x = (event.clientX - r.left) / r.width * OrbitDebris.WORLD_W;
+	const y = (event.clientY - r.top) / r.height * OrbitDebris.WORLD_H;
 	const scene = slots[0].scene;
-	DebrisScene.prepare(scene, slots[0].engine.t);
-	DebrisScene.flowAt(scene, x, y, flow);
+	OrbitDebris.prepare(scene, slots[0].engine.t);
+	OrbitDebris.flowAt(scene, x, y, flow);
 	let text = `x ${x.toFixed(0)} y ${y.toFixed(0)}`;
 	for (const slot of slots) {
 		const e = slot.engine;
-		text += ` · ρ ${slot.name} ${DebrisScene.gridAt(e.grid, e.gw, e.gh, x, y).toFixed(3)}`;
+		text += ` · ρ ${slot.name} ${OrbitDebris.gridAt(slot.scene, e.grid, e.gw, e.gh, x, y).toFixed(3)}`;
 	}
-	text += ` · flow ${flow[0].toFixed(2)}, ${flow[1].toFixed(2)} px/s · source ${DebrisScene.sourceAt(scene, x, y).toFixed(2)}` +
-		` · clear ${DebrisScene.clearAt(scene, x, y).toFixed(4)}/s`;
+	text += ` · flow ${flow[0].toFixed(2)}, ${flow[1].toFixed(2)} px/s · source ${OrbitDebris.sourceAt(scene, x, y).toFixed(2)}` +
+		` · clear ${OrbitDebris.clearAt(scene, x, y).toFixed(4)}/s`;
 	$('hover').textContent = text + (slots.some(s => s.name === 'webgl') ? ' (WebGL ρ at its last sample)' : '');
 }
 
@@ -362,16 +362,16 @@ function check(list, name, ok, info, level) {
 function determinismCheck() {
 	const list = [];
 	const start = performance.now();
-	const a = DebrisShapes.create(DebrisScene.create(Object.assign({}, params)), SHAPES_GW, SHAPES_GH);
-	const b = DebrisShapes.create(DebrisScene.create(Object.assign({}, params)), SHAPES_GW, SHAPES_GH);
-	DebrisShapes.run(a, 600);
-	for (let k = 0; k < 600; k += 37) { DebrisShapes.run(b, Math.min(37, 600 - k)); DebrisShapes.splat(b); }
-	const ca = DebrisShapes.checksum(a), cb = DebrisShapes.checksum(b);
+	const a = OrbitDebrisShapes.create(OrbitDebris.create(Object.assign({}, params)), SHAPES_GW, SHAPES_GH);
+	const b = OrbitDebrisShapes.create(OrbitDebris.create(Object.assign({}, params)), SHAPES_GW, SHAPES_GH);
+	OrbitDebrisShapes.run(a, 600);
+	for (let k = 0; k < 600; k += 37) { OrbitDebrisShapes.run(b, Math.min(37, 600 - k)); OrbitDebrisShapes.splat(b); }
+	const ca = OrbitDebrisShapes.checksum(a), cb = OrbitDebrisShapes.checksum(b);
 	check(list, 'shapes: deterministic 600 steps (split + splats)', ca === cb && a.live > 0,
 		`checksum ${ca.toFixed(6)} vs ${cb.toFixed(6)}, ${a.live} blobs`);
 	const total = a.produced - a.cleared - a.exported;
 	let mass = 0;
-	for (let k = 0; k < DebrisShapes.MAX_BLOBS; k++) if (a.alive[k]) mass += a.m[k];
+	for (let k = 0; k < OrbitDebrisShapes.MAX_BLOBS; k++) if (a.alive[k]) mass += a.m[k];
 	check(list, 'shapes: mass ledger closes', Math.abs(total - mass) < 1e-6 * Math.max(1, a.produced),
 		`produced ${a.produced.toFixed(0)} − cleared ${a.cleared.toFixed(0)} − exported ${a.exported.toFixed(0)} = ${mass.toFixed(0)} live`);
 	check(list, 'shapes: blob pool has room', a.dropped === 0, `dropped mass ${a.dropped.toFixed(0)}`, a.dropped === 0 ? 'ok' : 'warn');
@@ -402,11 +402,11 @@ function probeCheck(engine) {
 	const fb = gl.createFramebuffer();
 	gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
 	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-	const scene = DebrisScene.create(Object.assign({}, params));
+	const scene = OrbitDebris.create(Object.assign({}, params));
 	const t = 777;
-	DebrisScene.prepare(scene, t);
-	const probe = { gl, scene, stepProgram: { program, u: {} }, planet: new Float32Array(DebrisScene.MAX_PLANETS * 4),
-		port: new Float32Array(DebrisScene.MAX_PLANETS * 4) };
+	OrbitDebris.prepare(scene, t);
+	const probe = { gl, scene, stepProgram: { program, u: {} }, planet: new Float32Array(OrbitDebris.MAX_PLANETS * 4),
+		port: new Float32Array(OrbitDebris.MAX_PLANETS * 4) };
 	const n = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
 	for (let k = 0; k < n; k++) {
 		const key = gl.getActiveUniform(program, k).name.replace(/\[0\]$/, '');
@@ -416,7 +416,7 @@ function probeCheck(engine) {
 	gl.bindVertexArray(engine.vao);
 	gl.viewport(0, 0, PW, PH);
 	DebrisGL.uploadLaws(probe);
-	gl.uniform2f(probe.stepProgram.u.uWorld, DebrisScene.WORLD_W, DebrisScene.WORLD_H);
+	gl.uniform2f(probe.stepProgram.u.uWorld, OrbitDebris.WORLD_W, OrbitDebris.WORLD_H);
 	gl.uniform2f(probe.stepProgram.u.uGrid, PW, PH);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
 	const out = new Float32Array(PW * PH * 4);
@@ -424,9 +424,9 @@ function probeCheck(engine) {
 	const err = [0, 0, 0, 0];
 	for (let j = 0; j < PH; j++) {
 		for (let i = 0; i < PW; i++) {
-			const x = (i + 0.5) * DebrisScene.WORLD_W / PW, y = (j + 0.5) * DebrisScene.WORLD_H / PH;
-			DebrisScene.flowAt(scene, x, y, flow);
-			const js = [flow[0], flow[1], DebrisScene.sourceAt(scene, x, y), DebrisScene.clearAt(scene, x, y)];
+			const x = (i + 0.5) * OrbitDebris.WORLD_W / PW, y = (j + 0.5) * OrbitDebris.WORLD_H / PH;
+			OrbitDebris.flowAt(scene, x, y, flow);
+			const js = [flow[0], flow[1], OrbitDebris.sourceAt(scene, x, y), OrbitDebris.clearAt(scene, x, y)];
 			for (let c = 0; c < 4; c++) err[c] = Math.max(err[c], Math.abs(out[(j * PW + i) * 4 + c] - js[c]));
 		}
 	}
@@ -490,7 +490,7 @@ function changedParams() {
 }
 
 function columns(scene, name) {
-	const cols = ['t', 'mass', 'max', ...DebrisScene.CONTOURS.map(v => 'cover' + v), 'produceRate', 'clearRate'];
+	const cols = ['t', 'mass', 'max', ...OrbitDebris.CONTOURS.map(v => 'cover' + v), 'produceRate', 'clearRate'];
 	for (let i = 0; i < scene.count; i++) cols.push('port' + i);
 	for (let i = 0; i < scene.count; i++) cols.push('halo' + i);
 	if (name === 'shapes') cols.push('blobs');
@@ -517,13 +517,13 @@ function report() {
 	const planets = [];
 	for (let i = 0; i < scene.count; i++) {
 		planets.push({ x: round(scene.x[i]), y: round(scene.y[i]), H: round(scene.H[i]), source: !!scene.source[i],
-			portR: round(DebrisScene.PORT_U * scene.H[i]), portPeriod: round(Math.abs(2 * Math.PI / scene.portOmega[i])) });
+			portR: round(OrbitDebris.PORT_U * scene.H[i]), portPeriod: round(Math.abs(2 * Math.PI / scene.portOmega[i])) });
 	}
 	const engines = {};
 	for (const slot of slots) {
 		const e = slot.engine, m = slot.metrics;
 		if (slot.name === 'webgl') DebrisGL.read(e);
-		else DebrisShapes.splat(e);
+		else OrbitDebrisShapes.splat(e);
 		engines[slot.name] = {
 			t: e.t, steps: e.steps,
 			cost: { stepMs: round(slot.stepMs), drawMs: round(slot.drawMs), readMs: round(slot.readMs), measureMs: round(slot.measureMs) },
@@ -541,7 +541,7 @@ function report() {
 	return {
 		prototype: 'drafts/prototype/debris-wear.html', date: new Date().toISOString(), userAgent: navigator.userAgent,
 		mode, speed: Number($('speed').value), params: Object.assign({}, params), changed: changedParams(),
-		world: [DebrisScene.WORLD_W, DebrisScene.WORLD_H], dt: DebrisScene.DT, contours: DebrisScene.CONTOURS,
+		world: [OrbitDebris.WORLD_W, OrbitDebris.WORLD_H], dt: OrbitDebris.DT, contours: OrbitDebris.CONTOURS,
 		planets, checks: paintChecks().map(c => ({ name: c.name, ok: c.ok, level: c.level || (c.ok ? 'ok' : 'fail'), info: c.info })),
 		costs, engines
 	};
@@ -577,14 +577,14 @@ function frame(now) {
 	previous = now;
 	if (dt > 0) fpsEma += (dt - fpsEma) * 0.08;
 	if (running && dt > 0) {
-		stepDebt += dt * Number($('speed').value) / DebrisScene.DT;
+		stepDebt += dt * Number($('speed').value) / OrbitDebris.DT;
 		const raw = Math.floor(stepDebt);
 		const steps = Math.min(stepCap, raw);
 		const capped = raw >= stepCap;
 		stepDebt = capped ? 0 : stepDebt - steps;
 		mixAlpha = capped ? 1 : stepDebt;
 		lastSteps = steps;
-		achieved += (steps * DebrisScene.DT / Math.max(dt, 1e-3) - achieved) * 0.1;
+		achieved += (steps * OrbitDebris.DT / Math.max(dt, 1e-3) - achieved) * 0.1;
 		const start = performance.now();
 		if (steps > 0) {
 			for (const slot of slots) advance(slot, steps);
@@ -623,7 +623,7 @@ $('adjust').addEventListener('click', () => {
 	$('adjust').classList.toggle('on');
 });
 $('defaults').addEventListener('click', () => {
-	Object.assign(params, DebrisScene.defaults());
+	Object.assign(params, OrbitDebris.defaults());
 	syncPanel();
 	reset();
 });

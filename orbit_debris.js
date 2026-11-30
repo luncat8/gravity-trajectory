@@ -1,18 +1,20 @@
-/* Debris wear prototype — the shared scenario both engines read.
- * Planets with orbital ports; some planets are debris sources. A source fills
- * a noisy ring of debris up to a cap; the planet's gravity holds it against the
- * space wind, gusts strip clumps where the hold fades, and every planet (core
- * and port) clears debris around it. Every law is a function of position and
- * simulation time, so the shapes engine (blobs) and the WebGL engine (grid)
- * differ only in how they carry debris. The GLSL in debris-wear-gl.js mirrors
+/* Debris wear field — the shared scenario both engines read, and the laws
+ * `game_debris.js` runs in a career. Planets with orbital ports; source
+ * planets (a level > 0) fill a noisy ring of debris up to cap · level; the
+ * planet's gravity holds it against the space wind, gusts strip clumps where
+ * the hold fades, and every planet (core and port) clears debris around it.
+ * Every law is a function of position and simulation time, so the shapes
+ * engine (blobs) and the WebGL engine (grid) differ only in how they carry
+ * debris. The GLSL in drafts/prototype/debris-wear-gl.js mirrors
  * noise3/flowAt/sourceAt/clearAt line for line: change both together.
- * Prototype only: no game rule reads this file. */
+ * `create(params)` draws the prototype's own layout; `create(params, map)`
+ * takes a caller's geometry (the game supplies the run's planets). */
 (function (root) {
 	'use strict';
 
 	const isNode = typeof module !== 'undefined' && module.exports;
-	const World = isNode ? require('../../orbit_world.js') : root.OrbitWorld;
-	const Weather = isNode ? require('../../orbit_weather.js') : root.OrbitWeather;
+	const World = isNode ? require('./orbit_world.js') : root.OrbitWorld;
+	const Weather = isNode ? require('./orbit_weather.js') : root.OrbitWeather;
 
 	const WORLD_W = 1600;
 	const WORLD_H = 1000;
@@ -65,31 +67,44 @@
 	}
 
 	/* `params` is owned by the caller and read live (sliders mutate it);
-	 * layout keys take effect on create/layout only. */
-	function create(params) {
+	 * layout keys take effect on create/layout only. `map` supplies the
+	 * caller's planets ({x, y, H, spin, count, width, height}); level and
+	 * source start at 0 and the caller raises them (see game_debris.js). */
+	function create(params, map) {
+		const p = params || defaults();
+		const count = map ? map.count : Math.min(MAX_PLANETS, p.planets);
 		const scene = {
-			p: params || defaults(),
-			width: WORLD_W, height: WORLD_H, count: 0,
-			x: new Float64Array(MAX_PLANETS), y: new Float64Array(MAX_PLANETS),
-			H: new Float64Array(MAX_PLANETS), spin: new Float64Array(MAX_PLANETS),
-			source: new Uint8Array(MAX_PLANETS), ringArea: new Float64Array(MAX_PLANETS),
-			portPhase: new Float64Array(MAX_PLANETS), portOmega: new Float64Array(MAX_PLANETS),
-			portX: new Float64Array(MAX_PLANETS), portY: new Float64Array(MAX_PLANETS),
-			seedGust: 0, seedPulse: 0,
+			p: p,
+			width: map ? map.width : WORLD_W, height: map ? map.height : WORLD_H, count: count,
+			x: new Float64Array(count), y: new Float64Array(count),
+			H: new Float64Array(count), spin: new Float64Array(count),
+			level: new Float64Array(count), source: new Uint8Array(count),
+			ringArea: new Float64Array(count),
+			portPhase: new Float64Array(count), portOmega: new Float64Array(count),
+			portX: new Float64Array(count), portY: new Float64Array(count),
+			seedGust: (p.seed ^ SALT_GUST) >>> 0, seedPulse: (p.seed ^ SALT_PULSE) >>> 0,
 			t: 0, windX: 0, windY: 0, gustX: 0, gustY: 0
 		};
-		layout(scene);
+		if (map) applyMap(scene, map);
+		else layout(scene);
 		prepare(scene, 0);
 		return scene;
+	}
+
+	/* Caller-supplied geometry: positions, halo radii and spin only; the
+	 * ring area follows H and the source levels are the caller's to set. */
+	function applyMap(scene, map) {
+		scene.x.set(map.x.subarray ? map.x.subarray(0, scene.count) : map.x);
+		scene.y.set(map.y.subarray ? map.y.subarray(0, scene.count) : map.y);
+		scene.H.set(map.H.subarray ? map.H.subarray(0, scene.count) : map.H);
+		scene.spin.set(map.spin.subarray ? map.spin.subarray(0, scene.count) : map.spin);
+		for (let i = 0; i < scene.count; i++) scene.ringArea[i] = scene.H[i] * scene.H[i] * ringIntegral();
 	}
 
 	/* Sources draw bigger halos so their ring is worth watching. */
 	function layout(scene) {
 		const p = scene.p;
 		const rand = World.seedRandom((p.seed ^ SALT_LAYOUT) >>> 0);
-		scene.seedGust = (p.seed ^ SALT_GUST) >>> 0;
-		scene.seedPulse = (p.seed ^ SALT_PULSE) >>> 0;
-		scene.count = Math.min(MAX_PLANETS, p.planets);
 		const margin = 110;
 		for (let i = 0; i < scene.count; i++) {
 			const source = i < p.sources;
@@ -106,6 +121,7 @@
 			scene.H[i] = H;
 			scene.spin[i] = rand() < 0.5 ? -1 : 1;
 			scene.source[i] = source ? 1 : 0;
+			scene.level[i] = source ? 1 : 0;
 			scene.portPhase[i] = TAU * rand();
 			scene.portOmega[i] = scene.spin[i] * TAU / (240 + 240 * rand());
 			scene.ringArea[i] = H * H * ringIntegral();
@@ -228,7 +244,9 @@
 
 	/* Local fill target in units of cap: the ring profile × moving pulse noise.
 	 * Production relaxes toward it, dρ/dt = produce · max(0, cap · target − ρ),
-	 * so a saturated ring stays clumpy instead of a flat band at cap. */
+	 * so a saturated ring stays clumpy instead of a flat band at cap.
+	 * The level scales the target (1 for the prototype's sources), so a
+	 * fading rebellion thins its ring. */
 	function sourceAt(scene, x, y) {
 		let sum = 0;
 		for (let i = 0; i < scene.count; i++) {
@@ -236,7 +254,7 @@
 			const dx = x - scene.x[i], dy = y - scene.y[i];
 			const d = Math.sqrt(dx * dx + dy * dy) + 1e-6;
 			const r = ring(d / scene.H[i]);
-			if (r > 0) sum += r * pulseAt(scene, i, dx / d, dy / d);
+			if (r > 0) sum += scene.level[i] * r * pulseAt(scene, i, dx / d, dy / d);
 		}
 		return sum;
 	}
@@ -274,8 +292,8 @@
 	}
 
 	/* Cell-centred bilinear read; outside the map is empty space. */
-	function gridAt(grid, gw, gh, x, y) {
-		const fx = x / WORLD_W * gw - 0.5, fy = y / WORLD_H * gh - 0.5;
+	function gridAt(scene, grid, gw, gh, x, y) {
+		const fx = x / scene.width * gw - 0.5, fy = y / scene.height * gh - 0.5;
 		const ix = Math.floor(fx), iy = Math.floor(fy);
 		const u = fx - ix, v = fy - iy;
 		return (cell(grid, gw, gh, ix, iy) * (1 - u) + cell(grid, gw, gh, ix + 1, iy) * u) * (1 - v) +
@@ -292,7 +310,7 @@
 	function measure(scene, grid, gw, gh, m) {
 		const p = scene.p;
 		const levels = Weather.CONTOURS;
-		const cw = WORLD_W / gw, ch = WORLD_H / gh, area = cw * ch;
+		const cw = scene.width / gw, ch = scene.height / gh, area = cw * ch;
 		m.t = scene.t;
 		m.mass = m.max = m.produceRate = m.clearRate = 0;
 		m.cover.fill(0);
@@ -319,7 +337,7 @@
 		m.clearRate = p.decay * m.mass;
 		for (let n = 0; n < scene.count; n++) m.clearRate += m.planetClear[n];
 		for (let k = 0; k < levels.length; k++) m.cover[k] /= gw * gh;
-		for (let n = 0; n < scene.count; n++) m.port[n] = gridAt(grid, gw, gh, scene.portX[n], scene.portY[n]);
+		for (let n = 0; n < scene.count; n++) m.port[n] = gridAt(scene, grid, gw, gh, scene.portX[n], scene.portY[n]);
 		return m;
 	}
 
@@ -331,5 +349,5 @@
 		planetClearAt, clearAt, ring, createMetrics, measure, gridAt
 	};
 	if (isNode) module.exports = api;
-	else root.DebrisScene = api;
+	else root.OrbitDebris = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -161,6 +161,10 @@
 		this.worldStep = runStep;
 		/* one political clock for the whole run, the GUI and the benches */
 		GravityGame.advancePolitics(market, trade, runStep);
+		/* the debris field (game_debris.js) rides the same run step as the
+		 * politics levels — its own guard makes the page's earlier call in
+		 * the same clock step a no-op */
+		GravityGame.advanceDebris(market, trade, runStep);
 		/* one stats sample every stats.every steps; returns at once on any
 		 * step that is not a sample step, so it never touches the frame loop */
 		GravityGame.sampleStats(market.galaxy, market, runStep);

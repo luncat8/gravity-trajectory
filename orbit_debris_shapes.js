@@ -1,18 +1,18 @@
-/* Debris wear prototype — shapes engine (the current weather approach).
- * Debris is a fixed pool of polar-noise blobs. A source spends a mass budget
- * on new blobs on its ring (renewable: the budget shrinks as the halo fills);
- * blobs ride DebrisScene.flowAt, widen by diffusion and lose mass to
- * DebrisScene.clearAt. The sampled grid is a plain mass sum of the blobs, so
- * the same DebrisScene.measure reads it as reads the WebGL grid.
- * Deterministic: a seeded stream and fixed DebrisScene.DT steps, never frames.
- * Only the view may blend the last two states (splat's f); the simulation,
- * samples and checks always read exact states. */
+/* Debris wear field — shapes engine (the gameplay truth). Debris is a fixed
+ * pool of polar-noise blobs. A source spends a mass budget on new blobs on
+ * its ring (renewable: the budget shrinks as the halo fills; the planet's
+ * level scales the budget); blobs ride OrbitDebris.flowAt, widen by diffusion
+ * and lose mass to OrbitDebris.clearAt. The sampled grid is a plain mass sum
+ * of the blobs, so the same OrbitDebris.measure reads it as reads the WebGL
+ * grid. Deterministic: a seeded stream and fixed OrbitDebris.DT steps, never
+ * frames. Only the view may blend the last two states (splat's f); the
+ * simulation, samples and checks always read exact states. */
 (function (root) {
 	'use strict';
 
 	const isNode = typeof module !== 'undefined' && module.exports;
-	const World = isNode ? require('../../orbit_world.js') : root.OrbitWorld;
-	const Scene = isNode ? require('./debris-wear-scene.js') : root.DebrisScene;
+	const World = isNode ? require('./orbit_world.js') : root.OrbitWorld;
+	const Scene = isNode ? require('./orbit_debris.js') : root.OrbitDebris;
 
 	const MAX_BLOBS = 600;
 	const ANGLES = 16;
@@ -43,7 +43,7 @@
 			pm: new Float64Array(MAX_BLOBS), pr2: new Float64Array(MAX_BLOBS),
 			pAge: new Float64Array(MAX_BLOBS),
 			view: new Float64Array(5),
-			budget: new Float64Array(Scene.MAX_PLANETS),
+			budget: new Float64Array(scene.count),
 			rand: World.seedRandom((scene.p.seed ^ SALT_SPAWN) >>> 0),
 			seedRim: (scene.p.seed ^ SALT_RIM) >>> 0,
 			rim: new Float64Array(ANGLES), flow: new Float64Array(2), probe: new Float64Array(2),
@@ -79,7 +79,7 @@
 		const s = engine.scene, p = s.p, rand = engine.rand;
 		for (let i = 0; i < s.count; i++) {
 			if (!s.source[i]) continue;
-			const capMass = p.cap * s.ringArea[i];
+			const capMass = p.cap * s.ringArea[i] * s.level[i];
 			engine.budget[i] += p.produce * Math.max(0, capMass - haloMass(engine, i)) * Scene.DT;
 			const r = SPAWN_R * s.H[i];
 			const mass = SPAWN_PEAK * p.cap * Math.PI * r * r / 3;
@@ -107,7 +107,8 @@
 
 	function outside(engine, b) {
 		const r = Math.sqrt(engine.r2[b]), x = engine.x[b], y = engine.y[b];
-		return x < -r || y < -r || x > Scene.WORLD_W + r || y > Scene.WORLD_H + r;
+		const s = engine.scene;
+		return x < -r || y < -r || x > s.width + r || y > s.height + r;
 	}
 
 	/* Flow averaged over the blob footprint (centre + 4 points at r/2):
@@ -188,7 +189,7 @@
 	/* One blob's mass contribution around (x, y) with peak 3m/(πr²·mean rim²). */
 	function splatBlob(engine, grid, b, x, y, m, r2, age) {
 		const gw = engine.gw, gh = engine.gh, rim = engine.rim;
-		const cw = Scene.WORLD_W / gw, ch = Scene.WORLD_H / gh;
+		const s = engine.scene, cw = s.width / gw, ch = s.height / gh;
 		const mean2 = prepareRim(engine, b, age);
 		const peak = 3 * m / (Math.PI * r2 * mean2);
 		const reach = Math.sqrt(r2) * 1.28, reach2 = reach * reach;
@@ -314,5 +315,5 @@
 
 	const api = { MAX_BLOBS, create, step, run, splat, checksum, createPainter, paint };
 	if (isNode) module.exports = api;
-	else root.DebrisShapes = api;
+	else root.OrbitDebrisShapes = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

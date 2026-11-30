@@ -1,0 +1,210 @@
+/*
+ * Debris wear in the game (0.8.8 slice D): the field builds on the first
+ * clock step with clean worlds (Capital, A.R.F., starting HQs) and seeded
+ * natural levels; one world-clock step no matter how the calls batch; the
+ * live wear law (base + gain · capped density); the rebellion spike/plateau
+ * and the slow decay back to natural; the forecast helpers' arithmetic and
+ * path-mean speed; and the soft persistence (pool + RNG + levels ride the
+ * run record, recordings omit it).
+ *
+ * Run: node experiments/debris_game_test.js
+ */
+'use strict';
+
+const assert = require('assert');
+const vm = require('vm');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const World = require(path.join(root, 'orbit_world.js'));
+const GravitySim = require(path.join(root, 'gravity_sim.js'));
+const GravityGame = require(path.join(root, 'gravity_game.js'));
+const GravityMaps = require(path.join(root, 'saved_map.js'));
+const OrbitDebrisShapes = require(path.join(root, 'orbit_debris_shapes.js'));
+const { loadPage, mapSearch } = require('./dom_stub.js');
+
+const run = (env, expr) => vm.runInContext(expr, env.context);
+
+let checks = 0;
+function check(name, fn) { fn(); checks += 1; console.log('ok - ' + name); }
+
+const DT = GravitySim.DT;
+const env = loadPage({ search: mapSearch(42), storage: {} });
+env.runFrames(2, 16);
+assert.ok(run(env, 'careerPaused'), 'the career boots paused');
+const market = run(env, 'game.market');
+const trade = run(env, 'tradeSim');
+const career = run(env, 'game.career');
+assert.ok(market && trade && career, 'career page objects');
+
+check('the field builds on the first clock step: clean worlds, seeded levels', () => {
+	assert.strictEqual(market.debris, null, 'no field before the first step');
+	GravityGame.advanceDebris(market, trade, 1);
+	const field = market.debris;
+	assert.ok(field, 'first advance builds the field');
+	assert.strictEqual(GravityGame.debrisWearAt(career, 500, 500), 1, 'empty pool reads base');
+	const scene = field.scene;
+	assert.strictEqual(scene.width, World.AREA_W, 'field spans the flight area');
+	assert.strictEqual(scene.height, World.AREA_H);
+	assert.strictEqual(scene.count, run(env, 'GravityScene.planetCount()'),
+		'one halo per in-play planet');
+	for (let i = 0; i < scene.count; i++) {
+		const p = field.planet[i];
+		assert.ok(field.level[i] >= 0 && field.level[i] <= 0.5,
+			'natural level in range: ' + field.level[i]);
+	}
+	/* the named clean worlds: capital, A.R.F. and every actor's starting HQ */
+	const hqs = new Set();
+	for (const actor of run(env, 'game.galaxy.actors')) hqs.add(actor.hq);
+	for (let i = 0; i < scene.count; i++) {
+		const p = field.planet[i];
+		if (p === market.capitalPlanet || p === market.arfPlanet || hqs.has(p)) {
+			assert.strictEqual(field.level[i], 0, 'clean world ' + p);
+		}
+	}
+	assert.strictEqual(market.debrisStep, 1, 'step stamp');
+	assert.strictEqual(field.engine.t, 0, 'no game second has passed yet');
+});
+
+check('one world clock step: batched calls land on the same field', () => {
+	GravityGame.advanceDebris(market, trade, 120);
+	assert.strictEqual(market.debris.engine.t, 1, 'one game second');
+	GravityGame.advanceDebris(market, trade, 120);
+	assert.strictEqual(market.debris.engine.t, 1, 'idempotent per run step');
+	GravityGame.advanceDebris(market, trade, 240);
+	GravityGame.advanceDebris(market, trade, 360);
+	assert.strictEqual(market.debris.engine.t, 3, 'three game seconds');
+	const batched = JSON.stringify(GravityGame.captureDebris(market));
+	/* rebuild from zero in one call: the same seconds, the same pool */
+	market.debris = null;
+	market.debrisStep = -1;
+	GravityGame.advanceDebris(market, trade, 361);
+	assert.strictEqual(market.debris.engine.t, 3, 'one call catches up to the same second');
+	assert.strictEqual(JSON.stringify(GravityGame.captureDebris(market)), batched,
+		'batching never changes the field');
+});
+
+check('the live wear law: base + gain · capped density', () => {
+	const field = market.debris;
+	/* a constant grid: bilinear reads return it anywhere */
+	field.gridT = field.engine.t;
+	field.engine.grid.fill(0.5);
+	assert.strictEqual(GravityGame.debrisWearAt(career, 500, 500), 1 + 2 * 0.5, 'gain 2 × density');
+	field.engine.grid.fill(9);
+	assert.strictEqual(GravityGame.debrisWearAt(career, 500, 500), 1 + 2 * 2, 'density capped at 2');
+	field.engine.grid.fill(0);
+	assert.strictEqual(GravityGame.debrisWearAt(career, 500, 500), 1, 'zero density is the base');
+	/* the forecast helpers price the same law over a path's mean density */
+	const steps = Math.round(10 / DT);
+	assert.strictEqual(GravityGame.debrisWearCost(career, steps, 0), 0, 'no density, no cost');
+	/* 10 flight s: space wear 0.10 · gain 2 · mean 1 → 0.20 condition → 0.40 cr */
+	assert.ok(Math.abs(GravityGame.debrisWearCost(career, steps, 1) - 0.4) < 1e-9,
+		'mean 1 prices 0.40');
+	assert.ok(Math.abs(GravityGame.debrisWearCost(career, steps, 5) - 0.8) < 1e-9,
+		'mean above the cap prices the cap');
+});
+
+check('path mean density: correct and fast enough to price every forecast', () => {
+	const field = market.debris;
+	const count = 14400; // the career flight cap, one point per physics step
+	const probe = { predCount: count, predX: new Float64Array(count), predY: new Float64Array(count) };
+	for (let k = 0; k < count; k++) {
+		probe.predX[k] = (k * 17) % World.AREA_W;
+		probe.predY[k] = (k * 29) % World.AREA_H;
+	}
+	field.gridT = field.engine.t;
+	field.engine.grid.fill(0);
+	let mean = GravityGame.debrisPathDensity(career, probe);
+	assert.ok(mean >= 0 && mean <= 2, 'mean density in range: ' + mean);
+	/* a constant grid: every path point reads it (edge points fade to the
+	 * outside, cell-centred), capped at 2 */
+	field.engine.grid.fill(4);
+	mean = GravityGame.debrisPathDensity(career, probe);
+	assert.ok(Math.abs(mean - 2) < 0.01, 'capped along the path: ' + mean);
+	/* the speed budget: what every helper and preview scan pays per path */
+	const t0 = process.hrtime.bigint();
+	const rounds = 200;
+	for (let i = 0; i < rounds; i++) GravityGame.debrisPathDensity(career, probe);
+	const perCallMs = Number(process.hrtime.bigint() - t0) / 1e6 / rounds;
+	assert.ok(perCallMs < 1, 'path mean under 1 ms at the flight cap: ' + perCallMs.toFixed(3) + ' ms');
+	console.log('    path mean ρ over ' + count + ' points: ' + perCallMs.toFixed(3) + ' ms/call');
+	field.engine.grid.fill(0);
+});
+
+check('rebellion: peak, plateau, then a slow decay back to natural', () => {
+	const field = market.debris;
+	const p = field.planet[0];
+	const i = 0;
+	const natural = field.natural[i];
+	GravityGame.advanceDebris(market, trade, 480);
+	market.rebel[p] = 1;
+	GravityGame.advanceDebris(market, trade, 600);
+	assert.ok(field.level[i] > 0.99, 'seizure peaks near 1: ' + field.level[i]);
+	GravityGame.advanceDebris(market, trade, 600 + 120 * 300);
+	assert.ok(Math.abs(field.level[i] - 0.65) < 0.01, 'settles at the plateau 0.65: ' + field.level[i]);
+	market.rebel[p] = 0;
+	GravityGame.advanceDebris(market, trade, 600 + 120 * 300 + 120 * 600);
+	const half = field.level[i];
+	assert.ok(half > natural && half < 0.65, 'half decayed: ' + half);
+	GravityGame.advanceDebris(market, trade, 600 + 120 * 300 + 120 * 1200);
+	assert.ok(Math.abs(field.level[i] - natural) < 1e-9, 'back to natural: ' + field.level[i]);
+});
+
+check('the view blend reads the previous grid one step back', () => {
+	const field = market.debris;
+	field.gridT = field.engine.t;
+	field.engine.grid.fill(1);
+	field.pgrid.fill(0);
+	field.pgridT = field.engine.t - 1;
+	/* frac 0 → the state one step back (zero); frac 1 → the current grid */
+	assert.strictEqual(GravityGame.debrisViewAt(field, 500, 500, 0), 0, 'blend at the step start');
+	assert.strictEqual(GravityGame.debrisViewAt(field, 500, 500, 1), 1, 'blend at the step end');
+});
+
+check('persistence: the pool rides the run record, recordings omit it', () => {
+	const field = market.debris;
+	/* force one source and let it spawn: decay restarts from the forced peak */
+	const i = 0;
+	field.level[i] = 1;
+	field.timer[i] = 0;
+	field.decayFrom[i] = 1;
+	field.scene.level[i] = 1;
+	field.scene.source[i] = 1;
+	for (let s = 252720; s <= 252960; s += 120) GravityGame.advanceDebris(market, trade, s);
+	const aliveBefore = (() => {
+		let n = 0;
+		for (let b = 0; b < OrbitDebrisShapes.MAX_BLOBS; b++) if (field.engine.alive[b]) n++;
+		return n;
+	})();
+	assert.ok(aliveBefore > 0, 'the forced source spawned blobs: ' + aliveBefore);
+	run(env, 'game.clockSteps = 252960');
+
+	const save = GravityMaps.runRecord(run(env, 'mapRunInfo()'));
+	assert.ok(save.state.debris, 'saved runs carry the pool');
+	assert.strictEqual(save.state.debris.blobs.length, aliveBefore, 'every alive blob saved');
+	const bare = GravityMaps.runRecord(run(env, 'mapRunInfo()'), { debris: false });
+	assert.strictEqual(bare.state.debris, undefined, 'recordings omit the pool');
+
+	/* restore into a fresh page: same pool, soft byte-for-byte */
+	const pageB = loadPage({ search: mapSearch(42), storage: {} });
+	const runB = expr => vm.runInContext(expr, pageB.context);
+	pageB.context.GravityMaps.arm(save);
+	assert.ok(pageB.context.applyRunRecord(save), 'the run restores');
+	const marketB = runB('game.market');
+	const restored = marketB.debris;
+	assert.ok(restored, 'restored field');
+	assert.strictEqual(restored.engine.t, field.engine.t, 'restored time');
+	const aliveAfter = (() => {
+		let n = 0;
+		for (let b = 0; b < OrbitDebrisShapes.MAX_BLOBS; b++) if (restored.engine.alive[b]) n++;
+		return n;
+	})();
+	assert.strictEqual(aliveAfter, aliveBefore, 'same pool size');
+	assert.strictEqual(JSON.stringify(runB('GravityMaps.captureState(mapRunInfo()).debris')),
+		JSON.stringify(save.state.debris), 'restore → capture is byte-identical (soft round trip)');
+	/* and it keeps stepping from the restored second */
+	runB('GravityGame.advanceDebris(game.market, tradeSim, 253080)');
+	assert.strictEqual(marketB.debris.engine.t, 2109,
+		'restored field keeps stepping on the world clock');
+});
+
+console.log('DEBRIS GAME OK · ' + checks + ' checks');

@@ -50,7 +50,9 @@ function careerActionReplayReset() {
 }
 
 function careerRecordingSnapshot() {
-	const snapshot = GravityMaps.runRecord(mapRunInfo());
+	/* recordings skip the debris pool (0.8.8): it would dwarf the link budget
+	 * and the replay steps no clock, so the field has nothing to resume into */
+	const snapshot = GravityMaps.runRecord(mapRunInfo(), { debris: false });
 	/* Live roster changes do not rewrite the opening's original mapSeats. */
 	snapshot.seats = snapshot.state.careers.map(career => career.hq);
 	snapshot.source = mode;

@@ -41,6 +41,7 @@ const FAST = [
 	['space_weather_field_test.js', 0.5],
 	['space_weather_motion_test.js', 5],
 	['debris_wear_test.js', 1],
+	['debris_game_test.js', 6],
 	['parts_test.js', 0.3],
 	['classic_physics_test.js', 0.1],
 	['world_size_test.js', 1],
@@ -103,7 +104,10 @@ const SLOW = [
 	['career_guidance_test.js', 1],
 	['politics_gui_test.js', 1],
 	['comms_page_test.js', 1],
-	['fair_start_gui_test.js', 3],
+	/* ~3 s on a dev box; a full composition search regularly needs ~60 s in
+	 * CI-sized sandboxes (verified unchanged on 3deab9b), so the tier's hang
+	 * budget is set from the slower number */
+	['fair_start_gui_test.js', 60],
 	['radar_test.js', 5],
 	['lab_radar_test.js', 1],
 	['profit_monotonic_test.js', 1],

@@ -30,7 +30,11 @@ function previewWearNote(sim) {
 	const dv = flying && (burnAiming || burnArmed) ? burnDv : 0;
 	const condition = previewStartCondition(career, sim, aimBody, speed);
 	const landed = sim.predReason === END_IMPACT && sim.predBody >= 0;
-	const end = GravityGame.forecastCondition(career, condition, sim.predSteps, speed, dv, landed);
+	/* the debris field's wear counts toward running out, so the note agrees
+	 * with the wear figure the readout prices (0.8.8) */
+	const end = GravityGame.forecastCondition(career, condition, sim.predSteps, speed, dv, landed) -
+		GravityGame.debrisWear(career, sim.predSteps,
+			GravityGame.debrisPathDensity(career, sim));
 	if (end <= 0) {
 		const reportUntil = GravityGame.forecastReportUntil(career, condition, speed, dv);
 		return reportUntil <= sim.predSteps && career.ship.obs.fitted
@@ -113,7 +117,11 @@ function predictedCareerEconomics(sim) {
 	const condition = previewStartCondition(career, sim, origin, speed);
 	const arrival = GravityGame.forecastCondition(career, condition, sim.predSteps, speed, dv, true);
 	out.repair = condition > ship.condition ? GravityGame.repairCost(career) : 0;
-	out.wear = GravityGame.forecastWearCost(career, condition, sim.predSteps, speed, dv, true);
+	/* wear = base forecast + the debris field's share along this path (0.8.8):
+	 * the frozen field's mean density, same law the ship is actually charged */
+	out.wear = GravityGame.forecastWearCost(career, condition, sim.predSteps, speed, dv, true) +
+		GravityGame.debrisWearCost(career, sim.predSteps,
+			GravityGame.debrisPathDensity(career, sim));
 	out.fuel = dv > 0 ? OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg) * GravityGame.fuelPrice(career) : 0;
 	const mandatoryRepair = GravityGame.forecastRepairReserve(career, arrival);
 	const cash = career.ledger.purse + predGain - fee - out.repair - mandatoryRepair;

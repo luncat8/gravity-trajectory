@@ -1,6 +1,9 @@
 # debris wear map — prototype
 
-`debris-wear.html` (open from disk, no server). This is a prototype only: no game rule reads it.
+`debris-wear.html` (open from disk, no server). The shared laws and the blob
+pool now live in the game as `../../orbit_debris.js` and
+`../../orbit_debris_shapes.js` (read by `game_debris.js` for ship wear); this
+page keeps the slider lab and the WebGL engine.
 
 ## question: are wear and interference one generator?
 
@@ -10,7 +13,7 @@ palette. Both use the same cloud count, peaks, belt and drift velocity, so the t
 maps move the same way and only their placement differs. This prototype is a
 separate, stateful source model for wear: debris from planets, not natural weather.
 
-## model (`debris-wear-scene.js`, shared by both engines)
+## model (`../../orbit_debris.js`, shared by both engines)
 
 - **planets with orbital ports**: seeded layout of non-overlapping halos with
   radius `H` (the gravity field). Each port rides a circle at `0.4 H` with a
@@ -47,7 +50,7 @@ separate, stateful source model for wear: debris from planets, not natural weath
 
 ## engines
 
-| | shapes (`debris-wear-shapes.js`) | WebGL (`debris-wear-gl.js`) |
+| | shapes (`../../orbit_debris_shapes.js`) | WebGL (`debris-wear-gl.js`) |
 |---|---|---|
 | debris | pool of 600 polar-noise blobs: mass, radius, age | R16F density grid (200/400/800 wide), ping-pong |
 | source | mass budget `produce · (cap · ringArea − halo mass)`; the clumpiest of 6 ring angles gets the next blob | per-cell relaxation toward the noisy target |
@@ -92,14 +95,27 @@ represent. Blobs give crisper clumps; the grid gives continuous tongues.
   On `file://` the clipboard may be refused. The JSON is also written to the
   text box under the page.
 
-## open before gameplay
+## resolved for gameplay (0.8.8 slice D)
 
-- Density → wear factor (and whether it adds to the natural wear field or
-  replaces it there).
-- Which planets become sources, how often and for how long (rebel status?).
-  When a source stops, does its ring decay or blow away?
-- Persistence: blob pool or grid state must be saved with a run, because seed
-  and time alone do not rebuild it (unlike the natural field). A GPU grid is not
-  bit-exact, so it cannot be the gameplay truth. The shapes engine or a CPU grid
-  would have to be.
-- Port exposure (`port ρ`) is the number a port/repair economy would read.
+- **Density → wear factor:** `wear × (1 + 2·ρ)` with ρ capped at 2 (≈ ×5 in a
+  saturated clump), through `careerWearAt` — it adds on top of the constant
+  base wear (the natural clouds never became gameplay; they left the wear
+  view, which now draws this field).
+- **Sources:** a seeded natural draw (30% of heavy wells, 5% of light ones, at
+  0.2–0.5 of the peak; Capital, A.R.F. and starting HQs clean) plus the
+  rebellion: seize → 1.0, settling to 0.65 over 300 s; pacify → decay 1200 s
+  back to the natural level (the ring blows away slowly when a source stops).
+- **Persistence:** the shapes engine is the gameplay truth; the blob pool,
+  RNG stream and level clocks ride the saved run full-precision at original
+  slots (exact continuation), recordings omit the pool. The WebGL grid stays
+  prototype-only.
+- **Port exposure (`port ρ`):** deferred with the port/repair economy — the
+  game field clears at `portClear = 0`; only ship wear reads ρ.
+
+## still open
+
+- Jammer sources (corruption > 50%) and OBS/report interference — plan
+  slices D′/E.
+- Periodic (FFT) maps: the field builds on bounded classic maps only; FFT
+  careers keep base wear (classic first, torus later).
+- Source glyphs on the overlay once they show shared state.

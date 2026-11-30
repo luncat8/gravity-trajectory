@@ -1,8 +1,10 @@
 /*
- * Career natural-weather preview (0.8.8 slice B) on the real page in the stub DOM:
+ * Career weather view (0.8.8 slices B/D) on the real page in the stub DOM:
  * the view select and its setting, career-only wiring, the shared clock (pause, run,
  * seek), cache invalidation (effect, topology, seed), torus seams, sliced rebuilds,
  * and that drawing never touches the save payload, the world clock or Math.random.
+ * The wear view shows the live debris field (empty until the first clock step,
+ * empty on periodic maps); interference keeps the natural-weather preview.
  *
  * Run: node experiments/space_weather_view_test.js
  */
@@ -39,20 +41,50 @@ function spyBitmapDraws(env) {
 	return spy;
 }
 
-/* the cached grid equals a fresh, independent field prepared at the cache time */
+/* the cached grid equals a fresh sample of its source: the natural field
+ * prepared at the cache time for interference, the live debris view (at the
+ * cache time and blend fraction) for wear — all zeros when the map has no
+ * field yet. Interference must reach a contour; wear only if it has density. */
 function assertGridMatches(env, label) {
 	const c = cache(env);
-	const world = run(env, 'tradeSim.world');
-	const field = Weather.prepareField(Weather.createField(world, c.effect), c.time);
 	const stride = c.cols + 1;
-	for (const [gx, gy] of [[0, 0], [c.cols, c.rows], [Math.floor(c.cols / 2), Math.floor(c.rows / 3)],
-		[Math.floor(c.cols / 5), Math.floor(c.rows * 0.7)], [c.cols - 3, 4]]) {
-		const want = Weather.sampleField(field, c.x0 + gx * c.spanX / c.cols, c.y0 + gy * c.spanY / c.rows);
-		assert.ok(Math.abs(c.values[gy * stride + gx] - want) < 1e-6, label + ' grid ' + gx + ',' + gy);
-	}
+	const points = [[0, 0], [c.cols, c.rows], [Math.floor(c.cols / 2), Math.floor(c.rows / 3)],
+		[Math.floor(c.cols / 5), Math.floor(c.rows * 0.7)], [c.cols - 3, 4]];
 	let max = 0;
-	for (let i = 0; i < c.values.length; i++) max = Math.max(max, c.values[i]);
-	assert.ok(max > Weather.CONTOURS[0], label + ': the grid reaches a contour');
+	if (c.effect === Weather.WEAR) {
+		const field = run(env, 'game.market && game.market.debris ? game.market.debris : null');
+		const frac = field ? Math.max(0, Math.min(1, c.time - field.engine.t)) : 0;
+		for (const [gx, gy] of points) {
+			const sx = c.x0 + gx * c.spanX / c.cols, sy = c.y0 + gy * c.spanY / c.rows;
+			const want = field
+				? run(env, 'GravityGame.debrisViewAt(game.market.debris, ' + sx + ', ' + sy + ', ' + frac + ')')
+				: 0;
+			assert.ok(Math.abs(c.values[gy * stride + gx] - want) < 1e-6, label + ' grid ' + gx + ',' + gy);
+		}
+		for (let i = 0; i < c.values.length; i++) max = Math.max(max, c.values[i]);
+		if (max <= Weather.CONTOURS[0]) return; // no field or no density yet
+	} else {
+		const world = run(env, 'tradeSim.world');
+		const field = Weather.prepareField(Weather.createField(world, c.effect), c.time);
+		for (const [gx, gy] of points) {
+			const want = Weather.sampleField(field, c.x0 + gx * c.spanX / c.cols, c.y0 + gy * c.spanY / c.rows);
+			assert.ok(Math.abs(c.values[gy * stride + gx] - want) < 1e-6, label + ' grid ' + gx + ',' + gy);
+		}
+		for (let i = 0; i < c.values.length; i++) max = Math.max(max, c.values[i]);
+		assert.ok(max > Weather.CONTOURS[0], label + ': the grid reaches a contour');
+	}
+	/* clear below the first contour, the approved colours above it */
+	const data = c.image.data;
+	let clear = 0, tinted = 0;
+	for (let i = 0; i < data.length; i += 4) {
+		if (data[i + 3] === 0) { clear += 1; continue; }
+		tinted += 1;
+		const rgb = [data[i], data[i + 1], data[i + 2]];
+		const effect = c.effect === Weather.WEAR ? 0 : c.effect;
+		assert.ok(Weather.FILL[effect].slice(1).some(col => col.every((v, k) => v === rgb[k])),
+			label + ' approved fill');
+	}
+	assert.ok(clear > 0 && tinted > 0, label + ': both clear space and weather are painted');
 }
 
 /* --- 1. other modes: no control, no work, even with a stored choice --------- */
@@ -101,16 +133,14 @@ env.runFrames(1, 16);
 	assert.strictEqual(c.cols, 240, 'prototype density: 100 cells per map size');
 	assert.deepStrictEqual(spy.args, [c.x0, c.y0, c.spanX, c.spanY], 'bitmap drawn over the area in world units');
 	assertGridMatches(env, 'paused wear');
-	/* fill: clear below the first contour, the approved warm colours above it */
+	/* the boot clock has never stepped, so there is no debris field yet and
+	 * the wear view is honestly empty (the pool appears with the first step) */
+	assert.strictEqual(run(env, 'game.market && game.market.debris ? 1 : 0'), 0,
+		'no field before the first clock step');
 	const data = c.image.data;
-	let clear = 0, tinted = 0;
 	for (let i = 0; i < data.length; i += 4) {
-		if (data[i + 3] === 0) { clear += 1; continue; }
-		tinted += 1;
-		const rgb = [data[i], data[i + 1], data[i + 2]];
-		assert.ok(Weather.FILL[0].slice(1).some(col => col.every((v, k) => v === rgb[k])), 'approved wear fill');
+		assert.strictEqual(data[i + 3], 0, 'empty wear view paints nothing');
 	}
-	assert.ok(clear > 0 && tinted > 0, 'both clear space and weather are painted');
 }
 
 /* --- 3. read-only: no save, clock, trade or RNG change from any rebuild ---- */

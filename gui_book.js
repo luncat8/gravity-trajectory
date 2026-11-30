@@ -174,7 +174,9 @@ const shotLegOpts = { slot: -1, seekClaim: false, exitSpeedFn: null };
  * launch button pays first is the caller's separate choice, not the route's
  * cost, so `net` never carries it; it still gates `launchable` and the
  * budget handed to the exit. */
-function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, logStep, logDwell, logCount, farthest) {
+/* meanRho: the debris field's mean density along this exact path (0.8.8) —
+ * live traces pass it from the field, saved traces price the base wear only */
+function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, logStep, logDwell, logCount, farthest, meanRho) {
 	const career = activeCareer();
 	const sim = activeCareerSim();
 	GravityGame.careerLandingFacts(shotMoney, career, origin, body, 0, length, steps,
@@ -183,7 +185,8 @@ function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, log
 	const condition = previewStartCondition(career, sim, origin, speed);
 	const repair = condition > career.ship.condition ? GravityGame.repairCost(career) : 0;
 	const arrival = GravityGame.forecastCondition(career, condition, steps, speed, 0, true);
-	const wear = GravityGame.forecastWearCost(career, condition, steps, speed, 0, true);
+	const wear = GravityGame.forecastWearCost(career, condition, steps, speed, 0, true) +
+		GravityGame.debrisWearCost(career, steps, meanRho || 0);
 	const mandatoryRepair = GravityGame.forecastRepairReserve(career, arrival);
 	const available = career.ledger.purse + shotMoney.cash - fee - repair - mandatoryRepair;
 	const foundsColony = body >= 0 && GravityGame.emptyWorld(career, body) && career.ship.colonyKit;
@@ -256,10 +259,13 @@ function traceMoney(probe, origin, speed) {
 	const career = activeCareer();
 	const condition = previewStartCondition(career, activeCareerSim(), origin, speed);
 	const reportUntil = GravityGame.forecastReportUntil(career, condition, speed, 0);
+	/* the live field's mean density along this path — the debris share the
+	 * ship will actually be charged (0.8.8) */
+	const meanRho = GravityGame.debrisPathDensity(career, probe);
 	return moneyFacts(origin, speed, probe.predBody, probe.predSteps, probe.predLength,
 		GravityGame.estimateProfit(game.market, game.clockSteps, probe, career.ledger, reportUntil),
 		probe.predLogPlanet, probe.predLogStep, probe.predLogDwell, probe.predLogCount,
-		probe.predFarthest);
+		probe.predFarthest, meanRho);
 }
 
 /* a saved trace priced at the live market: not one trace is spent */

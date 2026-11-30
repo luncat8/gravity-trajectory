@@ -1,19 +1,19 @@
 /* Debris wear prototype — WebGL2 smooth cellular engine.
  * Debris density lives in an R16F grid texture, ping-ponged once per
- * DebrisScene.DT step: semi-Lagrangian advection (clamped Catmull-Rom)
+ * OrbitDebris.DT step: semi-Lagrangian advection (clamped Catmull-Rom)
  * through the shared flow, a 5-tap diffusion, source relaxation toward a
  * noisy target and exponential clearing. The view
  * pass upsamples with a 4-tap B-spline and draws the approved contour bands
  * with derivative-width lines; it blends the current texture with a copy of
  * the previous step's (uPrev/uMix), so slow speeds animate every frame while
  * the simulation stays on its fixed step grid. The GLSL laws mirror
- * debris-wear-scene.js. Needs WebGL2 + EXT_color_buffer_float; create()
+ * orbit_debris.js. Needs WebGL2 + EXT_color_buffer_float; create()
  * reports why it cannot run. */
 (function (root) {
 	'use strict';
 
 	const isNode = typeof module !== 'undefined' && module.exports;
-	const Scene = isNode ? require('./debris-wear-scene.js') : root.DebrisScene;
+	const Scene = isNode ? require('../../orbit_debris.js') : root.OrbitDebris;
 	const MAX = Scene.MAX_PLANETS;
 
 	const VERTEX = `#version 300 es
@@ -27,7 +27,7 @@ void main() {
 #define MAX_PLANETS ${MAX}
 uniform int uCount;
 uniform vec4 uPlanet[MAX_PLANETS];	// x, y, H, spin
-uniform vec4 uPort[MAX_PLANETS];	// port x, port y, source flag, unused
+uniform vec4 uPort[MAX_PLANETS];	// port x, port y, source flag, level
 uniform float uT;
 uniform vec2 uWind;
 uniform vec2 uGustShift;
@@ -105,7 +105,7 @@ float sourceAt(vec2 p) {
 		if (w <= 0.0) continue;
 		vec2 c = d / r;
 		float n = noise3(uSeedPulse, vec3(c.x * 1.6 + float(i) * 17.0, c.y * 1.6, uT / 40.0));
-		sum += w * max(0.0, 1.0 + uFlowP.z * (2.0 * n - 1.0) * 1.5);
+		sum += uPort[i].w * w * max(0.0, 1.0 + uFlowP.z * (2.0 * n - 1.0) * 1.5);
 	}
 	return sum;
 }
@@ -345,7 +345,7 @@ void main() {
 			engine.planet[o] = s.x[i]; engine.planet[o + 1] = s.y[i];
 			engine.planet[o + 2] = s.H[i] || 1; engine.planet[o + 3] = s.spin[i];
 			engine.port[o] = s.portX[i]; engine.port[o + 1] = s.portY[i];
-			engine.port[o + 2] = s.source[i]; engine.port[o + 3] = 0;
+			engine.port[o + 2] = s.source[i]; engine.port[o + 3] = s.level[i];
 		}
 		gl.uniform1i(u.uCount, s.count);
 		gl.uniform4fv(u.uPlanet, engine.planet);
