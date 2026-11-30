@@ -170,6 +170,7 @@ function draw(now) {
 	}
 	drawWeather(now);
 	drawSystemVisits(tickNow);
+	drawJammers();
 	if (careerRule()) drawCareerEmc();
 	drawWells();
 	drawPortVelocities();

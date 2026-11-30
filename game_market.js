@@ -62,6 +62,9 @@
 			patients: new Uint8Array(OrbitWorld.PLANETS),
 			rebelCooldownStep: new Int32Array(OrbitWorld.PLANETS),
 			lastCheckEpoch: new Int32Array(OrbitWorld.PLANETS),
+			/* planet jammers (game_politics.js): up/down, and the last epoch rolled */
+			jammer: new Uint8Array(OrbitWorld.PLANETS),
+			jammerEpoch: new Int32Array(OrbitWorld.PLANETS),
 			rebelPads: new Array(OrbitWorld.PLANETS),
 			/* uninhabited worlds (0.7.44): a landing pays nothing, no rail stands
 			 * there and nothing can be built until a kit founds the colony */
@@ -108,6 +111,8 @@
 		market.patients.fill(0);
 		market.rebelCooldownStep.fill(0);
 		market.lastCheckEpoch.fill(-1);
+		market.jammer.fill(0);
+		market.jammerEpoch.fill(-1);
 		market.rebelPads.fill(null);
 		market.empty.fill(0);
 		market.heavy.fill(0);
@@ -351,16 +356,50 @@
 	}
 
 	/*
-	 * The OBS report range (0.8.8 slice E): the natural interference I at a
-	 * planet shrinks its system ellipse to `1 − 0.9 · I` of the port orbit,
-	 * never below the landing disc — the range never reaches zero and a
-	 * landing still reports. The Capital and A.R.F. keep the full area: their
-	 * entry price is not a report. Career only: one table per world second on
-	 * the trade world, read live by every career sim (harvest, traces, the
-	 * helper, bots) and by the drawn area. Seed, geometry and time rebuild it,
-	 * so nothing is saved; any caller may refresh it for the current step.
+	 * The OBS report range (0.8.8 slices E, D′): the natural interference I
+	 * at a planet shrinks its system ellipse to `1 − 0.9 · I` of the port
+	 * orbit, and a planet inside a jammer's disc (1.5 × that jammer's port
+	 * ellipse, its own planet included; overlapping discs do not stack) cuts
+	 * it ×0.25 more — never below the landing disc, so the range never reaches
+	 * zero and a landing still reports. The Capital and A.R.F. keep the full
+	 * area: their entry price is not a report. Career only: one table on the
+	 * trade world, rebuilt when the world second or the jammer set changes,
+	 * read live by every career sim (harvest, traces, the helper, bots) and
+	 * by the drawn area. Seed, geometry, time and the saved jammers rebuild
+	 * it, so the table itself is never saved; any caller may refresh it.
 	 */
 	const REPORT_CUT = 0.9;
+	const JAMMER_CUT = 0.25;
+	const JAMMER_REACH = 1.5;
+
+	function jammerReach(trade, planet) {
+		const rx = trade.orbitRX[planet], ry = trade.orbitRY[planet];
+		return JAMMER_REACH * (rx >= ry ? rx : ry);
+	}
+
+	/* inside any jammer's disc (minimum image on a torus) */
+	function jammed(market, trade, planet) {
+		const W = trade.worldW, H = trade.worldH;
+		for (let j = 0; j < OrbitWorld.PLANETS; j++) {
+			if (!market.jammer[j]) continue;
+			let dx = trade.planetX[planet] - trade.planetX[j];
+			let dy = trade.planetY[planet] - trade.planetY[j];
+			if (trade.periodic) {
+				dx -= W * Math.round(dx / W);
+				dy -= H * Math.round(dy / H);
+			}
+			const reach = jammerReach(trade, j);
+			if (dx * dx + dy * dy <= reach * reach) return true;
+		}
+		return false;
+	}
+
+	function reportTableCurrent(market, trade, sec) {
+		if (trade.reportSec !== sec) return false;
+		const seen = trade.reportJammers;
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) if (seen[p] !== market.jammer[p]) return false;
+		return true;
+	}
 
 	function advanceReportRange(market, trade, runStep) {
 		if (!trade || !trade.reportScale2) return;
@@ -368,12 +407,14 @@
 		if (!market || !market.galaxy) {
 			if (trade.reportSec === -1) return;
 			scale2.fill(1);
+			trade.reportJammers.fill(0);
 			trade.reportSec = -1;
 			return;
 		}
 		const sec = Math.floor(GravitySim.gameSeconds(runStep) + 1e-9);
-		if (trade.reportSec === sec) return;
+		if (reportTableCurrent(market, trade, sec)) return;
 		trade.reportSec = sec;
+		trade.reportJammers.set(market.jammer);
 		if (!trade.reportField) {
 			trade.reportField = OrbitWeather.createField(trade.world, OrbitWeather.INTERFERENCE);
 		}
@@ -385,7 +426,8 @@
 			}
 			const minor = Math.min(trade.orbitRX[p], trade.orbitRY[p]);
 			const floor = (trade.planetR[p] + GravitySim.CARGO_R) / minor;
-			const cut = 1 - REPORT_CUT * OrbitWeather.sampleField(field, trade.planetX[p], trade.planetY[p]);
+			let cut = 1 - REPORT_CUT * OrbitWeather.sampleField(field, trade.planetX[p], trade.planetY[p]);
+			if (jammed(market, trade, p)) cut *= JAMMER_CUT;
 			const k = cut > floor ? cut : floor;
 			scale2[p] = k * k;
 		}
@@ -602,7 +644,7 @@
 		HARVEST_ENTRY, HARVEST_TICK, setHarvestMode, harvestMode: harvestModeOf, initSteps,
 		createMarket, resetMarket, planetProfit, planetProfitAt, planetProfitUnscaledAt,
 		applyMarketSpecials, bindRun, politicsSeconds, rebelRail, stampReport, visitReports,
-		REPORT_CUT, advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
+		REPORT_CUT, JAMMER_CUT, JAMMER_REACH, jammerReach, advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, emptyWorld, emptyInPlay, careerGravity
 	});

@@ -22,6 +22,11 @@
 	const QUIET_MIN = 75;
 	const SALT_POLITICS = 0xce;
 	const SALT_ARREST = 0xcf;
+	/* planet jammers (0.8.8 slice D′): above this rot each epoch rolls one
+	 * install; a jammer stays until rot falls below the line again */
+	const JAMMER_LINE = 50;
+	const JAMMER_CHANCE = 0.1;
+	const SALT_JAMMER = 0xd2;
 
 	/* politics is a property of the shared market; the A/B switch freezes the
 	 * whole clock (POLITICS=0 reproduces the 0.5.11 economy) */
@@ -95,6 +100,7 @@
 					planetProfitUnscaledAt(market, p, runStep, market.reportStep[p])) * rotScaleOf();
 				if (rate > 0) raiseCorruption(market, p, rate * dtSec);
 			}
+			updateJammer(market, p, epoch);
 			if (market.rebel[p] || runStep < market.rebelCooldownStep[p]) continue;
 			if (epoch <= market.lastCheckEpoch[p]) continue;
 			/* a clean planet saves its epoch roll for when rot crosses the line */
@@ -106,6 +112,20 @@
 		}
 		retireArrests(galaxy, runStep);
 		return seized;
+	}
+
+	/* a jammer goes up on one seeded roll per epoch while rot is above the
+	 * line, rebels included, and comes down once rot drops below it */
+	function updateJammer(market, p, epoch) {
+		const rot = market.corruption[p];
+		if (market.jammer[p]) {
+			if (rot < JAMMER_LINE) market.jammer[p] = 0;
+			return;
+		}
+		if (rot <= JAMMER_LINE || epoch <= market.jammerEpoch[p]) return;
+		market.jammerEpoch[p] = epoch;
+		const key = OrbitWorld.hashBits(market.politicsSeed, p, SALT_JAMMER);
+		if (OrbitWorld.hashBits(key, epoch, SALT_JAMMER) / 4294967296 < JAMMER_CHANCE) market.jammer[p] = 1;
 	}
 
 	/* one deterministic roll per planet per epoch: no wall time, no Math.random */
@@ -367,7 +387,7 @@
 	Object.assign(GravityGame, {
 		setPolitics, politicsOn, advancePolitics, acceptBribe, bribeAmount, bribeWindowOpen,
 		bribeRefusal, quietRefusal, goQuiet, uninstallRefusal, arrestCareer, pacifyPlanet,
-		seizePlanet, clearMedicalCargo, BRIBE, QUIET_MIN
+		seizePlanet, clearMedicalCargo, BRIBE, QUIET_MIN, JAMMER_LINE, JAMMER_CHANCE
 	});
 	Object.assign(inner, {
 		clearPad, clearMedicalCargo, uninstallRefusal, pacifyPlanet

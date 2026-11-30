@@ -1,5 +1,5 @@
 /*
- * OBS report range under interference (0.8.8 slice E): the natural
+ * OBS report range under interference and jammers (0.8.8 slices E, D′): the natural
  * interference I at each in-play planet cuts its system ellipse to
  * `1 − 0.9 · I`, never below the landing disc; the Capital, the A.R.F. and
  * planets out of play keep the full area; outside a career every area is
@@ -7,6 +7,9 @@
  * career sim (live harvest, traces, helper, bots) and the drawn area; a pure
  * function of seed, geometry and time, so batching cannot change it and no
  * save carries it. A landing still reports however small the range.
+ * Jammers: one seeded 10 % roll per rot epoch above 50 % rot, removed below
+ * 50 %, saved with the market; ×0.25 on every planet inside 1.5 × the
+ * jammer's port ellipse (no stacking), multiplied with the weather cut.
  *
  * Run: node experiments/obs_report_range_test.js
  */
@@ -210,6 +213,163 @@ check('saves never carry the table; a loaded run rebuilds it from its clock', ()
 	assert.strictEqual(tradeB.reportSec, cutSec, 'the paused load reads its own second');
 	assert.deepStrictEqual(Array.from(tradeB.reportScale2), Array.from(trade.reportScale2));
 	assert.strictEqual(vm.runInContext('cargoSim.sysScale2', pageB.context), tradeB.reportScale2);
+});
+
+/* ── jammers, on a page of their own ─────────────────────────────────── */
+
+const pageJ = loadPage({ search: mapSearch(42), storage: {} });
+pageJ.runFrames(2, 16);
+const marketJ = vm.runInContext('game.market', pageJ.context);
+const tradeJ = vm.runInContext('tradeSim', pageJ.context);
+const EPOCH = 60;
+const eligible = [];
+for (let p = 0; p < World.PLANETS; p++) {
+	if (marketJ.planetMask[p] === 1 && !marketJ.empty[p] &&
+		p !== marketJ.capitalPlanet && p !== marketJ.arfPlanet) eligible.push(p);
+}
+let stepJ = stepsAt(10 * EPOCH);
+function politicsAt(steps) {
+	stepJ = steps;
+	GravityGame.advancePolitics(marketJ, tradeJ, steps);
+}
+
+check('jammer rolls: none at or below 50 % rot, one per epoch above, removal below 50 %', () => {
+	const p = eligible[0];
+	/* bring the political clock to this second first: passive rot ages by
+	 * the seconds since the last call */
+	politicsAt(stepJ - 1);
+	for (const q of eligible) {
+		marketJ.rebelCooldownStep[q] = 1e12;
+		marketJ.corruption[q] = 20;
+	}
+	marketJ.jammer.fill(0);
+	marketJ.jammerEpoch.fill(-1);
+	marketJ.corruption[p] = GravityGame.JAMMER_LINE;
+	politicsAt(stepJ);
+	assert.strictEqual(marketJ.jammerEpoch[p], -1, 'rot at the line consumes no roll');
+	marketJ.corruption[p] = 60;
+	politicsAt(stepJ + 1);
+	const epoch = Math.floor(GravitySim.gameSeconds(stepJ) / EPOCH);
+	assert.strictEqual(marketJ.jammerEpoch[p], epoch, 'above the line: this epoch rolled');
+	marketJ.jammer[p] = 0;
+	politicsAt(stepJ + 1);
+	assert.strictEqual(marketJ.jammer[p], 0, 'no second roll in the same epoch');
+	marketJ.jammer[p] = 1;
+	marketJ.corruption[p] = GravityGame.JAMMER_LINE;
+	politicsAt(stepJ + 1);
+	assert.strictEqual(marketJ.jammer[p], 1, 'a jammer stays at the line');
+	marketJ.corruption[p] = 49;
+	politicsAt(stepJ + 1);
+	assert.strictEqual(marketJ.jammer[p], 0, 'and comes down below it');
+});
+
+check('jammer rolls install about 10 % of the time, the same way every run', () => {
+	let rolls = 0, installs = 0;
+	const sequence = [];
+	for (let e = 0; e < 120; e++) {
+		for (const q of eligible) {
+			marketJ.corruption[q] = 70;
+			marketJ.jammer[q] = 0;
+		}
+		politicsAt(stepsAt((20 + e) * EPOCH));
+		for (const q of eligible) {
+			rolls += 1;
+			if (marketJ.jammer[q]) { installs += 1; sequence.push(e * 64 + q); }
+		}
+	}
+	const rate = installs / rolls;
+	assert.ok(rate > 0.07 && rate < 0.13, 'install rate ' + rate.toFixed(3) + ' over ' + rolls);
+	/* the roll is a hash of seed, planet and epoch: a fresh run repeats it */
+	const pageK = loadPage({ search: mapSearch(42), storage: {} });
+	pageK.runFrames(2, 16);
+	const marketK = vm.runInContext('game.market', pageK.context);
+	const tradeK = vm.runInContext('tradeSim', pageK.context);
+	const again = [];
+	for (const q of eligible) marketK.rebelCooldownStep[q] = 1e12;
+	for (let e = 0; e < 120; e++) {
+		for (const q of eligible) {
+			marketK.corruption[q] = 70;
+			marketK.jammer[q] = 0;
+		}
+		GravityGame.advancePolitics(marketK, tradeK, stepsAt((20 + e) * EPOCH));
+		for (const q of eligible) if (marketK.jammer[q]) again.push(e * 64 + q);
+	}
+	assert.deepStrictEqual(again, sequence, 'seeded rolls');
+});
+
+function nearest(p) {
+	let best = -1, bestD = Infinity;
+	for (const q of eligible) {
+		if (q === p) continue;
+		const d = Math.hypot(tradeJ.planetX[q] - tradeJ.planetX[p], tradeJ.planetY[q] - tradeJ.planetY[p]);
+		if (d < bestD) { bestD = d; best = q; }
+	}
+	return { planet: best, d: bestD };
+}
+
+check('a jammer cuts ×0.25 inside 1.5 × its port ellipse, times the weather, no stacking', () => {
+	marketJ.jammer.fill(0);
+	for (const q of eligible) marketJ.corruption[q] = 70;
+	const sec = cutSec;
+	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec));
+	const clear = Float64Array.from(tradeJ.reportScale2);
+	/* a jammer whose disc reaches a neighbour, and one whose disc does not */
+	let J = -1, near = null;
+	for (const p of eligible) {
+		const n = nearest(p);
+		if (n.d <= GravityGame.jammerReach(tradeJ, p)) { J = p; near = n.planet; break; }
+	}
+	assert.ok(J >= 0, 'some jammer disc covers a neighbour');
+	marketJ.jammer[J] = 1;
+	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec));
+	const one = Float64Array.from(tradeJ.reportScale2);
+	for (const p of eligible) {
+		const floor = (tradeJ.planetR[p] + GravitySim.CARGO_R) / Math.min(tradeJ.orbitRX[p], tradeJ.orbitRY[p]);
+		const weather = expectedK(p, sec);
+		const d = Math.hypot(tradeJ.planetX[p] - tradeJ.planetX[J], tradeJ.planetY[p] - tradeJ.planetY[J]);
+		const inDisc = d <= GravityGame.jammerReach(tradeJ, J);
+		/* weather k is max(cut, floor): recover the cut only where it is above the floor */
+		const k = Math.sqrt(one[p]);
+		if (!inDisc) {
+			assert.strictEqual(one[p], clear[p], 'outside the disc: unchanged ' + p);
+			continue;
+		}
+		if (weather > floor) assert.ok(Math.abs(k - Math.max(weather * 0.25, floor)) < 1e-12, 'cut ×0.25 at ' + p);
+		assert.ok(k >= floor - 1e-12 && k > 0, 'never zero, never below the landing disc');
+	}
+	assert.ok(one[J] < clear[J] && one[near] < clear[near], 'the jammer and its neighbour are cut');
+	/* a second jammer covering the same planets does not cut further */
+	marketJ.jammer[near] = 1;
+	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec));
+	assert.strictEqual(tradeJ.reportScale2[J], one[J], 'overlapping discs do not stack');
+	marketJ.jammer[near] = 0;
+	/* the jammer set alone rebuilds the table inside one second */
+	marketJ.jammer[J] = 0;
+	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec) + 1);
+	assert.deepStrictEqual(Array.from(tradeJ.reportScale2), Array.from(clear), 'lifted jammer restores');
+	marketJ.jammer[J] = 1;
+	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec) + 2);
+	assert.deepStrictEqual(Array.from(tradeJ.reportScale2), Array.from(one), 'installed jammer cuts');
+});
+
+check('jammers ride the save and are drawn as their disc', () => {
+	const J = marketJ.jammer.indexOf(1);
+	vm.runInContext('game.clockSteps = ' + stepsAt(cutSec), pageJ.context);
+	const save = GravityMaps.runRecord(vm.runInContext('mapRunInfo()', pageJ.context));
+	const pageB = loadPage({ search: mapSearch(42), storage: {} });
+	pageB.context.GravityMaps.arm(save);
+	assert.ok(pageB.context.applyRunRecord(save), 'the run restores');
+	pageB.runFrames(1, 16);
+	const marketB = vm.runInContext('game.market', pageB.context);
+	assert.deepStrictEqual(Array.from(marketB.jammer), Array.from(marketJ.jammer), 'jammers saved');
+	assert.deepStrictEqual(Array.from(marketB.jammerEpoch), Array.from(marketJ.jammerEpoch), 'roll clocks saved');
+	assert.deepStrictEqual(Array.from(vm.runInContext('tradeSim.reportScale2', pageB.context)),
+		Array.from(tradeJ.reportScale2), 'the loaded table carries the jammer cut');
+	vm.runInContext('globalThis.__arcs = []; globalThis.__arc = ctx.arc; ' +
+		'ctx.arc = function (x, y, r) { __arcs.push(r); }; drawJammers(); ctx.arc = __arc', pageB.context);
+	const arcs = vm.runInContext('__arcs', pageB.context);
+	const reach = GravityGame.jammerReach(tradeJ, J);
+	assert.ok(arcs.some(r => Math.abs(r - reach) < 1e-9), 'the jammer disc is drawn');
 });
 
 console.log('OBS REPORT RANGE OK · ' + checks + ' checks · planet ' + cutPlanet + ' at ' + cutSec +

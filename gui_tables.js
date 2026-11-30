@@ -268,6 +268,7 @@ const PRED_DASH = [0, 0];
 const GRIP_DASH = [0, 0];
 const REPEL_DASH = [0, 0];
 const SYS_DASH = [0, 0];
+const JAM_DASH = [0, 0];
 const LOCK_DASH = [0, 0];
 const RADAR_DASH = [0, 0];
 const COMMON_HELP = 'Drag from a planet or pad to aim; hold Shift for 1/20 fine control. ' +

@@ -57,7 +57,7 @@
 	const FLEET_SKIP = ['career', 'sim', 'tasks', 'turret', 'radarStamp', 'purseBefore'];
 	const TRADE_SKIP = ['periodic', 'handleEvent', 'onColonyEvent', 'world', 'rand', 'events',
 		'colonies', 'corruption', 'mapOut', 'log', 'planetMask', 'emptyMask', 'colonyGravityMask',
-		'reportScale2', 'reportSec', 'reportField'];
+		'reportScale2', 'reportSec', 'reportJammers', 'reportField'];
 	const RIVAL_SKIP = ['sim', 'career', 'ledger', 'turret'];
 	/* a sim's geometry, field and refs are rebuilt; only the past is saved */
 	const SHIP_KEYS = ['status', 'landedBody', 'origin', 'angle', 'speed', 'cargo',
