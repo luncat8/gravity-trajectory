@@ -12,7 +12,7 @@
 	'use strict';
 	const {
 		GravitySim, OrbitWorld, OrbitEcon, PlanetGravity, MONEY, estScratch, BRIBE_OPEN, COMMERCIAL_PAD,
-		CAPITAL_VISIT_PAY, specialPlanetsOn, payScaleOf, planetGravity
+		CAPITAL_VISIT_PAY, specialPlanetsOn, payScaleOf, planetGravity, OrbitWeather
 	} = inner;
 
 	/*
@@ -350,6 +350,47 @@
 		return !market.quiet[planet] && (!ledger || ledger.reports);
 	}
 
+	/*
+	 * The OBS report range (0.8.8 slice E): the natural interference I at a
+	 * planet shrinks its system ellipse to `1 − 0.9 · I` of the port orbit,
+	 * never below the landing disc — the range never reaches zero and a
+	 * landing still reports. The Capital and A.R.F. keep the full area: their
+	 * entry price is not a report. Career only: one table per world second on
+	 * the trade world, read live by every career sim (harvest, traces, the
+	 * helper, bots) and by the drawn area. Seed, geometry and time rebuild it,
+	 * so nothing is saved; any caller may refresh it for the current step.
+	 */
+	const REPORT_CUT = 0.9;
+
+	function advanceReportRange(market, trade, runStep) {
+		if (!trade || !trade.reportScale2) return;
+		const scale2 = trade.reportScale2;
+		if (!market || !market.galaxy) {
+			if (trade.reportSec === -1) return;
+			scale2.fill(1);
+			trade.reportSec = -1;
+			return;
+		}
+		const sec = Math.floor(GravitySim.gameSeconds(runStep) + 1e-9);
+		if (trade.reportSec === sec) return;
+		trade.reportSec = sec;
+		if (!trade.reportField) {
+			trade.reportField = OrbitWeather.createField(trade.world, OrbitWeather.INTERFERENCE);
+		}
+		const field = OrbitWeather.prepareField(trade.reportField, sec);
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+			if (!planetInPlay(market, p) || p === market.capitalPlanet || p === market.arfPlanet) {
+				scale2[p] = 1;
+				continue;
+			}
+			const minor = Math.min(trade.orbitRX[p], trade.orbitRY[p]);
+			const floor = (trade.planetR[p] + GravitySim.CARGO_R) / minor;
+			const cut = 1 - REPORT_CUT * OrbitWeather.sampleField(field, trade.planetX[p], trade.planetY[p]);
+			const k = cut > floor ? cut : floor;
+			scale2[p] = k * k;
+		}
+	}
+
 	function harvestPlanet(ledger, market, planet, runStep) {
 		market.bribeVisitStep[planet] = BRIBE_OPEN;
 		ledger.shotVisits += 1;
@@ -561,7 +602,7 @@
 		HARVEST_ENTRY, HARVEST_TICK, setHarvestMode, harvestMode: harvestModeOf, initSteps,
 		createMarket, resetMarket, planetProfit, planetProfitAt, planetProfitUnscaledAt,
 		applyMarketSpecials, bindRun, politicsSeconds, rebelRail, stampReport, visitReports,
-		createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
+		REPORT_CUT, advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, emptyWorld, emptyInPlay, careerGravity
 	});

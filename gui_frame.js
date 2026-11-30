@@ -66,6 +66,8 @@ function frame(now) {
 	lastFrame = now;
 
 	if (careerWaitBusy()) careerWaitTick(now);
+	/* a paused or freshly loaded career reads the current OBS ranges too */
+	if (game.on) GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	tickCareerPlanning();
 	if (game.on) stepGame(now, dt);
 	careerRecordingCapture(false);
@@ -90,7 +92,8 @@ function frame(now) {
 	const sim = activeSim();
 	const bodiesMoved = !sim.fieldStatic && sim.fieldT !== sim.predFieldT;
 	if (armed || aiming) {
-		if (!dirty && autoSkip === 0 && aimTraceStale(bodiesMoved)) {
+		const stale = aimReportSec !== tradeSim.reportSec || aimTraceStale(bodiesMoved);
+		if (!dirty && autoSkip === 0 && stale) {
 			dirty = true;
 			autoSkip = interval - 1;
 		}

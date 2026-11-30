@@ -339,7 +339,7 @@ function attachWorld() {
 		capacity,
 		tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 		tradeSim.orbitRX, tradeSim.orbitRY,
-		tradeSim.orbitTiltCos, tradeSim.orbitTiltSin
+		tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2
 	);
 	bot.attachWorld(tradeSim);
 	for (let p = 0; p < PLANETS; p++) {

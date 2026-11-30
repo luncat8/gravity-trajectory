@@ -135,7 +135,8 @@ function helperAttachWorld() {
 		helperProbe.planetCapacity !== sim.planetCapacity;
 	if (planetsChanged) {
 		helperProbe.setPlanets(cap, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
-			tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin);
+			tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
+			tradeSim.reportScale2);
 	}
 	let maskChanged = !helperMaskSynced || helperProbe.planetMask !== planetMask;
 	if (!maskChanged) {

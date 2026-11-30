@@ -739,6 +739,10 @@ function showBlocked(planet, now) {
  * field ticks (it is a snapshot), so it is restarted only by an aim edit or
  * when the world has moved on enough for the snapshot to be misleading.
  */
+/* the OBS report ranges the aim trace was cut with: a new world second
+ * retraces it, so the marked visits follow the moving interference */
+let aimReportSec = -1;
+
 function aimTraceStale(bodiesMoved) {
 	if (!bodiesMoved) return false;
 	if (!game.on || ruleSpec().horizon === null) return true;
@@ -749,6 +753,7 @@ function aimTraceStale(bodiesMoved) {
 
 function startAimTrace(budgetMs) {
 	const sim = activeSim();
+	aimReportSec = tradeSim.reportSec;
 	const secs = aimTraceSeconds();
 	if (game.on && secs !== null) {
 		if (maxDistRule()) {

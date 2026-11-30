@@ -187,7 +187,7 @@
 			capacity,
 			trade.planetX, trade.planetY, trade.planetR,
 			trade.orbitRX, trade.orbitRY,
-			trade.orbitTiltCos, trade.orbitTiltSin
+			trade.orbitTiltCos, trade.orbitTiltSin, trade.reportScale2
 		);
 		const mask = this.probe.planetMask;
 		let count = mask ? PLANETS : capacity;

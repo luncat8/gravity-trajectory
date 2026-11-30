@@ -165,6 +165,8 @@
 		 * politics levels — its own guard makes the page's earlier call in
 		 * the same clock step a no-op */
 		GravityGame.advanceDebris(market, trade, runStep);
+		/* the OBS report range of the same second, before any harvest below */
+		GravityGame.advanceReportRange(market, trade, runStep);
 		/* one stats sample every stats.every steps; returns at once on any
 		 * step that is not a sample step, so it never touches the frame loop */
 		GravityGame.sampleStats(market.galaxy, market, runStep);

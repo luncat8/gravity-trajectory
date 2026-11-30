@@ -42,6 +42,7 @@ const FAST = [
 	['space_weather_motion_test.js', 5],
 	['debris_wear_test.js', 1],
 	['debris_game_test.js', 6],
+	['obs_report_range_test.js', 2],
 	['parts_test.js', 0.3],
 	['classic_physics_test.js', 0.1],
 	['world_size_test.js', 1],

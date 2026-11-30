@@ -51,14 +51,38 @@ function drawRivalLandingRing(planet, colour) {
 	});
 }
 
+/* A system's area as the OBS reports it: the port ellipse cut by the
+ * career's interference (`reportScale2`, game_market.js) — dashed bright
+ * when the trace will visit, pale blue in the interference view, else dim. */
+const AREA_DIM = 0;
+const AREA_REPORT = 1;
+const AREA_LIT = 2;
+function drawSystemArea(i, px, style) {
+	const k = Math.sqrt(tradeSim.reportScale2[i]);
+	const rx = tradeSim.orbitRX[i] * k;
+	const ry = tradeSim.orbitRY[i] * k;
+	const reach = rx >= ry ? rx : ry;
+	ctx.setLineDash(style === AREA_LIT ? SYS_DASH : NO_DASH);
+	ctx.strokeStyle = style === AREA_LIT ? 'rgba(92, 255, 139, 0.85)'
+		: style === AREA_REPORT ? 'rgba(162, 189, 242, 0.55)' : 'rgba(142, 240, 192, 0.14)';
+	ctx.lineWidth = (style === AREA_DIM ? 1.1 : 1.35) * px;
+	forWorldWraps(tradeSim.planetX[i], tradeSim.planetY[i], reach, reach, (x, y) => {
+		ctx.beginPath();
+		ctx.ellipse(x, y, rx, ry, tradeSim.orbitTilt[i], 0, TAU);
+		ctx.stroke();
+	});
+}
+
 /* Past visits stay dim outside clean career view; active/upcoming planet visits
- * highlight the planet outline + outer ring (and omit thick orbit rings when clean). */
+ * highlight the planet outline + outer ring (and omit thick orbit rings when clean).
+ * The interference view shows every report area, so the cut ranges read at once. */
 function drawSystemVisits(now) {
 	if (routeRule()) return;
 	const sim = activeSim();
 	const px = 1 / view.scale;
 	const activePred = aiming || armed || sim.status === STATUS_FLYING;
 	const clean = cleanCareerView;
+	const reportView = weatherView === WEATHER_INTERFERENCE && careerRule();
 	const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
 	SYS_DASH[0] = 5 * px;
 	SYS_DASH[1] = 5 * px;
@@ -67,46 +91,26 @@ function drawSystemVisits(now) {
 		const inside = liveHarvestMask[i] === 1;
 		const willVisit = inside || (activePred &&
 			(game.on ? predHarvestMask[i] === 1 : sim.predVisit[i] === 1));
-		if (clean) {
-			if (willVisit) {
-				drawPlanetVisitOutline(tradeSim.planetX[i], tradeSim.planetY[i],
-					tradeSim.planetR[i], px, pulse, inside);
-			}
+		const wasVisited = !clean && sim.visited[i] === 1;
+		if (willVisit) {
+			if (!clean || reportView) drawSystemArea(i, px, AREA_LIT);
+		} else if (reportView) drawSystemArea(i, px, AREA_REPORT);
+		else if (wasVisited) drawSystemArea(i, px, AREA_DIM);
+		if (willVisit) {
+			drawPlanetVisitOutline(tradeSim.planetX[i], tradeSim.planetY[i],
+				tradeSim.planetR[i], px, pulse, inside);
 			continue;
 		}
-		const wasVisited = sim.visited[i] === 1;
-		if (!wasVisited && !willVisit) continue;
+		if (!wasVisited) continue;
 		const r = tradeSim.planetR[i];
-		const rx = tradeSim.orbitRX[i];
-		const ry = tradeSim.orbitRY[i];
-		const reach = rx >= ry ? rx : ry;
-		forWorldWraps(tradeSim.planetX[i], tradeSim.planetY[i], reach, reach, (x, y) => {
+		ctx.setLineDash(NO_DASH);
+		forWorldWraps(tradeSim.planetX[i], tradeSim.planetY[i], r + 4 * px, r + 4 * px, (x, y) => {
 			ctx.beginPath();
-			ctx.ellipse(x, y, rx, ry, tradeSim.orbitTilt[i], 0, TAU);
-			if (!willVisit) {
-				ctx.setLineDash(NO_DASH);
-				ctx.strokeStyle = 'rgba(142, 240, 192, 0.14)';
-				ctx.lineWidth = 1.1 * px;
-				ctx.stroke();
-			} else {
-				ctx.setLineDash(SYS_DASH);
-				ctx.strokeStyle = 'rgba(92, 255, 139, 0.85)';
-				ctx.lineWidth = 1.35 * px;
-				ctx.stroke();
-			}
+			ctx.arc(x, y, r + 3.2 * px, 0, TAU);
+			ctx.strokeStyle = 'rgba(142, 240, 192, 0.38)';
+			ctx.lineWidth = 1.25 * px;
+			ctx.stroke();
 		});
-		if (!willVisit) {
-			ctx.setLineDash(NO_DASH);
-			forWorldWraps(tradeSim.planetX[i], tradeSim.planetY[i], r + 4 * px, r + 4 * px, (x, y) => {
-				ctx.beginPath();
-				ctx.arc(x, y, r + 3.2 * px, 0, TAU);
-				ctx.strokeStyle = 'rgba(142, 240, 192, 0.38)';
-				ctx.lineWidth = 1.25 * px;
-				ctx.stroke();
-			});
-			continue;
-		}
-		drawPlanetVisitOutline(tradeSim.planetX[i], tradeSim.planetY[i], r, px, pulse, inside);
 	}
 	ctx.setLineDash(NO_DASH);
 }

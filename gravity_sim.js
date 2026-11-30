@@ -60,6 +60,8 @@
 	const BUDGET_MS = 10;
 	const BUDGET_EVERY = 64;
 	const MAX_BODIES = 192;
+	/* clear-weather system areas: the default report scale for every sim */
+	const REPORT_FULL = new Float64Array(MAX_BODIES).fill(1);
 	const FIELD_STRIDE = 4;
 	const VEL_EPS = 0.05;
 	const NO_BODY = -1;
@@ -169,6 +171,9 @@
 		this.sysInvRX = new Float64Array(MAX_BODIES);
 		this.sysInvRY = new Float64Array(MAX_BODIES);
 		this.sysBoundR2 = new Float64Array(MAX_BODIES);
+		/* squared per-planet scale of each system ellipse: the career's OBS
+		 * report range (the world's table, game_market.js); 1 elsewhere */
+		this.sysScale2 = REPORT_FULL;
 		this.planetMinX = Infinity;
 		this.planetMaxX = -Infinity;
 		this.planetMinY = Infinity;
@@ -314,10 +319,13 @@
 		this._accOut = { ax: 0, ay: 0 };
 	}
 
-	/* static planet bases + port-orbit ellipses defining each planet system */
+	/* static planet bases + port-orbit ellipses defining each planet system;
+	 * `scale2` (optional) is the shared squared report scale per planet, read
+	 * live, so the bounds and index below stay the unscaled supersets */
 	GravitySim.prototype.setPlanets = function (
-		count, px, py, pr, orbitRX, orbitRY, tiltCos, tiltSin
+		count, px, py, pr, orbitRX, orbitRY, tiltCos, tiltSin, scale2
 	) {
+		this.sysScale2 = scale2 || REPORT_FULL;
 		let populated = count;
 		while (populated > 0 && !(pr[populated - 1] > 0) &&
 			!(orbitRX[populated - 1] > 0) && !(orbitRY[populated - 1] > 0)) {
@@ -803,6 +811,7 @@
 			const ids = this.sysCellIds;
 			const px = this.planetX, py = this.planetY, bound = this.sysBoundR2;
 			const cos = this.sysCos, sin = this.sysSin, invRX = this.sysInvRX, invRY = this.sysInvRY;
+			const scale2 = this.sysScale2;
 			let added = 0;
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
@@ -812,7 +821,7 @@
 				if (dx * dx + dy * dy > bound[i]) continue;
 				const u = (dx * cos[i] + dy * sin[i]) * invRX[i];
 				const v = (-dx * sin[i] + dy * cos[i]) * invRY[i];
-				if (u * u + v * v <= 1) {
+				if (u * u + v * v <= scale2[i]) {
 					mask[i] = 1;
 					added += 1;
 				}
@@ -826,6 +835,7 @@
 		const sin = this.sysSin;
 		const invRX = this.sysInvRX;
 		const invRY = this.sysInvRY;
+		const scale2 = this.sysScale2;
 		let added = 0;
 		for (let i = 0; i < count; i++) {
 			if (this.planetMask && !this.planetMask[i]) continue;
@@ -837,7 +847,7 @@
 			if (dx * dx + dy * dy > bound[i]) continue;
 			const u = (dx * cos[i] + dy * sin[i]) * invRX[i];
 			const v = (-dx * sin[i] + dy * cos[i]) * invRY[i];
-			if (u * u + v * v <= 1) {
+			if (u * u + v * v <= scale2[i]) {
 				mask[i] = 1;
 				added += 1;
 			}
@@ -860,6 +870,7 @@
 		if (this.periodic && this.planetIndexValid) {
 			const px = this.planetX, py = this.planetY, bound = this.sysBoundR2;
 			const cos = this.sysCos, sin = this.sysSin, invRX = this.sysInvRX, invRY = this.sysInvRY;
+			const scale2 = this.sysScale2;
 			if (this._lastInsideRef !== prevInside ||
 				x - this._lastInsideX > IDX_STEP_JUMP || x - this._lastInsideX < -IDX_STEP_JUMP ||
 				y - this._lastInsideY > IDX_STEP_JUMP || y - this._lastInsideY < -IDX_STEP_JUMP) {
@@ -872,7 +883,7 @@
 					if (dx * dx + dy * dy > bound[p]) { prevInside[p] = 0; continue; }
 					const u = (dx * cos[p] + dy * sin[p]) * invRX[p];
 					const v = (-dx * sin[p] + dy * cos[p]) * invRY[p];
-					if (u * u + v * v > 1) prevInside[p] = 0;
+					if (u * u + v * v > scale2[p]) prevInside[p] = 0;
 				}
 			}
 			this._lastInsideRef = prevInside;
@@ -892,7 +903,7 @@
 				if (dx * dx + dy * dy > bound[i]) { prevInside[i] = 0; continue; }
 				const u = (dx * cos[i] + dy * sin[i]) * invRX[i];
 				const v = (-dx * sin[i] + dy * cos[i]) * invRY[i];
-				const inside = u * u + v * v <= 1 ? 1 : 0;
+				const inside = u * u + v * v <= scale2[i] ? 1 : 0;
 				if (inside && !prevInside[i]) {
 					enteredOut[entered] = i;
 					entered += 1;
@@ -908,6 +919,7 @@
 		const sin = this.sysSin;
 		const invRX = this.sysInvRX;
 		const invRY = this.sysInvRY;
+		const scale2 = this.sysScale2;
 		let entered = 0;
 		for (let i = 0; i < count; i++) {
 			if (this.planetMask && !this.planetMask[i]) {
@@ -924,7 +936,7 @@
 			}
 			const u = (dx * cos[i] + dy * sin[i]) * invRX[i];
 			const v = (-dx * sin[i] + dy * cos[i]) * invRY[i];
-			const inside = u * u + v * v <= 1 ? 1 : 0;
+			const inside = u * u + v * v <= scale2[i] ? 1 : 0;
 			if (inside && !prevInside[i]) {
 				enteredOut[entered] = i;
 				entered += 1;

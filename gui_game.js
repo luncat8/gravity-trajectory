@@ -1060,6 +1060,7 @@ function advanceCareerOneStep() {
 	 * advanceCareerWorld all read the same field time. The step guard makes
 	 * the later stepCareerGame call a no-op. */
 	GravityGame.advanceDebris(game.market, tradeSim, game.clockSteps);
+	GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	const moves = flying && cargoSim.liveSteps < cargoSim.stepLimit;
 	GravityGame.careerAdvance(game.career, 1, moves);
 	if (flying) cargoSim.stepOne();
@@ -1337,6 +1338,7 @@ function advanceGameOneStep() {
 	game.clockSteps += 1;
 	/* the debris field steps with the clock, before the wear reads below */
 	if (careerRule()) GravityGame.advanceDebris(game.market, tradeSim, game.clockSteps);
+	GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	if (careerRule()) GravityGame.careerAdvance(game.career, 1,
 		cargoSim.status === STATUS_FLYING && cargoSim.liveSteps < cargoSim.stepLimit);
 	if (cargoSim.status === STATUS_FLYING) {

@@ -171,7 +171,8 @@
 		fleetSim.setPeriodic(sim.periodic, sim);
 		fleetSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
 			trade.planetX, trade.planetY, trade.planetR,
-			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
+			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
+			trade.reportScale2);
 		fleetSim.setPlanetMask(sim.planetMask);
 		fleetSim.setScales(sim.gravityScale, sim.forceScale);
 		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
@@ -251,7 +252,8 @@
 		fleetSim.setPeriodic(sim.periodic, sim);
 		fleetSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
 			trade.planetX, trade.planetY, trade.planetR,
-			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
+			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
+			trade.reportScale2);
 		fleetSim.setPlanetMask(sim.planetMask);
 		fleetSim.setScales(sim.gravityScale, sim.forceScale);
 		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);

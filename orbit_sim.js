@@ -147,6 +147,12 @@
 		this.delivered = 0;
 		this.coloniesBuilt = 0;
 		this.maxAimError = 0;
+		/* the career's OBS report range (game_market.js): squared scale of
+		 * each system ellipse for the game second `reportSec`; a pure function
+		 * of seed, geometry and time, rebuilt on demand and never saved */
+		this.reportScale2 = new Float64Array(PLANETS).fill(1);
+		this.reportSec = -1;
+		this.reportField = null;
 
 		this.planetState = new Uint8Array(PLANETS); // 0 empty, 1 port, 2 colony reserved
 		this.planetPort = new Uint8Array(PLANETS);

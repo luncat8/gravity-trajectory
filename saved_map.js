@@ -56,7 +56,8 @@
 	 * are live; the flight block packs plain */
 	const FLEET_SKIP = ['career', 'sim', 'tasks', 'turret', 'radarStamp', 'purseBefore'];
 	const TRADE_SKIP = ['periodic', 'handleEvent', 'onColonyEvent', 'world', 'rand', 'events',
-		'colonies', 'corruption', 'mapOut', 'log', 'planetMask', 'emptyMask', 'colonyGravityMask'];
+		'colonies', 'corruption', 'mapOut', 'log', 'planetMask', 'emptyMask', 'colonyGravityMask',
+		'reportScale2', 'reportSec', 'reportField'];
 	const RIVAL_SKIP = ['sim', 'career', 'ledger', 'turret'];
 	/* a sim's geometry, field and refs are rebuilt; only the past is saved */
 	const SHIP_KEYS = ['status', 'landedBody', 'origin', 'angle', 'speed', 'cargo',

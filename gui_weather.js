@@ -2,8 +2,9 @@
  * Career weather view (0.8.8 slices B/D): the off-by-default view select and a
  * cached raster + contour bitmap, drawn under the world layers. The wear view
  * shows the live debris field (game_debris.js — the gameplay field the ship
- * wear reads); the interference view keeps its natural-weather preview
- * (OrbitWeather, still no gameplay effects). Read-only: it owns its fields
+ * wear reads); the interference view shows the natural interference
+ * (OrbitWeather) that cuts the OBS report ranges (game_market.js), whose cut
+ * areas gui_draw_world.js draws on top. Read-only: it owns its fields
  * and buffers and never touches careers, markets, trajectories, RNG or save
  * payloads.
  *
@@ -77,7 +78,7 @@ function syncWeatherUi() {
 		weatherNoteEl.hidden = !career || weatherView === WEATHER_OFF;
 		weatherNoteEl.textContent = weatherView === WEATHER_WEAR
 			? 'debris wear · live gameplay field'
-			: 'natural-weather preview · no gameplay effects yet';
+			: 'interference · cuts OBS report range';
 	}
 }
 

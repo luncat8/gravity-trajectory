@@ -125,6 +125,8 @@
 			if (sourceSim.planetMinY !== undefined) sim.planetMinY = sourceSim.planetMinY;
 			if (sourceSim.planetMaxY !== undefined) sim.planetMaxY = sourceSim.planetMaxY;
 		}
+		/* the report scale is the world's live table: share it, never copy */
+		if (sourceSim.sysScale2) sim.sysScale2 = sourceSim.sysScale2;
 		const maskDiff = cold || maskChangedSince(this._exitMaskSnap,
 			this._exitMaskWasNull, sourceSim.planetMask, cap);
 		if (planetsChanged || maskDiff) {

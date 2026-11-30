@@ -63,6 +63,9 @@
 	const OrbitDebrisShapes = typeof module !== 'undefined' && module.exports
 		? require('./orbit_debris_shapes.js')
 		: root.OrbitDebrisShapes;
+	const OrbitWeather = typeof module !== 'undefined' && module.exports
+		? require('./orbit_weather.js')
+		: root.OrbitWeather;
 
 	const FORMAT = 1;
 	const ANGLE_STEPS = 1048576;
@@ -625,7 +628,7 @@ const STATS_SAMPLES = 256;
 	};
 	const inner = {
 		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, OrbitScience, PlanetGravity,
-		OrbitDebris, OrbitDebrisShapes, SPEED_STEPS,
+		OrbitDebris, OrbitDebrisShapes, OrbitWeather, SPEED_STEPS,
 		CAP_SECONDS, CAP_STEPS, STATS_SAMPLES, RULES, CHEAT_COMMUNISM, CHEAT_ENDGAME, MONEY,
 		EXPERIMENT, planetGravity, estScratch, BOOK_LOG_MAX, angleUnits, angleOf, speedOf,
 		BRIBE_OPEN, FRAGILE_SPEED, CAREER, COMPETE_SLOT, MEDIC_SLOT, BOARD_SIZE, SPORT_LENGTH,

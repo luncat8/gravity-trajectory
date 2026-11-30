@@ -140,6 +140,8 @@
 			if (sourceSim.planetMinY !== undefined) legProbe.planetMinY = sourceSim.planetMinY;
 			if (sourceSim.planetMaxY !== undefined) legProbe.planetMaxY = sourceSim.planetMaxY;
 		}
+		/* the report scale is the world's live table: share it, never copy */
+		if (sourceSim.sysScale2) legProbe.sysScale2 = sourceSim.sysScale2;
 		const maskDiff = cold || legMaskDiffer(sourceSim.planetMask, cap);
 		if (planetsChanged || maskDiff) {
 			if (!sourceSim.planetMask) legMaskWasNull = true;
