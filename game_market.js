@@ -370,7 +370,9 @@
 	 * the helper, bots) and by the drawn area. Seed, geometry, time and the
 	 * saved jammers rebuild it, so the table itself is never saved; any
 	 * caller may refresh it. Traces read the current table: the moving
-	 * weather and future jammers are not predicted.
+	 * weather and future jammers are not predicted. Each ship's sim fits
+	 * its ellipses at the ship's OBS reach (slice F, OrbitTech.obsReach),
+	 * so the table's cut multiplies a stronger device's wider area.
 	 */
 	const REPORT_CUT = 0.9;
 	const JAMMER_PEAK = 0.5 / REPORT_CUT;

@@ -138,6 +138,9 @@ function helperAttachWorld() {
 			tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 			tradeSim.reportScale2);
 	}
+	/* the helper searches visits with the flown ship's OBS reach */
+	sim.syncObsReach();
+	helperProbe.setObsReach(sim.obsReach);
 	let maskChanged = !helperMaskSynced || helperProbe.planetMask !== planetMask;
 	if (!maskChanged) {
 		for (let i = 0; i < cap; i++) {

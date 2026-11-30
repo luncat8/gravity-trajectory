@@ -51,14 +51,15 @@ function drawRivalLandingRing(planet, colour) {
 	});
 }
 
-/* A system's area as the OBS reports it: the port ellipse cut by the
- * career's interference (`reportScale2`, game_market.js) — dashed bright
- * when the trace will visit, pale blue in the interference view, else dim. */
+/* A system's area as the OBS reports it: the port ellipse at the flown
+ * ship's OBS reach, cut by the career's interference (`reportScale2`,
+ * game_market.js) — dashed bright when the trace will visit, pale blue in
+ * the interference view, else dim. */
 const AREA_DIM = 0;
 const AREA_REPORT = 1;
 const AREA_LIT = 2;
-function drawSystemArea(i, px, style) {
-	const k = Math.sqrt(tradeSim.reportScale2[i]);
+function drawSystemArea(i, px, style, obsReach) {
+	const k = Math.sqrt(tradeSim.reportScale2[i]) * obsReach;
 	const rx = tradeSim.orbitRX[i] * k;
 	const ry = tradeSim.orbitRY[i] * k;
 	const reach = rx >= ry ? rx : ry;
@@ -79,6 +80,8 @@ function drawSystemArea(i, px, style) {
 function drawSystemVisits(now) {
 	if (routeRule()) return;
 	const sim = activeSim();
+	sim.syncObsReach();
+	const obsReach = sim.obsReach;
 	const px = 1 / view.scale;
 	const activePred = aiming || armed || sim.status === STATUS_FLYING;
 	const clean = cleanCareerView;
@@ -93,9 +96,9 @@ function drawSystemVisits(now) {
 			(game.on ? predHarvestMask[i] === 1 : sim.predVisit[i] === 1));
 		const wasVisited = !clean && sim.visited[i] === 1;
 		if (willVisit) {
-			if (!clean || reportView) drawSystemArea(i, px, AREA_LIT);
-		} else if (reportView) drawSystemArea(i, px, AREA_REPORT);
-		else if (wasVisited) drawSystemArea(i, px, AREA_DIM);
+			if (!clean || reportView) drawSystemArea(i, px, AREA_LIT, obsReach);
+		} else if (reportView) drawSystemArea(i, px, AREA_REPORT, obsReach);
+		else if (wasVisited) drawSystemArea(i, px, AREA_DIM, obsReach);
 		if (willVisit) {
 			drawPlanetVisitOutline(tradeSim.planetX[i], tradeSim.planetY[i],
 				tradeSim.planetR[i], px, pulse, inside);

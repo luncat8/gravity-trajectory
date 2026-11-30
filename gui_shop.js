@@ -119,7 +119,7 @@ function gearCapText(career, planet, pad, kind, next) {
 function capDeltaToken(from, to, unit) {
 	const d = to - from;
 	if (d === 0) return '';
-	return (d > 0 ? ' +' : ' −') + Math.abs(d) + ' ' + unit;
+	return (d > 0 ? ' +' : ' −') + Number(Math.abs(d).toFixed(2)) + ' ' + unit;
 }
 
 /* the always-on read with the refit/build delta interleaved per metric, e.g.
@@ -694,12 +694,12 @@ function bulkButtonHtml(career, row, item, ref) {
 }
 
 /* what a part row leads with: hold tons, tank fuel kg, engine thrust kN,
- * and whether the observation device makes a visit a report */
+ * and the observation device's report range (none: visits do not report) */
 function partStatText(kind, item) {
 	if (item === null) return kind === OrbitTech.KIND_ENGINE ? '0 kN' : 'none';
 	if (kind === OrbitTech.KIND_HOLD) return item.capacity + ' t';
 	if (kind === OrbitTech.KIND_TANK) return item.fuelCap + ' kg';
-	if (kind === OrbitTech.KIND_OBS) return item.fitted ? 'visits report' : 'no reports';
+	if (kind === OrbitTech.KIND_OBS) return item.fitted ? 'range ×' + item.strength : 'no reports';
 	return item.thrust + ' kN';
 }
 
@@ -743,10 +743,8 @@ function partCapText(career, row, cur, change) {
 }
 
 /* the signed change a refit makes to the part's own stat (hold t, tank kg,
- * engine kN). Observation devices report visits rather than a number, so they
- * carry no numeric delta. */
+ * engine kN, report range ×) */
 function partStatDelta(kind, cur, change) {
-	if (kind === OrbitTech.KIND_OBS) return '';
 	const from = statValue(kind, cur);
 	const to = statValue(kind, change);
 	if (to === from) return '';
@@ -757,14 +755,14 @@ function statValue(kind, item) {
 	if (item === null) return 0;
 	if (kind === OrbitTech.KIND_HOLD) return item.capacity;
 	if (kind === OrbitTech.KIND_TANK) return item.fuelCap;
-	if (kind === OrbitTech.KIND_OBS) return 0;
+	if (kind === OrbitTech.KIND_OBS) return item.strength;
 	return item.thrust;
 }
 
 function statUnit(kind) {
 	if (kind === OrbitTech.KIND_HOLD) return 't';
 	if (kind === OrbitTech.KIND_TANK) return 'kg';
-	if (kind === OrbitTech.KIND_OBS) return '';
+	if (kind === OrbitTech.KIND_OBS) return '×';
 	return 'kN';
 }
 
@@ -821,8 +819,9 @@ function partRowHtml(career, row) {
 	return html + '</span></div>';
 }
 
-/* a researched ship part (engine or tank) is owned like a bought part: refit
- * free on any planet, and the fitted one is marked instead of offered */
+/* a researched ship part is owned like a bought part: refit free on any
+ * planet, and the fitted one is marked instead of offered. A researched
+ * observer is only the design: its first refit pays the build price. */
 function protoPartRowHtml(career, row, proto) {
 	const fitted = career.ship[row.kind] === proto;
 	const cap = partCapText(career, row, proto, undefined);
@@ -836,9 +835,13 @@ function protoPartRowHtml(career, row, proto) {
 		const note = row.kind === OrbitTech.KIND_ENGINE ? ' · isp ' + proto.isp
 			: row.kind === OrbitTech.KIND_TANK ? ' · empty ' + proto.emptyMass + ' t' : '';
 		const dvNote = dv > 0 ? ' · Δv ' + dv.toFixed(1) + ' px/s' : '';
-		html += shopButtonRef('fit ' + proto.id, 'part', row.kind, 'data-item="' + proto.id + '"',
-			career.at < 0, 'refit ' + proto.id + ' · ' + partStatText(row.kind, proto) + note +
-			' · ship ' + mass.toFixed(1) + ' t' + dvNote);
+		const owned = Boolean(career.owned[proto.id]);
+		const price = owned ? 0 : careerCost(career, proto.buildCost);
+		const poor = purseTooSmall(career, price);
+		html += shopButtonRef((owned ? 'fit ' : 'buy ') + proto.id + (owned ? '' : ' · ' + costText(price)),
+			'part', row.kind, 'data-item="' + proto.id + '"', career.at < 0 || poor,
+			'refit ' + proto.id + ' · ' + partStatText(row.kind, proto) + note +
+			' · ship ' + mass.toFixed(1) + ' t' + dvNote, poor && career.at >= 0);
 	}
 	html += peekButtonHtml(cap);
 	return html + copyButtonHtml(row, proto) + '</span></div>';

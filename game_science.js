@@ -21,7 +21,9 @@
 	 * into a ladder record. A new family is one entry here plus its slider axes
 	 * in gravity_gui.js; the hull seeding, prototype lists and the accept gate
 	 * all follow. The tier-0 empty slot of a part table is not a known tradeoff,
-	 * so `seedScience` skips it (FT-0 would put the tank range at zero). */
+	 * so `seedScience` skips it (FT-0 would put the tank range at zero).
+	 * `buildAfter` families sell the design, not the part: an invention still
+	 * costs its build price on the first refit (the OBS curve, orbit_science). */
 	const SCIENCE_FAMILIES = [
 		{
 			kind: OrbitTech.KIND_ENGINE, table: OrbitTech.ENGINES,
@@ -38,6 +40,10 @@
 		{
 			kind: OrbitTech.KIND_BATTERY, table: OrbitTech.BATTERIES,
 			params: b => [b.capacity, b.leak], record: OrbitTech.batteryRecord
+		},
+		{
+			kind: OrbitTech.KIND_OBS, table: OrbitTech.OBS,
+			params: o => [o.strength], record: OrbitTech.obsRecord, buildAfter: true
 		}
 	];
 	const SCIENCE_KINDS = SCIENCE_FAMILIES.map(f => f.kind);
@@ -108,14 +114,15 @@
 	}
 
 	/* research unlocks its point as a record on the family's ladder (owned, like
-	 * a part); a prototype at or above a stock rung proves that rung, so the
-	 * stock tier joins the shop beside the invention */
+	 * a part, unless the family builds after research); a prototype at or above
+	 * a stock rung proves that rung, so the stock tier joins the shop beside
+	 * the invention */
 	function unlockPrototype(career, family, params, id) {
 		const spec = scienceFamilyOf(family);
 		if (!spec) return;
 		const record = spec.record(id, params[0], params[1]);
 		career.prototypes[family].push(record);
-		career.owned[id] = true;
+		if (!spec.buildAfter) career.owned[id] = true;
 		for (let i = 0; i < spec.table.length; i++) {
 			const item = spec.table[i];
 			if (item.tier > 0 && item.tier <= record.tier) career.knownGear[item.id] = true;

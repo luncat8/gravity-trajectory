@@ -76,8 +76,9 @@ const TECH_TABLES = {
 	engine: OrbitTech.ENGINES,
 	obs: OrbitTech.OBS
 };
-/* §10 science: the researchable 2-D parameter spaces and their slider
- * ranges; axis order matches the hull points seeded in GravityGame */
+/* §10 science: the researchable parameter spaces and their slider ranges;
+ * axis order matches the hull points seeded in GravityGame. A one-axis
+ * family is a price curve (OrbitScience.CURVE), plotted as fee over value. */
 const SCIENCE_AXES = {
 	engine: [
 		{ key: 'thrust', label: 'thrust kN', min: 4, max: 60, step: 0.5, digits: 1 },
@@ -94,6 +95,9 @@ const SCIENCE_AXES = {
 	battery: [
 		{ key: 'capacity', label: 'capacity kWh', min: 1, max: 22, step: 0.5, digits: 1 },
 		{ key: 'leak', label: 'leak /pad min', min: 0.0001, max: 0.0012, step: 0.0001, digits: 4 }
+	],
+	obs: [
+		{ key: 'strength', label: 'strength ×', min: 1.05, max: 2.5, step: 0.05, digits: 2 }
 	]
 };
 /* near-hull defaults: the first invention costs ~base fee and fits the
@@ -102,7 +106,8 @@ const SCIENCE_DEFAULTS = {
 	engine: { thrust: 26, mass: 1.8 },
 	catapult: { maxForce: 100, efficiency: 0.76 },
 	tank: { fuelCap: 100, emptyMass: 1.0 },
-	battery: { capacity: 6, leak: 0.0005 }
+	battery: { capacity: 6, leak: 0.0005 },
+	obs: { strength: 1.5 }
 };
 const SCI_PLOT_COLS = 36;
 const SCI_PLOT_ROWS = 24;
@@ -294,7 +299,10 @@ const POLITICS_HELP = {
 		'transport) and the planet can rebel.',
 	detailLabel: 'Device',
 	detail: 'The observation device ' + OrbitTech.OBS[1].id + ' (ship refit, observer) is what reports. Without it the ship is ' +
-		OrbitTech.OBS[1].mass.toFixed(1) + ' t lighter, its visits pay nothing and clear nothing. Above ' +
+		OrbitTech.OBS[1].mass.toFixed(1) + ' t lighter, its visits pay nothing and clear nothing. A stronger device widens ' +
+		'every visit and report area: ' + OrbitTech.OBS[2].id + ' (range \u00d7' + OrbitTech.OBS[2].strength + ', ' +
+		OrbitTech.OBS[2].buildCost.toFixed(0) + ' cr) is sold; other strengths up to \u00d7' + OrbitScience.CURVE.obs.max +
+		' are researched (obs lab), then built. Above ' +
 		GravityGame.QUIET_MIN + '% corruption, go quiet takes the device off on that planet: nobody reports there ' +
 		'until medics quell it, the unreported value keeps growing, and only a bribe cashes it. ' +
 		'The plain back refit to ' + OrbitTech.OBS[0].id + ' obeys the same line — and a rebel planet may uninstall the device at any rot.',

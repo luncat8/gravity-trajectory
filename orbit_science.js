@@ -67,9 +67,6 @@
 		],
 		hold: [
 			{ par: 8, per2: 1.25 }                           // capacity t
-		],
-		obs: [
-			{ par: 0.4, lower: true, per2: 1.50 }            // mass t
 		]
 	};
 	/* floor keeps the lab from being free for a deliberately poor spec; ceiling
@@ -119,12 +116,11 @@
 
 	var BASE_PRICE = {
 		engine: 2.00 * PRICE_SCALE, catapult: 3.00 * PRICE_SCALE, panel: 1.50 * PRICE_SCALE,
-		battery: 1.00 * PRICE_SCALE, hold: 1.00 * PRICE_SCALE, tank: 1.00 * PRICE_SCALE,
-		obs: 1.00 * PRICE_SCALE
+		battery: 1.00 * PRICE_SCALE, hold: 1.00 * PRICE_SCALE, tank: 1.00 * PRICE_SCALE
 	};
 	var TIER_SCALE = {
 		engine: 1.00, catapult: 1.20, panel: 0.90, battery: 1.00,
-		hold: 1.10, tank: 1.00, obs: 1.00
+		hold: 1.10, tank: 1.00
 	};
 
 	/* One normalized research unit is a deliberate invention step, not one
@@ -138,8 +134,7 @@
 		tank: [0.02, 2.0],
 		battery: [0.4, 5000.0],
 		panel: [1.0],
-		hold: [0.125],
-		obs: [1.0]
+		hold: [0.125]
 	};
 
 	/* Directional difficulty per axis: `below` weights stepping toward smaller
@@ -169,11 +164,25 @@
 		],
 		hold: [
 			{ below: 0.00, above: 1.00 }   // capacity t: smaller easy, larger hard
-		],
-		obs: [
-			{ below: 3.00, above: 0.00 }   // mass t: lighter hard, heavier easy
 		]
 	};
+
+	/* Curve families (0.8.8 F): a one-axis spec priced by a fixed curve, not by
+	 * hull distance — the fee multiplies by `per` for every unit of the axis
+	 * above `from`, up to `max`, and building the invention costs `build` × its
+	 * fee. Known points do not discount it: a curve family has no tradeoff to
+	 * recombine. OBS strength: research 4 at 1.5×, 12 at 2×, 36 at 2.5×, so
+	 * the cheap first step is a partial device and the stock 2× (18) is dear. */
+	var CURVE = {
+		obs: { from: 1, max: 2.5, fee: 4 / 3, per: 9, build: 1.5 }
+	};
+
+	/* the curve fee of one value; Infinity outside (from, max] */
+	function curveFee(family, value) {
+		var c = CURVE[family];
+		if (!(value > c.from) || value > c.max + 1e-9) return Infinity;
+		return c.fee * Math.pow(c.per, value - c.from);
+	}
 
 	function normalizedParams(family, params) {
 		var scale = METRIC_SCALE[family];
@@ -472,6 +481,9 @@
 
 	/* Preview cost of a desired tuple before it is invented. */
 	function previewHull(hull, family, params) {
+		if (CURVE[family]) {
+			return { inside: false, dist: 0, frontier: 0, merit: 1, cost: curveFee(family, params[0]) };
+		}
 		var f = hull.families[family];
 		if (!f || f.n === 0) {
 			return { inside: false, dist: Infinity, frontier: 0, cost: Infinity };
@@ -521,6 +533,7 @@
 	/* money cost of building a gear or part with this spec, in purse units, to
 	 * cents; the spec is the family's parameter tuple in MERIT order */
 	function buildCostOf(family, params) {
+		if (CURVE[family]) return Math.round(CURVE[family].build * curveFee(family, params[0]) * 100) / 100;
 		var hull = originHulls[family];
 		if (!hull) return Infinity;
 		var work = previewHull(hull, family, params).cost;
@@ -562,7 +575,8 @@
 		TIER_SCALE: TIER_SCALE, METRIC_SCALE: METRIC_SCALE, K_DIST: K_DIST,
 		MERIT: MERIT, MERIT_MIN: MERIT_MIN, MERIT_MAX: MERIT_MAX,
 		meritFactor: meritFactor, axisMerit: axisMerit,
-		BUILD_SHARE: BUILD_SHARE, buildCostOf: buildCostOf
+		BUILD_SHARE: BUILD_SHARE, buildCostOf: buildCostOf,
+		CURVE: CURVE, curveFee: curveFee
 	};
 
 	if (typeof module !== 'undefined' && module.exports) module.exports = OrbitScience;

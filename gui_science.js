@@ -119,10 +119,70 @@ function scienceCostColor(cost, base, max) {
 		Math.round(a[2] + (b[2] - a[2]) * f) + ')';
 }
 
+/* the fee axis of a curve family: zero to the fee at the slider's top */
+function scienceFeeAxis(family) {
+	const axis = SCIENCE_AXES[family][0];
+	return { min: 0, max: OrbitScience.curveFee(family, axis.max) };
+}
+
+/* the draft marker's plot y: the second axis, or the fee on a curve */
+function scienceDraftY(family, axes, draft) {
+	if (axes.length === 1) {
+		return sciencePlotY(scienceFeeAxis(family), OrbitScience.curveFee(family, draft[axes[0].key]));
+	}
+	return sciencePlotY(axes[1], draft[axes[1].key]);
+}
+
+/* a curve family: the fee over its one axis, the known devices as ticks */
+function scienceCurvePlotHtml(career, family) {
+	const axis = SCIENCE_AXES[family][0];
+	const fee = scienceFeeAxis(family);
+	const plotWidth = SCI_PLOT.width - SCI_PLOT.left - SCI_PLOT.right;
+	const plotHeight = SCI_PLOT.height - SCI_PLOT.top - SCI_PLOT.bottom;
+	const bottom = SCI_PLOT.top + plotHeight;
+	const points = new Array(SCI_PLOT_COLS + 1);
+	for (let col = 0; col <= SCI_PLOT_COLS; col++) {
+		const x = axis.min + col / SCI_PLOT_COLS * (axis.max - axis.min);
+		points[col] = sciencePlotX(axis, x).toFixed(2) + ',' +
+			sciencePlotY(fee, OrbitScience.curveFee(family, x)).toFixed(2);
+	}
+	let html = '<div class="sciPlotWrap"><svg id="sciCostPlot" class="sciPlot" viewBox="0 0 ' +
+		SCI_PLOT.width + ' ' + SCI_PLOT.height + '" role="img" aria-label="' + family +
+		' research fee over ' + axis.label + '">' +
+		'<rect class="sciPlotFrame" x="' + SCI_PLOT.left + '" y="' + SCI_PLOT.top +
+		'" width="' + plotWidth + '" height="' + plotHeight + '"/>' +
+		'<polyline class="sciKnownHull" points="' + points.join(' ') + '"/>';
+	const known = OrbitScience.pointsHull(career.science, family);
+	for (let i = 0; i < known.length; i++) {
+		const p = known[i];
+		if (p.params[0] < axis.min || p.params[0] > axis.max) continue;
+		html += '<circle class="sciKnownPoint" cx="' + sciencePlotX(axis, p.params[0]).toFixed(2) +
+			'" cy="' + bottom + '" r="2"><title>' + p.label + ' ' +
+			scienceVectorText(family, p.params) + '</title></circle>';
+	}
+	const draft = scienceValues[family];
+	html += '<circle id="sciDraft" class="sciDraft" cx="' + sciencePlotX(axis, draft[axis.key]).toFixed(2) +
+		'" cy="' + scienceDraftY(family, SCIENCE_AXES[family], draft).toFixed(2) + '" r="3.5"/>';
+	html += '<text class="sciPlotTick" x="' + SCI_PLOT.left + '" y="140">' +
+		scienceAxisText(axis, axis.min) + '</text>';
+	html += '<text class="sciPlotTick" x="' + (SCI_PLOT.width - SCI_PLOT.right) +
+		'" y="140" text-anchor="end">' + scienceAxisText(axis, axis.max) + '</text>';
+	html += '<text class="sciPlotTick" x="' + (SCI_PLOT.left - 3) + '" y="9" text-anchor="end">' +
+		costText(careerCost(career, fee.max)) + '</text>';
+	html += '<text class="sciPlotTick" x="' + (SCI_PLOT.left - 3) + '" y="131" text-anchor="end">0</text>';
+	html += '<text class="sciPlotLabel" x="' + (SCI_PLOT.left + plotWidth / 2) +
+		'" y="154" text-anchor="middle">' + axis.label + '</text>';
+	html += '<text class="sciPlotLabel" transform="translate(6 67) rotate(-90)" text-anchor="middle">fee</text>';
+	html += '</svg><div class="sciPlotLegend"><span>— research fee</span><span>◎ draft</span>' +
+		'<span>• known devices</span></div></div>';
+	return html;
+}
+
 /* x/y are the two engineering parameters; colour is the actual career fee.
  * The expensive surface changes only with the hull, not on every slider tick. */
 function sciencePlotHtml(career, family) {
 	const axes = SCIENCE_AXES[family];
+	if (axes.length === 1) return scienceCurvePlotHtml(career, family);
 	const plotWidth = SCI_PLOT.width - SCI_PLOT.left - SCI_PLOT.right;
 	const plotHeight = SCI_PLOT.height - SCI_PLOT.top - SCI_PLOT.bottom;
 	const cellWidth = plotWidth / SCI_PLOT_COLS;
@@ -286,8 +346,20 @@ function careerCopyFrontier(family) {
 		() => careerNotice(text));
 }
 
+/* a curve family's rule in one line: the fee law, its cap and the build price */
+function scienceCurveText(family) {
+	const c = OrbitScience.CURVE[family];
+	return 'curve · fee ' + c.fee.toFixed(2) + ' × ' + c.per + '^(' + SCIENCE_AXES[family][0].key + ' − ' +
+		c.from + ') · max ' + c.max.toFixed(2) + ' · build ' + c.build.toFixed(1) + ' × fee after research';
+}
+
 function sciencePreviewText(career, family) {
 	const params = scienceParams(family);
+	if (OrbitScience.CURVE[family]) {
+		return scienceVectorText(family, params) + ' · fee ' +
+			costText(GravityGame.researchCost(career, family, params)) + ' · then build ' +
+			costText(careerCost(career, OrbitScience.buildCostOf(family, params)));
+	}
 	const p = GravityGame.researchPreview(career, family, params);
 	const where = p.inside ? 'inside hull · recombine' : 'outside · dist ' + p.dist.toFixed(3) + ' RU';
 	const frontier = p.frontier > 1e-9 ? ' · frontier +' + p.frontier.toFixed(2) + ' RU' : '';
@@ -354,8 +426,17 @@ function scienceBlockHtml(career) {
 			'" aria-label="' + a.label + '"><span class="sciVal" id="sciVal' + i + '">' +
 			scienceAxisText(a, v) + '</span></div>';
 	}
-	html += '<div class="careerLine dim sciPreview" id="sciPreview" title="base + k·(directional distance + frontier work), multiplied by the spec merit: how demanding the target is on every axis at once">' +
-		sciencePreviewText(career, family) + '</div>';
+	const curve = Boolean(OrbitScience.CURVE[family]);
+	html += '<div class="careerLine dim sciPreview" id="sciPreview" title="' + (curve
+		? 'a fixed price curve: the fee grows with the value, and the invention is built at its own price on the first refit'
+		: 'base + k·(directional distance + frontier work), multiplied by the spec merit: how demanding the target is on every axis at once') +
+		'">' + sciencePreviewText(career, family) + '</div>';
+	if (curve) {
+		html += '<div class="careerLine dim sciMetric">' + scienceCurveText(family) + '</div>';
+		html += '<div class="careerRow sciAcceptRow"><span class="careerBtns">' +
+			scienceAcceptButton(career, family) + '</span></div>';
+		return html + scienceHullText(career);
+	}
 	html += '<div class="careerLine dim sciMetric">' + scienceMetricText(family) + '</div>';
 	html += '<div class="careerLine dim sciMetric" id="sciMerit" title="every axis carries its own curve: a stronger, lighter or tighter target is dearer, a weaker, heavier or leakier one cheaper">' +
 		scienceMeritText(family, scienceParams(family)) + '</div>';
@@ -403,7 +484,7 @@ function refreshScienceReadout(career) {
 	if (draftEl) {
 		const draft = scienceValues[family];
 		draftEl.setAttribute('cx', sciencePlotX(axes[0], draft[axes[0].key]));
-		draftEl.setAttribute('cy', sciencePlotY(axes[1], draft[axes[1].key]));
+		draftEl.setAttribute('cy', scienceDraftY(family, axes, draft));
 	}
 	syncSciencePurse(career);
 }
@@ -450,7 +531,8 @@ function careerResearch() {
 	}
 	const n = OrbitScience.statsHull(career.science, family).n;
 	careerNotice('researched ' + family + ' ' + label + ' ' + scienceVectorText(family, params) +
-		' · −' + (before - career.ledger.purse).toFixed(2) + ' · hull ' + n + ' points');
+		' · −' + (before - career.ledger.purse).toFixed(2) + ' · hull ' + n + ' points' +
+		(OrbitScience.CURVE[family] ? ' · build it at a refit' : ''));
 	careerChanged();
 	return true;
 }

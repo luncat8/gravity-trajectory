@@ -171,6 +171,13 @@
 		this.sysInvRX = new Float64Array(MAX_BODIES);
 		this.sysInvRY = new Float64Array(MAX_BODIES);
 		this.sysBoundR2 = new Float64Array(MAX_BODIES);
+		/* the flown ship's OBS reach (OrbitTech.obsReach): every system ellipse,
+		 * bound and index below is fitted at this many port orbits */
+		this.obsReach = 1;
+		this.orbitRX = null;
+		this.orbitRY = null;
+		this.tiltCos = null;
+		this.tiltSin = null;
 		/* squared per-planet scale of each system ellipse: the career's OBS
 		 * report range (the world's table, game_market.js); 1 elsewhere */
 		this.sysScale2 = REPORT_FULL;
@@ -337,11 +344,38 @@
 		this.planetX = px;
 		this.planetY = py;
 		this.planetR = pr;
+		this.orbitRX = orbitRX;
+		this.orbitRY = orbitRY;
+		this.tiltCos = tiltCos;
+		this.tiltSin = tiltSin;
+		this.fitSystems();
+	};
+
+	/* the ship's OBS reach (0.8.8 F) scales every system ellipse of this sim:
+	 * the visit, entry and report areas follow the device it flies. Refits
+	 * are rare, so a change refits the ellipses and the index once. */
+	GravitySim.prototype.setObsReach = function (reach) {
+		if (reach === this.obsReach) return;
+		this.obsReach = reach;
+		if (this.orbitRX) this.fitSystems();
+	};
+
+	/* a sim flying a ship keeps its reach on the ship's fitted device */
+	GravitySim.prototype.syncObsReach = function () {
+		if (this.ship !== null) this.setObsReach(OrbitTech.obsReach(this.ship));
+	};
+
+	GravitySim.prototype.fitSystems = function () {
+		const populated = this.planetCapacity;
+		const px = this.planetX, py = this.planetY, pr = this.planetR;
+		const orbitRX = this.orbitRX, orbitRY = this.orbitRY;
+		const tiltCos = this.tiltCos, tiltSin = this.tiltSin;
+		const reach = this.obsReach;
 		let minX = Infinity, maxX = -Infinity;
 		let minY = Infinity, maxY = -Infinity;
 		for (let i = 0; i < populated; i++) {
-			const rx = orbitRX[i];
-			const ry = orbitRY[i];
+			const rx = orbitRX[i] * reach;
+			const ry = orbitRY[i] * reach;
 			if (!(rx > 0) || !(ry > 0)) {
 				this.sysCos[i] = 1;
 				this.sysSin[i] = 0;
@@ -357,11 +391,11 @@
 			this.sysInvRY[i] = 1 / ry;
 			this.sysBoundR2[i] = major * major;
 			/* One conservative box covers both the port ellipse and the impact disc. */
-			const reach = Math.max(major, pr[i] + CARGO_R);
-			if (px[i] - reach < minX) minX = px[i] - reach;
-			if (px[i] + reach > maxX) maxX = px[i] + reach;
-			if (py[i] - reach < minY) minY = py[i] - reach;
-			if (py[i] + reach > maxY) maxY = py[i] + reach;
+			const box = Math.max(major, pr[i] + CARGO_R);
+			if (px[i] - box < minX) minX = px[i] - box;
+			if (px[i] + box > maxX) maxX = px[i] + box;
+			if (py[i] - box < minY) minY = py[i] - box;
+			if (py[i] + box > maxY) maxY = py[i] + box;
 		}
 		this.planetMinX = minX;
 		this.planetMaxX = maxX;
@@ -799,6 +833,7 @@
 	};
 
 	GravitySim.prototype.markSystemsAt = function (x, y, mask) {
+		this.syncObsReach();
 		const count = this.planetCount;
 		if (count === 0 || (!this.periodic && this.beyondPlanets(x, y))) return 0;
 		const W = this.worldW, H = this.worldH;
@@ -860,6 +895,7 @@
 	 * indices into `enteredOut`, returning the number of entries on this step.
 	 */
 	GravitySim.prototype.stepInsideAt = function (x, y, prevInside, enteredOut) {
+		this.syncObsReach();
 		const count = this.planetCount;
 		if (count === 0) return 0;
 		if (!this.periodic && this.beyondPlanets(x, y)) {

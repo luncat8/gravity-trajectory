@@ -32,9 +32,15 @@
 
 	/* the observation device (0.6.1): the ship part that makes a visit a report
 	 * to the Capital. Unfitted, the ship is lighter and its visits pay nothing. */
+	/* observation devices: `strength` multiplies the report range in every
+	 * weather (OBS-2 reports from twice as far). Every fitted device weighs
+	 * the same, so a refit never changes how the ship flies. OBS-2 is sold on
+	 * the research curve (1.5 × its fee); OBS-1 keeps the starter's token price. */
+	const OBS_MASS = 0.4;
 	const OBS = [
-		{ id: 'OBS-0', tier: 0, mass: 0, fitted: false },
-		{ id: 'OBS-1', tier: 1, mass: 0.4, fitted: true }
+		{ id: 'OBS-0', tier: 0, strength: 0, mass: 0, fitted: false, buildCost: 0 },
+		{ id: 'OBS-1', tier: 1, strength: 1, mass: OBS_MASS, fitted: true, buildCost: 0.05 },
+		{ id: 'OBS-2', tier: 2, strength: 2, mass: OBS_MASS, fitted: true, buildCost: Science.buildCostOf('obs', [2]) }
 	];
 	const HULL_MASS = 9.6;
 	/* the starter ship, dry: the bare hull plus the device every career starts with */
@@ -132,7 +138,6 @@
 	priceStock(HOLDS, 'hold', ['capacity']);
 	priceStock(ENGINES, 'engine', ['thrust', 'mass']);
 	priceStock(TANKS, 'tank', ['fuelCap', 'emptyMass']);
-	priceStock(OBS, 'obs', ['mass']);
 
 	const KIND_CATAPULT = 'catapult';
 	const KIND_PANEL = 'panel';
@@ -359,6 +364,21 @@
 		};
 	}
 
+	/* a researched device sits on the OBS ladder by its strength */
+	function obsRecord(id, strength) {
+		return {
+			id: id, tier: rungOf(OBS, 'strength', strength), strength: strength,
+			mass: OBS_MASS, fitted: true, buildCost: Science.buildCostOf('obs', [strength])
+		};
+	}
+
+	/* how far the ship's visit and report areas reach, in port orbits: the
+	 * fitted device's strength; a ship without one visits like OBS-1 (its
+	 * visits just do not report) */
+	function obsReach(ship) {
+		return ship && ship.obs && ship.obs.fitted ? ship.obs.strength : 1;
+	}
+
 	function starterGrant() {
 		return {
 			purse: 6.00,
@@ -388,7 +408,7 @@
 		launchEnergy, maxSpeed, speedLimit, canLaunch,
 		solarCharge, batteryLeak, impulseDeltaV, impulseFuel, burnMaxDeltaV, burnLimit,
 		upgrades, bulkUpgradeCost, interpolate,
-		engineRecord, catapultRecord, tankRecord, batteryRecord, starterGrant, copySpec, launchAccel
+		engineRecord, catapultRecord, tankRecord, batteryRecord, obsRecord, obsReach, starterGrant, copySpec, launchAccel
 	};
 
 	if (typeof module !== 'undefined' && module.exports) module.exports = OrbitTech;

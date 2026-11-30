@@ -112,6 +112,9 @@
 		}
 		const cold = legSourceSim === null;
 		legSourceSim = sourceSim;
+		/* a source may be a plain geometry stub (benches): it flies at reach 1 */
+		if (sourceSim.syncObsReach) sourceSim.syncObsReach();
+		const reach = sourceSim.obsReach || 1;
 		const periodicChanged = legProbe.periodic !== Boolean(sourceSim.periodic);
 		legProbe.fieldT = sourceSim.fieldT;
 		legProbe.fieldRate = sourceSim.fieldRate;
@@ -124,12 +127,19 @@
 			legProbe.planetX !== sourceSim.planetX ||
 			legProbe.planetY !== sourceSim.planetY ||
 			legProbe.planetR !== sourceSim.planetR ||
-			legProbe.planetCapacity !== cap;
+			legProbe.planetCapacity !== cap ||
+			legProbe.obsReach !== reach;
 		if (planetsChanged) {
 			if (sourceSim.planetCapacity !== undefined) legProbe.planetCapacity = sourceSim.planetCapacity;
 			if (sourceSim.planetX) legProbe.planetX = sourceSim.planetX;
 			if (sourceSim.planetY) legProbe.planetY = sourceSim.planetY;
 			if (sourceSim.planetR) legProbe.planetR = sourceSim.planetR;
+			/* the fitted ellipses carry the source ship's OBS reach */
+			legProbe.obsReach = reach;
+			legProbe.orbitRX = sourceSim.orbitRX;
+			legProbe.orbitRY = sourceSim.orbitRY;
+			legProbe.tiltCos = sourceSim.tiltCos;
+			legProbe.tiltSin = sourceSim.tiltSin;
 			if (sourceSim.sysCos) legProbe.sysCos.set(sourceSim.sysCos);
 			if (sourceSim.sysSin) legProbe.sysSin.set(sourceSim.sysSin);
 			if (sourceSim.sysInvRX) legProbe.sysInvRX.set(sourceSim.sysInvRX);

@@ -215,6 +215,8 @@
 		this.probe.fieldRate = sim.fieldRate;
 		this.probe.setScales(sim.gravityScale, sim.forceScale);
 		this.probe.setPeriodic(sim.periodic, sim);
+		/* the flying ship's areas: its OBS reach (synced by its own steps) */
+		this.probe.setObsReach(sim.obsReach || 1);
 		if (this.probe.bodyCount !== sim.bodyCount || this.probe.fillField !== sim.fillField ||
 			this.probe.fieldStatic !== sim.fieldStatic || this.probe.strength !== sim.strength) {
 			this.probe.setField(sim.bodyCount, sim.bodyR, sim.strength,
@@ -418,6 +420,7 @@
 		const live = r.sim;
 		this.probe.fieldRate = live.fieldRate;
 		this.probe.setScales(live.gravityScale, live.forceScale);
+		this.probe.setObsReach(live.obsReach || 1);
 		this.probe.visited.set(live.visited);
 		this.probe.visitedCount = live.visitedCount;
 	};

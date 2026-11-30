@@ -100,6 +100,9 @@
 			this._exitStrengthSnap = new Float64Array(GravitySim.MAX_BODIES);
 		}
 		const sim = this.exitProbe;
+		/* a source may be a plain geometry stub (benches): it flies at reach 1 */
+		if (sourceSim.syncObsReach) sourceSim.syncObsReach();
+		const reach = sourceSim.obsReach || 1;
 		const periodicChanged = sim.periodic !== Boolean(sourceSim.periodic);
 		sim.setPeriodic(sourceSim.periodic, sourceSim);
 		sim.fieldT = sourceSim.fieldT;
@@ -109,12 +112,19 @@
 			? sourceSim.planetCapacity : sim.planetCapacity;
 		const planetsChanged = cold || periodicChanged ||
 			sim.planetX !== sourceSim.planetX || sim.planetY !== sourceSim.planetY ||
-			sim.planetR !== sourceSim.planetR || sim.planetCapacity !== cap;
+			sim.planetR !== sourceSim.planetR || sim.planetCapacity !== cap ||
+			sim.obsReach !== reach;
 		if (planetsChanged) {
 			if (sourceSim.planetCapacity !== undefined) sim.planetCapacity = sourceSim.planetCapacity;
 			if (sourceSim.planetX) sim.planetX = sourceSim.planetX;
 			if (sourceSim.planetY) sim.planetY = sourceSim.planetY;
 			if (sourceSim.planetR) sim.planetR = sourceSim.planetR;
+			/* the fitted ellipses carry the source ship's OBS reach */
+			sim.obsReach = reach;
+			sim.orbitRX = sourceSim.orbitRX;
+			sim.orbitRY = sourceSim.orbitRY;
+			sim.tiltCos = sourceSim.tiltCos;
+			sim.tiltSin = sourceSim.tiltSin;
 			if (sourceSim.sysCos) sim.sysCos.set(sourceSim.sysCos);
 			if (sourceSim.sysSin) sim.sysSin.set(sourceSim.sysSin);
 			if (sourceSim.sysInvRX) sim.sysInvRX.set(sourceSim.sysInvRX);
