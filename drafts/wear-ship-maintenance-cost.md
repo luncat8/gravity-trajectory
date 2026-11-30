@@ -39,3 +39,4 @@ OBS-2 -2*X because it is more fragile.
 
 fuel tan instead become more strength with hi-level.
 
+in shop preview strength difference
