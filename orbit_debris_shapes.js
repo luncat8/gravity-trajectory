@@ -57,18 +57,28 @@
 		let sum = 0;
 		for (let b = 0; b < MAX_BLOBS; b++) {
 			if (!engine.alive[b]) continue;
-			const dx = engine.x[b] - s.x[i], dy = engine.y[b] - s.y[i];
+			const dx = Scene.delta(engine.x[b] - s.x[i], s.width, s.periodic);
+			const dy = Scene.delta(engine.y[b] - s.y[i], s.height, s.periodic);
 			if (dx * dx + dy * dy < R2) sum += engine.m[b];
 		}
 		return sum;
 	}
 
+	/* A full pool recycles its thinnest blob (lowest peak density, its mass
+	 * booked as dropped): without it, old faint blobs that never leave a
+	 * torus would hold every slot and starve the sources. */
 	function freeSlot(engine) {
 		for (let k = 0; k < MAX_BLOBS; k++) {
 			const b = (engine.cursor + k) % MAX_BLOBS;
 			if (!engine.alive[b]) { engine.cursor = b + 1; return b; }
 		}
-		return -1;
+		let thin = 0;
+		for (let b = 1; b < MAX_BLOBS; b++) {
+			if (engine.m[b] * engine.r2[thin] < engine.m[thin] * engine.r2[b]) thin = b;
+		}
+		engine.dropped += engine.m[thin];
+		engine.alive[thin] = 0;
+		return thin;
 	}
 
 	/* Budget rate = produce · (cap · ringArea − halo mass): the blob form of
@@ -85,7 +95,6 @@
 			while (engine.budget[i] >= mass) {
 				engine.budget[i] -= mass;
 				const b = freeSlot(engine);
-				if (b < 0) { engine.dropped += mass; continue; }
 				let bestA = 0, best = -1;
 				for (let k = 0; k < SPAWN_TRIES; k++) {
 					const a = TAU * rand();
@@ -96,12 +105,20 @@
 				engine.alive[b] = 1;
 				engine.x[b] = s.x[i] + d * Math.cos(bestA);
 				engine.y[b] = s.y[i] + d * Math.sin(bestA);
+				if (s.periodic) wrapBlob(engine, b);
 				engine.m[b] = mass;
 				engine.r2[b] = r * r;
 				engine.age[b] = 0;
 				engine.produced += mass;
 			}
 		}
+	}
+
+	/* a torus keeps every blob: it re-enters across the seam */
+	function wrapBlob(engine, b) {
+		const s = engine.scene;
+		engine.x[b] = Scene.wrap(engine.x[b], s.width);
+		engine.y[b] = Scene.wrap(engine.y[b], s.height);
 	}
 
 	function outside(engine, b) {
@@ -144,7 +161,8 @@
 			const lost = engine.m[b] * (1 - Math.exp(-Scene.clearAt(s, engine.x[b], engine.y[b]) * dt));
 			engine.m[b] -= lost;
 			engine.cleared += lost;
-			if (outside(engine, b)) { engine.exported += engine.m[b]; engine.alive[b] = 0; continue; }
+			if (s.periodic) wrapBlob(engine, b);
+			else if (outside(engine, b)) { engine.exported += engine.m[b]; engine.alive[b] = 0; continue; }
 			if (engine.m[b] < MIN_MASS) { engine.cleared += engine.m[b]; engine.alive[b] = 0; continue; }
 			live++;
 		}
@@ -185,17 +203,23 @@
 		return sum2 / ANGLES;
 	}
 
-	/* One blob's mass contribution around (x, y) with peak 3m/(πr²·mean rim²). */
+	/* One blob's mass contribution around (x, y) with peak 3m/(πr²·mean rim²).
+	 * A torus writes the cells past a seam into their wrapped columns/rows. */
 	function splatBlob(engine, grid, b, x, y, m, r2, age) {
 		const gw = engine.gw, gh = engine.gh, rim = engine.rim;
 		const s = engine.scene, cw = s.width / gw, ch = s.height / gh;
 		const mean2 = prepareRim(engine, b, age);
 		const peak = 3 * m / (Math.PI * r2 * mean2);
 		const reach = Math.sqrt(r2) * 1.28, reach2 = reach * reach;
-		const i0 = Math.max(0, Math.floor((x - reach) / cw)), i1 = Math.min(gw - 1, Math.floor((x + reach) / cw));
-		const j0 = Math.max(0, Math.floor((y - reach) / ch)), j1 = Math.min(gh - 1, Math.floor((y + reach) / ch));
+		let i0 = Math.floor((x - reach) / cw), i1 = Math.floor((x + reach) / cw);
+		let j0 = Math.floor((y - reach) / ch), j1 = Math.floor((y + reach) / ch);
+		if (!s.periodic) {
+			i0 = Math.max(0, i0); i1 = Math.min(gw - 1, i1);
+			j0 = Math.max(0, j0); j1 = Math.min(gh - 1, j1);
+		}
 		for (let j = j0; j <= j1; j++) {
 			const dy = (j + 0.5) * ch - y;
+			const row = (j < 0 ? j + gh : j >= gh ? j - gh : j) * gw;
 			for (let i = i0; i <= i1; i++) {
 				const dx = (i + 0.5) * cw - x;
 				const d2 = dx * dx + dy * dy;
@@ -204,7 +228,7 @@
 				const fa = Math.floor(a), k = fa % ANGLES, w = a - fa;
 				const edge = rim[k] * (1 - w) + rim[(k + 1) % ANGLES] * w;
 				const u2 = d2 / (r2 * edge * edge);
-				if (u2 < 1) grid[j * gw + i] += peak * (1 - u2) * (1 - u2);
+				if (u2 < 1) grid[row + (i < 0 ? i + gw : i >= gw ? i - gw : i)] += peak * (1 - u2) * (1 - u2);
 			}
 		}
 	}
@@ -217,9 +241,13 @@
 		const alive = engine.alive[b] === 1, was = engine.pAlive[b] === 1;
 		if (!alive && !was) return null;
 		const v = engine.view;
-		if (alive && was) {
-			v[0] = engine.px[b] + (engine.x[b] - engine.px[b]) * f;
-			v[1] = engine.py[b] + (engine.y[b] - engine.py[b]) * f;
+		/* a recycled slot holds a newborn: it fades in (the faint blob it
+		 * replaced just goes) */
+		if (alive && was && engine.age[b] > engine.pAge[b]) {
+			/* a blob that crossed a torus seam lerps the short way */
+			const s = engine.scene;
+			v[0] = engine.px[b] + Scene.delta(engine.x[b] - engine.px[b], s.width, s.periodic) * f;
+			v[1] = engine.py[b] + Scene.delta(engine.y[b] - engine.py[b], s.height, s.periodic) * f;
 			v[2] = engine.pm[b] + (engine.m[b] - engine.pm[b]) * f;
 			v[3] = engine.pr2[b] + (engine.r2[b] - engine.pr2[b]) * f;
 			v[4] = engine.pAge[b] + (engine.age[b] - engine.pAge[b]) * f;

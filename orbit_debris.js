@@ -8,7 +8,9 @@
  * debris. The GLSL in drafts/prototype/debris-wear-gl.js mirrors
  * noise3/flowAt/sourceAt/clearAt line for line: change both together.
  * `create(params)` draws the prototype's own layout; `create(params, map)`
- * takes a caller's geometry (the game supplies the run's planets). */
+ * takes a caller's geometry (the game supplies the run's planets; a
+ * periodic map wraps every distance, the gust pattern and the grid). The
+ * wind is OrbitWeather's shared space wind for the seed. */
 (function (root) {
 	'use strict';
 
@@ -40,9 +42,6 @@
 		planets: [7, 3, MAX_PLANETS, 1, 'planets with ports', 'layout'],
 		sources: [2, 1, 4, 1, 'debris source planets', 'layout'],
 		wind: [3, 0, 12, 0.1, 'space wind px/s'],
-		windDeg: [-15, -180, 180, 1, 'wind direction °'],
-		windTurn: [25, 0, 90, 1, 'wind sway ±°'],
-		windPeriod: [1800, 200, 6000, 50, 'sway period s'],
 		gust: [1, 0, 1.5, 0.05, 'gust contrast'],
 		gustScale: [150, 40, 400, 5, 'gust patch px'],
 		gustLife: [90, 10, 400, 5, 'gust life s'],
@@ -78,6 +77,9 @@
 		const scene = {
 			p: p,
 			width: map ? map.width : WORLD_W, height: map ? map.height : WORLD_H, count: count,
+			periodic: !!(map && map.periodic), wind: Weather.createWind(p.seed),
+			/* gust lattice cells per period on a torus (0 = unwrapped) */
+			gustCellsX: 0, gustCellsY: 0,
 			x: new Float64Array(count), y: new Float64Array(count),
 			H: new Float64Array(count), spin: new Float64Array(count),
 			clearC: new Float64Array(count), grip: new Float64Array(count),
@@ -165,22 +167,34 @@
 		return w > -1 && w < 1 ? (1 - w * w) * (1 - w * w) : 0;
 	}
 
+	/* minimum-image offset on a torus; plain offset otherwise */
+	function delta(d, size, periodic) {
+		return periodic ? d - size * Math.round(d / size) : d;
+	}
+
+	function wrap(v, size) {
+		return v - size * Math.floor(v / size);
+	}
+
 	function smoothstep(a, b, x) {
 		const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 		return t * t * (3 - 2 * t);
 	}
 
-	/* Per-step state: wind with a slow sway, the frozen-turbulence frame the
-	 * gust pattern rides in (base direction, no sway, so GLSL matches) and ports. */
+	/* Per-step state: the shared wind, the frozen-turbulence frame the gust
+	 * pattern rides in (the path the wind has blown, so gusts travel with
+	 * it) and ports. A torus fits a whole number of gust cells per period. */
 	function prepare(scene, t) {
 		const p = scene.p;
-		const base = p.windDeg * Math.PI / 180;
-		const angle = base + p.windTurn * Math.PI / 180 * Math.sin(TAU * t / p.windPeriod);
+		if (scene.wind.seed !== p.seed >>> 0) scene.wind = Weather.createWind(p.seed);
+		const wind = Weather.windAt(scene.wind, t);
 		scene.t = t;
-		scene.windX = p.wind * Math.cos(angle);
-		scene.windY = p.wind * Math.sin(angle);
-		scene.gustX = p.wind * Math.cos(base) * t;
-		scene.gustY = p.wind * Math.sin(base) * t;
+		scene.windX = p.wind * Math.cos(wind.angle);
+		scene.windY = p.wind * Math.sin(wind.angle);
+		scene.gustX = p.wind * wind.x;
+		scene.gustY = p.wind * wind.y;
+		scene.gustCellsX = scene.periodic ? Math.max(1, Math.round(scene.width / p.gustScale)) : 0;
+		scene.gustCellsY = scene.periodic ? Math.max(1, Math.round(scene.height / p.gustScale)) : 0;
 		for (let i = 0; i < scene.count; i++) {
 			const a = scene.portPhase[i] + scene.portOmega[i] * t;
 			const r = PORT_U * scene.H[i];
@@ -198,24 +212,33 @@
 		return World.hash01(World.hashBits(seed, z, 0x719), x, y);
 	}
 
+	function cellIndex(i, period) {
+		return period ? i - period * Math.floor(i / period) : i;
+	}
+
 	/* Trilinear value noise in [0, 1]; the integer lattice hash is the same
-	 * 32-bit avalanche as OrbitWorld, which GLSL reproduces with uint math. */
-	function noise3(seed, x, y, z) {
+	 * 32-bit avalanche as OrbitWorld, which GLSL reproduces with uint math.
+	 * Optional lattice periods tile it on a torus (CPU only: the WebGL
+	 * prototype is a bounded map). */
+	function noise3(seed, x, y, z, periodX = 0, periodY = 0) {
 		const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
 		const u = fade(x - ix), v = fade(y - iy), w = fade(z - iz);
-		const a0 = lattice(seed, ix, iy, iz), b0 = lattice(seed, ix + 1, iy, iz);
-		const c0 = lattice(seed, ix, iy + 1, iz), d0 = lattice(seed, ix + 1, iy + 1, iz);
-		const a1 = lattice(seed, ix, iy, iz + 1), b1 = lattice(seed, ix + 1, iy, iz + 1);
-		const c1 = lattice(seed, ix, iy + 1, iz + 1), d1 = lattice(seed, ix + 1, iy + 1, iz + 1);
+		const x0 = cellIndex(ix, periodX), x1 = cellIndex(ix + 1, periodX);
+		const y0 = cellIndex(iy, periodY), y1 = cellIndex(iy + 1, periodY);
+		const a0 = lattice(seed, x0, y0, iz), b0 = lattice(seed, x1, y0, iz);
+		const c0 = lattice(seed, x0, y1, iz), d0 = lattice(seed, x1, y1, iz);
+		const a1 = lattice(seed, x0, y0, iz + 1), b1 = lattice(seed, x1, y0, iz + 1);
+		const c1 = lattice(seed, x0, y1, iz + 1), d1 = lattice(seed, x1, y1, iz + 1);
 		const z0 = (a0 + (b0 - a0) * u) * (1 - v) + (c0 + (d0 - c0) * u) * v;
 		const z1 = (a1 + (b1 - a1) * u) * (1 - v) + (c1 + (d1 - c1) * u) * v;
 		return z0 + (z1 - z0) * w;
 	}
 
 	function gustAt(scene, x, y) {
-		const p = scene.p;
-		const n = noise3(scene.seedGust, (x - scene.gustX) / p.gustScale,
-			(y - scene.gustY) / p.gustScale, scene.t / p.gustLife);
+		const p = scene.p, cx = scene.gustCellsX, cy = scene.gustCellsY;
+		const sx = cx ? scene.width / cx : p.gustScale, sy = cy ? scene.height / cy : p.gustScale;
+		const n = noise3(scene.seedGust, (x - scene.gustX) / sx,
+			(y - scene.gustY) / sy, scene.t / p.gustLife, cx, cy);
 		return Math.max(0, 1 + p.gust * (2 * n - 1) * 1.8);
 	}
 
@@ -230,7 +253,8 @@
 		const p = scene.p;
 		let resist = 0, sx = 0, sy = 0;
 		for (let i = 0; i < scene.count; i++) {
-			const dx = x - scene.x[i], dy = y - scene.y[i];
+			const dx = delta(x - scene.x[i], scene.width, scene.periodic);
+			const dy = delta(y - scene.y[i], scene.height, scene.periodic);
 			const R = scene.H[i] * p.holdR;
 			const d2 = dx * dx + dy * dy;
 			if (d2 >= R * R) continue;
@@ -264,7 +288,8 @@
 		let sum = 0;
 		for (let i = 0; i < scene.count; i++) {
 			if (!scene.source[i]) continue;
-			const dx = x - scene.x[i], dy = y - scene.y[i];
+			const dx = delta(x - scene.x[i], scene.width, scene.periodic);
+			const dy = delta(y - scene.y[i], scene.height, scene.periodic);
 			const d = Math.sqrt(dx * dx + dy * dy) + 1e-6;
 			const r = ring(d / scene.H[i]);
 			if (r > 0) sum += scene.level[i] * r * pulseAt(scene, i, dx / d, dy / d);
@@ -278,10 +303,12 @@
 		const p = scene.p;
 		let k = 0;
 		const C = scene.clearC[i] * p.clearR;
-		const dx = x - scene.x[i], dy = y - scene.y[i];
+		const dx = delta(x - scene.x[i], scene.width, scene.periodic);
+		const dy = delta(y - scene.y[i], scene.height, scene.periodic);
 		const c2 = (dx * dx + dy * dy) / (C * C);
 		if (c2 < 1) k += p.clear * (1 - c2) * (1 - c2);
-		const px = x - scene.portX[i], py = y - scene.portY[i];
+		const px = delta(x - scene.portX[i], scene.width, scene.periodic);
+		const py = delta(y - scene.portY[i], scene.height, scene.periodic);
 		const p2 = (px * px + py * py) / (PORT_CLEAR_R * PORT_CLEAR_R);
 		if (p2 < 1) k += p.clear * p.portClear * (1 - p2) * (1 - p2);
 		return k;
@@ -305,16 +332,19 @@
 		};
 	}
 
-	/* Cell-centred bilinear read; outside the map is empty space. */
+	/* Cell-centred bilinear read; outside a bounded map is empty space, a
+	 * torus wraps. */
 	function gridAt(scene, grid, gw, gh, x, y) {
 		const fx = x / scene.width * gw - 0.5, fy = y / scene.height * gh - 0.5;
 		const ix = Math.floor(fx), iy = Math.floor(fy);
 		const u = fx - ix, v = fy - iy;
-		return (cell(grid, gw, gh, ix, iy) * (1 - u) + cell(grid, gw, gh, ix + 1, iy) * u) * (1 - v) +
-			(cell(grid, gw, gh, ix, iy + 1) * (1 - u) + cell(grid, gw, gh, ix + 1, iy + 1) * u) * v;
+		const w = scene.periodic;
+		return (cell(grid, gw, gh, ix, iy, w) * (1 - u) + cell(grid, gw, gh, ix + 1, iy, w) * u) * (1 - v) +
+			(cell(grid, gw, gh, ix, iy + 1, w) * (1 - u) + cell(grid, gw, gh, ix + 1, iy + 1, w) * u) * v;
 	}
 
-	function cell(grid, gw, gh, i, j) {
+	function cell(grid, gw, gh, i, j, periodic) {
+		if (periodic) return grid[cellIndex(j, gh) * gw + cellIndex(i, gw)];
 		return i < 0 || j < 0 || i >= gw || j >= gh ? 0 : grid[j * gw + i];
 	}
 
@@ -342,7 +372,8 @@
 				m.produceRate += p.produce * Math.max(0, p.cap * sourceAt(scene, x, y) - rho) * area;
 				if (rho <= 0) continue;
 				for (let n = 0; n < scene.count; n++) {
-					const dx = x - scene.x[n], dy = y - scene.y[n];
+					const dx = delta(x - scene.x[n], scene.width, scene.periodic);
+					const dy = delta(y - scene.y[n], scene.height, scene.periodic);
 					if (dx * dx + dy * dy < scene.H[n] * scene.H[n]) m.halo[n] += rho * area;
 					m.planetClear[n] += planetClearAt(scene, n, x, y) * rho * area;
 				}
@@ -359,7 +390,7 @@
 		WORLD_W, WORLD_H, MAX_PLANETS, DT, PARAMS, SALT_GUST, SALT_PULSE,
 		RING_U, RING_W, HOLD_IN, SWIRL_IN, CORE_CLEAR_U, PORT_U, PORT_CLEAR_R,
 		CONTOURS: Weather.CONTOURS, FILL: Weather.FILL[Weather.WEAR], LINES: Weather.LINES[Weather.WEAR],
-		defaults, create, layout, prepare, noise3, gustAt, flowAt, pulseAt, sourceAt,
+		defaults, create, layout, prepare, delta, wrap, noise3, gustAt, flowAt, pulseAt, sourceAt,
 		planetClearAt, clearAt, ring, createMetrics, measure, gridAt
 	};
 	if (isNode) module.exports = api;

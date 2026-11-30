@@ -39,20 +39,89 @@
 		return periodic ? d - size * Math.round(d / size) : d;
 	}
 
-	/* Shape field: sparse polar-noise clouds and a curved distance-field belt.
-	 * The L4/L2 blend follows the reference's metaball rule.
+	const TAU = Math.PI * 2;
+
+	/* The shared space wind (user decision 2026-11-30): every WIND_LEG
+	 * seconds the heading turns to the next seeded compass direction by the
+	 * shorter arc at a steady rate (at most 0.1°/s). Leg k's heading is a
+	 * hash of the map seed and k, so the wind at any time is a pure function
+	 * of seed and time — nothing to save. The debris field and the natural
+	 * weather both read it. */
+	const WIND_LEG = 1800;
+	const SALT_WIND = 0x3d1;
+
+	/* `angle` (radians, world axes) and the unit-speed path travelled since
+	 * t = 0 (`x`, `y`) after windAt; `leg`/`sum*` cache the finished legs,
+	 * summed in leg order from 0 whatever the call cadence, so results never
+	 * depend on which times were asked before. */
+	function createWind(seed) {
+		return { seed: seed >>> 0, leg: 0, sumX: 0, sumY: 0, angle: 0, x: 0, y: 0 };
+	}
+
+	function legHeading(seed, k) {
+		return TAU * World.hash01(seed, k, SALT_WIND);
+	}
+
+	function legArc(seed, k, heading) {
+		const arc = legHeading(seed, k + 1) - heading;
+		return arc - TAU * Math.round(arc / TAU);
+	}
+
+	/* unit-speed travel over the first f of a leg turning steadily from h by
+	 * arc: ∫cos(h + arc·s) ds = f·cos(h + arc·f/2)·sinc(arc·f/2), into x/y */
+	function legTravel(wind, h, arc, f) {
+		const half = arc * f * 0.5;
+		const d = f * WIND_LEG * (half === 0 ? 1 : Math.sin(half) / half);
+		wind.x = d * Math.cos(h + half);
+		wind.y = d * Math.sin(h + half);
+	}
+
+	/* the wind at simulation time t >= 0 */
+	function windAt(wind, t) {
+		const k = Math.floor(t / WIND_LEG);
+		if (k < wind.leg) {
+			wind.leg = 0;
+			wind.sumX = 0;
+			wind.sumY = 0;
+		}
+		while (wind.leg < k) {
+			const h = legHeading(wind.seed, wind.leg);
+			legTravel(wind, h, legArc(wind.seed, wind.leg, h), 1);
+			wind.sumX += wind.x;
+			wind.sumY += wind.y;
+			wind.leg += 1;
+		}
+		const h = legHeading(wind.seed, k);
+		const arc = legArc(wind.seed, k, h);
+		const f = t / WIND_LEG - k;
+		legTravel(wind, h, arc, f);
+		wind.x += wind.sumX;
+		wind.y += wind.sumY;
+		wind.angle = h + arc * f;
+		return wind;
+	}
+
+	/* Shape field: sparse polar-noise clouds and a curved distance-field
+	 * front. The L4/L2 blend follows the reference's metaball rule.
 	 * prepareField is called once per requested time, never per sample. */
 	const ANGLES = 32;
 	const CLOUDS = 9;
 	const BELT_POINTS = 12;
 	const BELT_SEGMENTS = 12;
 	const SOURCES = CLOUDS + BELT_POINTS;
-	const TAU = Math.PI * 2;
+	/* the approved prototype drift (size/1600, −size/2600 per second): its
+	 * speed, now along the shared wind */
+	const DRIFT_SPEED = Math.hypot(1 / 1600, 1 / 2600);
+	/* An open front across the wind (user decision 2026-11-30), shorter than
+	 * the shortest torus period so it never meets its own image; the ends
+	 * taper to nothing. */
+	const FRONT_LENGTH = 0.9;
 
 	function createField(world, effect) {
 		return {
 			world: { seed: world.seed, width: world.width, height: world.height, periodic: !!world.periodic },
 			effect: effect,
+			wind: createWind(world.seed),
 			x: new Float64Array(SOURCES), y: new Float64Array(SOURCES),
 			radius: new Float64Array(SOURCES), strength: new Float64Array(SOURCES),
 			rim: new Float64Array(SOURCES * ANGLES),
@@ -60,7 +129,9 @@
 			beltX: new Float64Array(BELT_SEGMENTS), beltY: new Float64Array(BELT_SEGMENTS),
 			beltDX: new Float64Array(BELT_SEGMENTS), beltDY: new Float64Array(BELT_SEGMENTS),
 			beltInvLength2: new Float64Array(BELT_SEGMENTS),
-			beltWidth: 0, beltPeak: 0, spanX: 0, spanY: 0
+			beltWidth: 0, beltPeak: 0, spanX: 0, spanY: 0,
+			/* front centre, wind unit vector, length; a point scratch */
+			frontX: 0, frontY: 0, windX: 1, windY: 0, frontLength: 0, pointX: 0, pointY: 0
 		};
 	}
 
@@ -68,28 +139,36 @@
 		return World.hash01(seed, i, salt);
 	}
 
-	/* A smooth seeded curve. Points and
-	 * distance segments share this curve, so accents stay attached as it evolves. */
-	function beltY(seed, u, z) {
-		const phase = TAU * random(seed, 0, 21);
-		const bend = 0.06 + 0.07 * random(seed, 0, 22);
-		const slope = 0.35 + 0.20 * random(seed, 0, 23);
-		return 0.5 + slope * (u - 0.5) +
-			bend * Math.sin(TAU * u + phase + z * 0.7) +
-			0.025 * Math.sin(2 * TAU * u - phase - z * 0.9);
+	/* along-front taper: 0 at both ends, 1 at the middle */
+	function taper(u) {
+		return 4 * u * (1 - u);
 	}
 
-	function prepareBelt(scene, seed, z, shiftX, shiftY) {
-		const world = scene.world;
-		const size = Math.min(world.width, world.height);
+	/* The point at u (0..1 along the front) bent along the wind by a smooth
+	 * seeded curve, plus `across` world units downwind, into pointX/Y. The
+	 * segments and the accents share it, so accents stay attached as it
+	 * evolves. */
+	function frontPoint(scene, seed, u, z, across) {
+		const size = Math.min(scene.world.width, scene.world.height);
+		const phase = TAU * random(seed, 0, 21);
+		const bend = 0.06 + 0.07 * random(seed, 0, 22);
+		const off = size * (bend * Math.sin(TAU * u + phase + z * 0.7) +
+			0.025 * Math.sin(2 * TAU * u - phase - z * 0.9)) + across;
+		const along = (u - 0.5) * scene.frontLength;
+		scene.pointX = scene.frontX - scene.windY * along + scene.windX * off;
+		scene.pointY = scene.frontY + scene.windX * along + scene.windY * off;
+	}
+
+	function prepareBelt(scene, seed, z) {
+		const size = Math.min(scene.world.width, scene.world.height);
 		scene.beltWidth = size * (0.035 + 0.01 * random(seed, 0, 24));
 		scene.beltPeak = 0.23 + 0.04 * random(seed, 0, 25);
-		let x = 0.12 * world.width + shiftX;
-		let y = beltY(seed, 0, z) * world.height + shiftY;
+		frontPoint(scene, seed, 0, z, 0);
+		let x = scene.pointX;
+		let y = scene.pointY;
 		for (let i = 0; i < BELT_SEGMENTS; i++) {
-			const u = (i + 1) / BELT_SEGMENTS;
-			const nextX = (0.12 + 0.76 * u) * world.width + shiftX;
-			const nextY = beltY(seed, u, z) * world.height + shiftY;
+			frontPoint(scene, seed, (i + 1) / BELT_SEGMENTS, z, 0);
+			const nextX = scene.pointX, nextY = scene.pointY;
 			const dx = nextX - x, dy = nextY - y;
 			scene.beltX[i] = (x + nextX) * 0.5;
 			scene.beltY[i] = (y + nextY) * 0.5;
@@ -101,9 +180,10 @@
 		}
 	}
 
+	/* the front's value: the strongest tapered segment profile (the front
+	 * thins and fades toward its ends) */
 	function beltAt(scene, x, y) {
-		const width2 = scene.beltWidth * scene.beltWidth;
-		let nearest2 = width2;
+		let best = 0;
 		for (let i = 0; i < BELT_SEGMENTS; i++) {
 			const dx = delta(x - scene.beltX[i], scene.spanX, true);
 			const dy = delta(y - scene.beltY[i], scene.spanY, true);
@@ -112,10 +192,14 @@
 				Math.abs(dy) > Math.abs(vy) * 0.5 + scene.beltWidth) continue;
 			const u = Math.max(-0.5, Math.min(0.5, (dx * vx + dy * vy) * scene.beltInvLength2[i]));
 			const ex = dx - u * vx, ey = dy - u * vy;
-			nearest2 = Math.min(nearest2, ex * ex + ey * ey);
+			const k = taper((i + 0.5 + u) / BELT_SEGMENTS);
+			const width = scene.beltWidth * (0.4 + 0.6 * k);
+			const falloff = 1 - (ex * ex + ey * ey) / (width * width);
+			if (falloff <= 0) continue;
+			const v = scene.beltPeak * k * falloff * falloff;
+			if (v > best) best = v;
 		}
-		const falloff = 1 - nearest2 / width2;
-		return scene.beltPeak * falloff * falloff;
+		return best;
 	}
 
 	function prepareField(scene, t, mode = COMBINED) {
@@ -128,11 +212,18 @@
 		const pad = world.periodic ? 0 : size * 0.3;
 		const spanX = world.width + 2 * pad;
 		const spanY = world.height + 2 * pad;
-		const shiftX = drift ? (t * size / 1600) % spanX : 0;
-		const shiftY = drift ? (-t * size / 2600) % spanY : 0;
+		const wind = windAt(scene.wind, t);
+		const shiftX = drift ? (DRIFT_SPEED * size * wind.x) % spanX : 0;
+		const shiftY = drift ? (DRIFT_SPEED * size * wind.y) % spanY : 0;
 		scene.spanX = spanX;
 		scene.spanY = spanY;
-		prepareBelt(scene, seed, z, shiftX, shiftY);
+		/* the front lies across the wind and rides it like the clouds */
+		scene.windX = Math.cos(wind.angle);
+		scene.windY = Math.sin(wind.angle);
+		scene.frontLength = FRONT_LENGTH * size;
+		scene.frontX = random(seed, 0, 26) * world.width + shiftX;
+		scene.frontY = random(seed, 0, 27) * world.height + shiftY;
+		prepareBelt(scene, seed, z);
 		for (let i = 0; i < SOURCES; i++) {
 			let x, y, r, peak;
 			if (i < CLOUDS) {
@@ -143,11 +234,13 @@
 				peak = 0.20 + 0.75 * Math.pow(random(seed, i, 7), 1.6);
 			} else {
 				const u = (i - CLOUDS + 0.15 + 0.7 * random(seed, i, 4)) / BELT_POINTS;
-				x = (0.12 + 0.76 * u) * world.width;
-				y = beltY(seed, u, z) * world.height + size * 0.045 * (random(seed, i, 5) - 0.5);
+				frontPoint(scene, seed, u, z, size * 0.045 * (random(seed, i, 5) - 0.5));
+				/* already carried by the wind with the front centre */
+				x = scene.pointX - shiftX;
+				y = scene.pointY - shiftY;
 				r = size * (0.05 + 0.03 * random(seed, i, 6));
-				/* Low-value accents thicken the continuous belt locally. */
-				peak = 0.16 + 0.26 * random(seed, i, 7);
+				/* Low-value accents thicken the continuous front locally. */
+				peak = (0.16 + 0.26 * random(seed, i, 7)) * taper(u);
 			}
 			/* Bounded maps recycle beyond the viewport; periodic maps wrap at
 			 * the seam itself. The pad is wider than every natural cloud. */
@@ -210,7 +303,7 @@
 	];
 
 	const api = { WEAR, INTERFERENCE, DRIFT, EVOLVE, COMBINED, CONTOURS, FILL, LINES,
-		createField, prepareField, sampleField };
+		WIND_LEG, createWind, windAt, createField, prepareField, sampleField };
 	if (typeof module !== 'undefined' && module.exports) module.exports = api;
 	else root.OrbitWeather = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

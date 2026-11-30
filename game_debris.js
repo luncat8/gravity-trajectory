@@ -113,7 +113,7 @@
 	 * saved pool builds at the current second instead (soft restore). */
 	function ensureDebris(market, trade, fromSecond) {
 		if (market.debris) return market.debris;
-		if (!market.galaxy || !market.planetMask || !trade || trade.periodic) return null;
+		if (!market.galaxy || !market.planetMask || !trade) return null;
 		const seed = market.politicsSeed;
 		const planets = [];
 		for (let p = 0; p < OrbitWorld.PLANETS; p++) if (planetInPlay(market, p)) planets.push(p);
@@ -122,7 +122,8 @@
 		const x = new Float64Array(count), y = new Float64Array(count);
 		const H = new Float64Array(count), spin = new Float64Array(count);
 		const clearC = new Float64Array(count), grip = new Float64Array(count);
-		/* the grid spans the flight area: scene coordinates = world + pad */
+		/* the grid spans the flight area (one period on a torus, pad 0):
+		 * scene coordinates = world + pad */
 		const ox = trade.areaPadX(), oy = trade.areaPadY();
 		const hq = new Uint8Array(OrbitWorld.PLANETS);
 		const actors = market.galaxy.actors;
@@ -144,7 +145,7 @@
 		}
 		const scene = OrbitDebris.create(debrisParams(seed), {
 			x: x, y: y, H: H, clearC: clearC, grip: grip, spin: spin, count: count,
-			width: trade.areaW(), height: trade.areaH()
+			width: trade.areaW(), height: trade.areaH(), periodic: trade.periodic
 		});
 		const engine = OrbitDebrisShapes.create(scene,
 			Math.ceil(scene.width / GRID_CELL), Math.ceil(scene.height / GRID_CELL));
@@ -305,7 +306,7 @@
 	function restoreDebris(market, data, trade, runStep) {
 		market.debris = null;
 		market.debrisStep = runStep;
-		if (!trade || !market.galaxy || !market.planetMask || trade.periodic) return;
+		if (!trade || !market.galaxy || !market.planetMask) return;
 		const second = Math.floor(GravitySim.gameSeconds(runStep) + 1e-9);
 		/* rebuild the layout from the live world (same inputs → same floats),
 		 * then overwrite every run-carried value with the record */

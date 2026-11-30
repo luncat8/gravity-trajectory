@@ -36,7 +36,9 @@ separate, stateful source model for wear: debris from planets, not natural weath
   plus `portClear ×` that around the moving port (22 px), plus natural `decay`
   everywhere. Free blobs that drift into another planet's halo slow down and are
   cleared there.
-- **wind**: `wind` px/s with a slow sway of `±windTurn°` over `windPeriod`.
+- **wind**: `wind` px/s along OrbitWeather's shared space wind (every 1800 s
+  it turns to the next seeded compass heading by the shorter arc); the gust
+  pattern rides the path it has blown.
 - Fixed `DT = 1` simulation-second steps and a seeded stream. Speed multiplies
   the simulation clock (1× = one game second per real second) and only changes
   how many steps run per frame. The step cap adapts to frame cost, and the

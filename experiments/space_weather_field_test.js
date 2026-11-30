@@ -10,19 +10,73 @@ const Weather = require('../orbit_weather.js');
 function map(seed, periodic) {
 	return World.create(seed, World.seedRandom(seed), { periodic: periodic });
 }
-function near(a, b, message) {
-	assert.ok(Math.abs(a - b) < 1e-10, message + ': ' + a + ' vs ' + b);
+function near(a, b, message, eps = 1e-10) {
+	assert.ok(Math.abs(a - b) < eps, message + ': ' + a + ' vs ' + b);
 }
 
-/* The distance-field belt must stay continuous without any accent blobs,
- * including after drift crosses a seam. Probe segment interiors and joints. */
+/* The shared wind: seeded legs of WIND_LEG s, each turning to the next
+ * heading by the shorter arc at a steady rate (at most 0.1°/s); the path is
+ * the integral of the unit heading; any call order gives the same values. */
+{
+	const wrapAngle = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+	const LEG = Weather.WIND_LEG;
+	assert.strictEqual(LEG, 1800);
+	const wind = Weather.createWind(42);
+	const quadrants = new Set();
+	let maxRate = 0;
+	for (let k = 0; k < 40; k++) {
+		Weather.windAt(wind, k * LEG);
+		const start = wind.angle;
+		quadrants.add(Math.floor((wrapAngle(start) + Math.PI) / (Math.PI / 2)));
+		Weather.windAt(wind, (k + 1) * LEG - 1e-6);
+		const end = wind.angle;
+		const turn = end - start;
+		assert.ok(Math.abs(turn) <= Math.PI + 1e-6, 'the shorter arc');
+		maxRate = Math.max(maxRate, Math.abs(turn) / LEG);
+		Weather.windAt(wind, (k + 1) * LEG);
+		near(wrapAngle(wind.angle - end), 0, 'heading continuous across a leg boundary', 1e-6);
+		Weather.windAt(wind, k * LEG + LEG / 2);
+		near(wind.angle, start + turn / 2, 'steady turn within a leg', 1e-6);
+	}
+	assert.ok(maxRate <= Math.PI / 1800 + 1e-12 && maxRate > Math.PI / 1800 * 0.5,
+		'at most 0.1°/s: ' + (maxRate * 180 / Math.PI).toFixed(4));
+	assert.strictEqual(quadrants.size, 4, 'headings cover the compass');
+	for (const t of [0.5, 900, 1799.5, 1800.5, 5000, 33333]) {
+		const h = 0.25;
+		const ahead = Weather.windAt(Weather.createWind(42), t + h);
+		const behind = Weather.windAt(Weather.createWind(42), t - h);
+		const here = Weather.windAt(Weather.createWind(42), t);
+		near((ahead.x - behind.x) / (2 * h), Math.cos(here.angle), 'path follows the heading x', 1e-5);
+		near((ahead.y - behind.y) / (2 * h), Math.sin(here.angle), 'path follows the heading y', 1e-5);
+	}
+	const direct = Weather.windAt(Weather.createWind(42), 20000);
+	const visited = Weather.createWind(42);
+	for (const t of [50000, 3, 19000, 7000, 20000]) Weather.windAt(visited, t);
+	assert.ok(direct.x === visited.x && direct.y === visited.y && direct.angle === visited.angle,
+		'the wind is a pure function of seed and time');
+	assert.notStrictEqual(Weather.windAt(Weather.createWind(43), 20000).angle, direct.angle, 'seeded');
+}
+
+/* The open front: continuous along its tapered profile (no accents),
+ * including after drift crosses a seam; it lies across the wind with the
+ * decided length; the clouds and the front ride the wind. */
+const taper = u => 4 * u * (1 - u);
 for (const seed of [1, 7, 42, 99, 1234]) {
 	for (const periodic of [false, true]) {
 		const world = map(seed, periodic);
+		const size = Math.min(world.width, world.height);
 		for (const mode of [Weather.DRIFT, Weather.EVOLVE, Weather.COMBINED]) {
 			for (const t of [0, 240, 420, 5000]) {
 				const scene = Weather.prepareField(Weather.createField(world, 1), t, mode);
-				assert.strictEqual(scene.strength.length, 9 + 12, 'sparse clouds plus 12 belt accents');
+				assert.strictEqual(scene.strength.length, 9 + 12, 'sparse clouds plus 12 front accents');
+				let chordX = 0, chordY = 0;
+				for (let i = 0; i < scene.beltX.length; i++) {
+					chordX += scene.beltDX[i];
+					chordY += scene.beltDY[i];
+				}
+				const wind = Weather.windAt(Weather.createWind(seed), t);
+				near(chordX, -Math.sin(wind.angle) * 0.9 * size, 'front across the wind x', 1e-6);
+				near(chordY, Math.cos(wind.angle) * 0.9 * size, 'front across the wind y', 1e-6);
 				scene.strength.fill(0);
 				for (let i = 0; i < scene.beltX.length; i++) {
 					for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) {
@@ -33,38 +87,42 @@ for (const seed of [1, 7, 42, 99, 1234]) {
 							y = ((y % world.height) + world.height) % world.height;
 						}
 						const v = Weather.sampleField(scene, x, y);
-						assert.ok(v >= scene.beltPeak - 1e-10 && v <= 1, 'continuous low-value belt');
+						const k = taper((i + 0.5 + u) / scene.beltX.length);
+						assert.ok(v >= scene.beltPeak * k - 1e-10 && v <= 1, 'continuous tapered front');
 						if (periodic) near(v, Weather.sampleField(scene, x + world.width,
-							y - world.height), 'nonzero belt seam');
+							y - world.height), 'front seam');
 					}
 				}
 			}
 			const before = Weather.prepareField(Weather.createField(world, 0), 0, mode);
 			const after = Weather.prepareField(Weather.createField(world, 0), 60, mode);
-			const size = Math.min(world.width, world.height);
-			if (mode === Weather.DRIFT) {
-				for (let i = 0; i < before.beltX.length; i++) {
-					near(after.beltX[i] - before.beltX[i], 60 * size / 1600, 'belt drift x');
-					near(after.beltY[i] - before.beltY[i], -60 * size / 2600, 'belt drift y');
-					near(after.beltDY[i], before.beltDY[i], 'drift preserves curve');
+			if (mode !== Weather.EVOLVE) {
+				const w = Weather.windAt(Weather.createWind(seed), 60);
+				const speed = Math.hypot(1 / 1600, 1 / 2600) * size;
+				for (let i = 0; i < 9; i++) {
+					const dx = after.x[i] - before.x[i] - speed * w.x, dy = after.y[i] - before.y[i] - speed * w.y;
+					near(dx - before.spanX * Math.round(dx / before.spanX), 0, 'cloud rides the wind x', 1e-8);
+					near(dy - before.spanY * Math.round(dy / before.spanY), 0, 'cloud rides the wind y', 1e-8);
 				}
+			}
+			if (mode === Weather.DRIFT) {
 				assert.deepStrictEqual(before.rim, after.rim, 'drift preserves blob shape');
 			} else {
 				assert.notDeepStrictEqual(before.beltDY, after.beltDY, 'curve evolves');
 			}
 			if (mode === Weather.EVOLVE) {
-				assert.deepStrictEqual(before.x, after.x, 'no horizontal drift');
+				assert.deepStrictEqual(before.x.slice(0, 9), after.x.slice(0, 9), 'no drift');
 				assert.deepStrictEqual(before.y.slice(0, 9), after.y.slice(0, 9), 'cloud centers stay fixed');
 			}
 		}
 	}
 }
 
-/* Fingerprints captured from the approved prototype's natural field before
- * extraction, excluding its two demonstration planet sources. */
+/* Fingerprints of the approved natural field (prototype 2026-11-29),
+ * re-captured with the shared wind and the open front (2026-11-30). */
 const approved = [
-	'7d37b9fa375eb3869307118ba8f4417d124bb338c7469622bc3492063f8851fb',
-	'511cf25df7316eace865d4bc5b2708f7b2413aa66750872b9f14af9672337037'
+	'd7ae3641b6f6fcd2561fedf648f6abc9cfe526030ab7977d6053d35757d9ad48',
+	'b89f8b1b9190db42b6077d8c066736290e90f12c07042711e5ef4d55eb182d71'
 ];
 for (const periodic of [false, true]) {
 	const world = map(42, periodic);

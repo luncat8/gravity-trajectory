@@ -4,8 +4,8 @@
  * natural levels; one world-clock step no matter how the calls batch; the
  * live wear law (base + gain · capped density); the rebellion spike/plateau
  * and the slow decay back to natural; the forecast helpers' arithmetic and
- * path-mean speed; and the soft persistence (pool + RNG + levels ride the
- * run record, recordings omit it).
+ * path-mean speed; the soft persistence (pool + RNG + levels ride the
+ * run record, recordings omit it); and the torus field on periodic maps.
  *
  * Run: node experiments/debris_game_test.js
  */
@@ -265,6 +265,48 @@ check('persistence: the pool rides the run record, recordings omit it', () => {
 	for (let b = 0; b < OrbitDebrisShapes.MAX_BLOBS; b++) if (fieldC.engine.alive[b]) aliveC++;
 	assert.strictEqual(aliveC, 0, 'old-format pool dropped');
 	assert.strictEqual(fieldC.engine.t, 2108, 'fresh field stands at the restored second');
+});
+
+check('periodic maps: the field wraps the torus, halos on the planets, reads seamless', () => {
+	const pageT = loadPage({ search: mapSearch(42), storage: {} });
+	pageT.runFrames(1, 16);
+	const runT = expr => vm.runInContext(expr, pageT.context);
+	const mask = new Array(World.PLANETS).fill('0');
+	for (const p of [0, 1, 2, 3, 10, 20, 45, 72, 100, 130, 160, 191]) mask[p] = '1';
+	assert.ok(pageT.context.startMapRecord({
+		v: 1, kind: 'start', name: 'periodic sparse 12', fft: true, seed: 11, universe: 12,
+		seats: [100, 191], targetPay: 1.4, rule: 'career', bot: 'easy', player: 'bot',
+		cheat: null, startMode: 'planet', rate: 1, gs: 1, fs: 1, ws: 1, ps: 1, rs: 1, ys: 1,
+		ht: false, state: { mask: mask.join('') }
+	}), 'periodic career starts');
+	runT('GravityScene.drainCareerPlanning()');
+	const marketT = runT('game.market'), tradeT = runT('tradeSim'), careerT = runT('game.career');
+	assert.strictEqual(tradeT.periodic, true);
+	GravityGame.advanceDebris(marketT, tradeT, 1);
+	const field = marketT.debris;
+	assert.ok(field, 'a torus builds the field');
+	const scene = field.scene, W = tradeT.worldW, H = tradeT.worldH;
+	assert.ok(scene.periodic && scene.width === W && scene.height === H && field.ox === 0 && field.oy === 0,
+		'one period, no pad');
+	assert.strictEqual(scene.x[0], tradeT.planetX[field.planet[0]], 'halo on its planet');
+	/* every planet a rebel source: plenty of debris to carry over the seams */
+	for (let i = 0; i < scene.count; i++) marketT.rebel[field.planet[i]] = 1;
+	GravityGame.advanceDebris(marketT, tradeT, 120 * 1500);
+	assert.strictEqual(field.engine.t, 1500);
+	assert.strictEqual(field.engine.exported, 0, 'nothing leaves a torus');
+	assert.ok(field.engine.live > 30, 'debris grows: ' + field.engine.live);
+	let seen = 0;
+	for (let k = 0; k < 400; k++) {
+		const x = (k * 97.3) % W, y = (k * 61.7) % H;
+		const here = GravityGame.debrisWearAt(careerT, x, y);
+		if (here > 1) seen++;
+		assert.ok(Math.abs(here - GravityGame.debrisWearAt(careerT, x + W, y - H)) < 1e-6, 'wear reads wrap');
+	}
+	assert.ok(seen > 10, 'debris read on the torus: ' + seen);
+	const saved = GravityGame.captureDebris(marketT);
+	GravityGame.restoreDebris(marketT, saved, tradeT, 120 * 1500);
+	assert.strictEqual(JSON.stringify(GravityGame.captureDebris(marketT)), JSON.stringify(saved),
+		'the torus pool round-trips');
 });
 
 console.log('DEBRIS GAME OK · ' + checks + ' checks');

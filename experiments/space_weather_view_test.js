@@ -3,8 +3,8 @@
  * the view select and its setting, career-only wiring, the shared clock (pause, run,
  * seek), cache invalidation (effect, topology, seed), torus seams, sliced rebuilds,
  * and that drawing never touches the save payload, the world clock or Math.random.
- * The wear view shows the live debris field (empty until the first clock step,
- * empty on periodic maps); interference keeps the natural-weather preview.
+ * The wear view shows the live debris field (empty until the first clock step;
+ * periodic maps wrap it); interference keeps the natural-weather preview.
  *
  * Run: node experiments/space_weather_view_test.js
  */
