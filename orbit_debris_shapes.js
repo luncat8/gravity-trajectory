@@ -19,7 +19,6 @@
 	const TAU = Math.PI * 2;
 	const SALT_SPAWN = 0xb10b;
 	const SALT_RIM = 0x217;
-	const SPAWN_R = 0.22;	// new blob radius × H
 	const SPAWN_PEAK = 0.45;	// new blob peak density × cap
 	const SPAWN_TRIES = 6;	// candidate angles; the clumpiest wins
 	const MIN_MASS = 2;	// a thinner blob is swept up as cleared
@@ -81,7 +80,7 @@
 			if (!s.source[i]) continue;
 			const capMass = p.cap * s.ringArea[i] * s.level[i];
 			engine.budget[i] += p.produce * Math.max(0, capMass - haloMass(engine, i)) * Scene.DT;
-			const r = SPAWN_R * s.H[i];
+			const r = p.blobR * s.H[i];
 			const mass = SPAWN_PEAK * p.cap * Math.PI * r * r / 3;
 			while (engine.budget[i] >= mass) {
 				engine.budget[i] -= mass;

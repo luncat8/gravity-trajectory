@@ -50,6 +50,7 @@
 		holdR: [1, 0.5, 1.6, 0.05, 'hold radius ×H'],
 		swirl: [3, 0, 10, 0.1, 'orbit swirl px/s'],
 		produce: [0.02, 0, 0.1, 0.001, 'source fill /s'],
+		blobR: [0.22, 0.1, 0.5, 0.01, 'new blob radius ×H (shapes)'],
 		pulse: [1, 0, 2, 0.05, 'source clumping'],
 		cap: [1, 0.2, 2, 0.05, 'source density cap'],
 		clear: [0.03, 0, 0.2, 0.002, 'planet clearing /s'],
@@ -78,6 +79,7 @@
 			width: map ? map.width : WORLD_W, height: map ? map.height : WORLD_H, count: count,
 			x: new Float64Array(count), y: new Float64Array(count),
 			H: new Float64Array(count), spin: new Float64Array(count),
+			clearC: new Float64Array(count),
 			level: new Float64Array(count), source: new Uint8Array(count),
 			ringArea: new Float64Array(count),
 			portPhase: new Float64Array(count), portOmega: new Float64Array(count),
@@ -91,14 +93,18 @@
 		return scene;
 	}
 
-	/* Caller-supplied geometry: positions, halo radii and spin only; the
-	 * ring area follows H and the source levels are the caller's to set. */
+	/* Caller-supplied geometry: positions, halo radii, core clearing radii
+	 * and spin; the ring area follows H and the source levels are the
+	 * caller's to set. The game's halo outgrows the planet (a wide debris
+	 * belt), so its core clearing radius is supplied apart from H. */
 	function applyMap(scene, map) {
-		scene.x.set(map.x.subarray ? map.x.subarray(0, scene.count) : map.x);
-		scene.y.set(map.y.subarray ? map.y.subarray(0, scene.count) : map.y);
-		scene.H.set(map.H.subarray ? map.H.subarray(0, scene.count) : map.H);
-		scene.spin.set(map.spin.subarray ? map.spin.subarray(0, scene.count) : map.spin);
-		for (let i = 0; i < scene.count; i++) scene.ringArea[i] = scene.H[i] * scene.H[i] * ringIntegral();
+		const n = scene.count;
+		scene.x.set(map.x.subarray(0, n));
+		scene.y.set(map.y.subarray(0, n));
+		scene.H.set(map.H.subarray(0, n));
+		scene.clearC.set(map.clearC.subarray(0, n));
+		scene.spin.set(map.spin.subarray(0, n));
+		for (let i = 0; i < n; i++) scene.ringArea[i] = scene.H[i] * scene.H[i] * ringIntegral();
 	}
 
 	/* Sources draw bigger halos so their ring is worth watching. */
@@ -119,6 +125,7 @@
 			scene.x[i] = bestX;
 			scene.y[i] = bestY;
 			scene.H[i] = H;
+			scene.clearC[i] = CORE_CLEAR_U * H;
 			scene.spin[i] = rand() < 0.5 ? -1 : 1;
 			scene.source[i] = source ? 1 : 0;
 			scene.level[i] = source ? 1 : 0;
@@ -259,11 +266,12 @@
 		return sum;
 	}
 
-	/* Clearing rate of planet i alone (1/s): core + its port. */
+	/* Clearing rate of planet i alone (1/s): core + its port. The prototype
+	 * layout's core radius is CORE_CLEAR_U · H, which the GLSL assumes. */
 	function planetClearAt(scene, i, x, y) {
 		const p = scene.p;
 		let k = 0;
-		const C = CORE_CLEAR_U * scene.H[i] * p.clearR;
+		const C = scene.clearC[i] * p.clearR;
 		const dx = x - scene.x[i], dy = y - scene.y[i];
 		const c2 = (dx * dx + dy * dy) / (C * C);
 		if (c2 < 1) k += p.clear * (1 - c2) * (1 - c2);

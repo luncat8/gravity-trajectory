@@ -45,6 +45,24 @@ check('the field builds on the first clock step: clean worlds, seeded levels', (
 	const scene = field.scene;
 	assert.strictEqual(scene.width, World.AREA_W, 'field spans the flight area');
 	assert.strictEqual(scene.height, World.AREA_H);
+	/* scene coordinates are world + pad: the halos sit on the planets and
+	 * the grid covers the flight area, not the world's top-left corner */
+	assert.strictEqual(field.ox, World.AREA_PAD_X);
+	assert.strictEqual(field.oy, World.AREA_PAD_Y);
+	assert.strictEqual(scene.x[0], trade.planetX[field.planet[0]] + World.AREA_PAD_X, 'halo on its planet');
+	assert.strictEqual(scene.y[0], trade.planetY[field.planet[0]] + World.AREA_PAD_Y);
+	/* the halo outgrows the well; the core still clears only the well */
+	assert.ok(Math.abs(scene.H[0] / scene.clearC[0] - 3.5 / 0.5) < 1e-9, 'halo 3.5 wells, core 0.5 well');
+	assert.strictEqual(scene.p.blobR, 0.3, 'game blob radius');
+	field.gridT = field.engine.t;
+	field.engine.grid.fill(1);
+	const pad = 16; // one grid cell in: past the cell-centred fade
+	assert.ok(GravityGame.debrisWearAt(career, -World.AREA_PAD_X + pad, -World.AREA_PAD_Y + pad) > 2.9,
+		'the top-left flight-area corner is on the grid');
+	assert.strictEqual(GravityGame.debrisWearAt(career, World.AREA_W, World.AREA_H), 1,
+		'past the bottom-right flight-area edge is empty space');
+	field.engine.grid.fill(0);
+	field.gridT = -1;
 	assert.strictEqual(scene.count, run(env, 'GravityScene.planetCount()'),
 		'one halo per in-play planet');
 	for (let i = 0; i < scene.count; i++) {
@@ -108,8 +126,8 @@ check('path mean density: correct and fast enough to price every forecast', () =
 	const count = 14400; // the career flight cap, one point per physics step
 	const probe = { predCount: count, predX: new Float64Array(count), predY: new Float64Array(count) };
 	for (let k = 0; k < count; k++) {
-		probe.predX[k] = (k * 17) % World.AREA_W;
-		probe.predY[k] = (k * 29) % World.AREA_H;
+		probe.predX[k] = (k * 17) % World.AREA_W - World.AREA_PAD_X;
+		probe.predY[k] = (k * 29) % World.AREA_H - World.AREA_PAD_Y;
 	}
 	field.gridT = field.engine.t;
 	field.engine.grid.fill(0);

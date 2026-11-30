@@ -38,13 +38,21 @@
 	const REBEL_MED = 0.65;
 	const REBEL_SETTLE_SEC = 300;
 	const DECAY_SEC = 1200;
-	/* halo radius from the well: heavy planets grow the bigger belts */
+	/* well radius from the gravity: heavy planets grow the bigger belts */
 	const H_BASE = 56;
 	const H_PER_G = 9;
 	const H_MIN = 46;
 	const H_MAX = 110;
-	/* one density cell per GRID_CELL world px; the pool splats into it lazily */
-	const GRID_CELL = 8;
+	/* The debris halo (ring, hold, swirl) spans HALO_SCALE wells and new
+	 * blobs BLOB_R halos, so the wear map reads at the natural clouds' scale
+	 * (radii 80–210 px) while the ring still hugs its planet; the core
+	 * clears only its own well (CORE_CLEAR_U of it). */
+	const HALO_SCALE = 3.5;
+	const BLOB_R = 0.3;
+	/* one density cell per GRID_CELL world px; the pool splats into it lazily.
+	 * New blobs are >= 48 px in radius, so 16 px cells read them smoothly at
+	 * a quarter of the 8 px splat cost (per-cell rim lookups dominate). */
+	const GRID_CELL = 16;
 
 	function debrisParams(seed) {
 		const p = OrbitDebris.defaults();
@@ -52,6 +60,7 @@
 		/* port exposure is deferred (0.8.8 slice D): only ship wear reads
 		 * this field, so the ports do not clear debris around themselves */
 		p.portClear = 0;
+		p.blobR = BLOB_R;
 		return p;
 	}
 
@@ -94,6 +103,9 @@
 		if (count === 0) return null;
 		const x = new Float64Array(count), y = new Float64Array(count);
 		const H = new Float64Array(count), spin = new Float64Array(count);
+		const clearC = new Float64Array(count);
+		/* the grid spans the flight area: scene coordinates = world + pad */
+		const ox = trade.areaPadX(), oy = trade.areaPadY();
 		const hq = new Uint8Array(OrbitWorld.PLANETS);
 		const actors = market.galaxy.actors;
 		for (let i = 0; i < actors.length; i++) {
@@ -103,14 +115,16 @@
 		for (let i = 0; i < count; i++) {
 			const p = planets[i];
 			g[i] = wellAt(market, seed, p);
-			x[i] = trade.planetX[p];
-			y[i] = trade.planetY[p];
-			H[i] = hRadius(g[i]);
+			x[i] = trade.planetX[p] + ox;
+			y[i] = trade.planetY[p] + oy;
+			const well = hRadius(g[i]);
+			H[i] = HALO_SCALE * well;
+			clearC[i] = OrbitDebris.CORE_CLEAR_U * well;
 			spin[i] = OrbitWorld.hash01(seed, p, SALT_SPIN) < 0.5 ? -1 : 1;
 		}
 		const scene = OrbitDebris.create(debrisParams(seed), {
-			x: x, y: y, H: H, spin: spin, count: count,
-			width: OrbitWorld.AREA_W, height: OrbitWorld.AREA_H
+			x: x, y: y, H: H, clearC: clearC, spin: spin, count: count,
+			width: trade.areaW(), height: trade.areaH()
 		});
 		const engine = OrbitDebrisShapes.create(scene,
 			Math.ceil(scene.width / GRID_CELL), Math.ceil(scene.height / GRID_CELL));
@@ -132,7 +146,7 @@
 			scene.source[i] = level[i] > 0 ? 1 : 0;
 		}
 		market.debris = {
-			scene: scene, engine: engine, planet: Int32Array.from(planets),
+			scene: scene, engine: engine, ox: ox, oy: oy, planet: Int32Array.from(planets),
 			natural: natural, level: level, timer: timer, decayFrom: decayFrom,
 			prevRebel: prevRebel, pgrid: new Float32Array(engine.grid.length),
 			gridT: -1, pgridT: -1
@@ -202,7 +216,8 @@
 		const field = market && market.debris;
 		if (!field) return 1;
 		const grid = ensureGrid(field);
-		const rho = OrbitDebris.gridAt(field.scene, grid, field.engine.gw, field.engine.gh, x, y);
+		const rho = OrbitDebris.gridAt(field.scene, grid, field.engine.gw, field.engine.gh,
+			x + field.ox, y + field.oy);
 		return 1 + WEAR_DEBRIS_GAIN * (rho > WEAR_DEBRIS_RHO_CAP ? WEAR_DEBRIS_RHO_CAP : rho);
 	}
 
@@ -216,9 +231,10 @@
 		if (!field || !sim || sim.predCount < 2) return 0;
 		const grid = ensureGrid(field);
 		const scene = field.scene, gw = field.engine.gw, gh = field.engine.gh;
+		const ox = field.ox, oy = field.oy;
 		let sum = 0;
 		for (let k = 0; k < sim.predCount; k++) {
-			const rho = OrbitDebris.gridAt(scene, grid, gw, gh, sim.predX[k], sim.predY[k]);
+			const rho = OrbitDebris.gridAt(scene, grid, gw, gh, sim.predX[k] + ox, sim.predY[k] + oy);
 			sum += rho > WEAR_DEBRIS_RHO_CAP ? WEAR_DEBRIS_RHO_CAP : rho;
 		}
 		return sum / sim.predCount;
@@ -230,9 +246,10 @@
 	function debrisViewAt(field, x, y, frac) {
 		const grid = ensureGrid(field);
 		const scene = field.scene, gw = field.engine.gw, gh = field.engine.gh;
-		const cur = OrbitDebris.gridAt(scene, grid, gw, gh, x, y);
+		const sx = x + field.ox, sy = y + field.oy;
+		const cur = OrbitDebris.gridAt(scene, grid, gw, gh, sx, sy);
 		if (field.pgridT !== field.engine.t - 1) return cur;
-		const prev = OrbitDebris.gridAt(scene, field.pgrid, gw, gh, x, y);
+		const prev = OrbitDebris.gridAt(scene, field.pgrid, gw, gh, sx, sy);
 		return prev + (cur - prev) * (frac > 0 ? frac < 1 ? frac : 1 : 0);
 	}
 

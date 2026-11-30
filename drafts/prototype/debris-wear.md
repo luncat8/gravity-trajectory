@@ -109,6 +109,12 @@ represent. Blobs give crisper clumps; the grid gives continuous tongues.
   RNG stream and level clocks ride the saved run full-precision at original
   slots (exact continuation), recordings omit the pool. The WebGL grid stays
   prototype-only.
+- **Game scale:** the game halo spans 3.5 wells (`H = 3.5 · clamp(56 + 9g,
+  46, 110)`) and new blobs `blobR = 0.3 H` (prototype default 0.22), so the
+  wear map reads at the natural clouds' scale (radii 80–210 px) instead of
+  ~40 px rings; the planet core still clears only its own well
+  (`0.5 · well`, supplied apart from H as `clearC`). The scene sits in
+  flight-area coordinates (world + pad), grid cells 16 px.
 - **Port exposure (`port ρ`):** deferred with the port/repair economy — the
   game field clears at `portClear = 0`; only ship wear reads ρ.
 
