@@ -2,7 +2,7 @@
  * Debris vs interference scale still: boots a career page (seed from argv,
  * default 42), steps the live debris field to a game time and writes one
  * PNG with the wear view (top) and the interference preview (bottom) over
- * the same flight area, planets dotted, plus contour cover shares. Used to
+ * the same flight area, in-play planets dotted (sources ringed), plus contour cover shares. Used to
  * tune the debris halo scale so the wear map reads at the same scale as the
  * natural clouds. Not a test.
  *
@@ -73,13 +73,11 @@ function dot(panel, x, y, r, rgb) {
 		}
 	}
 }
-for (let panel = 0; panel < 2; panel++) {
-	for (let p = 0; p < trade.planetCount; p++) dot(panel, trade.planetX[p], trade.planetY[p], 2, [255, 255, 255]);
-	if (!field) continue;
+for (let panel = 0; panel < 2 && field; panel++) {
 	for (let i = 0; i < field.scene.count; i++) {
-		if (field.level[i] <= 0) continue;
 		const p = field.planet[i];
-		dot(panel, trade.planetX[p], trade.planetY[p], 5, [255, 220, 60, 1]);
+		dot(panel, trade.planetX[p], trade.planetY[p], 3, [255, 255, 255]);
+		if (field.level[i] > 0) dot(panel, trade.planetX[p], trade.planetY[p], 7, [255, 220, 60, 1]);
 	}
 }
 

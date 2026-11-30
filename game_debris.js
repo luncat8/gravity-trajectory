@@ -43,14 +43,20 @@
 	const H_PER_G = 9;
 	const H_MIN = 46;
 	const H_MAX = 110;
-	/* The debris halo (ring, hold, swirl) spans HALO_SCALE wells and new
-	 * blobs BLOB_R halos, so the wear map reads at the natural clouds' scale
-	 * (radii 80–210 px) while the ring still hugs its planet; the core
-	 * clears only its own well (CORE_CLEAR_U of it). */
-	const HALO_SCALE = 3.5;
-	const BLOB_R = 0.3;
+	/* The debris halo (hold, swirl) spans HALO_SCALE wells; new blobs are
+	 * BLOB_R halos in radius and spawn on a ring at SPAWN_U halos — inside their
+	 * own reach, so each cloud envelops its planet and reads at the natural
+	 * clouds' scale (~180 px across instead of ~40 px rings). A wider halo
+	 * or a farther ring put the debris between planets, off its source. The
+	 * core clears only its own well (CORE_CLEAR_U of it). */
+	const HALO_SCALE = 1.8;
+	const SPAWN_U = 0.35;
+	const BLOB_R = 0.42;
+	/* saved-pool layout version: 2 = flight-area scene coordinates and the
+	 * scaled halo above; a pool of another format restarts the field */
+	const DEBRIS_FORMAT = 2;
 	/* one density cell per GRID_CELL world px; the pool splats into it lazily.
-	 * New blobs are >= 48 px in radius, so 16 px cells read them smoothly at
+	 * New blobs are >= 35 px in radius, so 16 px cells read them smoothly at
 	 * a quarter of the 8 px splat cost (per-cell rim lookups dominate). */
 	const GRID_CELL = 16;
 
@@ -61,6 +67,7 @@
 		 * this field, so the ports do not clear debris around themselves */
 		p.portClear = 0;
 		p.blobR = BLOB_R;
+		p.spawnU = SPAWN_U;
 		return p;
 	}
 
@@ -269,6 +276,7 @@
 			blobs.push([b, engine.x[b], engine.y[b], engine.m[b], engine.r2[b], engine.age[b]]);
 		}
 		return {
+			format: DEBRIS_FORMAT,
 			t: engine.t, rand: engine.rand.getState(), steps: engine.steps,
 			produced: engine.produced, cleared: engine.cleared,
 			exported: engine.exported, dropped: engine.dropped,
@@ -289,7 +297,10 @@
 		/* rebuild the layout from the live world (same inputs → same floats),
 		 * then overwrite every run-carried value with the record */
 		const field = ensureDebris(market, trade, second);
-		if (!field || !data) return;
+		/* a pool saved in another layout (coordinates, halo scale) would sit
+		 * off its planets: start a fresh field instead, like a run saved
+		 * without one */
+		if (!field || !data || data.format !== DEBRIS_FORMAT) return;
 		const engine = field.engine, scene = field.scene;
 		engine.t = data.t;
 		engine.steps = data.steps || 0;

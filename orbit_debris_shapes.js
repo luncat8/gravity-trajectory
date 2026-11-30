@@ -92,7 +92,7 @@
 					const w = Scene.pulseAt(s, i, Math.cos(a), Math.sin(a));
 					if (w > best) { best = w; bestA = a; }
 				}
-				const d = (Scene.RING_U + Scene.RING_W * 1.2 * (rand() - 0.5)) * s.H[i];
+				const d = (p.spawnU + Scene.RING_W * 1.2 * (rand() - 0.5)) * s.H[i];
 				engine.alive[b] = 1;
 				engine.x[b] = s.x[i] + d * Math.cos(bestA);
 				engine.y[b] = s.y[i] + d * Math.sin(bestA);

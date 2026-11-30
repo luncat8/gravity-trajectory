@@ -36,7 +36,7 @@ const trade = run(env, 'tradeSim');
 const career = run(env, 'game.career');
 assert.ok(market && trade && career, 'career page objects');
 
-check('the field builds on the first clock step: clean worlds, seeded levels', () => {
+check('the field builds on the first clock step: clean worlds, seeded levels, flight-area scale', () => {
 	assert.strictEqual(market.debris, null, 'no field before the first step');
 	GravityGame.advanceDebris(market, trade, 1);
 	const field = market.debris;
@@ -52,8 +52,9 @@ check('the field builds on the first clock step: clean worlds, seeded levels', (
 	assert.strictEqual(scene.x[0], trade.planetX[field.planet[0]] + World.AREA_PAD_X, 'halo on its planet');
 	assert.strictEqual(scene.y[0], trade.planetY[field.planet[0]] + World.AREA_PAD_Y);
 	/* the halo outgrows the well; the core still clears only the well */
-	assert.ok(Math.abs(scene.H[0] / scene.clearC[0] - 3.5 / 0.5) < 1e-9, 'halo 3.5 wells, core 0.5 well');
-	assert.strictEqual(scene.p.blobR, 0.3, 'game blob radius');
+	assert.ok(Math.abs(scene.H[0] / scene.clearC[0] - 1.8 / 0.5) < 1e-9, 'halo 1.8 wells, core 0.5 well');
+	assert.strictEqual(scene.p.blobR, 0.42, 'game blob radius');
+	assert.ok(scene.p.spawnU < scene.p.blobR, 'blobs spawn inside their own reach of the planet');
 	field.gridT = field.engine.t;
 	field.engine.grid.fill(1);
 	const pad = 16; // one grid cell in: past the cell-centred fade
@@ -223,6 +224,38 @@ check('persistence: the pool rides the run record, recordings omit it', () => {
 	runB('GravityGame.advanceDebris(game.market, tradeSim, 253080)');
 	assert.strictEqual(marketB.debris.engine.t, 2109,
 		'restored field keeps stepping on the world clock');
+	/* every newborn blob covers its source planet: the cloud is on the map's
+	 * planet, not a ring between planets */
+	const e = marketB.debris.engine, sc = marketB.debris.scene;
+	let fresh = 0;
+	for (let k = 253200; k <= 253080 + 120 * 600 && fresh < 5; k += 120) {
+		runB('GravityGame.advanceDebris(game.market, tradeSim, ' + k + ')');
+		for (let b = 0; b < OrbitDebrisShapes.MAX_BLOBS; b++) {
+			if (!e.alive[b] || e.age[b] !== 1) continue;
+			let reach = Infinity;
+			for (let s = 0; s < sc.count; s++) {
+				if (!sc.source[s]) continue;
+				reach = Math.min(reach, Math.hypot(e.x[b] - sc.x[s], e.y[b] - sc.y[s]) - Math.sqrt(e.r2[b]));
+			}
+			assert.ok(reach < 0, 'newborn blob reaches over its source planet: ' + reach.toFixed(1));
+			fresh++;
+		}
+	}
+	assert.ok(fresh > 0, 'newborn blobs checked');
+
+	/* a pool saved in another layout format restarts the field at the
+	 * restored second instead of landing off its planets */
+	const old = JSON.parse(JSON.stringify(save));
+	delete old.state.debris.format;
+	const pageC = loadPage({ search: mapSearch(42), storage: {} });
+	pageC.context.GravityMaps.arm(old);
+	assert.ok(pageC.context.applyRunRecord(old), 'the old-format run restores');
+	const fieldC = vm.runInContext('game.market.debris', pageC.context);
+	assert.ok(fieldC, 'a fresh field');
+	let aliveC = 0;
+	for (let b = 0; b < OrbitDebrisShapes.MAX_BLOBS; b++) if (fieldC.engine.alive[b]) aliveC++;
+	assert.strictEqual(aliveC, 0, 'old-format pool dropped');
+	assert.strictEqual(fieldC.engine.t, 2108, 'fresh field stands at the restored second');
 });
 
 console.log('DEBRIS GAME OK · ' + checks + ' checks');
