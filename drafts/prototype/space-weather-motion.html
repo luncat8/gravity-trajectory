@@ -22,10 +22,11 @@
 <h1>Space weather: shapes and motion</h1>
 <p>Sparse polar-noise clouds, a curved distance-field front across the shared wind with 12 low-value accents, and layered contours, inspired by
 <code>space-weather-shape.html</code>. Every column uses the same seeded map and clock.
-Top: <span class="wear">wear</span> (R marks the moving rebel debris source).
-Bottom: <span class="obs">interference</span> (J marks the stationary planet jammer).
-Approved visual direction: drift + evolution, sparse clouds and a continuous low-value belt.
-The two planet sources are examples, not approved gameplay balance.</p>
+Top: <span class="wear">wear</span> plus the debris of two rebel planets at the full rebellion level
+(R: the lightest and the heaviest planet), run by the career's debris laws and profile from second 0 —
+the light planet loses its debris to the wind more easily; the debris rides the shared wind in every column.
+Bottom: <span class="obs">interference</span> (J marks an example planet jammer).
+Approved visual direction: drift + evolution, sparse clouds and a continuous low-value front.</p>
 <div class="controls">
 	<label>Seed <input id="seed" type="number" min="0" max="4294967295" value="42"></label>
 	<label>Map <select id="topology"><option value="bounded">bounded</option><option value="periodic">periodic torus</option></select></label>
@@ -41,6 +42,9 @@ The two planet sources are examples, not approved gameplay balance.</p>
 </div>
 <script src="../../orbit_world.js"></script>
 <script src="../../orbit_weather.js"></script>
+<script src="../../planet_gravity.js"></script>
+<script src="../../orbit_debris.js"></script>
+<script src="../../orbit_debris_shapes.js"></script>
 <script src="space-weather-motion.js"></script>
 <script>
 'use strict';
@@ -63,7 +67,7 @@ const values = new Float32Array((W + 1) * (H + 1));
 const thresholds = OrbitWeather.CONTOURS;
 const palette = OrbitWeather.FILL;
 const lines = OrbitWeather.LINES;
-let world, scenes;
+let world, rebels, scenes;
 let seconds = 0;
 let running = false;
 let previous = 0;
@@ -72,7 +76,8 @@ let lastRender = 0;
 function resetMap() {
 	const value = Number(seed.value) >>> 0;
 	world = OrbitWorld.create(value, OrbitWorld.seedRandom(value), { periodic: topology.value === 'periodic' });
-	scenes = canvases.map((canvas, i) => WeatherMotion.createShape(world, i % 2));
+	rebels = WeatherMotion.createRebels(world);
+	scenes = canvases.map((canvas, i) => WeatherMotion.createShape(world, i % 2, rebels));
 	render();
 }
 
@@ -113,7 +118,7 @@ function drawScene(index) {
 	for (let y = 0; y <= H; y++) {
 		for (let x = 0; x <= W; x++) {
 			values[y * (W + 1) + x] = WeatherMotion.shapeAt(scene, x * world.width / W,
-				y * world.height / H, seconds);
+				y * world.height / H);
 		}
 	}
 	for (let y = 0; y < H; y++) {
@@ -138,20 +143,25 @@ function drawScene(index) {
 	for (let p = 0; p < world.planetCount; p++) {
 		const x = world.planetX[p] * 400 / world.width;
 		const y = world.planetY[p] * 250 / world.height;
-		const source = p === (effect === 0 ? 1 : 0);
+		const rebel = effect === 0 && (p === rebels.light || p === rebels.heavy);
+		const source = rebel || (effect === 1 && p === 0);
 		ctx.beginPath(); ctx.arc(x, y, source ? 5 : 1.2, 0, Math.PI * 2);
 		ctx.strokeStyle = source ? '#ffffff' : '#a8b6c4'; ctx.stroke();
 		if (source) {
 			ctx.fillStyle = '#ffffff'; ctx.font = '11px sans-serif';
-			ctx.fillText(effect === 0 ? 'R' : 'J', x + 6, y - 4);
+			ctx.fillText(rebel ? 'R ' + (p === rebels.light ? 'light' : 'heavy') + ' g ' +
+				rebels.g[p].toFixed(1) : 'J', x + 6, y - 4);
 		}
 	}
 }
 
 function render() {
 	const start = performance.now();
+	WeatherMotion.advanceRebels(rebels, seconds);
+	const stepped = performance.now();
 	for (let i = 0; i < canvases.length; i++) drawScene(i);
-	cost.textContent = '6 fields: ' + (performance.now() - start).toFixed(1) + ' ms';
+	cost.textContent = 'debris ' + (stepped - start).toFixed(1) + ' ms · 6 fields: ' +
+		(performance.now() - stepped).toFixed(1) + ' ms';
 }
 
 function frame(now) {

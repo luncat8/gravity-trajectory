@@ -38,54 +38,10 @@
 	const REBEL_MED = 0.65;
 	const REBEL_SETTLE_SEC = 300;
 	const DECAY_SEC = 1200;
-	/* well radius from the gravity: heavy planets grow the bigger belts */
-	const H_BASE = 56;
-	const H_PER_G = 9;
-	const H_MIN = 46;
-	const H_MAX = 110;
-	/* The debris halo (hold, swirl) spans HALO_SCALE wells; new blobs are
-	 * BLOB_R halos in radius and spawn on a ring at SPAWN_U halos — inside their
-	 * own reach, so each cloud envelops its planet and reads at the natural
-	 * clouds' scale (~180 px across instead of ~40 px rings). A wider halo
-	 * or a farther ring put the debris between planets, off its source. The
-	 * core clears only its own well (CORE_CLEAR_U of it). */
-	const HALO_SCALE = 1.8;
-	const SPAWN_U = 0.35;
-	const BLOB_R = 0.42;
-	/* Hold grip by the well: light planets lose clumps to ordinary gusts,
-	 * heavy ones only to strong patches (hold · grip vs gust 0–2.8, mean 1).
-	 * The wind and its gust patches are scaled up with the clouds (the
-	 * prototype's 3 px/s and 150 px read slow against 50–80 px blobs). */
-	const GRIP_PER_G = 1 / 4;
-	const GRIP_MIN = 0.25;
-	const GRIP_MAX = 1.1;
-	const WIND = 5;
-	const GUST_SCALE = 220;
 	/* saved-pool layout version: 2 = flight-area scene coordinates and the
-	 * scaled halo above; a pool of another format restarts the field */
+	 * scaled halo (OrbitDebris's game profile); a pool of another format
+	 * restarts the field */
 	const DEBRIS_FORMAT = 2;
-	/* one density cell per GRID_CELL world px; the pool splats into it lazily.
-	 * New blobs are >= 35 px in radius, so 16 px cells read them smoothly at
-	 * a quarter of the 8 px splat cost (per-cell rim lookups dominate). */
-	const GRID_CELL = 16;
-
-	function debrisParams(seed) {
-		const p = OrbitDebris.defaults();
-		p.seed = seed >>> 0;
-		/* port exposure is deferred (0.8.8 slice D): only ship wear reads
-		 * this field, so the ports do not clear debris around themselves */
-		p.portClear = 0;
-		p.blobR = BLOB_R;
-		p.wind = WIND;
-		p.gustScale = GUST_SCALE;
-		p.spawnU = SPAWN_U;
-		return p;
-	}
-
-	function hRadius(g) {
-		const h = H_BASE + H_PER_G * g;
-		return h < H_MIN ? H_MIN : h > H_MAX ? H_MAX : h;
-	}
 
 	function planetInPlay(market, p) {
 		if (market.planetMask) return market.planetMask[p] === 1;
@@ -119,9 +75,7 @@
 		for (let p = 0; p < OrbitWorld.PLANETS; p++) if (planetInPlay(market, p)) planets.push(p);
 		const count = planets.length;
 		if (count === 0) return null;
-		const x = new Float64Array(count), y = new Float64Array(count);
-		const H = new Float64Array(count), spin = new Float64Array(count);
-		const clearC = new Float64Array(count), grip = new Float64Array(count);
+		const map = OrbitDebris.createGameMap(count, trade.areaW(), trade.areaH(), trade.periodic);
 		/* the grid spans the flight area (one period on a torus, pad 0):
 		 * scene coordinates = world + pad */
 		const ox = trade.areaPadX(), oy = trade.areaPadY();
@@ -134,21 +88,12 @@
 		for (let i = 0; i < count; i++) {
 			const p = planets[i];
 			g[i] = wellAt(market, seed, p);
-			x[i] = trade.planetX[p] + ox;
-			y[i] = trade.planetY[p] + oy;
-			const well = hRadius(g[i]);
-			H[i] = HALO_SCALE * well;
-			clearC[i] = OrbitDebris.CORE_CLEAR_U * well;
-			const hold = GRIP_PER_G * g[i];
-			grip[i] = hold < GRIP_MIN ? GRIP_MIN : hold > GRIP_MAX ? GRIP_MAX : hold;
-			spin[i] = OrbitWorld.hash01(seed, p, SALT_SPIN) < 0.5 ? -1 : 1;
+			OrbitDebris.setGamePlanet(map, i, trade.planetX[p] + ox, trade.planetY[p] + oy, g[i],
+				OrbitWorld.hash01(seed, p, SALT_SPIN) < 0.5 ? -1 : 1);
 		}
-		const scene = OrbitDebris.create(debrisParams(seed), {
-			x: x, y: y, H: H, clearC: clearC, grip: grip, spin: spin, count: count,
-			width: trade.areaW(), height: trade.areaH(), periodic: trade.periodic
-		});
+		const scene = OrbitDebris.create(OrbitDebris.gameParams(seed), map);
 		const engine = OrbitDebrisShapes.create(scene,
-			Math.ceil(scene.width / GRID_CELL), Math.ceil(scene.height / GRID_CELL));
+			Math.ceil(scene.width / OrbitDebris.GAME_GRID_CELL), Math.ceil(scene.height / OrbitDebris.GAME_GRID_CELL));
 		engine.t = fromSecond;
 		const natural = new Float64Array(count), level = new Float64Array(count);
 		const timer = new Float64Array(count), decayFrom = new Float64Array(count);

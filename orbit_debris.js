@@ -67,6 +67,72 @@
 		return p;
 	}
 
+	/* ── the career's profile: game_debris.js builds every run with it and the
+	 * motion prototype's demo rebels use it, so both show the same debris ── */
+
+	/* well radius from the gravity: heavy planets grow the bigger belts */
+	const WELL_BASE = 56;
+	const WELL_PER_G = 9;
+	const WELL_MIN = 46;
+	const WELL_MAX = 110;
+	/* The halo (hold, swirl) spans GAME_HALO wells; new blobs are
+	 * GAME_BLOB_R halos in radius and spawn on a ring at GAME_SPAWN_U halos —
+	 * inside their own reach, so each cloud envelops its planet and reads at
+	 * the natural clouds' scale (~180 px across instead of ~40 px rings). A
+	 * wider halo or a farther ring put the debris between planets, off its
+	 * source. The core clears only its own well (CORE_CLEAR_U of it). */
+	const GAME_HALO = 1.8;
+	const GAME_SPAWN_U = 0.35;
+	const GAME_BLOB_R = 0.42;
+	/* Hold grip by the well: light planets lose clumps to ordinary gusts,
+	 * heavy ones only to strong patches (hold · grip vs gust 0–2.8, mean 1).
+	 * The wind and its gust patches are scaled up with the clouds (the
+	 * prototype's 3 px/s and 150 px read slow against 50–80 px blobs). */
+	const GRIP_PER_G = 1 / 4;
+	const GRIP_MIN = 0.25;
+	const GRIP_MAX = 1.1;
+	const GAME_WIND = 5;
+	const GAME_GUST_SCALE = 220;
+	/* one density cell per GAME_GRID_CELL world px. New blobs are >= 35 px
+	 * in radius, so 16 px cells read them smoothly at a quarter of the 8 px
+	 * splat cost (per-cell rim lookups dominate). */
+	const GAME_GRID_CELL = 16;
+
+	/* ports clear at 0: port exposure is deferred (0.8.8 slice D), only ship
+	 * wear reads the field */
+	function gameParams(seed) {
+		const p = defaults();
+		p.seed = seed >>> 0;
+		p.portClear = 0;
+		p.blobR = GAME_BLOB_R;
+		p.wind = GAME_WIND;
+		p.gustScale = GAME_GUST_SCALE;
+		p.spawnU = GAME_SPAWN_U;
+		return p;
+	}
+
+	function createGameMap(count, width, height, periodic) {
+		return {
+			x: new Float64Array(count), y: new Float64Array(count),
+			H: new Float64Array(count), spin: new Float64Array(count),
+			clearC: new Float64Array(count), grip: new Float64Array(count),
+			count: count, width: width, height: height, periodic: !!periodic
+		};
+	}
+
+	/* planet i of a game map at scene (x, y) with gravity g */
+	function setGamePlanet(map, i, x, y, g, spin) {
+		const w = WELL_BASE + WELL_PER_G * g;
+		const well = w < WELL_MIN ? WELL_MIN : w > WELL_MAX ? WELL_MAX : w;
+		const hold = GRIP_PER_G * g;
+		map.x[i] = x;
+		map.y[i] = y;
+		map.H[i] = GAME_HALO * well;
+		map.clearC[i] = CORE_CLEAR_U * well;
+		map.grip[i] = hold < GRIP_MIN ? GRIP_MIN : hold > GRIP_MAX ? GRIP_MAX : hold;
+		map.spin[i] = spin;
+	}
+
 	/* `params` is owned by the caller and read live (sliders mutate it);
 	 * layout keys take effect on create/layout only. `map` supplies the
 	 * caller's planets ({x, y, H, spin, count, width, height}); level and
@@ -390,6 +456,7 @@
 		WORLD_W, WORLD_H, MAX_PLANETS, DT, PARAMS, SALT_GUST, SALT_PULSE,
 		RING_U, RING_W, HOLD_IN, SWIRL_IN, CORE_CLEAR_U, PORT_U, PORT_CLEAR_R,
 		CONTOURS: Weather.CONTOURS, FILL: Weather.FILL[Weather.WEAR], LINES: Weather.LINES[Weather.WEAR],
+		GAME_GRID_CELL, gameParams, createGameMap, setGamePlanet,
 		defaults, create, layout, prepare, delta, wrap, noise3, gustAt, flowAt, pulseAt, sourceAt,
 		planetClearAt, clearAt, ring, createMetrics, measure, gridAt
 	};
