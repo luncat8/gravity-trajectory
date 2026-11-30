@@ -171,6 +171,7 @@ function draw(now) {
 	drawWeather(now);
 	drawSystemVisits(tickNow);
 	drawJammers();
+	drawDebrisSources();
 	if (careerRule()) drawCareerEmc();
 	drawWells();
 	drawPortVelocities();

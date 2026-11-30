@@ -148,6 +148,36 @@ function drawJammers() {
 	ctx.setLineDash(NO_DASH);
 }
 
+/* The wear view's source glyphs: a warm ring around every planet that feeds
+ * the debris field, outside the jammer ring — faint and dashed for a natural
+ * level, solid, bright and thickening with the level while a rebellion's
+ * spike or decay lifts it above the natural one. Shared state (game_debris
+ * levels). */
+function drawDebrisSources() {
+	if (weatherView !== WEATHER_WEAR || !careerRule()) return;
+	const field = game.market.debris;
+	if (!field) return;
+	const px = 1 / view.scale;
+	DEBRIS_DASH[0] = 3 * px;
+	DEBRIS_DASH[1] = 3 * px;
+	for (let i = 0; i < field.planet.length; i++) {
+		const level = field.level[i];
+		if (level <= 0) continue;
+		const p = field.planet[i];
+		const raised = level > field.natural[i];
+		const r = tradeSim.planetR[p] + 11 * px;
+		ctx.setLineDash(raised ? NO_DASH : DEBRIS_DASH);
+		ctx.lineWidth = (raised ? 1.2 + 1.8 * level : 1.1) * px;
+		ctx.strokeStyle = raised ? 'rgba(255, 170, 120, 0.95)' : 'rgba(255, 192, 153, 0.6)';
+		forWorldWraps(tradeSim.planetX[p], tradeSim.planetY[p], r, r, (x, y) => {
+			ctx.beginPath();
+			ctx.arc(x, y, r, 0, TAU);
+			ctx.stroke();
+		});
+	}
+	ctx.setLineDash(NO_DASH);
+}
+
 /* highlights the landed body where the next launch must originate */
 function drawLandedBase(now) {
 	const base = activeSim().landedBody;

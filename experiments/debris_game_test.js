@@ -177,6 +177,30 @@ check('rebellion: peak, plateau, then a slow decay back to natural', () => {
 	assert.ok(Math.abs(field.level[i] - natural) < 1e-9, 'back to natural: ' + field.level[i]);
 });
 
+check('the wear view rings the debris sources: dashed natural, solid rebels', () => {
+	const field = market.debris;
+	const draw = view => run(env, 'weatherView = ' + view + '; globalThis.__rings = []; ' +
+		'globalThis.__arc = ctx.arc; globalThis.__stroke = ctx.stroke; ' +
+		'ctx.arc = function (x, y, r) { __rings.push([x, y, ctx.lineWidth * view.scale]); }; ' +
+		'ctx.stroke = function () {}; drawDebrisSources(); ' +
+		'ctx.arc = __arc; ctx.stroke = __stroke; weatherView = WEATHER_OFF; __rings');
+	assert.strictEqual(draw('WEATHER_OFF').length, 0, 'no glyphs outside the wear view');
+	assert.strictEqual(draw('WEATHER_INTERFERENCE').length, 0, 'none in the interference view');
+	const natural = [];
+	for (let i = 0; i < field.planet.length; i++) if (field.level[i] > 0) natural.push(i);
+	assert.ok(natural.length > 0, 'seed 42 has natural sources');
+	const rings = draw('WEATHER_WEAR');
+	assert.strictEqual(rings.length, natural.length, 'one ring per source');
+	const k = natural[0], p = field.planet[k];
+	const at = rings.find(r => r[0] === trade.planetX[p] && r[1] === trade.planetY[p]);
+	assert.ok(at && Math.abs(at[2] - 1.1) < 1e-9, 'a natural source is a thin ring');
+	const saved = field.level[k];
+	field.level[k] = 1;
+	const lifted = draw('WEATHER_WEAR').find(r => r[0] === trade.planetX[p] && r[1] === trade.planetY[p]);
+	field.level[k] = saved;
+	assert.ok(lifted && Math.abs(lifted[2] - 3) < 1e-9, 'a rebellion thickens it: ' + (lifted && lifted[2]));
+});
+
 check('the view blend reads the previous grid one step back', () => {
 	const field = market.debris;
 	field.gridT = field.engine.t;
