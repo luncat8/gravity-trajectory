@@ -362,8 +362,8 @@
 	 * a landing still reports. I is the natural field plus every jammer's
 	 * field, capped at 1: a jammer is a round field peaking at JAMMER_PEAK on
 	 * its planet and falling linearly to 0 at 1.5 × its port orbit's major
-	 * semi-axis, so overlapping jammers stack. The peak keeps the decided
-	 * ×0.25 on a jammer's own planet in clear weather. The Capital and
+	 * semi-axis, so overlapping jammers stack. The peak leaves ×0.5 on a
+	 * jammer's own planet in clear weather. The Capital and
 	 * A.R.F. keep the full area: their entry price is not a report. Career
 	 * only: one table on the trade world, rebuilt when the world second or
 	 * the jammer set changes, read live by every career sim (harvest, traces,
@@ -373,7 +373,7 @@
 	 * weather and future jammers are not predicted.
 	 */
 	const REPORT_CUT = 0.9;
-	const JAMMER_PEAK = 0.75 / REPORT_CUT;
+	const JAMMER_PEAK = 0.5 / REPORT_CUT;
 	const JAMMER_REACH = 1.5;
 
 	function jammerReach(trade, planet) {

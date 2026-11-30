@@ -9,7 +9,7 @@
  * save carries it. A landing still reports however small the range.
  * Jammers: one seeded 10 % roll per rot epoch above 50 % rot, removed below
  * 50 %, saved with the market; each adds a round field to the interference,
- * peaking on its planet (×0.25 there in clear weather) and falling linearly
+ * peaking on its planet (×0.5 there in clear weather) and falling linearly
  * to 0 at 1.5 × its port orbit; fields stack, capped at I = 1.
  *
  * Run: node experiments/obs_report_range_test.js
@@ -306,7 +306,7 @@ function expectedJamK(p, sec, jammers) {
 	for (const j of jammers) {
 		const R = 1.5 * Math.max(tradeJ.orbitRX[j], tradeJ.orbitRY[j]);
 		const d = Math.hypot(tradeJ.planetX[p] - tradeJ.planetX[j], tradeJ.planetY[p] - tradeJ.planetY[j]);
-		I += Math.max(0, 1 - d / R) * 0.75 / 0.9;
+		I += Math.max(0, 1 - d / R) * 0.5 / 0.9;
 	}
 	const floor = (tradeJ.planetR[p] + GravitySim.CARGO_R) / Math.min(tradeJ.orbitRX[p], tradeJ.orbitRY[p]);
 	return Math.max(1 - 0.9 * Math.min(1, I), floor);
@@ -341,11 +341,11 @@ check('a jammer adds a round linear field to the interference; jammers stack', (
 	const one = Float64Array.from(tradeJ.reportScale2);
 	assert.ok(one[J] < clear[J] && one[near] < clear[near], 'the jammer and its neighbour are cut');
 	assert.ok(one[near] > one[J] || one[J] === 1, 'the field falls off away from the jammer');
-	/* in clear weather the jammer's own planet keeps the decided ×0.25 */
+	/* in clear weather the jammer's own planet keeps ×0.5 */
 	OrbitWeather.prepareField(fieldJ, sec);
 	if (OrbitWeather.sampleField(fieldJ, tradeJ.planetX[J], tradeJ.planetY[J]) === 0) {
 		const floor = (tradeJ.planetR[J] + GravitySim.CARGO_R) / Math.min(tradeJ.orbitRX[J], tradeJ.orbitRY[J]);
-		assert.ok(Math.abs(Math.sqrt(one[J]) - Math.max(0.25, floor)) < 1e-12, '×0.25 on its own planet');
+		assert.ok(Math.abs(Math.sqrt(one[J]) - Math.max(0.5, floor)) < 1e-12, '×0.5 on its own planet');
 	}
 	/* a second jammer adds its field: the neighbours cut deeper */
 	marketJ.jammer[near] = 1;
@@ -369,7 +369,7 @@ check('a jammer adds a round linear field to the interference; jammers stack', (
 	const x = tradeJ.planetX[J] + 20, y = tradeJ.planetY[J];
 	OrbitWeather.prepareField(fieldJ, sec);
 	const R = GravityGame.jammerReach(tradeJ, J);
-	const want = Math.min(1, OrbitWeather.sampleField(fieldJ, x, y) + (1 - 20 / R) * 0.75 / 0.9);
+	const want = Math.min(1, OrbitWeather.sampleField(fieldJ, x, y) + (1 - 20 / R) * 0.5 / 0.9);
 	assert.ok(Math.abs(GravityGame.interferenceAt(marketJ, tradeJ, fieldJ, x, y) - want) < 1e-12, 'view value');
 });
 
