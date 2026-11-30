@@ -2,9 +2,10 @@
  * Career weather view (0.8.8 slices B/D): the off-by-default view select and a
  * cached raster + contour bitmap, drawn under the world layers. The wear view
  * shows the live debris field (game_debris.js — the gameplay field the ship
- * wear reads); the interference view shows the natural interference
- * (OrbitWeather) that cuts the OBS report ranges (game_market.js), whose cut
- * areas gui_draw_world.js draws on top. Read-only: it owns its fields
+ * wear reads); the interference view shows the interference that cuts the
+ * OBS report ranges — the natural field (OrbitWeather) plus the planet
+ * jammers (game_market.interferenceAt) — whose cut areas gui_draw_world.js
+ * draws on top. Read-only: it owns its fields
  * and buffers and never touches careers, markets, trajectories, RNG or save
  * payloads.
  *
@@ -166,7 +167,7 @@ function sampleWeatherRows(budgetMs) {
 			const sx = c.x0 + x * stepX;
 			c.values[row + x] = debris
 				? (weatherDebris ? GravityGame.debrisViewAt(weatherDebris, sx, y, weatherDebrisFrac) : 0)
-				: OrbitWeather.sampleField(field, sx, y);
+				: GravityGame.interferenceAt(game.market, tradeSim, field, sx, y);
 		}
 		c.buildRow += 1;
 		elapsed = performance.now() - start;

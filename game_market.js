@@ -356,20 +356,24 @@
 	}
 
 	/*
-	 * The OBS report range (0.8.8 slices E, D′): the natural interference I
-	 * at a planet shrinks its system ellipse to `1 − 0.9 · I` of the port
-	 * orbit, and a planet inside a jammer's disc (1.5 × that jammer's port
-	 * ellipse, its own planet included; overlapping discs do not stack) cuts
-	 * it ×0.25 more — never below the landing disc, so the range never reaches
-	 * zero and a landing still reports. The Capital and A.R.F. keep the full
-	 * area: their entry price is not a report. Career only: one table on the
-	 * trade world, rebuilt when the world second or the jammer set changes,
-	 * read live by every career sim (harvest, traces, the helper, bots) and
-	 * by the drawn area. Seed, geometry, time and the saved jammers rebuild
-	 * it, so the table itself is never saved; any caller may refresh it.
+	 * The OBS report range (0.8.8 slices E, D′): the interference I at a
+	 * planet's centre shrinks its system ellipse to `1 − 0.9 · I` of the port
+	 * orbit, never below the landing disc — the range never reaches zero and
+	 * a landing still reports. I is the natural field plus every jammer's
+	 * field, capped at 1: a jammer is a round field peaking at JAMMER_PEAK on
+	 * its planet and falling linearly to 0 at 1.5 × its port orbit's major
+	 * semi-axis, so overlapping jammers stack. The peak keeps the decided
+	 * ×0.25 on a jammer's own planet in clear weather. The Capital and
+	 * A.R.F. keep the full area: their entry price is not a report. Career
+	 * only: one table on the trade world, rebuilt when the world second or
+	 * the jammer set changes, read live by every career sim (harvest, traces,
+	 * the helper, bots) and by the drawn area. Seed, geometry, time and the
+	 * saved jammers rebuild it, so the table itself is never saved; any
+	 * caller may refresh it. Traces read the current table: the moving
+	 * weather and future jammers are not predicted.
 	 */
 	const REPORT_CUT = 0.9;
-	const JAMMER_CUT = 0.25;
+	const JAMMER_PEAK = 0.75 / REPORT_CUT;
 	const JAMMER_REACH = 1.5;
 
 	function jammerReach(trade, planet) {
@@ -377,21 +381,30 @@
 		return JAMMER_REACH * (rx >= ry ? rx : ry);
 	}
 
-	/* inside any jammer's disc (minimum image on a torus) */
-	function jammed(market, trade, planet) {
+	/* the summed jammer field at a world point (minimum image on a torus) */
+	function jammerAt(market, trade, x, y) {
 		const W = trade.worldW, H = trade.worldH;
+		let sum = 0;
 		for (let j = 0; j < OrbitWorld.PLANETS; j++) {
 			if (!market.jammer[j]) continue;
-			let dx = trade.planetX[planet] - trade.planetX[j];
-			let dy = trade.planetY[planet] - trade.planetY[j];
+			let dx = x - trade.planetX[j];
+			let dy = y - trade.planetY[j];
 			if (trade.periodic) {
 				dx -= W * Math.round(dx / W);
 				dy -= H * Math.round(dy / H);
 			}
-			const reach = jammerReach(trade, j);
-			if (dx * dx + dy * dy <= reach * reach) return true;
+			const fall = 1 - Math.sqrt(dx * dx + dy * dy) / jammerReach(trade, j);
+			if (fall > 0) sum += JAMMER_PEAK * fall;
 		}
-		return false;
+		return sum;
+	}
+
+	/* the interference the OBS meets: natural field (prepared for the time
+	 * wanted) plus the jammers, capped at 1 — the range law's and the
+	 * interference view's one value */
+	function interferenceAt(market, trade, field, x, y) {
+		const value = OrbitWeather.sampleField(field, x, y) + jammerAt(market, trade, x, y);
+		return value < 1 ? value : 1;
 	}
 
 	function reportTableCurrent(market, trade, sec) {
@@ -426,8 +439,7 @@
 			}
 			const minor = Math.min(trade.orbitRX[p], trade.orbitRY[p]);
 			const floor = (trade.planetR[p] + GravitySim.CARGO_R) / minor;
-			let cut = 1 - REPORT_CUT * OrbitWeather.sampleField(field, trade.planetX[p], trade.planetY[p]);
-			if (jammed(market, trade, p)) cut *= JAMMER_CUT;
+			const cut = 1 - REPORT_CUT * interferenceAt(market, trade, field, trade.planetX[p], trade.planetY[p]);
 			const k = cut > floor ? cut : floor;
 			scale2[p] = k * k;
 		}
@@ -644,7 +656,8 @@
 		HARVEST_ENTRY, HARVEST_TICK, setHarvestMode, harvestMode: harvestModeOf, initSteps,
 		createMarket, resetMarket, planetProfit, planetProfitAt, planetProfitUnscaledAt,
 		applyMarketSpecials, bindRun, politicsSeconds, rebelRail, stampReport, visitReports,
-		REPORT_CUT, JAMMER_CUT, JAMMER_REACH, jammerReach, advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
+		REPORT_CUT, JAMMER_PEAK, JAMMER_REACH, jammerReach, jammerAt, interferenceAt,
+		advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, emptyWorld, emptyInPlay, careerGravity
 	});

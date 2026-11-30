@@ -8,8 +8,9 @@
  * function of seed, geometry and time, so batching cannot change it and no
  * save carries it. A landing still reports however small the range.
  * Jammers: one seeded 10 % roll per rot epoch above 50 % rot, removed below
- * 50 %, saved with the market; ×0.25 on every planet inside 1.5 × the
- * jammer's port ellipse (no stacking), multiplied with the weather cut.
+ * 50 %, saved with the market; each adds a round field to the interference,
+ * peaking on its planet (×0.25 there in clear weather) and falling linearly
+ * to 0 at 1.5 × its port orbit; fields stack, capped at I = 1.
  *
  * Run: node experiments/obs_report_range_test.js
  */
@@ -297,52 +298,66 @@ check('jammer rolls install about 10 % of the time, the same way every run', () 
 	assert.deepStrictEqual(again, sequence, 'seeded rolls');
 });
 
-function nearest(p) {
-	let best = -1, bestD = Infinity;
-	for (const q of eligible) {
-		if (q === p) continue;
-		const d = Math.hypot(tradeJ.planetX[q] - tradeJ.planetX[p], tradeJ.planetY[q] - tradeJ.planetY[p]);
-		if (d < bestD) { bestD = d; best = q; }
+/* the jammer law, computed independently: natural + Σ linear cones, capped */
+const fieldJ = OrbitWeather.createField(tradeJ.world, OrbitWeather.INTERFERENCE);
+function expectedJamK(p, sec, jammers) {
+	OrbitWeather.prepareField(fieldJ, sec);
+	let I = OrbitWeather.sampleField(fieldJ, tradeJ.planetX[p], tradeJ.planetY[p]);
+	for (const j of jammers) {
+		const R = 1.5 * Math.max(tradeJ.orbitRX[j], tradeJ.orbitRY[j]);
+		const d = Math.hypot(tradeJ.planetX[p] - tradeJ.planetX[j], tradeJ.planetY[p] - tradeJ.planetY[j]);
+		I += Math.max(0, 1 - d / R) * 0.75 / 0.9;
 	}
-	return { planet: best, d: bestD };
+	const floor = (tradeJ.planetR[p] + GravitySim.CARGO_R) / Math.min(tradeJ.orbitRX[p], tradeJ.orbitRY[p]);
+	return Math.max(1 - 0.9 * Math.min(1, I), floor);
 }
 
-check('a jammer cuts ×0.25 inside 1.5 × its port ellipse, times the weather, no stacking', () => {
+check('a jammer adds a round linear field to the interference; jammers stack', () => {
 	marketJ.jammer.fill(0);
-	for (const q of eligible) marketJ.corruption[q] = 70;
 	const sec = cutSec;
 	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec));
 	const clear = Float64Array.from(tradeJ.reportScale2);
-	/* a jammer whose disc reaches a neighbour, and one whose disc does not */
-	let J = -1, near = null;
+	/* a jammer whose field reaches a neighbour */
+	let J = -1, near = -1;
 	for (const p of eligible) {
-		const n = nearest(p);
-		if (n.d <= GravityGame.jammerReach(tradeJ, p)) { J = p; near = n.planet; break; }
+		for (const q of eligible) {
+			if (q === p) continue;
+			const d = Math.hypot(tradeJ.planetX[q] - tradeJ.planetX[p], tradeJ.planetY[q] - tradeJ.planetY[p]);
+			if (d < GravityGame.jammerReach(tradeJ, p)) { J = p; near = q; break; }
+		}
+		if (J >= 0) break;
 	}
-	assert.ok(J >= 0, 'some jammer disc covers a neighbour');
+	assert.ok(J >= 0, 'some jammer field reaches a neighbour');
+	const check1 = (jammers, label) => {
+		for (const p of eligible) {
+			const k = expectedJamK(p, sec, jammers);
+			assert.ok(Math.abs(tradeJ.reportScale2[p] - k * k) < 1e-12, label + ' at ' + p);
+			assert.ok(tradeJ.reportScale2[p] > 0, 'never zero');
+		}
+	};
 	marketJ.jammer[J] = 1;
 	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec));
+	check1([J], 'one jammer');
 	const one = Float64Array.from(tradeJ.reportScale2);
-	for (const p of eligible) {
-		const floor = (tradeJ.planetR[p] + GravitySim.CARGO_R) / Math.min(tradeJ.orbitRX[p], tradeJ.orbitRY[p]);
-		const weather = expectedK(p, sec);
-		const d = Math.hypot(tradeJ.planetX[p] - tradeJ.planetX[J], tradeJ.planetY[p] - tradeJ.planetY[J]);
-		const inDisc = d <= GravityGame.jammerReach(tradeJ, J);
-		/* weather k is max(cut, floor): recover the cut only where it is above the floor */
-		const k = Math.sqrt(one[p]);
-		if (!inDisc) {
-			assert.strictEqual(one[p], clear[p], 'outside the disc: unchanged ' + p);
-			continue;
-		}
-		if (weather > floor) assert.ok(Math.abs(k - Math.max(weather * 0.25, floor)) < 1e-12, 'cut ×0.25 at ' + p);
-		assert.ok(k >= floor - 1e-12 && k > 0, 'never zero, never below the landing disc');
-	}
 	assert.ok(one[J] < clear[J] && one[near] < clear[near], 'the jammer and its neighbour are cut');
-	/* a second jammer covering the same planets does not cut further */
+	assert.ok(one[near] > one[J] || one[J] === 1, 'the field falls off away from the jammer');
+	/* in clear weather the jammer's own planet keeps the decided ×0.25 */
+	OrbitWeather.prepareField(fieldJ, sec);
+	if (OrbitWeather.sampleField(fieldJ, tradeJ.planetX[J], tradeJ.planetY[J]) === 0) {
+		const floor = (tradeJ.planetR[J] + GravitySim.CARGO_R) / Math.min(tradeJ.orbitRX[J], tradeJ.orbitRY[J]);
+		assert.ok(Math.abs(Math.sqrt(one[J]) - Math.max(0.25, floor)) < 1e-12, '×0.25 on its own planet');
+	}
+	/* a second jammer adds its field: the neighbours cut deeper */
 	marketJ.jammer[near] = 1;
 	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec));
-	assert.strictEqual(tradeJ.reportScale2[J], one[J], 'overlapping discs do not stack');
+	check1([J, near], 'two jammers');
+	OrbitWeather.prepareField(fieldJ, sec);
+	const mx = (tradeJ.planetX[J] + tradeJ.planetX[near]) / 2;
+	const my = (tradeJ.planetY[J] + tradeJ.planetY[near]) / 2;
+	const both = GravityGame.jammerAt(marketJ, tradeJ, mx, my);
 	marketJ.jammer[near] = 0;
+	const single = GravityGame.jammerAt(marketJ, tradeJ, mx, my);
+	assert.ok(both > single && single > 0, 'fields stack: ' + single.toFixed(3) + ' → ' + both.toFixed(3));
 	/* the jammer set alone rebuilds the table inside one second */
 	marketJ.jammer[J] = 0;
 	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec) + 1);
@@ -350,9 +365,15 @@ check('a jammer cuts ×0.25 inside 1.5 × its port ellipse, times the weather, n
 	marketJ.jammer[J] = 1;
 	GravityGame.advanceReportRange(marketJ, tradeJ, stepsAt(sec) + 2);
 	assert.deepStrictEqual(Array.from(tradeJ.reportScale2), Array.from(one), 'installed jammer cuts');
+	/* the interference view paints the same value: natural + jammers */
+	const x = tradeJ.planetX[J] + 20, y = tradeJ.planetY[J];
+	OrbitWeather.prepareField(fieldJ, sec);
+	const R = GravityGame.jammerReach(tradeJ, J);
+	const want = Math.min(1, OrbitWeather.sampleField(fieldJ, x, y) + (1 - 20 / R) * 0.75 / 0.9);
+	assert.ok(Math.abs(GravityGame.interferenceAt(marketJ, tradeJ, fieldJ, x, y) - want) < 1e-12, 'view value');
 });
 
-check('jammers ride the save and are drawn as their disc', () => {
+check('jammers ride the save and are drawn as a reach circle or as the field', () => {
 	const J = marketJ.jammer.indexOf(1);
 	vm.runInContext('game.clockSteps = ' + stepsAt(cutSec), pageJ.context);
 	const save = GravityMaps.runRecord(vm.runInContext('mapRunInfo()', pageJ.context));
@@ -365,11 +386,30 @@ check('jammers ride the save and are drawn as their disc', () => {
 	assert.deepStrictEqual(Array.from(marketB.jammerEpoch), Array.from(marketJ.jammerEpoch), 'roll clocks saved');
 	assert.deepStrictEqual(Array.from(vm.runInContext('tradeSim.reportScale2', pageB.context)),
 		Array.from(tradeJ.reportScale2), 'the loaded table carries the jammer cut');
-	vm.runInContext('globalThis.__arcs = []; globalThis.__arc = ctx.arc; ' +
-		'ctx.arc = function (x, y, r) { __arcs.push(r); }; drawJammers(); ctx.arc = __arc', pageB.context);
-	const arcs = vm.runInContext('__arcs', pageB.context);
+	const arcs = view => vm.runInContext('weatherView = ' + view + '; globalThis.__arcs = []; ' +
+		'globalThis.__arc = ctx.arc; ctx.arc = function (x, y, r) { __arcs.push(r); }; drawJammers(); ' +
+		'ctx.arc = __arc; weatherView = WEATHER_OFF; __arcs', pageB.context);
 	const reach = GravityGame.jammerReach(tradeJ, J);
-	assert.ok(arcs.some(r => Math.abs(r - reach) < 1e-9), 'the jammer disc is drawn');
+	assert.ok(arcs('WEATHER_OFF').some(r => Math.abs(r - reach) < 1e-9), 'the reach circle is drawn');
+	const inView = arcs('WEATHER_INTERFERENCE');
+	assert.ok(inView.length > 0 && !inView.some(r => Math.abs(r - reach) < 1e-9),
+		'the interference view keeps the ring and paints the field instead of the circle');
+	/* the view raster samples natural + jammers */
+	const env2 = pageB.context;
+	vm.runInContext('weatherView = WEATHER_INTERFERENCE; game.clockSteps = ' + stepsAt(cutSec), env2);
+	vm.runInContext('updateWeatherCache(1e9); while (weatherCache.buildRow >= 0 && !weatherCache.ready) ' +
+		'sampleWeatherRows(Infinity)', env2);
+	const c = vm.runInContext('weatherCache', env2);
+	const col = Math.round((tradeJ.planetX[J] - c.x0) / (c.spanX / c.cols));
+	const row = Math.round((tradeJ.planetY[J] - c.y0) / (c.spanY / c.rows));
+	const sx = c.x0 + col * c.spanX / c.cols, sy = c.y0 + row * c.spanY / c.rows;
+	OrbitWeather.prepareField(fieldJ, c.buildTime);
+	const natural = OrbitWeather.sampleField(fieldJ, sx, sy);
+	const painted = c.values[row * (c.cols + 1) + col];
+	/* 1e-6: the test rebuilds the cell position in another float order */
+	assert.ok(Math.abs(painted - GravityGame.interferenceAt(marketJ, tradeJ, fieldJ, sx, sy)) < 1e-6 &&
+		painted > natural + 0.5, 'the view paints the jammer field: ' + natural.toFixed(2) + ' → ' + painted.toFixed(2));
+	vm.runInContext('weatherView = WEATHER_OFF', env2);
 });
 
 console.log('OBS REPORT RANGE OK · ' + checks + ' checks · planet ' + cutPlanet + ' at ' + cutSec +

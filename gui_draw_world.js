@@ -115,31 +115,33 @@ function drawSystemVisits(now) {
 	ctx.setLineDash(NO_DASH);
 }
 
-/* A planet's jammer (game_politics.js): a short-dashed warm disc over the
- * reach that cuts report ranges ×0.25, and a ring on the jamming planet;
- * brighter in the interference view. Shared career state, every view. */
+/* A planet's jammer (game_politics.js): a ring on the jamming planet and a
+ * warm dashed circle where its field reaches zero. The interference view
+ * paints the field itself (natural + jammers), so it keeps only the ring. */
 function drawJammers() {
 	if (!careerRule()) return;
 	const jammer = game.market.jammer;
 	const px = 1 / view.scale;
-	const bright = weatherView === WEATHER_INTERFERENCE;
+	const field = weatherView === WEATHER_INTERFERENCE;
 	JAM_DASH[0] = 2.5 * px;
 	JAM_DASH[1] = 4 * px;
 	ctx.lineWidth = 1.3 * px;
 	for (let i = 0; i < PLANETS; i++) {
 		if (!planetMask[i] || !jammer[i]) continue;
-		const reach = GravityGame.jammerReach(tradeSim, i);
+		const reach = field ? 0 : GravityGame.jammerReach(tradeSim, i);
 		const r = tradeSim.planetR[i] + 7 * px;
-		forWorldWraps(tradeSim.planetX[i], tradeSim.planetY[i], reach, reach, (x, y) => {
-			ctx.setLineDash(JAM_DASH);
-			ctx.strokeStyle = bright ? 'rgba(255, 148, 120, 0.8)' : 'rgba(255, 148, 120, 0.42)';
-			ctx.beginPath();
-			ctx.arc(x, y, reach, 0, TAU);
-			ctx.stroke();
+		const span = reach > r ? reach : r;
+		forWorldWraps(tradeSim.planetX[i], tradeSim.planetY[i], span, span, (x, y) => {
 			ctx.setLineDash(NO_DASH);
 			ctx.strokeStyle = 'rgba(255, 148, 120, 0.9)';
 			ctx.beginPath();
 			ctx.arc(x, y, r, 0, TAU);
+			ctx.stroke();
+			if (field) return;
+			ctx.setLineDash(JAM_DASH);
+			ctx.strokeStyle = 'rgba(255, 148, 120, 0.42)';
+			ctx.beginPath();
+			ctx.arc(x, y, reach, 0, TAU);
 			ctx.stroke();
 		});
 	}
