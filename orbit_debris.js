@@ -80,7 +80,7 @@
 			width: map ? map.width : WORLD_W, height: map ? map.height : WORLD_H, count: count,
 			x: new Float64Array(count), y: new Float64Array(count),
 			H: new Float64Array(count), spin: new Float64Array(count),
-			clearC: new Float64Array(count),
+			clearC: new Float64Array(count), grip: new Float64Array(count),
 			level: new Float64Array(count), source: new Uint8Array(count),
 			ringArea: new Float64Array(count),
 			portPhase: new Float64Array(count), portOmega: new Float64Array(count),
@@ -94,16 +94,18 @@
 		return scene;
 	}
 
-	/* Caller-supplied geometry: positions, halo radii, core clearing radii
-	 * and spin; the ring area follows H and the source levels are the
-	 * caller's to set. The game's halo outgrows the planet (a wide debris
-	 * belt), so its core clearing radius is supplied apart from H. */
+	/* Caller-supplied geometry: positions, halo radii, core clearing radii,
+	 * hold grip and spin; the ring area follows H and the source levels are
+	 * the caller's to set. The game's halo outgrows the planet (a wide
+	 * debris cloud), so its core clearing radius is supplied apart from H,
+	 * and light planets hold their debris less (grip < 1) than heavy ones. */
 	function applyMap(scene, map) {
 		const n = scene.count;
 		scene.x.set(map.x.subarray(0, n));
 		scene.y.set(map.y.subarray(0, n));
 		scene.H.set(map.H.subarray(0, n));
 		scene.clearC.set(map.clearC.subarray(0, n));
+		scene.grip.set(map.grip.subarray(0, n));
 		scene.spin.set(map.spin.subarray(0, n));
 		for (let i = 0; i < n; i++) scene.ringArea[i] = scene.H[i] * scene.H[i] * ringIntegral();
 	}
@@ -127,6 +129,7 @@
 			scene.y[i] = bestY;
 			scene.H[i] = H;
 			scene.clearC[i] = CORE_CLEAR_U * H;
+			scene.grip[i] = 1;
 			scene.spin[i] = rand() < 0.5 ? -1 : 1;
 			scene.source[i] = source ? 1 : 0;
 			scene.level[i] = source ? 1 : 0;
@@ -220,7 +223,9 @@
 	 * damping: debris moves with the wind only by the part of the gust that
 	 * exceeds the hold (hold = gust needed at full hold, summed over halos).
 	 * Continuous damping leaked a steady plume; the threshold releases clumps
-	 * while a strong gust patch passes. Plus an orbital swirl inside each halo. */
+	 * while a strong gust patch passes. Plus an orbital swirl inside each halo.
+	 * Each halo's hold is scaled by its grip (1 in the prototype layout, which
+	 * the GLSL assumes; the game grades it by the planet's well). */
 	function flowAt(scene, x, y, out) {
 		const p = scene.p;
 		let resist = 0, sx = 0, sy = 0;
@@ -232,7 +237,7 @@
 			const d = Math.sqrt(d2) + 1e-6;
 			const u = d / R;
 			const g = 1 - smoothstep(HOLD_IN, 1, u);
-			resist += g;
+			resist += g * scene.grip[i];
 			const s = p.swirl * g * Math.min(1, u / SWIRL_IN) * scene.spin[i] / d;
 			sx -= dy * s;
 			sy += dx * s;

@@ -55,6 +55,15 @@ check('the field builds on the first clock step: clean worlds, seeded levels, fl
 	assert.ok(Math.abs(scene.H[0] / scene.clearC[0] - 1.8 / 0.5) < 1e-9, 'halo 1.8 wells, core 0.5 well');
 	assert.strictEqual(scene.p.blobR, 0.42, 'game blob radius');
 	assert.ok(scene.p.spawnU < scene.p.blobR, 'blobs spawn inside their own reach of the planet');
+	/* the wind strips light planets' debris more: grip grows with the well */
+	let light = 0, heavy = 0;
+	for (let k = 0; k < scene.count; k++) {
+		assert.ok(scene.grip[k] >= 0.25 && scene.grip[k] <= 1.1, 'grip in range: ' + scene.grip[k]);
+		if (scene.H[k] < scene.H[light]) light = k;
+		if (scene.H[k] > scene.H[heavy]) heavy = k;
+	}
+	assert.ok(scene.grip[light] < scene.grip[heavy], 'light planets hold less than heavy ones');
+	assert.ok(scene.p.wind > 3, 'game wind scaled up with the clouds');
 	field.gridT = field.engine.t;
 	field.engine.grid.fill(1);
 	const pad = 16; // one grid cell in: past the cell-centred fade

@@ -52,6 +52,15 @@
 	const HALO_SCALE = 1.8;
 	const SPAWN_U = 0.35;
 	const BLOB_R = 0.42;
+	/* Hold grip by the well: light planets lose clumps to ordinary gusts,
+	 * heavy ones only to strong patches (hold · grip vs gust 0–2.8, mean 1).
+	 * The wind and its gust patches are scaled up with the clouds (the
+	 * prototype's 3 px/s and 150 px read slow against 50–80 px blobs). */
+	const GRIP_PER_G = 1 / 4;
+	const GRIP_MIN = 0.25;
+	const GRIP_MAX = 1.1;
+	const WIND = 5;
+	const GUST_SCALE = 220;
 	/* saved-pool layout version: 2 = flight-area scene coordinates and the
 	 * scaled halo above; a pool of another format restarts the field */
 	const DEBRIS_FORMAT = 2;
@@ -67,6 +76,8 @@
 		 * this field, so the ports do not clear debris around themselves */
 		p.portClear = 0;
 		p.blobR = BLOB_R;
+		p.wind = WIND;
+		p.gustScale = GUST_SCALE;
 		p.spawnU = SPAWN_U;
 		return p;
 	}
@@ -110,7 +121,7 @@
 		if (count === 0) return null;
 		const x = new Float64Array(count), y = new Float64Array(count);
 		const H = new Float64Array(count), spin = new Float64Array(count);
-		const clearC = new Float64Array(count);
+		const clearC = new Float64Array(count), grip = new Float64Array(count);
 		/* the grid spans the flight area: scene coordinates = world + pad */
 		const ox = trade.areaPadX(), oy = trade.areaPadY();
 		const hq = new Uint8Array(OrbitWorld.PLANETS);
@@ -127,10 +138,12 @@
 			const well = hRadius(g[i]);
 			H[i] = HALO_SCALE * well;
 			clearC[i] = OrbitDebris.CORE_CLEAR_U * well;
+			const hold = GRIP_PER_G * g[i];
+			grip[i] = hold < GRIP_MIN ? GRIP_MIN : hold > GRIP_MAX ? GRIP_MAX : hold;
 			spin[i] = OrbitWorld.hash01(seed, p, SALT_SPIN) < 0.5 ? -1 : 1;
 		}
 		const scene = OrbitDebris.create(debrisParams(seed), {
-			x: x, y: y, H: H, clearC: clearC, spin: spin, count: count,
+			x: x, y: y, H: H, clearC: clearC, grip: grip, spin: spin, count: count,
 			width: trade.areaW(), height: trade.areaH()
 		});
 		const engine = OrbitDebrisShapes.create(scene,

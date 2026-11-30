@@ -118,6 +118,11 @@ represent. Blobs give crisper clumps; the grid gives continuous tongues.
   clears only its own well (`0.5 · well`, supplied apart from H as
   `clearC`). The scene sits in flight-area coordinates (world + pad), grid
   cells 16 px; saved pools carry `format: 2`.
+- **Game wind:** 5 px/s with 220 px gust patches (prototype 3 / 150, which
+  read slow against the bigger clouds), and each halo's hold is scaled by a
+  per-planet `grip = clamp(g / 4, 0.25, 1.1)`: light planets lose clumps to
+  ordinary gusts, heavy ones only to strong patches (the prototype layout
+  keeps grip 1, which its GLSL assumes).
 - **Port exposure (`port ρ`):** deferred with the port/repair economy — the
   game field clears at `portClear = 0`; only ship wear reads ρ.
 
