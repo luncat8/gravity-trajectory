@@ -77,10 +77,10 @@ Variations (`from the Capital only`, `EMC only`, no impulse) are fields on the
 offer record, not branches in the flight code. **open**, no plan yet: the four
 game modes and the variations — which one becomes a mode-row entry first?
 
-→ the first one is `0.8.1-plan-max-distance-mode.md`: two rows,
+→ the first one is done · `../archive/0.8.1-plan-max-distance-mode.md`: two rows,
 `maxdistEmc` (EMC only, farthest path point, return to the start from either
 direction) and `maxdistImp` (IMP-1 + big tank, first landing, score farthest),
-placed right after `0.8.0-plan-periodic-fft.md` (`4800×1000`, periodic FFT wrap
+placed right after `../archive/0.8.0-plan-periodic-fft.md` (`4800×1000`, periodic FFT wrap
 by default or open strip when `&fft=0`). Career gets `SPORT_MAXDIST` on top of
 `0.7.41`'s timed competition event; “max visits”, “land on an antigravity
 planet” and the Capital-only variants stay open.

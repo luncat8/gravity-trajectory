@@ -27,12 +27,12 @@ Both originals were removed once their text was placed, and
 | 10 | `colonization-found-land.md` | empty heavy planets without EMC (`13 → 16`) and single-use colonization equipment |
 | 11 | `lite-version.md` | lite profile (`?lite=1`): saved-map boot, quiet non-gameplay background, mute sound & photos |
 | 12 | `map-fair-start-modes.md` | the fair-start contract: composition rule, 75 % exit margin, background search, space & capital starts |
-| 13 | `new/game-options.md` | the start-gift budget: sliders, a per-company random draw + the rest as cash |
-| 14 | `new/radar.md` | a global ship-trajectory + landing-time reveal, and bot avoidance |
+| 13 | `game-options.md` | the start-gift budget: sliders, a per-company random draw + the rest as cash |
+| 14 | `radar.md` | a global ship-trajectory + landing-time reveal, and bot avoidance |
 | 15 | `new/adv-explorer-career.md` | explorer career: 32 planets, 4× map, FFT wrap, half empty, gas atmosphere, auction, hidden map, lone stars |
 | 16 | `fuel-collector.md` | gas-atmosphere fuel collection: heavy endgame ship equipment |
 | 17 | `new/battery-on-ship.md` | ship battery: 10× smaller than planetary, solar variant, energy-transfer slider |
-| 18 | `new/observation-device-OBS-1.md` · `new/observation-satellite.md` | OBS-1 visit profit, uninstall on rotten planets, half-power OBS-0.5 satellite |
+| 18 | `observation-device-OBS-1.md` · `new/observation-satellite.md` | OBS-1 visit profit, uninstall on rotten planets, half-power OBS-0.5 satellite |
 | 19 | `GUI.md` · `balance.md` · `save.md` · `other.md` · `time-scale-units.md` | small notes: bot-log copy, preview diff, URL vs storage, visit-profit/bribe rebalance, replay/save, endgame, time units |
 | 20 | `new/gravity-precalculate-trade-trajectories.md` | background trade modes (`off`/`lines`/`curves`), the physical evacuation tow, the precalculated classic field grid, the GPU engine · new note, not from the split |
 
@@ -113,38 +113,40 @@ The two specs written from `0.4-draft-career.md` are
 
 Plans continue `0.7.*` for all classic bounded-map work prior to Periodic
 FFT, and use `0.8.*` starting at Periodic FFT. Plan numbers are not version
-sequence (`AGENTS.md`): `0.7.44`, `0.7.47`–`0.7.49`, `0.7.51`–`0.7.52` and
-`0.8.7` and the `0.7.45` automatic fleet shipped while `0.8.0`–`0.8.6` and
-`0.8.8`–`0.8.11` are still open, so the
+sequence (`AGENTS.md`): `0.7.3`, `0.7.44`, `0.7.47`–`0.7.49`, `0.7.51`–`0.7.52`,
+the `0.7.45` automatic fleet, and `0.8.0`, `0.8.1`, `0.8.7`, `0.8.8`, `0.8.12`
+shipped while `0.8.2`–`0.8.6` and `0.8.9`–`0.8.11` are still open, so the
 bounded-map fleet specification and the remaining plans are written against the shipped `0.7.44` empty
 worlds, the `0.7.47`–`0.7.49` composition / space & capital starts / gifts /
 radar and the `0.7.51`–`0.7.52` view rework, not against the `0.7.43` world
 they were first drafted on.
 
 1. **Pre-FFT (`0.7.45`, archived) — automatic company fleet.** It builds on the shipped `0.7.44` empty worlds and the `0.7.47` seat search and composition rule; it does not change `MAX_PLAYERS` or the fair-start contract.
-2. **FFT & gameplay completion (`0.8.0`–`0.8.3`, `0.8.9`, `0.8.10`) — Periodic FFT torus (`PLANETS = 192`), Max-Distance modes & `SPORT_MAXDIST` (building on FFT's 192-body arrays, non-shader field view, and `512×256` periodic wrap), Rival Characters, background trade modes & the physical evacuation tow (`0.8.9`), the classic precalculated field grid (`0.8.10`), and the single final bot/economy calibration pass.** `0.8.3` lands last in this group, after `0.7.45`, `0.8.0`–`0.8.2` and `0.8.9`–`0.8.10` have settled the rules it calibrates.
+2. **FFT & gameplay completion (`0.8.2`, `0.8.3`, `0.8.9`, `0.8.10`) — Rival Characters, background trade modes & the physical evacuation tow (`0.8.9`), the classic precalculated field grid (`0.8.10`), and the single final bot/economy calibration pass.** The Periodic FFT torus (`0.8.0`), Max-Distance modes & `SPORT_MAXDIST` (`0.8.1`) and career space weather (`0.8.8`) are archived. `0.8.3` lands last in this group, after `0.8.2` and `0.8.9`–`0.8.10` have settled the rules it calibrates; it also carries the bot items those archived plans left open (hull research, OBS for bots, fleet reach, max-distance rival strategy).
 3. **Final UX, readout & sound polish (`0.8.4`–`0.8.6`, after all rules settle) — Helper Dialog (`H` M3/M4), Accessibility Live Readout (`#srStatus`), and Sound Improvements (Voronoi neighbor-scale consonance across 13–192 bodies/FFT, aim-channel cues).** `0.8.4` M0–M2 (`launchReasons`, `comms_copy.js`, `gui_comms.js`) are already live; only M3/M4 remain.
 4. **Engine (`0.8.11`, no rule changes) — the GPU engine: WebGL build of the precalculated field and FFT snapshots plus field/potential/weather view rasters, CPU always the complete game and the test contract.**
 
 | plan | group | draft sections it answers |
 |---|---|---|
 | `../archive/0.7.45-plan-buy-ships.md` | `0.7` pre-FFT · archived | `career-economy-buy-ships.md` (manual takeover remains open) |
-| `../0.8.0-plan-periodic-fft.md` | `0.8` FFT+ | `map.md` §gravity (`&fft=1`, `PLANETS = 192`, 256²/512×256 Plummer FFT) |
-| `../0.8.1-plan-max-distance-mode.md` | `0.8` FFT+ | `flight-lab-and-modes.md` §1.2 (`max distance from start`); `rivals-sport-competitions.md` §5.2 (`SPORT_MAXDIST`) |
+| `../archive/0.8.0-plan-periodic-fft.md` (done) | `0.8` FFT+ | `map.md` §gravity (`&fft=1`, `PLANETS = 192`, 256²/512×256 Plummer FFT) |
+| `../archive/0.8.1-plan-max-distance-mode.md` (done) | `0.8` FFT+ | `flight-lab-and-modes.md` §1.2 (`max distance from start`); `rivals-sport-competitions.md` §5.2 (`SPORT_MAXDIST`) |
 | `../0.8.2-plan-rival-characters.md` | `0.8` FFT+ | `rivals-sport-competitions.md` §5.1, `bots-and-tools.md` §8.1, `politics-quests.md` §3.1 (`the bot’s personality`) |
 | `../0.8.3-plan-bot-balancing.md` | `0.8` FFT+ | `flight-lab-and-modes.md` §1.4 (`hard bots…`), `bots-and-tools.md` §8.1 |
 | `../0.8.4-plan-helper-dialog.md` | `0.8` after all | `helper-dialog-draft.md` / `helper-dialog/` (remaining M3 topic browser/art/delta & M4 non-career/rival-intent) |
 | `../0.8.5-plan-accessibility-readout.md` | `0.8` after all | `sound-and-photos.md` §7.1 (`#srStatus` & HUD landmarks) |
 | `../0.8.6-plan-improve-sound.md` | `0.8` after all | `sound-and-photos.md` §7.1 (Voronoi neighbor-scale consonance, toroidal/192-body adjacency, aim/arrival/block cues) |
-| `../0.8.8-plan-space-weather.md` | design first | `map.md` §add space weather, `prototype/space-weather.md`, `new/observation-device-OBS-1.md` (career weather, visual motion prototypes, observation range and planet sources; gameplay decisions pending) |
+| `../archive/0.8.8-plan-space-weather.md` (done) | `0.8` | `map.md` §add space weather, `prototype/space-weather.md`, `observation-device-OBS-1.md` (debris wear, jammers, interference, OBS strength & advanced OBS; port ρ deferred) |
+| `../archive/0.7.3-plan-hull-strength.md` (done) | `0.7` | `wear-ship-maintenance-cost.md` §hull strength, `observation-device-OBS-1.md` (fragile OBS) |
+| `../archive/0.8.12-plan-settings-presets.md` (done) | `0.8` | `settings-storage-url.md`, `GUI.md` (settings presets, storage vs URL) |
 | `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §trade trajectories (background trade `off`/`lines`/`curves`, cached ballistic arcs, the physical evacuation tow) |
 | `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
 | `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `new/gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
 | `../archive/0.7.44-plan-founding-colony.md` (done) | — | `found-colony-land.md`, `career-economy.md` §2.5 (empty heavy worlds `13 → 16`, single-use colonization kit, founding turns an empty world into a settled colony) |
 | `../archive/0.7.46-plan-fair-start-fallback.md` (superseded) | — | `flight-lab-and-modes.md` §1.4 — **superseded by `../archive/0.7.47-plan-fair-start-modes.md`**; options 2 (repair the map), 4 (`MONEY.initSec`) and 5 (cheaper exact check) stay open, see below |
 | `../archive/0.7.47-plan-fair-start-modes.md` (done) | — | `map-fair-start-modes.md` (composition rule, exit margin, background search, space & capital starts) |
-| `../archive/0.7.48-plan-start-gifts.md` (done) | — | `new/game-options.md` (start-gift budget: three sliders, per-company random draw + rest cash) |
-| `../archive/0.7.49-plan-radar.md` (done) | — | `new/radar.md` (radar HQ facility: global ship-trajectory reveal, bot avoidance) |
+| `../archive/0.7.48-plan-start-gifts.md` (done) | — | `game-options.md` (start-gift budget: three sliders, per-company random draw + rest cash) |
+| `../archive/0.7.49-plan-radar.md` (done) | — | `radar.md` (radar HQ facility: global ship-trajectory reveal, bot avoidance) |
 | `../archive/0.7.42-plan-balance-knobs.md` (done) | — | `career-economy.md` §2.9 / `time-scale-units.md` (`pads ×`, `rot ×`, `pay ×` alongside shipped `wear ×`) |
 | `../archive/0.7.41-plan-sport-competitions.md` (done) | — | `rivals-sport-competitions.md` §5.2 (`galaxy.sport` countdown, pool, barrel hold) |
 | `../archive/0.7.40-plan-two-leg-quests.md` (done) | — | `politics-quests.md` §3.5 (`careerLegPlan`, `plan quest`) |

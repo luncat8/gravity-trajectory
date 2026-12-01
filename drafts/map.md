@@ -8,7 +8,7 @@ Add option for periodic FFT-based gravity solver. When enabled:
 
 planet placement in fft mode should be similar (random) to other career (not grid or other strange placement), partial overlap orbits are ok. and increase scale (zoom out) of map. so more distance on the screen and between planets
 
-→ **open** · `../0.8.0-plan-periodic-fft.md` — experimental checkbox, FFT of the shipped Plummer kernel on a 1600×1000 torus, 104 / 64 / 192 planets, half well, no `full area` margin.
+→ **done** · `../archive/0.8.0-plan-periodic-fft.md` — `&fft=1` checkbox, FFT of the shipped Plummer kernel on the torus, 104 / 64 / 192 planets, half well, no `full area` margin.
 
 ## add space weather
 
@@ -20,14 +20,7 @@ planet placement in fft mode should be similar (random) to other career (not gri
 - corrupted planet (>50% corruption level) : has chance to install jammer reducing observation report range 4×. act similar to space weather so we can add it to same field as just another source of weather.
 - rebel planet: has chance to add high-ship-wear field to weather map every N frames: and it fly from planet with space wind. (storyline - it may be space debris)
 
-→ **in game** · promoted to `../orbit_debris.js` + `../orbit_debris_shapes.js`
-and wired by `../game_debris.js` (0.8.8 plan slice D): the debris field drives
-ship wear (`×(1+2ρ)` capped, via `careerWearAt`), sources are the seeded
-natural draw plus the rebellion spike/settle/decay on `market.rebel`, the pool
-rides saved runs, and the wear view draws this field. The prototype page
-(`prototype/debris-wear.html`) keeps the laws with sliders and the WebGL
-engine. Still open: jammer sources (corruption), port ρ / port exposure, and
-periodic (FFT) maps — those keep base wear.
+→ **done** · `../archive/0.8.8-plan-space-weather.md` slices D–F: `../orbit_debris.js` + `../orbit_debris_shapes.js` wired by `../game_debris.js` drive ship wear (`×(1+2ρ)` capped, via `careerWearAt`); sources are the seeded natural draw plus the rebellion spike/settle/decay on `market.rebel`; jammer fields (corruption >50 %) and the interference report cut (`×(1−0.9·I)`) are live; the field runs on periodic maps too. Deferred by the plan: port ρ / port exposure (ports clear at 0).
 
 some type of zones are - slowly move 2d noise x,y offset += change
 some change like 3d noise z+= change
@@ -42,11 +35,7 @@ add another band that will consist from 20-40 of smaller noise-rounds (instead o
 add adjust to choose number of bands, and some other characteristics and button to copy settings, to i can paste it to chat and ask use it as next default
 
 
-→ **partial** · `../0.8.8-plan-space-weather.md` covers the whole note for career
-mode. The drift + evolution visual prototype is approved (sparse clouds,
-curved distance-field belt with 12 accents); `../orbit_weather.js` supplies the
-shared natural intensity field. Gameplay is not enabled. Next is a read-only
-career overlay; wear, jammer/debris and OBS rules still need decisions.
+→ **done** · `../archive/0.8.8-plan-space-weather.md`: the drift + evolution visual prototype is approved (sparse clouds, curved distance-field belt with 12 accents); `../orbit_weather.js` supplies the shared natural intensity field and the shared space wind; wear, jammer/debris and OBS rules are live (see above).
 
 ## generate
 

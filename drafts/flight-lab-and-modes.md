@@ -163,13 +163,13 @@ in career it is sport rules that randomly generate. in modes - make separate mod
 
 (deferred) add variant of rule for compatible game modes and sport competition: land on planet cause finish for this player | or can land
 
-→ **open** · `../0.8.1-plan-max-distance-mode.md` — two rows,
+→ **done** · `../archive/0.8.1-plan-max-distance-mode.md` (worklogs `0.8.13`–`0.8.18`) — two rows,
 `maxdistEmc` (no impulse, farthest path point, must return to the start from
 either direction) and `maxdistImp` (IMP-1 + big tank, first landing ends, scores
-farthest), placed immediately after `0.8.0-plan-periodic-fft.md` (`4800×1000`,
+farthest), placed immediately after `../archive/0.8.0-plan-periodic-fft.md` (`4800×1000`,
 78 planets, periodic FFT wrap by default or open strip when `&fft=0`, fitted to
 one screen). The KSP planner and the relaunch variant stay deferred; career
-`SPORT_MAXDIST` plugs into `../archive/0.7.41-plan-sport-competitions.md`.
+`SPORT_MAXDIST` plugs into `../archive/0.7.41-plan-sport-competitions.md` (shipped, rival placement `sportGunStep`).
 
 ## 1.3 the seed, the roster, the map ← `archive/draft.txt`
 
