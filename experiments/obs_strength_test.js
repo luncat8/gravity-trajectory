@@ -87,6 +87,22 @@ check('OBS-2 is a stock refit: no research, 18', () => {
 	assert.ok(near(c.ledger.purse, 0) && Tech.obsReach(c.ship) === 2);
 });
 
+check('hull science (0.7.3): 1 per % above what the company has, up to +100 %', () => {
+	const w = setup(42);
+	const c = w.career;
+	c.ledger.purse = 150;
+	const research = c.research;
+	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [10]), 10);
+	assert.ok(Game.researchPoint(c, Game.HULL_FAMILY, [10], 'R1'), 'research +10 %');
+	assert.ok(near(c.ledger.purse, 140) && near(c.hullScience, 0.1), 'fee 10: ' + c.ledger.purse);
+	assert.strictEqual(c.research, research, 'no knowledge-hull point');
+	assert.ok(near(Game.shipStrength(c), 111), 'pool ' + Game.shipStrength(c));
+	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [10]), Infinity, 'already had');
+	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [25]), 15, 'only the step is paid');
+	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [101]), Infinity, 'cap');
+	assert.ok(!Game.researchPoint(c, Game.HULL_FAMILY, [5], 'R2'), 'no step back');
+});
+
 /* a point on the planet's major axis at `u` port orbits */
 function onAxis(trade, p, u) {
 	const major = trade.orbitRX[p] >= trade.orbitRY[p];
@@ -247,8 +263,16 @@ check('the page: shop row, obs lab curve, build-after research, the drawn area',
 	assert.ok(Math.abs(career.ledger.purse - 36) < 1e-9, 'researched for 4: ' + career.ledger.purse);
 	const label = career.prototypes.obs[0].id;
 	assert.ok(ui.get('careerShop').innerHTML.includes('buy ' + label + ' · 6.00'), 'the design is bought at a refit');
+	assert.ok(ui.get('careerShop').innerHTML.includes(' · hull 100 → 70'), 'OBS-2 previews its strength cost');
 	act({ act: 'part', kind: 'obs', tier: '2' });
 	assert.strictEqual(career.ship.obs.id, 'OBS-2', 'refit OBS-2');
+	assert.ok(ui.get('careerPad').innerHTML.includes('condition 100 % · hull 70 / 70'), 'the repair row shows the pool');
+	act({ act: 'sciFamily', family: 'hull' });
+	assert.ok(ui.get('careerScience').innerHTML.includes('hull +10 % · ship strength 70 → 81 · fee 10.00'),
+		'the hull lab: ' + ui.get('careerScience').innerHTML.slice(0, 600));
+	act({ act: 'sciAccept', kind: 'hull' });
+	assert.ok(Math.abs(career.hullScience - 0.1) < 1e-9, 'hull science bought');
+	assert.ok(ui.get('careerScience').innerHTML.includes('already researched'), 'the same target is spent');
 	/* the interference view draws every area at the flown ship's reach */
 	const radii = run('weatherView = WEATHER_INTERFERENCE; globalThis.__r = []; globalThis.__e = ctx.ellipse; ' +
 		'ctx.ellipse = function (x, y, rx, ry) { __r.push(rx); }; drawSystemVisits(0); ' +

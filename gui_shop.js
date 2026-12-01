@@ -136,6 +136,7 @@ function capHtml(text) {
 		s += (s ? ' · ' : '') + text.cap;
 		if (text.capDelta) s += '<span class="capDelta">' + text.capDelta + '</span>';
 	}
+	if (text.hullDelta) s += '<span class="capDelta">' + text.hullDelta + '</span>';
 	return '<span class="careerCap">' + s + '</span>';
 }
 
@@ -227,7 +228,7 @@ function copyButtonHtml(row, item) {
  * a tap toggles it; on cursor devices the same read shows on hover. Only rows
  * whose offer changes something get one. */
 function peekButtonHtml(info) {
-	if (!info || (!info.statDelta && !info.capDelta)) return '';
+	if (!info || (!info.statDelta && !info.capDelta && !info.hullDelta)) return '';
 	return '<button class="miniBtn peekBtn" data-act="peek" ' +
 		'title="preview the before → after stats · hover on desktop, tap here on touch">👁</button>';
 }
@@ -302,7 +303,8 @@ function repairBlockHtml(career) {
 		: poor ? 'purse cannot cover the repair'
 		: 'full repair · wear costs visits and launches at 0 %';
 	return '<div class="careerRow"><span>condition ' + conditionText(career) +
-		(worn ? ' · repair ' + costText(cost) : '') + '</span><span class="careerBtns">' +
+		(worn ? ' · repair ' + costText(cost) : '') + ' · ' + hullText(career) +
+		'</span><span class="careerBtns">' +
 		shopButtonRef('repair', 'repair', 'ship', '', !worn || !landed || poor,
 			why, worn && poor) +
 		'</span></div>';
@@ -739,7 +741,15 @@ function partCapText(career, row, cur, change) {
 	const cap = now > 0 ? Math.round(now) + ' px/s' : '';
 	const capDelta = (change !== undefined && Math.round(after) !== Math.round(now))
 		? capDeltaToken(Math.round(now), Math.round(after), 'px/s') : '';
-	return { stat, statDelta, cap, capDelta };
+	return { stat, statDelta, cap, capDelta, hullDelta: hullDeltaText(career, row.kind, change) };
+}
+
+/* the strength pool a refit leaves (0.7.3): ` · hull 100 → 60`, '' when unchanged */
+function hullDeltaText(career, kind, change) {
+	if (change === undefined) return '';
+	const now = Math.round(GravityGame.shipStrength(career));
+	const after = Math.round(OrbitTech.refitStrength(career.ship, career.hullScience, kind, change));
+	return after === now ? '' : ' · hull ' + now + ' → ' + after;
 }
 
 /* the signed change a refit makes to the part's own stat (hold t, tank kg,
@@ -766,6 +776,13 @@ function statUnit(kind) {
 	return 'kN';
 }
 
+/* what greys a refit button out beyond flight, cargo and purse: the obs
+ * uninstall gate on the way back, the hull floor on any fit */
+function hullOrUninstallRefusal(career, kind, item, back) {
+	const why = GravityGame.partRefusal(career, kind, item);
+	return back || why === GravityGame.HULL_WEAK ? why : '';
+}
+
 /* one refit button: forward buys/installs the next tier, `back` returns to
  * an owned lighter one (item null = strip the engine). Any landed ship can be
  * refitted; only a ship still in flight is gated — plus the observation
@@ -785,10 +802,11 @@ function partButtonHtml(career, row, item, back) {
 			(burnCap < dv - 0.05 ? ' (burn ' + burnCap.toFixed(1) + ')' : '')
 		: '';
 	/* the obs uninstall is the plain `back OBS-0`: partRefusal enforces it */
-	const refusal = back && row.kind === OrbitTech.KIND_OBS && landed
-		? GravityGame.partRefusal(career, row.kind, item) : '';
+	const refusal = landed && (back ? row.kind === OrbitTech.KIND_OBS : true)
+		? hullOrUninstallRefusal(career, row.kind, item, back) : '';
 	const title = 'refit ' + name + (landed ? '' : ' · land on a planet first') + ' · ' +
-		partStatText(row.kind, item) + ' · ship ' + mass.toFixed(1) + ' t · ' +
+		partStatText(row.kind, item) + ' · ship ' + mass.toFixed(1) + ' t · hull ' +
+		Math.round(OrbitTech.refitStrength(career.ship, career.hullScience, row.kind, item)) + ' · ' +
 		planetName(at) + ' cap ' + Math.round(partCap(career, row, item)) + ' px/s' + dvNote +
 		(fits ? '' : ' · drops ' + career.ship.cargoTons + ' t cargo first') +
 		(refusal ? ' · ' + refusal : '');
@@ -825,6 +843,7 @@ function partRowHtml(career, row) {
 function protoPartRowHtml(career, row, proto) {
 	const fitted = career.ship[row.kind] === proto;
 	const cap = partCapText(career, row, proto, undefined);
+	if (!fitted) cap.hullDelta = hullDeltaText(career, row.kind, proto);
 	let html = '<div class="careerRow"><span class="careerKind">↳ ' + row.label + '</span>' +
 		'<span class="careerNow">' + proto.id + '</span>' +
 		capHtml(cap) + '<span class="careerBtns">';
@@ -838,10 +857,13 @@ function protoPartRowHtml(career, row, proto) {
 		const owned = Boolean(career.owned[proto.id]);
 		const price = owned ? 0 : careerCost(career, proto.buildCost);
 		const poor = purseTooSmall(career, price);
+		const weak = career.at >= 0 ? hullOrUninstallRefusal(career, row.kind, proto, false) : '';
+		const hull = Math.round(OrbitTech.refitStrength(career.ship, career.hullScience, row.kind, proto));
 		html += shopButtonRef((owned ? 'fit ' : 'buy ') + proto.id + (owned ? '' : ' · ' + costText(price)),
-			'part', row.kind, 'data-item="' + proto.id + '"', career.at < 0 || poor,
+			'part', row.kind, 'data-item="' + proto.id + '"', career.at < 0 || poor || weak !== '',
 			'refit ' + proto.id + ' · ' + partStatText(row.kind, proto) + note +
-			' · ship ' + mass.toFixed(1) + ' t' + dvNote, poor && career.at >= 0);
+			' · ship ' + mass.toFixed(1) + ' t · hull ' + hull + dvNote + (weak ? ' · ' + weak : ''),
+			poor && career.at >= 0);
 	}
 	html += peekButtonHtml(cap);
 	return html + copyButtonHtml(row, proto) + '</span></div>';

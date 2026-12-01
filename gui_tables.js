@@ -98,6 +98,10 @@ const SCIENCE_AXES = {
 	],
 	obs: [
 		{ key: 'strength', label: 'strength ×', min: 1.05, max: 2.5, step: 0.05, digits: 2 }
+	],
+	/* hull science (0.7.3): the company's hull strength target, + % of the base */
+	hull: [
+		{ key: 'percent', label: 'hull +%', min: 0, max: 100, step: 1, digits: 0 }
 	]
 };
 /* near-hull defaults: the first invention costs ~base fee and fits the
@@ -107,7 +111,8 @@ const SCIENCE_DEFAULTS = {
 	catapult: { maxForce: 100, efficiency: 0.76 },
 	tank: { fuelCap: 100, emptyMass: 1.0 },
 	battery: { capacity: 6, leak: 0.0005 },
-	obs: { strength: 1.5 }
+	obs: { strength: 1.5 },
+	hull: { percent: 10 }
 };
 const SCI_PLOT_COLS = 36;
 const SCI_PLOT_ROWS = 24;

@@ -101,8 +101,24 @@
 		return OrbitScience.previewHull(career.science, family, params);
 	}
 
+	/* hull science (0.7.3): not a part family. One axis, the target in % of
+	 * the hull base; the fee is HULL_FEE cr per % above what the company has,
+	 * up to OrbitTech.HULL_SCIENCE_MAX. Every ship of the company shares it. */
+	const HULL_FAMILY = 'hull';
+	const HULL_FEE = 1;
+
+	function hullResearchFee(career, percent) {
+		const have = career.hullScience * 100;
+		if (!(percent > have + 1e-9) || percent > OrbitTech.HULL_SCIENCE_MAX * 100 + 1e-9) return Infinity;
+		return (percent - have) * HULL_FEE;
+	}
+
 	/* purse price of a preview after the active cheat (communism researches free) */
 	function researchCost(career, family, params) {
+		if (family === HULL_FAMILY) {
+			const fee = hullResearchFee(career, params[0]);
+			return Number.isFinite(fee) ? price(career, fee) : Infinity;
+		}
 		const p = OrbitScience.previewHull(career.science, family, params);
 		if (!Number.isFinite(p.cost)) return Infinity;
 		return price(career, p.cost);
@@ -145,6 +161,7 @@
 	 * point expands the career's knowledge hull regardless of ship position */
 	function researchPoint(career, family, params, label) {
 		if (career.ended !== CAREER_OPEN) return false;
+		if (family === HULL_FAMILY) return researchHull(career, params[0]);
 		if (SCIENCE_KINDS.indexOf(family) < 0) return false;
 		const p = OrbitScience.previewHull(career.science, family, params);
 		if (!Number.isFinite(p.cost)) return false;
@@ -156,6 +173,17 @@
 		career.research += 1;
 		career.lastResearch = cost;
 		unlockPrototype(career, family, params, label);
+		return true;
+	}
+
+	/* the pool grows; condition is a share of it, so the level grows with it */
+	function researchHull(career, percent) {
+		const cost = researchCost(career, HULL_FAMILY, [percent]);
+		if (!Number.isFinite(cost) || !canPay(career, cost)) return false;
+		career.ledger.purse -= cost;
+		career.sciSpent += cost;
+		career.lastResearch = cost;
+		career.hullScience = percent / 100;
 		return true;
 	}
 
@@ -348,7 +376,8 @@
 	Object.assign(GravityGame, {
 		GIFT, GIFT_POOL, GIFT_FRONTIER, setStartGifts, startGiftsOf, giftBudget, drawGifts,
 		grantStartGifts, giftText, SCIENCE_FAMILIES, SCIENCE_KINDS, seedScience, researchPreview,
-		researchCost, researchLabel, researchPoint, prototypesOf, prototypeById
+		researchCost, researchLabel, researchPoint, prototypesOf, prototypeById,
+		HULL_FAMILY, HULL_FEE
 	});
 	Object.assign(inner, {
 		newPrototypes, seedScience, GIFT, giftBudget, grantStartGifts

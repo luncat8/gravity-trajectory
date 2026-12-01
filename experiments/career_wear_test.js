@@ -200,28 +200,49 @@ check('impulse: 200 px/s costs 0.1; a refused burn costs nothing', () => {
 	const fuel = career.ship.fuelKg;
 	assert.strictEqual(Game.careerBurn(career, sim, 0, 200), true);
 	assert.ok(career.ship.fuelKg < fuel, 'fuel spent');
-	near(before - career.ship.condition, 0.1, 1e-12, '200 px/s burn');
+	near(before - career.ship.condition, 0.1 * Game.wearFactor(career), 1e-12, '200 px/s burn, IMP-3 + FT-3 pool 112');
 	const mid = career.ship.condition;
 	career.ship.fuelKg = career.ship.tank.fuelCap;
 	assert.strictEqual(Game.careerBurn(career, sim, 0, 100), true);
-	near(mid - career.ship.condition, 0.05, 1e-12, 'proportional to delivered Δv');
+	near(mid - career.ship.condition, 0.05 * Game.wearFactor(career), 1e-12, 'proportional to delivered Δv');
 });
 
-check('science: 20 accepted points wear 0.6 of the base; the floor is 0.5', () => {
+check('hull strength (0.7.3): science and parts set the pool; wear drains 100/S of the share', () => {
 	const w = setup(13);
 	const career = w.career;
+	near(Game.shipStrength(career), 100, EPS, 'starter pool');
 	near(Game.wearFactor(career), 1);
-	career.research = 20;
-	near(Game.wearFactor(career), 0.6);
+	career.hullScience = 0.1;
+	near(Game.shipStrength(career), 111, EPS, '+10 % of the 110 base hull, OBS-1 −10');
+	near(Game.wearFactor(career), 100 / 111);
 	career.flying = true;
 	Game.careerAdvance(career, Math.round(30 / DT));
-	near(1 - career.ship.condition, 0.3 * 0.6, 1e-9, 'the same 30 s flight');
-	career.research = 25;
-	near(Game.wearFactor(career), 0.5);
+	near(1 - career.ship.condition, 0.3 * 100 / 111, 1e-9, 'the same 30 s flight');
+	career.flying = false;
 	career.research = 400;
-	near(Game.wearFactor(career), Game.WEAR_SCIENCE_MIN, EPS, 'floor');
+	near(Game.wearFactor(career), 100 / 111, EPS, 'part research no longer cuts wear');
+	near(Game.repairCost(career), Game.WEAR_REPAIR_COST * (1 - career.ship.condition), 0.005,
+		'a full repair costs the same at any pool');
 	career.wearScale = Game.WEAR_FLEET;
-	near(Game.wearFactor(career), 1, EPS, 'a fleet ship wears twice as fast');
+	near(Game.wearFactor(career), 2 * 100 / 111, EPS, 'a fleet ship wears twice as fast');
+	career.wearScale = 1;
+	/* OBS-2 takes 40: the refit keeps the hull level, clamped to the new pool */
+	const level = career.ship.condition * 111;
+	career.ledger.purse = 99;
+	assert.ok(Game.installPart(career, Tech.KIND_OBS, Tech.OBS[2]), 'OBS-2 fits');
+	near(Game.shipStrength(career), 81, EPS, 'OBS-2 pool');
+	near(career.ship.condition * 81, level, 1e-9, 'the refit keeps the level');
+	near(Game.wearFactor(career), 100 / 81, EPS, 'OBS-2 wears faster');
+	assert.ok(Game.installPart(career, Tech.KIND_TANK, Tech.TANKS[3]), 'FT-3 fits');
+	near(career.ship.condition * 113, level, 1e-9, 'a stronger pool keeps the level too');
+	/* the 20 floor: a fit that takes strength below it is refused, one that adds is not */
+	career.hullScience = 0;
+	career.ship.obs = Object.assign({}, Tech.OBS[2], { strength: 2.5 });
+	career.ship.tank = Tech.TANKS[0];
+	near(Game.shipStrength(career), 30, EPS, 'a 2.5× device leaves 30');
+	assert.strictEqual(Game.partRefusal(career, Tech.KIND_ENGINE, Tech.ENGINES[2]), Game.HULL_WEAK);
+	assert.ok(!Game.installPart(career, Tech.KIND_ENGINE, Tech.ENGINES[2]), 'IMP-3 refused');
+	assert.strictEqual(Game.partRefusal(career, Tech.KIND_TANK, Tech.TANKS[3]), '', 'a tank adds strength');
 });
 
 check('zero gates: no launch from any rail, no burn, no report; evacuation still works', () => {

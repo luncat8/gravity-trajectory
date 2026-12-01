@@ -338,6 +338,10 @@
 	 * has a `null` = none step. The reason the shop prints comes from
 	 * partRefusal, never from a second copy of these gates.
 	 */
+	/* a fit that takes strength may not leave less than OrbitTech.HULL_MIN;
+	 * a fit that adds strength is always allowed, so a weak ship can recover */
+	const HULL_WEAK = 'hull too weak for this fit';
+
 	function partRefusal(career, kind, item) {
 		if (!career || career.at < 0) return 'land on a planet to refit';
 		if (career.ship[kind] === item) return 'already fitted';
@@ -352,6 +356,10 @@
 			const refusal = uninstallRefusal(career, career.market, career.at);
 			if (refusal !== '') return refusal;
 		}
+		if (OrbitTech.refitStrength(career.ship, career.hullScience, kind, item) < OrbitTech.HULL_MIN &&
+			OrbitTech.partStrength(kind, item) < OrbitTech.partStrength(kind, career.ship[kind])) {
+			return HULL_WEAK;
+		}
 		if (!career.owned[item.id] && !canPay(career, item.buildCost)) return 'purse too small';
 		return '';
 	}
@@ -363,8 +371,11 @@
 			career.buildSpent += price(career, item.buildCost);
 			ownPart(career, item);
 		}
+		/* the refit keeps the hull level, clamped to the new strength pool */
+		const level = career.ship.condition * GravityGame.shipStrength(career);
 		career.ship[kind] = item;
 		career.ship.fuelKg = Math.min(career.ship.fuelKg, career.ship.tank.fuelCap);
+		career.ship.condition = level / GravityGame.shipStrength(career);
 		refitShip(career);
 		refreshCareerMedic(career);
 		return true;
@@ -373,7 +384,7 @@
 	Object.assign(GravityGame, {
 		RADAR_COST, RADAR_BUDGET_MS, RADAR_AVOID, RADAR_BEAT, canBuildRadar, buildRadar,
 		radarPredict, radarShips, gearKnown, planetBuildable, planetSeized, buildGear,
-		bulkUpgradeCost, bulkUpgrade, installPart, partRefusal,
+		bulkUpgradeCost, bulkUpgrade, installPart, partRefusal, HULL_WEAK,
 		kitRefusal, buyColonyKit, foundColony, foundRefusal
 	});
 	Object.assign(inner, {

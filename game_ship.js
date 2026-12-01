@@ -25,9 +25,10 @@
 	const WEAR_IMP_DV = 200;
 	/* a bought (non-flagship) ship wears this much faster */
 	const WEAR_FLEET = 2;
-	const WEAR_SCIENCE_MIN = 0.5;
-	const WEAR_SCIENCE_STEP = 0.02;
-	/* cr for a full 1.0 of condition */
+	/* the wear laws are strength drained from a ship of this much hull (the
+	 * starter); condition is the share of the ship's own pool (0.7.3) */
+	const WEAR_HULL_REF = 100;
+	/* cr for a full 1.0 of condition, whatever the hull holds */
 	const WEAR_REPAIR_COST = 2;
 	/* The debris field's share of the wear (0.8.8): the multiplier at a point
 	 * is 1 + GAIN · density, the density capped so a saturated clump cannot
@@ -59,10 +60,14 @@
 		setShipCondition(career, career.ship.condition);
 	}
 
-	/* accepted research hardens the ship down to WEAR_SCIENCE_MIN of the starter rate */
+	/* the ship's strength pool: hull base + hull science + fitted parts */
+	function shipStrength(career) {
+		return OrbitTech.shipStrength(career.ship, career.hullScience);
+	}
+
+	/* wear drains fixed strength, so it costs a stronger pool a smaller share */
 	function wearFactor(career) {
-		const science = 1 - WEAR_SCIENCE_STEP * career.research;
-		return career.wearScale * (science > WEAR_SCIENCE_MIN ? science : WEAR_SCIENCE_MIN);
+		return career.wearScale * WEAR_HULL_REF / shipStrength(career);
 	}
 
 	/* The experimental knob changes space ageing, not launch, landing or burns. */
@@ -287,8 +292,8 @@
 
 	Object.assign(GravityGame, {
 		FUEL_KG_PER_KWH, FUEL_PRICE, fuelPrice, produceFuel, buyFuel, WEAR_SPACE, WEAR_LANDING,
-		WEAR_EMC, WEAR_EMC_REF, WEAR_EMC_MAX, WEAR_IMP, WEAR_IMP_DV, WEAR_FLEET, WEAR_SCIENCE_MIN,
-		WEAR_SCIENCE_STEP, WEAR_REPAIR_COST, WEAR_DEBRIS_GAIN, WEAR_DEBRIS_RHO_CAP,
+		WEAR_EMC, WEAR_EMC_REF, WEAR_EMC_MAX, WEAR_IMP, WEAR_IMP_DV, WEAR_FLEET, WEAR_HULL_REF,
+		WEAR_REPAIR_COST, shipStrength, WEAR_DEBRIS_GAIN, WEAR_DEBRIS_RHO_CAP,
 		wearFactor, setSpaceWearScale, spaceWearScaleOf,
 		setPadScale, padScaleOf, setRotScale, rotScaleOf, setPayScale, payScaleOf, careerPadSeconds,
 		careerPadMinutes, careerWaitPadSeconds, launchWear, spaceWear, impulseWear, landingWear,

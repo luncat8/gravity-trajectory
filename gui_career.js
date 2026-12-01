@@ -607,6 +607,12 @@ function conditionText(career) {
 	return Math.round(career.ship.condition * 100) + ' %';
 }
 
+/* the strength pool (0.7.3): level / max; a full repair costs the same at any max */
+function hullText(career) {
+	const max = GravityGame.shipStrength(career);
+	return 'hull ' + Math.round(career.ship.condition * max) + ' / ' + Math.round(max);
+}
+
 /* full repair of the selected player's ship; true lets a caller chain the launch */
 function careerRepair() {
 	const career = activeCareer();

@@ -187,6 +187,38 @@
 		return m;
 	}
 
+	/* --- hull strength (0.7.3) ----------------------------------------
+	 * One pool per ship: the hull base, raised by the company's hull science
+	 * (a share of the base), plus what each fitted part adds or takes. A full
+	 * repair always costs the same, so a stronger ship wears a smaller share
+	 * per flight. Each kind has its own storyline rule, so a researched
+	 * prototype follows its stock rungs; the numbers await the balance plan. */
+	const HULL_BASE = 110;
+	const HULL_MIN = 20;
+	const HULL_SCIENCE_MAX = 1;
+	function partStrength(kind, item) {
+		if (item === null) return 0;
+		if (kind === KIND_OBS) return item.fitted ? -10 * Math.pow(4, item.strength - 1) : 0;
+		if (kind === KIND_TANK) return item.fuelCap / 5;
+		if (kind === KIND_ENGINE) return -item.thrust / 2;
+		if (kind === KIND_HOLD) return -item.capacity / 2;
+		return 0;
+	}
+
+	/* the max strength with `item` fitted in `kind` (null kind: as fitted) */
+	function refitStrength(ship, science, kind, item) {
+		let s = HULL_BASE * (1 + science);
+		for (let i = 0; i < PART_KINDS.length; i++) {
+			const k = PART_KINDS[i];
+			s += partStrength(k, k === kind ? item : ship[k]);
+		}
+		return s;
+	}
+
+	function shipStrength(ship, science) {
+		return refitStrength(ship, science, null, null);
+	}
+
 	/* ship = { hold, engine, tank, obs } records (engine may be null) */
 	function shipMass(ship, cargoTons) {
 		return refitMass(ship, null, null, cargoTons);
@@ -402,7 +434,8 @@
 		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, TANKS, HELPERS, TABLES,
 		COLONY_KIT,
 		KIND_CATAPULT, KIND_PANEL, KIND_BATTERY, KIND_HOLD, KIND_ENGINE, KIND_TANK, KIND_HELPER, KIND_OBS,
-		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS,
+		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS, HULL_BASE, HULL_MIN, HULL_SCIENCE_MAX,
+		partStrength, refitStrength, shipStrength,
 		find, findKind,
 		shipMass, partMass, refitMass, shipDeltaV, refitDeltaV, refitBurnLimit,
 		launchEnergy, maxSpeed, speedLimit, canLaunch,

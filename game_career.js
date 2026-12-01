@@ -368,6 +368,8 @@
 			science: OrbitScience.createHull(),
 			prototypes: newPrototypes(),
 			research: 0,
+			/* hull science (0.7.3): the share of the hull base it adds, 0..1 */
+			hullScience: 0,
 			tasks: tasks,
 			contract: -1,
 			serial: 0,
@@ -595,6 +597,7 @@
 		seedScience(career);
 		career.research = 0;
 		career.lastResearch = 0;
+		career.hullScience = 0;
 		/* the starter fit is owned from the start, so every refit is reversible */
 		ownPart(career, career.ship.hold);
 		ownPart(career, career.ship.tank);

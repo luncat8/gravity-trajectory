@@ -3996,7 +3996,7 @@ function protoOf(career, family, id) {
 	check(wui.get('careerPad').innerHTML.includes('condition 50 % · repair 1.00') &&
 		!/data-act="repair"[^>]*disabled/.test(wui.get('careerPad').innerHTML),
 		'shop header prices the repair');
-	check(wui.get('flightReport').textContent === 'OBS-1 · cond 50 %',
+	check(wui.get('flightReport').textContent === 'OBS-1 · cond 50 % · hull 50 / 100',
 		'flight panel device line: ' + wui.get('flightReport').textContent);
 
 	/* worn and armed: repair & launch; the menu offers each alone */
@@ -4066,7 +4066,7 @@ function protoOf(career, family, id) {
 		wui.get('launchOnly').title === 'ship worn out — repair before launch' &&
 		wCareer.ledger.reports === false,
 		'worn out, poor: ' + wui.get('launch').textContent + ' / ' + wui.get('launchOnly').title);
-	check(wui.get('flightReport').textContent === 'OBS-1 · cond 0 % · visits pay 0',
+	check(wui.get('flightReport').textContent === 'OBS-1 · cond 0 % · hull 0 / 100 · visits pay 0',
 		'worn-out device line: ' + wui.get('flightReport').textContent);
 	wEnv.click('launchOnly');
 	check(wSim.status !== pageSim.STATUS_FLYING && !wui.get('launch').textContent.startsWith('gun'),

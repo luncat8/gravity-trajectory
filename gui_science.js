@@ -355,6 +355,7 @@ function scienceCurveText(family) {
 
 function sciencePreviewText(career, family) {
 	const params = scienceParams(family);
+	if (family === GravityGame.HULL_FAMILY) return scienceHullPreviewText(career, params[0]);
 	if (OrbitScience.CURVE[family]) {
 		return scienceVectorText(family, params) + ' · fee ' +
 			costText(GravityGame.researchCost(career, family, params)) + ' · then build ' +
@@ -403,6 +404,32 @@ function scienceHullText(career) {
 	return html;
 }
 
+/* hull science (0.7.3): the target % over the base, the strength it gives
+ * the fitted ship, and its fee; one price per %, no plot */
+function scienceHullPreviewText(career, percent) {
+	const fee = GravityGame.researchCost(career, GravityGame.HULL_FAMILY, [percent]);
+	if (!Number.isFinite(fee)) return 'hull +' + percent + ' % · already researched · pick a higher target';
+	return 'hull +' + percent + ' % · ship strength ' + Math.round(GravityGame.shipStrength(career)) +
+		' → ' + Math.round(OrbitTech.shipStrength(career.ship, percent / 100)) + ' · fee ' + costText(fee);
+}
+
+function scienceHullBlockHtml(career) {
+	const a = SCIENCE_AXES[GravityGame.HULL_FAMILY][0];
+	const v = scienceValues[GravityGame.HULL_FAMILY][a.key];
+	return '<div class="careerRow sciAxis"><span class="careerKind">' + a.label + '</span>' +
+		'<input type="range" data-sci-family="' + GravityGame.HULL_FAMILY + '" data-sci-axis="' + a.key +
+		'" min="' + a.min + '" max="' + a.max + '" step="' + a.step + '" value="' + v +
+		'" aria-label="' + a.label + '"><span class="sciVal" id="sciVal0">' +
+		scienceAxisText(a, v) + '</span></div>' +
+		'<div class="careerLine dim sciPreview" id="sciPreview" title="every ship of the company shares the hull science; a stronger pool loses a smaller share per flight, and a full repair costs the same">' +
+		sciencePreviewText(career, GravityGame.HULL_FAMILY) + '</div>' +
+		'<div class="careerLine dim sciMetric">hull · base ' + OrbitTech.HULL_BASE + ' · now +' +
+		Math.round(career.hullScience * 100) + ' % · ' + GravityGame.HULL_FEE + ' cr per % · max +' +
+		Math.round(OrbitTech.HULL_SCIENCE_MAX * 100) + ' %</div>' +
+		'<div class="careerRow sciAcceptRow"><span class="careerBtns">' +
+		scienceAcceptButton(career, GravityGame.HULL_FAMILY) + '</span></div>';
+}
+
 function scienceBlockHtml(career) {
 	const family = scienceFamily;
 	const axes = SCIENCE_AXES[family];
@@ -415,7 +442,11 @@ function scienceBlockHtml(career) {
 			'" data-act="sciFamily" data-family="' + kind +
 			'" title="research the ' + kind + ' parameter space">' + kind + '</button>';
 	}
+	html += '<button class="miniBtn' + (family === GravityGame.HULL_FAMILY ? ' on' : '') +
+		'" data-act="sciFamily" data-family="' + GravityGame.HULL_FAMILY +
+		'" title="research the company hull strength">' + GravityGame.HULL_FAMILY + '</button>';
 	html += '</span></div>';
+	if (family === GravityGame.HULL_FAMILY) return html + scienceHullBlockHtml(career);
 	html += sciencePlotHtml(career, family);
 	for (let i = 0; i < axes.length; i++) {
 		const a = axes[i];
@@ -528,6 +559,12 @@ function careerResearch() {
 	recordCareerAction('act', { act: 'sciAccept', family: family, params: params });
 	if (turret.pending && !GravityGame.careerCanFire(career, activeSim(), turret.body, turret.speed)) {
 		cancelTurret();
+	}
+	if (family === GravityGame.HULL_FAMILY) {
+		careerNotice('hull science +' + params[0] + ' % · −' + (before - career.ledger.purse).toFixed(2) +
+			' · ship strength ' + Math.round(GravityGame.shipStrength(career)));
+		careerChanged();
+		return true;
 	}
 	const n = OrbitScience.statsHull(career.science, family).n;
 	careerNotice('researched ' + family + ' ' + label + ' ' + scienceVectorText(family, params) +
