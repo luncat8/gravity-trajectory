@@ -1,21 +1,14 @@
 # AGENTS.md
 
+these are not strict rules, use best.
 
 ## style
 
 - use a single tab indentation. LF end.
 const $ = id => document.getElementById(id);
-
-- avoid deep nesting of braces { } and long if-else.
-- flatten with early returns, helper functions, or flat data tables.
-
+- avoid deep nesting of braces { } and long if-else; flatten with early returns, helper functions, or flat data tables.
 - avoid duplication of code.
-
-- avoid allocations in the hot path (per-frame loop, sim, render).
-- no new {}, [], object literals, closures, or string concat in the frame loop.
-- reuse preallocated buffers / typed arrays / scratch objects.
-- allocate once at setup, mutate in place per frame.
-- these are not strict rules, use best.
+- avoid allocations in the hot path (per-frame loop, sim, render): no new {}, [], object literals, closures, or string concat in the frame loop; reuse preallocated buffers / typed arrays / scratch objects; allocate once at setup, mutate in place per frame.
 
 - plan*.md is NOT the implementation log. if need - update/improve plan, but keep final plan as artifact for possible fork or reimplementation without referring of what was and what done, without referring chat, etc.
 - plan number i.e. 0.1.2 - is not version sequence. it is ok to continue old numbers by subject and implement in any useful order.
@@ -230,6 +223,8 @@ start work with review previous task: it was done by another agent and you can f
 then continue with next: review next step plan, if found good ideas - improve plan, implement.
 record development steps and its validation in `archive/*-worklog.md`, end job with a next step suggestion.
 
+if something is not clear or you have better idea than draft - ask user with few variants, do not guess what user mean.
+
 example of file structure:
 drafts/<subject>.md
 archive/0.1.0-plan.md
@@ -238,4 +233,3 @@ archive/0.1.0-worklog.md
 gui.1-plan.md
 
 a note that lands in the code keeps its line and gains a `→` marker; do not delete the human's words.
-
