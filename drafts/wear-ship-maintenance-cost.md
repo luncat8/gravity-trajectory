@@ -25,7 +25,7 @@ the default balance remains open. Space weather is still a separate layer
 ## hull equipment strength
 
 Research makes the ship tougher.
-need review.
+
 proposed: 
 separate research to increase hull strength
 
@@ -37,16 +37,20 @@ OBS-1 -X strength
 but 
 OBS-2 -2*X because it is more fragile.
 
-fuel tan instead become more strength with hi-level.
+fuel tank instead become more strength with hi-level.
 
-in shop preview strength difference
+in shop preview strength difference.
+
+strength is one pool like HP:
+base hull 100 (starter parts sum to 0, so total sum is 100)
+each part type adds or subtracts (storyline numbers, rebalanced later)
+wear drains the level
+science hull research +1% of base per 1 cr
+repair 2cr per 100% of any (this emulates that more tougher hull need less cost repair then fragile equipment, easy to calculate).
+refit and Research keeps the level. A full 70/70 ship becomes 70/80 after +10 % @ 100 base), and next repair 0.25cr fills the new room. This also applies to the ships in a company's fleet.
+
+deferred: Bots research hull later (balance plan).
 
 → **plan** · `../0.7.3-plan-hull-strength.md` — user model (2026-11-30):
-strength is one pool like HP: base hull 100, hull research +1% of base per
-1 cr, each part type adds or subtracts (storyline numbers, rebalanced later),
-and wear drains the level. It replaces the research wear cut. Bots research
-hull later (balance plan).
-→ **done** (0.7.3): hull 100 and the starter parts sum to 0, science scales
-the hull only, wear scales by 100 / S, a full repair stays 2 cr, refit and
-research keep the level, fits under 20 are refused, hull research is the
+→ **done** (0.7.3): ..., fits under 20 are refused, hull research is the
 `hull` lab family; the shop previews `hull S → S′`.
