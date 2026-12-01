@@ -586,6 +586,7 @@ function setSource(next, restartRoute = true) {
 	setSelected(-1);
 	applyMode();
 	refreshViewUi();
+	syncTradeViewRadios();
 	if (activeSim().status === STATUS_FLYING) dirty = true;
 	hudAt = -Infinity;
 	syncSeedUrl(replay.on);

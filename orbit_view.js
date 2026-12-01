@@ -30,6 +30,8 @@
 	const STATION_R = 5.6;
 	const PROGRESS_R = 11;
 	const DOCK_OFFSET = 15;
+	/* curves law (0.8.9): sample spacing of a ship's arc, trade-minutes */
+	const ARC_DT = TradeArcs.DT_ARC;
 	const HOVER_PX = 17;
 	const NO_DASH = [];
 	const IDLE_DASH = [3, 7];
@@ -196,6 +198,8 @@
 	let showOrbits = orbitsBox.checked;
 	let showLinks = linksBox.checked;
 	let showRoutes = routesBox.checked;
+	/* the trade row's `off` (0.8.9 §1): the traffic still flies, it is not drawn */
+	let showTraffic = true;
 	let showMoons = moonsBox ? moonsBox.checked : true;
 	let pointerX = -1;
 	let pointerY = -1;
@@ -393,6 +397,11 @@
 				shipAngle[ship] = angle + Math.PI * 0.5;
 				continue;
 			}
+			const arcN = sim.shipArc(ship);
+			if (arcN > 1) {
+				arcPosition(ship, arcN);
+				continue;
+			}
 			const span = sim.shipArrive[ship] - sim.shipDepart[ship];
 			let f = span > 0 ? (sim.t - sim.shipDepart[ship]) / span : 1;
 			if (f < 0) f = 0;
@@ -407,6 +416,60 @@
 				sim.shipAimY[ship] - sim.shipStartY[ship],
 				sim.shipAimX[ship] - sim.shipStartX[ship]
 			);
+		}
+	}
+
+	/* a curved flight: sample k sits at k·ARC_DT after departure, the last at
+	 * the meeting time; interpolate, heading along the segment */
+	function arcPosition(ship, n) {
+		const xs = sim.arcX[ship];
+		const ys = sim.arcY[ship];
+		const end = sim.arcEnd[ship];
+		let tau = sim.t - sim.shipDepart[ship];
+		if (tau < 0) tau = 0;
+		else if (tau > end) tau = end;
+		let i = Math.floor(tau / ARC_DT);
+		if (i > n - 2) i = n - 2;
+		const t0 = i * ARC_DT;
+		const t1 = i + 1 === n - 1 ? end : (i + 1) * ARC_DT;
+		let f = t1 > t0 ? (tau - t0) / (t1 - t0) : 1;
+		if (f < 0) f = 0;
+		else if (f > 1) f = 1;
+		const x = xs[i] + (xs[i + 1] - xs[i]) * f;
+		const y = ys[i] + (ys[i + 1] - ys[i]) * f;
+		shipPX[ship] = sim.periodic ? wrapX(x) : x;
+		shipPY[ship] = sim.periodic ? wrapY(y) : y;
+		shipAngle[ship] = Math.atan2(ys[i + 1] - ys[i], xs[i + 1] - xs[i]);
+	}
+
+	/* a ship's arc as one polyline; on the torus, shifted so it starts in the
+	 * world and repeated once per seam it crosses */
+	function traceArc(ship, n) {
+		const xs = sim.arcX[ship];
+		const ys = sim.arcY[ship];
+		if (!sim.periodic) {
+			ctx.moveTo(xs[0], ys[0]);
+			for (let i = 1; i < n; i++) ctx.lineTo(xs[i], ys[i]);
+			return;
+		}
+		const W = sim.worldW, H = sim.worldH;
+		const sx = wrapX(xs[0]) - xs[0];
+		const sy = wrapY(ys[0]) - ys[0];
+		let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+		for (let i = 0; i < n; i++) {
+			const x = xs[i] + sx, y = ys[i] + sy;
+			if (x < minX) minX = x;
+			if (x > maxX) maxX = x;
+			if (y < minY) minY = y;
+			if (y > maxY) maxY = y;
+		}
+		for (let ox = -W; ox <= W; ox += W) {
+			if (maxX + ox < 0 || minX + ox > W) continue;
+			for (let oy = -H; oy <= H; oy += H) {
+				if (maxY + oy < 0 || minY + oy > H) continue;
+				ctx.moveTo(xs[0] + sx + ox, ys[0] + sy + oy);
+				for (let i = 1; i < n; i++) ctx.lineTo(xs[i] + sx + ox, ys[i] + sy + oy);
+			}
 		}
 	}
 
@@ -822,7 +885,9 @@
 			const aimX = sim.periodic ? wrapX(sim.shipAimX[ship]) : sim.shipAimX[ship];
 			const aimY = sim.periodic ? wrapY(sim.shipAimY[ship]) : sim.shipAimY[ship];
 			ctx.beginPath();
-			traceOrbitSegment(sim.shipStartX[ship], sim.shipStartY[ship],
+			const arcN = sim.shipArc(ship);
+			if (arcN > 1) traceArc(ship, arcN);
+			else traceOrbitSegment(sim.shipStartX[ship], sim.shipStartY[ship],
 				sim.shipAimX[ship], sim.shipAimY[ship]);
 			ctx.strokeStyle = colour;
 			ctx.globalAlpha = 0.2;
@@ -1098,10 +1163,10 @@
 		if (showMoons) drawMoons(false);
 		drawPlanets();
 		if (showMoons) drawMoons(true);
-		drawBuilders();
-		if (showRoutes) drawRoutes();
+		if (showTraffic) drawBuilders();
+		if (showTraffic && showRoutes) drawRoutes();
 		drawStations();
-		drawShips();
+		if (showTraffic) drawShips();
 		drawHoverWorld();
 		ctx.restore();
 		drawHoverCard();
@@ -1258,7 +1323,7 @@
 		if (showMoons && dt > 0 && (!gameClock || sim.t !== moonClockT)) stepMoons(dt);
 		moonClockT = sim.t;
 		updatePortPositions();
-		updateShipPositions();
+		if (showTraffic) updateShipPositions();
 		updateHover();
 		draw(now);
 		updateHud(now);
@@ -1272,6 +1337,11 @@
 		hoverPort = -1;
 		/* moons resume from where they stopped, not from a jump over the pause */
 		moonClockT = sim.t;
+	}
+
+	function setTraffic(on) {
+		showTraffic = Boolean(on);
+		stillDirty = true;
 	}
 
 	function setLayers(next) {
@@ -1364,6 +1434,8 @@
 			showBackdrop = on;
 		},
 		backdropVisible: () => showBackdrop,
+		setTraffic,
+		traffic: () => showTraffic,
 		layers: () => ({ orbits: showOrbits, moons: showMoons, links: showLinks, routes: showRoutes }),
 		setLayers,
 		moons: {

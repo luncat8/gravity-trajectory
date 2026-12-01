@@ -57,7 +57,11 @@
 	const FLEET_SKIP = ['career', 'sim', 'tasks', 'turret', 'radarStamp', 'purseBefore'];
 	const TRADE_SKIP = ['periodic', 'handleEvent', 'onColonyEvent', 'world', 'rand', 'events',
 		'colonies', 'corruption', 'mapOut', 'log', 'planetMask', 'emptyMask', 'colonyGravityMask',
-		'reportScale2', 'reportSec', 'reportJammers', 'reportField'];
+		'reportScale2', 'reportSec', 'reportJammers', 'reportField',
+		/* 0.8.9 curves: the law is carried as run identity, the arc caches are
+		 * re-solved from the saved departure on demand */
+		'tradeLaw', 'arcSampler', 'arcSolver', 'arcJob', 'arcX', 'arcY', 'arcN', 'arcEnd',
+		'arcKeyDepart', 'arcKeyTarget'];
 	const RIVAL_SKIP = ['sim', 'career', 'ledger', 'turret'];
 	/* a sim's geometry, field and refs are rebuilt; only the past is saved */
 	const SHIP_KEYS = ['status', 'landedBody', 'origin', 'angle', 'speed', 'cargo',
@@ -349,6 +353,7 @@
 			trade.rand.setState(state.tradeRand);
 		}
 		unpackData(trade, state.trade, TRADE_SKIP);
+		if (typeof trade.restoredArcs === 'function') trade.restoredArcs();
 		trade.events.time = unpackData(trade.events.time, state.tradeEvents.time);
 		trade.events.kind = unpackData(trade.events.kind, state.tradeEvents.kind);
 		trade.events.ref = unpackData(trade.events.ref, state.tradeEvents.ref);
@@ -588,6 +593,7 @@
 
 	const GravityMaps = {
 		FORMAT,
+		TRADE_SKIP,
 		startRecord,
 		runRecord,
 		captureState,

@@ -27,6 +27,9 @@
 	const OrbitEcon = typeof module !== 'undefined' && module.exports
 		? require('./orbit_econ.js')
 		: root.OrbitEcon;
+	const TradeArcs = typeof module !== 'undefined' && module.exports
+		? require('./trade_arcs.js')
+		: root.TradeArcs;
 
 	const KIND_LOAD = 0;
 	const KIND_ARRIVE = 1;
@@ -72,6 +75,10 @@
 	const NO_GOOD = 255;
 	const TAU = Math.PI * 2;
 	const GOOD_NAMES = ['bulk', 'goods', 'migrants'];
+	/* the trade flight law (0.8.9): straight rendezvous lines, or ballistic
+	 * arcs through the game's static gravity field (`trade_arcs.js`) */
+	const LAW_LINES = 'lines';
+	const LAW_CURVES = 'curves';
 	const seedRandom = OrbitWorld.seedRandom;
 
 	/* ── sim record ── constructor, reset, positions, colony log and events */
@@ -83,6 +90,21 @@
 		this.worldPlanetCount = null;
 		this.handleEvent = this.handleEvent.bind(this);
 		this.onColonyEvent = this.onColonyEvent.bind(this);
+		/* run identity, kept across resets like the topology; the sampler is
+		 * the live game field (`GravitySim`), attached by the page */
+		this.tradeLaw = options && options.tradeLaw === LAW_CURVES ? LAW_CURVES : LAW_LINES;
+		this.arcSampler = null;
+		this.arcSolver = null;
+		const sim = this;
+		this.arcJob = {
+			sampler: null, periodic: false, width: 0, height: 0, x0: 0, y0: 0,
+			speed: 0, lineTime: 0, dest: 0, depart: 0,
+			planetX: null, planetY: null, planetR: null, planetCount: 0, planetMask: null,
+			targetAt: function (t, out) {
+				out.x = sim.portX(this.dest, this.depart + t);
+				out.y = sim.portY(this.dest, this.depart + t);
+			}
+		};
 		if (options && options.width && options.height) {
 			this.setWorldSize(options.width, options.height, options.planets);
 		}
@@ -130,6 +152,10 @@
 		const savedGravityMask = this.colonyGravityMask;
 		this.seed = seed || 1;
 		this.rand = seedRandom(this.seed);
+		/* a new world's arcs need its own field: the page re-attaches the
+		 * sampler once that field is built, so a reset never flies the
+		 * previous seed's field */
+		this.arcSampler = null;
 		this.t = 0;
 		this.events = new ExecQueue(256);
 		this.partnerN = 4;
@@ -194,6 +220,15 @@
 		this.shipAimY = new Float64Array(PORTS);
 		this.shipSpeed = new Float64Array(PORTS);
 		this.shipDockAngle = new Float64Array(PORTS);
+		/* 1 = the current flight rides a ballistic arc (curves law); the arc
+		 * itself is re-solved on demand from the saved departure, never saved */
+		this.shipCurved = new Uint8Array(PORTS);
+		this.arcX = new Array(PORTS).fill(null);
+		this.arcY = new Array(PORTS).fill(null);
+		this.arcN = new Uint16Array(PORTS);
+		this.arcEnd = new Float64Array(PORTS);
+		this.arcKeyDepart = new Float64Array(PORTS).fill(NaN);
+		this.arcKeyTarget = new Uint8Array(PORTS);
 
 		/* geometry and traits: the caller's stream, in the historical order */
 		OrbitWorld.attach(this, OrbitWorld.create(this.seed, this.rand, {
@@ -459,19 +494,124 @@
 		const from = this.shipDock[ship];
 		const x = this.portX(from, time);
 		const y = this.portY(from, time);
-		const arrive = this.solveRendezvous(x, y, dest, time, this.shipSpeed[ship]);
+		let arrive = this.solveRendezvous(x, y, dest, time, this.shipSpeed[ship]);
 		this.shipState[ship] = 1;
 		this.shipLeg[ship] = leg;
 		this.shipTarget[ship] = dest;
 		this.shipDepart[ship] = time;
-		this.shipArrive[ship] = arrive;
 		this.shipStartX[ship] = x;
 		this.shipStartY[ship] = y;
+		this.shipCurved[ship] = 0;
+		/* curves: the arc's own flight time replaces the fitted rendezvous;
+		 * a hop with no clean arc keeps the straight law */
+		if (this.curvesLive() && this.solveArc(x, y, dest, time, this.shipSpeed[ship], arrive - time)) {
+			const solver = this.arcSolver;
+			arrive = time + solver.time;
+			this.shipCurved[ship] = 1;
+			this.keepArc(ship, dest, time);
+			this.shipArrive[ship] = arrive;
+			this.shipAimX[ship] = solver.endX;
+			this.shipAimY[ship] = solver.endY;
+			this.events.push(arrive, KIND_ARRIVE, ship);
+			return;
+		}
+		this.shipArrive[ship] = arrive;
 		const destX = this.portX(dest, arrive);
 		const destY = this.portY(dest, arrive);
 		this.shipAimX[ship] = this.periodic ? x + simMinImage(destX - x, this.worldW) : destX;
 		this.shipAimY[ship] = this.periodic ? y + simMinImage(destY - y, this.worldH) : destY;
 		this.events.push(arrive, KIND_ARRIVE, ship);
+	};
+
+	/* ── curves law (0.8.9) ── sampler, solve, the per-ship drawing cache */
+
+	Sim.prototype.setTradeLaw = function (law) {
+		this.tradeLaw = law === LAW_CURVES ? LAW_CURVES : LAW_LINES;
+	};
+
+	/* the live field the arcs fly through: any object with fieldAt(x, y, out);
+	 * a moving field (`fieldStatic === false`) keeps the straight law */
+	Sim.prototype.setArcSampler = function (sampler) {
+		this.arcSampler = sampler || null;
+	};
+
+	/* after a capture is written back: a capture older than 0.8.9 carries no
+	 * curved flags (its ships fly lines), and the drawing cache belongs to
+	 * the world that was replaced */
+	Sim.prototype.restoredArcs = function () {
+		if (!(this.shipCurved instanceof Uint8Array) || this.shipCurved.length !== PORTS) {
+			this.shipCurved = new Uint8Array(PORTS);
+		}
+		this.arcKeyDepart.fill(NaN);
+		this.arcN.fill(0);
+	};
+
+	Sim.prototype.curvesLive = function () {
+		const sampler = this.arcSampler;
+		return this.tradeLaw === LAW_CURVES && sampler !== null && sampler.fieldStatic !== false;
+	};
+
+	/* solve one hop into the shared solver; pure in its inputs and the field */
+	Sim.prototype.solveArc = function (x, y, dest, time, speed, lineTime) {
+		if (!this.arcSolver) this.arcSolver = new TradeArcs.Solver();
+		const job = this.arcJob;
+		job.sampler = this.arcSampler;
+		job.periodic = this.periodic;
+		job.width = this.worldW;
+		job.height = this.worldH;
+		job.x0 = x;
+		job.y0 = y;
+		job.speed = speed;
+		job.lineTime = lineTime;
+		job.dest = dest;
+		job.depart = time;
+		job.planetX = this.planetX;
+		job.planetY = this.planetY;
+		job.planetR = this.planetR;
+		job.planetCount = this.planetCount || PLANETS;
+		job.planetMask = this.planetMask;
+		return this.arcSolver.solve(job);
+	};
+
+	/* copy the solver's samples into the ship's drawing cache */
+	Sim.prototype.keepArc = function (ship, dest, time) {
+		const solver = this.arcSolver;
+		let ax = this.arcX[ship];
+		if (ax === null) {
+			ax = this.arcX[ship] = new Float32Array(TradeArcs.MAX_SAMPLES);
+			this.arcY[ship] = new Float32Array(TradeArcs.MAX_SAMPLES);
+		}
+		const ay = this.arcY[ship];
+		const n = solver.n;
+		for (let i = 0; i < n; i++) {
+			ax[i] = solver.x[i];
+			ay[i] = solver.y[i];
+		}
+		this.arcN[ship] = n;
+		this.arcEnd[ship] = solver.time;
+		this.arcKeyDepart[ship] = time;
+		this.arcKeyTarget[ship] = dest;
+	};
+
+	/*
+	 * Samples of `ship`'s current arc (unwrapped from its start, one every
+	 * TradeArcs.DT_ARC trade-minutes, the last at the meeting): the count, or
+	 * 0 for a straight flight. A cache that does not match the flight (a
+	 * restored run, a reset) is re-solved from the saved departure — the
+	 * same inputs give the same arc.
+	 */
+	Sim.prototype.shipArc = function (ship) {
+		if (this.shipState[ship] !== 1 || this.shipCurved[ship] !== 1) return 0;
+		const depart = this.shipDepart[ship];
+		const target = this.shipTarget[ship];
+		if (this.arcKeyDepart[ship] === depart && this.arcKeyTarget[ship] === target) return this.arcN[ship];
+		if (!this.curvesLive()) return 0;
+		const lineTime = this.solveRendezvous(this.shipStartX[ship], this.shipStartY[ship],
+			target, depart, this.shipSpeed[ship]) - depart;
+		if (!this.solveArc(this.shipStartX[ship], this.shipStartY[ship], target, depart,
+			this.shipSpeed[ship], lineTime)) return 0;
+		this.keepArc(ship, target, depart);
+		return this.arcN[ship];
 	};
 
 	/*
@@ -1062,6 +1202,8 @@
 	Sim.MAX_LINKS = MAX_LINKS;
 	Sim.NO_PORT = NO_PORT;
 	Sim.NO_GOOD = NO_GOOD;
+	Sim.LAW_LINES = LAW_LINES;
+	Sim.LAW_CURVES = LAW_CURVES;
 
 	if (typeof module !== 'undefined' && module.exports) module.exports = Sim;
 	else root.OrbitSim = Sim;

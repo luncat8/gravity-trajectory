@@ -126,6 +126,7 @@ const SETTINGS_DEFS = {
 	showMoons: boolField('gravity.showMoons', true),
 	showLinks: boolField('gravity.showLinks', true),
 	showRoutes: boolField('gravity.showRoutes', true),
+	tradeView: enumField('gravity.tradeView', 'lines', ['off', 'lines', 'curves']),
 	soundEnabled: boolStringField('gravity-sound-enabled', true),
 	soundEngine: enumField('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
 	soundAim: enumField('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),
@@ -153,7 +154,7 @@ const GAMEPLAY_KEYS = [
 const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
-	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'fft',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'fft', 'bt',
 	'ga', 'gb', 'gh'
 ];
 
@@ -380,6 +381,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('fs');
 	if (periodicMode) params.set('fft', '1');
 	else params.delete('fft');
+	if (tradeView === 'curves') params.set('bt', 'curves');
+	else params.delete('bt');
 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
 	else params.delete('ws');
 	if (game.on && careerRule() && padScale !== 1) params.set('ps', String(padScale));

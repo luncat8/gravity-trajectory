@@ -675,6 +675,12 @@ for (const [id, key] of [
 	const box = $(id);
 	if (box) box.addEventListener('change', () => saveSetting(key, box.checked));
 }
+for (const view of ['off', 'lines', 'curves']) {
+	const el = $('tradeView' + view.charAt(0).toUpperCase() + view.slice(1));
+	if (el) el.addEventListener('change', () => {
+		if (el.checked) setTradeView(view);
+	});
+}
 trimSlider.addEventListener('input', onTrimInput);
 trimSlider.addEventListener('change', resetTrim);
 if (expGravityEl) {

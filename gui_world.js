@@ -175,6 +175,87 @@ function setPeriodicMode(next, rebuild = true) {
 	return true;
 }
 
+/*
+ * Background trade row (0.8.9 §1): `off` hides the traffic, `lines` is the
+ * straight law, `curves` flies gravity arcs through the live game field
+ * (`cargoSim.fieldAt`). Only `curves` is law: switching it rebuilds the world
+ * like the topology checkbox does; off ↔ lines is a view change. Moving ports
+ * never give a static field, so curves is dark (and runs as lines) there.
+ * The arcs start with the attached field: the world's pre-history before
+ * `attachWorld` flies lines.
+ */
+const TRADE_VIEWS = ['off', 'lines', 'curves'];
+let tradeView = readSetting('tradeView');
+
+function tradeCurvesAvailable() {
+	return mode !== MODE_PORTS;
+}
+
+function syncTradeViewRadios() {
+	const available = tradeCurvesAvailable();
+	for (const view of TRADE_VIEWS) {
+		const el = $('tradeView' + view.charAt(0).toUpperCase() + view.slice(1));
+		if (el) el.checked = view === tradeView;
+	}
+	const curvesEl = $('tradeViewCurves');
+	const curvesLabel = $('tradeViewCurvesLabel');
+	if (curvesEl) curvesEl.disabled = !available && tradeView !== 'curves';
+	if (curvesLabel) {
+		curvesLabel.classList.toggle('unavailable', !available);
+		curvesLabel.title = available
+			? 'Trade ships fly gravity arcs through the planet field'
+			: 'Curves need a static field: unavailable while gravity positions is ports';
+	}
+}
+
+/* the law and the drawing switch; attachWorld calls this once the field of
+ * the new world is built */
+function applyTradeLaw() {
+	tradeSim.setTradeLaw(tradeView === 'curves' ? OrbitSim.LAW_CURVES : OrbitSim.LAW_LINES);
+	tradeSim.setArcSampler(cargoSim);
+	if (scene.setTraffic) scene.setTraffic(tradeView !== 'off');
+	syncTradeViewRadios();
+}
+
+/* sets the choice without a rebuild (url loads, before their own rebuild) */
+function setTradeViewQuiet(next) {
+	if (TRADE_VIEWS.includes(next)) tradeView = next;
+	syncTradeViewRadios();
+}
+
+function setTradeView(next) {
+	if (!TRADE_VIEWS.includes(next) || next === tradeView ||
+		careerInputLocked() || replay.on ||
+		(next === 'curves' && !tradeCurvesAvailable())) {
+		syncTradeViewRadios();
+		return;
+	}
+	const lawChanged = (next === 'curves') !== (tradeView === 'curves');
+	tradeView = next;
+	saveSetting('tradeView', next);
+	if (!lawChanged) {
+		applyTradeLaw();
+		return;
+	}
+	cancelHelperForChange('trade law');
+	cancelCareerPlanning();
+	if (game.on) {
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+		refreshPresetUi();
+		return;
+	}
+	scene.reset(tradeSim.seed, true);
+	scene.settle();
+	clearCargo();
+	applyPlanetUniverse();
+	attachWorld();
+	refreshGameUi();
+	syncSeedUrl();
+	refreshPresetUi();
+	dirty = true;
+	hudAt = -Infinity;
+}
+
 function onPeriodicChange() {
 	if (careerInputLocked() || replay.on) {
 		if (expPeriodicEl) expPeriodicEl.checked = periodicMode;
@@ -367,6 +448,7 @@ function attachWorld() {
 	helperAttachWorld();
 	helperUpdateUi();
 	applyExperiment();
+	applyTradeLaw();
 }
 
 function syncModeRadios() {

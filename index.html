@@ -427,6 +427,12 @@
 				<label><input id="showLinks" type="checkbox" checked> links</label>
 				<label><input id="showRoutes" type="checkbox" checked> routes</label>
 			</div>
+			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="How trade ships fly: straight lines, or gravity curves through the planet field (curves restart the world; unavailable with moving ports)">
+				<span class="tradeViewLabel">trade</span>
+				<label><input id="tradeViewOff" type="radio" name="tradeView" value="off"> off</label>
+				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines" checked> lines</label>
+				<label id="tradeViewCurvesLabel"><input id="tradeViewCurves" type="radio" name="tradeView" value="curves"> curves</label>
+			</div>
 		</div>
 	</details>
 
@@ -611,6 +617,7 @@
 <script src="orbit_debris.js"></script>
 <script src="orbit_debris_shapes.js"></script>
 <script src="orbit_econ.js"></script>
+<script src="trade_arcs.js"></script>
 <script src="orbit_sim.js"></script>
 <script src="orbit_view.js"></script>
 <script src="orbit_science.js"></script>
