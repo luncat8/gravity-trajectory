@@ -92,11 +92,15 @@ check('hull science (0.7.3): 1 per % above what the company has, up to +100 %', 
 	const c = w.career;
 	c.ledger.purse = 150;
 	const research = c.research;
+	const fleetShip = { condition: 0.5, hold: c.ship.hold, engine: null, tank: c.ship.tank, obs: Tech.OBS[2] };
+	c.fleet.push({ ship: fleetShip });
 	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [10]), 10);
 	assert.ok(Game.researchPoint(c, Game.HULL_FAMILY, [10], 'R1'), 'research +10 %');
 	assert.ok(near(c.ledger.purse, 140) && near(c.hullScience, 0.1), 'fee 10: ' + c.ledger.purse);
 	assert.strictEqual(c.research, research, 'no knowledge-hull point');
-	assert.ok(near(Game.shipStrength(c), 111), 'pool ' + Game.shipStrength(c));
+	assert.ok(near(fleetShip.condition * 80, 35), 'a fleet ship keeps its level 35 in the shared pool');
+	assert.ok(near(Game.shipStrength(c), 110), 'pool ' + Game.shipStrength(c));
+	assert.ok(near(c.ship.condition * 110, 100), 'the level stays 100: the new room is empty');
 	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [10]), Infinity, 'already had');
 	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [25]), 15, 'only the step is paid');
 	assert.strictEqual(Game.researchCost(c, Game.HULL_FAMILY, [101]), Infinity, 'cap');
@@ -238,6 +242,12 @@ check('bots buy the stock OBS-2 when the wider reach pays it back', () => {
 	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'never twice');
 	assert.ok(bot.careerPlan(career, sim, w.market, 0, false) && bot.probe.obsReach === 2,
 		'the next plan flies the new reach');
+	/* the status line counts only the rows this ship can fly */
+	const own = career.launchBook.entries.filter(e => e.origin === career.at && e.reach === 2).length;
+	assert.ok(own < career.launchBook.entries.filter(e => e.origin === career.at).length, 'both reaches booked');
+	bot.actorAt = () => ({ career, sim, waitTries: 0, idleTries: 0, turret: null });
+	bot.actorStateShort = () => 'idle';
+	assert.ok(bot.actorStatus(1, 0).includes('book ' + own + ' from here'), bot.actorStatus(1, 0));
 	/* a ship without a device chose that (a bribe stop); the bot leaves it */
 	career.ship.obs = Tech.OBS[0];
 	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'OBS-0 stays');
@@ -268,10 +278,12 @@ check('the page: shop row, obs lab curve, build-after research, the drawn area',
 	assert.strictEqual(career.ship.obs.id, 'OBS-2', 'refit OBS-2');
 	assert.ok(ui.get('careerPad').innerHTML.includes('condition 100 % · hull 70 / 70'), 'the repair row shows the pool');
 	act({ act: 'sciFamily', family: 'hull' });
-	assert.ok(ui.get('careerScience').innerHTML.includes('hull +10 % · ship strength 70 → 81 · fee 10.00'),
+	assert.ok(ui.get('careerScience').innerHTML.includes('hull +10 % · ship strength 70 → 80 · fee 10.00'),
 		'the hull lab: ' + ui.get('careerScience').innerHTML.slice(0, 600));
 	act({ act: 'sciAccept', kind: 'hull' });
 	assert.ok(Math.abs(career.hullScience - 0.1) < 1e-9, 'hull science bought');
+	assert.ok(ui.get('careerPad').innerHTML.includes(' · repair 0.25 · hull 70 / 80'),
+		'the research adds empty room a repair fills: ' + ui.get('careerPad').innerHTML.match(/condition[^<]*/));
 	assert.ok(ui.get('careerScience').innerHTML.includes('already researched'), 'the same target is spent');
 	/* the interference view draws every area at the flown ship's reach */
 	const radii = run('weatherView = WEATHER_INTERFERENCE; globalThis.__r = []; globalThis.__e = ctx.ellipse; ' +

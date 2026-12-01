@@ -46,6 +46,7 @@ strength is one pool like HP: base hull 100, hull research +1% of base per
 1 cr, each part type adds or subtracts (storyline numbers, rebalanced later),
 and wear drains the level. It replaces the research wear cut. Bots research
 hull later (balance plan).
-→ **done** (0.7.3): starter pool 100 (hull 110, OBS-1 −10), wear scales by
-100 / S, a full repair stays 2 cr, refit keeps the level, fits under 20 are
-refused, hull research is the `hull` lab family; the shop previews `hull S → S′`.
+→ **done** (0.7.3): hull 100 and the starter parts sum to 0, science scales
+the hull only, wear scales by 100 / S, a full repair stays 2 cr, refit and
+research keep the level, fits under 20 are refused, hull research is the
+`hull` lab family; the shop previews `hull S → S′`.

@@ -11,7 +11,7 @@
 )(function (GravityBot, inner) {
 	'use strict';
 	const {
-		GravitySim, GravityGame, MAX_RIVALS, PLAYER_INDEX, MAX_BOT_SHOTS, STATUS_FLYING, MONEY,
+		GravitySim, GravityGame, OrbitTech, MAX_RIVALS, PLAYER_INDEX, MAX_BOT_SHOTS, STATUS_FLYING, MONEY,
 		CAREER_SIT_TRIES
 	} = inner;
 
@@ -234,9 +234,12 @@
 				' · purse ' + career.ledger.purse.toFixed(2) + ' · ' + career.padCount +
 				' pads · ' + career.flights + ' flights');
 			lines.push('    ' + GravityGame.railText(career, r.sim, career.at));
+			/* only the rows traced at the ship's own OBS reach can be flown */
+			const reach = OrbitTech.obsReach(career.ship);
 			let book = 0;
 			for (let i = 0; i < career.launchBook.entries.length; i++) {
-				if (career.launchBook.entries[i].origin === career.at) book += 1;
+				const entry = career.launchBook.entries[i];
+				if (entry.origin === career.at && entry.reach === reach) book += 1;
 			}
 			let extra = 'book ' + book + ' from here · sit ' + r.waitTries + '/' +
 				CAREER_SIT_TRIES + ' · idle ' + r.idleTries;

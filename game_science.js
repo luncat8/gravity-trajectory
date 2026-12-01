@@ -11,7 +11,8 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		OrbitWorld, OrbitTech, OrbitScience, CAREER_OPEN, price, canPay, round2, RADAR_COST, ownPart
+		OrbitWorld, OrbitTech, OrbitScience, CAREER_OPEN, price, canPay, round2, RADAR_COST, ownPart,
+		setShipCondition
 	} = inner;
 
 	const SALT_GIFT = 0xd1;
@@ -176,15 +177,26 @@
 		return true;
 	}
 
-	/* the pool grows; condition is a share of it, so the level grows with it */
+	/* the pool grows and every ship of the company keeps its level: the new
+	 * room is empty until a repair fills it */
 	function researchHull(career, percent) {
 		const cost = researchCost(career, HULL_FAMILY, [percent]);
 		if (!Number.isFinite(cost) || !canPay(career, cost)) return false;
 		career.ledger.purse -= cost;
 		career.sciSpent += cost;
 		career.lastResearch = cost;
+		const before = career.hullScience;
 		career.hullScience = percent / 100;
+		setShipCondition(career, keepHullLevel(career.ship, before, career.hullScience));
+		for (let i = 0; i < career.fleet.length; i++) {
+			const ship = career.fleet[i].ship;
+			ship.condition = keepHullLevel(ship, before, career.hullScience);
+		}
 		return true;
+	}
+
+	function keepHullLevel(ship, before, after) {
+		return ship.condition * OrbitTech.shipStrength(ship, before) / OrbitTech.shipStrength(ship, after);
 	}
 
 	/* --- start gifts (0.7.48) ------------------------------------------------

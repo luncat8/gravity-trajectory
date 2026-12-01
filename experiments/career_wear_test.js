@@ -213,28 +213,28 @@ check('hull strength (0.7.3): science and parts set the pool; wear drains 100/S 
 	near(Game.shipStrength(career), 100, EPS, 'starter pool');
 	near(Game.wearFactor(career), 1);
 	career.hullScience = 0.1;
-	near(Game.shipStrength(career), 111, EPS, '+10 % of the 110 base hull, OBS-1 −10');
-	near(Game.wearFactor(career), 100 / 111);
+	near(Game.shipStrength(career), 110, EPS, '+10 % of the 100 hull; the starter parts sum to 0');
+	near(Game.wearFactor(career), 100 / 110);
 	career.flying = true;
 	Game.careerAdvance(career, Math.round(30 / DT));
-	near(1 - career.ship.condition, 0.3 * 100 / 111, 1e-9, 'the same 30 s flight');
+	near(1 - career.ship.condition, 0.3 * 100 / 110, 1e-9, 'the same 30 s flight');
 	career.flying = false;
 	career.research = 400;
-	near(Game.wearFactor(career), 100 / 111, EPS, 'part research no longer cuts wear');
+	near(Game.wearFactor(career), 100 / 110, EPS, 'part research no longer cuts wear');
 	near(Game.repairCost(career), Game.WEAR_REPAIR_COST * (1 - career.ship.condition), 0.005,
 		'a full repair costs the same at any pool');
 	career.wearScale = Game.WEAR_FLEET;
-	near(Game.wearFactor(career), 2 * 100 / 111, EPS, 'a fleet ship wears twice as fast');
+	near(Game.wearFactor(career), 2 * 100 / 110, EPS, 'a fleet ship wears twice as fast');
 	career.wearScale = 1;
-	/* OBS-2 takes 40: the refit keeps the hull level, clamped to the new pool */
-	const level = career.ship.condition * 111;
+	/* OBS-2 takes 30: the refit keeps the hull level, clamped to the new pool */
+	const level = career.ship.condition * 110;
 	career.ledger.purse = 99;
 	assert.ok(Game.installPart(career, Tech.KIND_OBS, Tech.OBS[2]), 'OBS-2 fits');
-	near(Game.shipStrength(career), 81, EPS, 'OBS-2 pool');
-	near(career.ship.condition * 81, level, 1e-9, 'the refit keeps the level');
-	near(Game.wearFactor(career), 100 / 81, EPS, 'OBS-2 wears faster');
+	near(Game.shipStrength(career), 80, EPS, 'OBS-2 pool');
+	near(career.ship.condition * 80, level, 1e-9, 'the refit keeps the level');
+	near(Game.wearFactor(career), 100 / 80, EPS, 'OBS-2 wears faster');
 	assert.ok(Game.installPart(career, Tech.KIND_TANK, Tech.TANKS[3]), 'FT-3 fits');
-	near(career.ship.condition * 113, level, 1e-9, 'a stronger pool keeps the level too');
+	near(career.ship.condition * 112, level, 1e-9, 'a stronger pool keeps the level too');
 	/* the 20 floor: a fit that takes strength below it is refused, one that adds is not */
 	career.hullScience = 0;
 	career.ship.obs = Object.assign({}, Tech.OBS[2], { strength: 2.5 });

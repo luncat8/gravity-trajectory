@@ -189,16 +189,17 @@
 
 	/* --- hull strength (0.7.3) ----------------------------------------
 	 * One pool per ship: the hull base, raised by the company's hull science
-	 * (a share of the base), plus what each fitted part adds or takes. A full
-	 * repair always costs the same, so a stronger ship wears a smaller share
-	 * per flight. Each kind has its own storyline rule, so a researched
-	 * prototype follows its stock rungs; the numbers await the balance plan. */
-	const HULL_BASE = 110;
+	 * (a share of the hull alone), plus what each fitted part adds or takes;
+	 * the starter parts sum to 0. A full repair always costs the same, so a
+	 * stronger ship wears a smaller share per flight. Each kind has its own
+	 * storyline rule, so a researched prototype follows its stock rungs; the
+	 * numbers await the balance plan. */
+	const HULL_BASE = 100;
 	const HULL_MIN = 20;
 	const HULL_SCIENCE_MAX = 1;
 	function partStrength(kind, item) {
 		if (item === null) return 0;
-		if (kind === KIND_OBS) return item.fitted ? -10 * Math.pow(4, item.strength - 1) : 0;
+		if (kind === KIND_OBS) return item.fitted ? -10 * (Math.pow(4, item.strength - 1) - 1) : 0;
 		if (kind === KIND_TANK) return item.fuelCap / 5;
 		if (kind === KIND_ENGINE) return -item.thrust / 2;
 		if (kind === KIND_HOLD) return -item.capacity / 2;
