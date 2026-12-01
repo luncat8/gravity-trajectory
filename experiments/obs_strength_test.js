@@ -1,7 +1,8 @@
 /*
  * Observation strength (0.8.8 slice F): the OBS ladder and its research
  * curve, the build-after-research rule, and the ship's OBS reach scaling
- * every visit, entry and report area of the sim that flies it.
+ * every visit, entry and report area of the sim that flies it; bots buy the
+ * stock OBS-2 when it pays back.
  * Run: node experiments/obs_strength_test.js
  */
 'use strict';
@@ -149,6 +150,81 @@ check('periodic index and bounds widen with the reach', () => {
 	const box = sim.planetMaxX - sim.planetMinX;
 	sim.setObsReach(1);
 	assert.ok(sim.planetMaxX - sim.planetMinX < box, 'bounds shrink back');
+});
+
+/* a headless bot company on a static field, like the career benches */
+function botWorld(seed) {
+	const GravityBot = require(path.join(root, 'gravity_bot.js'));
+	const trade = new Sim(seed);
+	trade.advanceTo(420);
+	const sim = new GravitySim(World.WORLD_W, World.WORLD_H);
+	sim.setPlanets(PLANETS, trade.planetX, trade.planetY, trade.planetR,
+		trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
+	const strength = new Float64Array(GravitySim.MAX_BODIES).fill(1);
+	sim.setField(PLANETS, trade.planetR, strength, (t, outX, outY, count) => {
+		outX.set(trade.planetX.subarray(0, count));
+		outY.set(trade.planetY.subarray(0, count));
+	}, true);
+	sim.fieldT = trade.t;
+	sim.fieldRate = 1;
+	const mask = new Uint8Array(PLANETS);
+	mask.fill(1, 0, UNIVERSE);
+	const market = Game.createMarket();
+	Game.resetMarket(market);
+	Game.applyMarketUniverse(market, mask, UNIVERSE);
+	Game.applyMarketSpecials(market, trade.world);
+	const galaxy = Game.createGalaxy();
+	Game.resetGalaxy(galaxy, seed);
+	Game.bindRun(market, galaxy, trade.world);
+	const bot = new GravityBot(World.WORLD_W, World.WORLD_H);
+	bot.attachWorld(trade);
+	bot.reset(seed, Game.RULE_CAREER, Game.BOT_OFF);
+	const career = Game.createCareer(Game.createLedger());
+	Game.setCareerUniverse(career, mask, UNIVERSE);
+	Game.startCareer(career, sim, seed, trade, null, galaxy);
+	return { sim, career, market, bot };
+}
+
+check('bots buy the stock OBS-2 when the wider reach pays it back', () => {
+	const w = botWorld(42);
+	const { bot, career, sim } = w;
+	career.ledger.purse = 60;
+	assert.ok(bot.careerPlan(career, sim, w.market, 0, false), 'a first plan books a shot');
+	const record = bot.careerPadRecord(career);
+	assert.ok(record && record.reach === 1, 'the pad record is an OBS-1 trace');
+	/* the gain: the same aim flown by the ship's own sim refitted to OBS-2,
+	 * against the booked log, both at the live market */
+	const speed = Game.speedOf(record.speedU);
+	const until = Game.forecastReportUntil(career, career.ship.condition, speed, 0);
+	const obs1 = career.ship.obs;
+	career.ship.obs = Tech.OBS[2];
+	sim.predictFast(record.origin, Game.angleOf(record.angleU), speed, Game.CAP_SECONDS);
+	const wide = Game.estimateProfit(w.market, 0, sim, career.ledger, until);
+	career.ship.obs = obs1;
+	const booked = Game.estimateProfitLog(w.market, 0, record.logPlanet, record.logStep,
+		record.logCount, career.ledger, until, undefined, record.logDwell);
+	const gain = bot.careerObsGain(career, sim, record, 2, 0);
+	assert.ok(near(gain, wide - booked), 'gain ' + gain + ' vs ' + (wide - booked));
+	assert.strictEqual(bot.probe.obsReach, 1, 'the probe returns to the fitted reach');
+	assert.ok(bot.careerShotCycle(career, career.at, record) > 0, 'a launch cycle');
+	/* the rule: gain per cycle over the 2400 s horizon against the price */
+	const horizon = 2400;
+	bot.careerObsGain = () => 1;
+	bot.careerShotCycle = () => horizon / 18 * 1.01;
+	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'just short of payback: keep OBS-1');
+	assert.ok(career.ship.obs.id === 'OBS-1' && career.ledger.purse === 60, 'nothing spent');
+	bot.careerShotCycle = () => horizon / 18 * 0.99;
+	career.ledger.purse = 18 + 2;
+	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'the purse keeps its reserve');
+	career.ledger.purse = 60;
+	assert.strictEqual(bot.careerObsShop(career, sim, 0), true, 'pays back: buy');
+	assert.ok(career.ship.obs.id === 'OBS-2' && near(career.ledger.purse, 42), 'stock price 18');
+	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'never twice');
+	assert.ok(bot.careerPlan(career, sim, w.market, 0, false) && bot.probe.obsReach === 2,
+		'the next plan flies the new reach');
+	/* a ship without a device chose that (a bribe stop); the bot leaves it */
+	career.ship.obs = Tech.OBS[0];
+	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'OBS-0 stays');
 });
 
 check('the page: shop row, obs lab curve, build-after research, the drawn area', () => {

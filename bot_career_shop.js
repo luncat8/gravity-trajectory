@@ -1,6 +1,6 @@
 /*
  * Career shopping between flights: contract and medic valuation and accept,
- * upgrades, pad gear, repair, holds, recovery and evacuation, bribes.
+ * upgrades, pad gear, the stock OBS-2, repair, holds, recovery and evacuation, bribes.
  * not here: fuel for a burn → bot_career_burn.js
  *
  * Part of GravityBot (load order: PARTS in gravity_bot.js).
@@ -251,16 +251,29 @@
 		return energy > 0 && power > 0 ? energy / power : 0;
 	};
 
+	/* one launch cycle of a booked shot on the pad clock: the flight's pad
+	 * seconds plus the pad seconds the panel needs to replace the shot */
+	GravityBot.prototype.careerShotCycle = function (career, planet, record) {
+		const pad = career.pads[planet];
+		const flownSec = GravityGame.careerPadSeconds(GravitySim.gameSeconds(record.steps));
+		if (pad.catapult === null) return flownSec;
+		const energy = OrbitTech.launchEnergy(career.ship.mass, pad.catapult,
+			GravityGame.speedOf(record.speedU));
+		const free = pad.chargeKwh - pad.reservedKwh;
+		return flownSec + this.careerRefillWait(career, planet, pad.panel, energy > free ? energy - free : 0);
+	};
+
 	/* the pad's last launch, re-priced by the launch book: money, flight time
 	 * and the speed that bought it */
 	GravityBot.prototype.careerPadRecord = function (career) {
 		const book = career.launchBook;
 		const tag = this.careerBookTag();
 		if (!GravityGame.bookReady(book, tag)) return null;
+		const reach = OrbitTech.obsReach(career.ship);
 		let best = null;
 		for (let i = 0; i < book.entries.length; i++) {
 			const entry = book.entries[i];
-			if (entry.origin !== career.at) continue;
+			if (entry.origin !== career.at || entry.reach !== reach) continue;
 			if (!best || entry.score > best.score) best = entry;
 		}
 		return best && best.money > 0 ? best : null;
@@ -286,13 +299,11 @@
 		const mass = career.ship.mass;
 		const scale = career.forceScale;
 		const free = pad.chargeKwh - pad.reservedKwh;
-		/* the launch cycle is priced on the pad clock: the flight's pad
-		 * seconds plus the pad seconds the panel needs to replace the shot */
 		const flownSec = GravityGame.careerPadSeconds(GravitySim.gameSeconds(record.steps));
 		const speed = GravityGame.speedOf(record.speedU);
 		const energy = OrbitTech.launchEnergy(mass, pad.catapult, speed);
 		const missed = energy > free ? energy - free : 0;
-		const cycle = flownSec + this.careerRefillWait(career, planet, pad.panel, missed);
+		const cycle = this.careerShotCycle(career, planet, record);
 		if (!(cycle > 0)) return false;
 		const money = record.money;
 		const yieldNow = money / cycle;
@@ -368,6 +379,59 @@
 			' · ' + best.cost.toFixed(2) + ' · yield +' + (best.rate * 60).toFixed(2) + '/min' +
 			(best.rate > 0 ? ' · payback ' + (best.cost / best.rate).toFixed(0) + ' s' : ''),
 			runStep || 0);
+		return true;
+	};
+
+	/*
+	 * The stock OBS-2 (0.8.8 slice F): the flagship buys it when the wider
+	 * reach pays its price back inside CAREER_PAD_HORIZON. The gain is the
+	 * pad's best booked shot re-traced at the stronger reach — the same path,
+	 * more systems in reach — priced at the live market against its booked
+	 * log, per launch cycle. A plan that re-aims for the wider areas finds
+	 * more, so this undervalues the device rather than overselling it.
+	 */
+	GravityBot.prototype.careerObsGain = function (career, sim, record, strength, runStep) {
+		const market = career.market;
+		const probe = this.probe;
+		const speed = GravityGame.speedOf(record.speedU);
+		const until = GravityGame.forecastReportUntil(career, career.ship.condition, speed, 0);
+		const before = GravityGame.estimateProfitLog(market, runStep, record.logPlanet,
+			record.logStep, record.logCount, career.ledger, until, undefined, record.logDwell);
+		probe.fieldT = sim.fieldT;
+		probe.fieldRate = sim.fieldRate;
+		probe.visited.set(sim.visited);
+		probe.visitedCount = sim.visitedCount;
+		probe.setObsReach(strength);
+		probe.predictFast(record.origin, GravityGame.angleOf(record.angleU), speed,
+			GravityGame.CAP_SECONDS);
+		const after = GravityGame.estimateProfit(market, runStep, probe, career.ledger, until);
+		probe.setObsReach(OrbitTech.obsReach(career.ship));
+		return after - before;
+	};
+
+	GravityBot.prototype.careerObsShop = function (career, sim, runStep) {
+		const item = OrbitTech.OBS[2];
+		const obs = career.ship.obs;
+		if (!career.market || !obs.fitted || obs.strength >= item.strength) return false;
+		const cost = careerPrice(career, item);
+		const keep = cost + CAREER_PURSE_RESERVE + GravityGame.repairCost(career) +
+			careerRefundEscrow(career);
+		if (career.ledger.purse + 1e-9 < keep) return false;
+		const record = this.careerPadRecord(career);
+		if (!record) return false;
+		const cycle = this.careerShotCycle(career, career.at, record);
+		if (!(cycle > 0)) return false;
+		const gain = this.careerObsGain(career, sim, record, item.strength, runStep);
+		const rate = gain / cycle;
+		if (!(rate * CAREER_PAD_HORIZON >= cost)) return false;
+		/* the device weighs what OBS-1 does: only the purse can strand the ship */
+		const exit = this.careerDeparture(career, career.at, career.ledger.purse - keep,
+			career.ship.mass, sim);
+		if (!exit.ok || career.ledger.purse - keep + 1e-9 < exit.cost) return false;
+		if (!GravityGame.installPart(career, OrbitTech.KIND_OBS, item)) return false;
+		this.traceAdd(careerTraceIndex(career), 'gear', 'P' + career.at + ' ' + item.id +
+			' · ' + cost.toFixed(2) + ' · +' + gain.toFixed(2) + '/launch · payback ' +
+			(cost / rate).toFixed(0) + ' s', runStep || 0);
 		return true;
 	};
 
@@ -671,6 +735,8 @@
 		if (career.ended === GravityGame.CAREER_OPEN && this.careerPadGear(career, runStep)) {
 			actions += 1;
 		}
+		if (career.ended === GravityGame.CAREER_OPEN && career.at >= 0 &&
+			this.careerObsShop(career, sim, runStep)) actions += 1;
 		actions += this.careerColonyKitShop(career, sim, runStep);
 		return actions;
 	};

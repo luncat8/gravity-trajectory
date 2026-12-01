@@ -530,6 +530,7 @@
 			sim.forceScale, sim.strength, sim.bodyCount, sim.periodic, sim.worldW, sim.worldH) : 0;
 		const bookEntries = career.launchBook && bookReady(career.launchBook, bookTag)
 			? career.launchBook.entries : null;
+		const bookReach = OrbitTech.obsReach(career.ship);
 		const bookLen = bookEntries ? bookEntries.length : 0;
 		const pairLen = pairSlot ? LEG_PAIR_WAYS : 0;
 		const totalCands = bookLen + pairLen;
@@ -548,7 +549,7 @@
 			let cand;
 			if (idx < bookLen) {
 				cand = bookEntries[idx];
-				if (cand.origin !== body || cand.body !== goal2) continue;
+				if (cand.origin !== body || cand.body !== goal2 || cand.reach !== bookReach) continue;
 			} else {
 				cand = pairSlot.ways[idx - bookLen];
 				if (!cand.valid) continue;

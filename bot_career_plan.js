@@ -11,7 +11,7 @@
 )(function (GravityBot, inner) {
 	'use strict';
 	const {
-		GravitySim, GravityGame, PLANETS, PLAYER_INDEX, END_IMPACT, END_TIME, TAU,
+		GravitySim, GravityGame, OrbitTech, PLANETS, PLAYER_INDEX, END_IMPACT, END_TIME, TAU,
 		CAREER_REFINE_SEEDS, CAREER_PURSE_RESERVE
 	} = inner;
 
@@ -124,7 +124,7 @@
 			length: best.length, farthest: best.farthest, score: best.score, money: best.taskPay,
 			logPlanet: this.careerLogPlanet, logStep: this.careerLogStep,
 			logDwell: this.careerLogDwell,
-			logCount: this.careerLogCount
+			logCount: this.careerLogCount, reach: this.probe.obsReach
 		});
 	};
 
@@ -266,6 +266,9 @@
 
 		this.probe.fieldT = sim.fieldT;
 		this.probe.fieldRate = sim.fieldRate;
+		/* the shared probe plans with the planning ship's device (a fleet
+		 * ship's, a rival's), never the last burn's */
+		this.probe.setObsReach(OrbitTech.obsReach(career.ship));
 		this.careerPlans += 1;
 		const target = this.careerTarget(career);
 		const requiredBody = career.contract >= 0 && !relaxed ? target : -1;
@@ -294,6 +297,7 @@
 			for (let i = 0; i < book.entries.length; i++) {
 				const entry = book.entries[i];
 				if (entry.origin !== origin || entry.speedU > capU || entry.speedU < minU) continue;
+				if (entry.reach !== this.probe.obsReach) continue;
 				if (requiredBody >= 0 && entry.body !== requiredBody) continue;
 				if (this.careerShotBusy(career, origin, entry.angleU, entry.speedU)) {
 					scan.busy += 1;

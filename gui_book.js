@@ -151,6 +151,13 @@ function pageBookTag() {
 		sim.periodic, sim.worldW, sim.worldH);
 }
 
+/* the OBS reach page traces fly with: saved rows hold only at this reach */
+function pageBookReach() {
+	const sim = activeCareerSim();
+	sim.syncObsReach();
+	return sim.obsReach;
+}
+
 /* one scratch result: callers read it before the next pricing call */
 const shotMoney = {
 	cash: 0, credit: 0, leg: GravityGame.LEG_NONE, visit: 0,
@@ -297,6 +304,7 @@ function saveBookTraceData(trace) {
 	const book = activeCareer().launchBook;
 	const version = book.version;
 	const tag = pageBookTag();
+	trace.reach = pageBookReach();
 	const entry = GravityGame.recordLaunch(book, tag, trace);
 	/* A bot can reuse a trace found by a human before the handover. Keep
 	 * only changes to the book, not the aim, scan or failed candidates. */
@@ -306,7 +314,7 @@ function saveBookTraceData(trace) {
 		Number.isFinite(entry.score) ? entry.score : null, entry.money,
 		Array.from(entry.logPlanet.subarray(0, entry.logCount)),
 		Array.from(entry.logStep.subarray(0, entry.logCount)),
-		Array.from(entry.logDwell.subarray(0, entry.logCount)), entry.farthest] });
+		Array.from(entry.logDwell.subarray(0, entry.logCount)), entry.farthest, entry.reach] });
 	return entry;
 }
 
@@ -325,12 +333,12 @@ function saveTrace(probe, origin, angleU, speedU, precomputedMoney) {
 
 /* The trace tuple carries dwell and geometric farthest for sport pricing. */
 function applyCareerBookTrace(trace) {
-	if (!Array.isArray(trace) || (trace.length < 12 || trace.length > 14) ||
+	if (!Array.isArray(trace) || (trace.length < 12 || trace.length > 15) ||
 		!trace.slice(0, 8).every(Number.isFinite) ||
 		(trace[8] !== null && !Number.isFinite(trace[8])) || !Number.isFinite(trace[9])) return false;
 	const [tag, origin, angleU, speedU, body, steps, time, length, score, money, logPlanet, logStep,
-		logDwell, farthest = 0] = trace;
-	if (!Number.isFinite(farthest) || farthest < 0) return false;
+		logDwell, farthest = 0, reach = 1] = trace;
+	if (!Number.isFinite(farthest) || farthest < 0 || !(reach > 0)) return false;
 	if (!Array.isArray(logPlanet) || !Array.isArray(logStep) || logPlanet.length !== logStep.length ||
 		logStep.length > GravityGame.BOOK_LOG_MAX ||
 		(logDwell !== undefined && logDwell.length !== logStep.length) ||
@@ -338,7 +346,7 @@ function applyCareerBookTrace(trace) {
 		(logDwell !== undefined && !logDwell.every(Number.isInteger))) return false;
 	GravityGame.recordLaunch(activeCareer().launchBook, tag, {
 		origin, angleU, speedU, body, steps, time, length, farthest, score: score ?? -Infinity, money,
-		logPlanet, logStep, logDwell, logCount: logStep.length
+		logPlanet, logStep, logDwell, logCount: logStep.length, reach
 	});
 	return true;
 }
@@ -389,13 +397,15 @@ function launchBlock(career, entry, speed) {
 		: careerWaitBusy() ? 'the clock is settling a wait' : '');
 }
 
-/* the whole book, fireable rows first, best live money first (insertion
- * sort over at most BOOK_MAX rows: a drawer refresh, not a frame) */
+/* the rows of this ship's OBS reach, fireable rows first, best live money
+ * first (insertion sort over at most BOOK_MAX rows: a drawer refresh, not a frame) */
 function rankLaunchList(career) {
 	const book = career.launchBook;
+	const reach = pageBookReach();
 	let count = 0;
 	for (let i = 0; i < book.entries.length && count < bookOrder.length; i++) {
 		const entry = book.entries[i];
+		if (entry.reach !== reach) continue;
 		const net = storedMoney(entry).net;
 		const fire = launchBlock(career, entry, GravityGame.speedOf(entry.speedU)) === '' ? 1 : 0;
 		let j = count - 1;
@@ -510,7 +520,7 @@ function refreshLaunchList(force) {
 	const sim = activeCareerSim();
 	const pad = career.at >= 0 ? GravityGame.padAt(career, career.at) : null;
 	/* the collection rule prices every row, so flipping it re-ranks the list */
-	const key = career.launchBook.version + '|' + pageBookTag() + '|' + career.at + '|' +
+	const key = career.launchBook.version + '|' + pageBookTag() + '|' + pageBookReach() + '|' + career.at + '|' +
 		(sim.fieldStatic ? 1 : 0) + '|' + sim.status + '|' +
 		(turret.pending ? 1 : 0) + '|' + (careerWaitBusy() ? 1 : 0) + '|' +
 		(pad ? Math.round(pad.chargeKwh * 100) : -1) + '|' +

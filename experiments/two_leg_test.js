@@ -6,7 +6,7 @@
  *      stamps match live two-flight execution within 1e-9 (entry and stay-pay modes).
  *   4. `GravityBot` score and `gui_helper` quest score agree within 1e-9 on the same candidate.
  *   5. `plan quest` plans prospective or accepted contracts, writes both `launchBook` rows,
- *      emits `bookTrace` 13-tuples that replay cleanly in `CareerActions`, arms leg 1, and
+ *      emits `bookTrace` 15-tuples that replay cleanly in `CareerActions`, arms leg 1, and
  *      leaves leg 2 immediately fireable upon landing at `from`.
  *   6. Repeated `careerLegPlan` calls stay allocation-flat under `--expose-gc`.
  *
@@ -653,8 +653,8 @@ for (const mode of ['entry', 'tick']) {
 	check(actionText.startsWith('GRAVITY_ACTIONS:'), 'expected GRAVITY_ACTIONS recording');
 	const decoded = runEnv.context.CareerActions.decode(actionText);
 	const bookTraces = decoded.actions.filter(a => a.type === 'bookTrace');
-	check(bookTraces.length >= 2 && bookTraces.every(b => b.trace.length === 14 && Number.isFinite(b.trace[13])),
-		'expected two 14-tuple bookTrace actions in GRAVITY_ACTIONS');
+	check(bookTraces.length >= 2 && bookTraces.every(b => b.trace.length === 15 && Number.isFinite(b.trace[13]) && b.trace[14] === 1),
+		'expected two 15-tuple bookTrace actions (reach last) in GRAVITY_ACTIONS');
 
 	const replayEnv = loadPage({ search: '?mode=lab&seed=7' });
 	replayEnv.elements.get('replayInput').value = actionText;

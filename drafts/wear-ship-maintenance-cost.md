@@ -40,3 +40,9 @@ OBS-2 -2*X because it is more fragile.
 fuel tan instead become more strength with hi-level.
 
 in shop preview strength difference
+
+→ **plan** · `../0.7.3-plan-hull-strength.md` — user model (2026-11-30):
+strength is one pool like HP: base hull 100, hull research +1% of base per
+1 cr, each part type adds or subtracts (storyline numbers, rebalanced later),
+and wear drains the level. It replaces the research wear cut. Bots research
+hull later (balance plan).

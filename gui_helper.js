@@ -605,10 +605,11 @@ function helperBookSeed(career, origin, goalKey) {
 	if (!GravityGame.bookReady(career.launchBook, pageBookTag())) return null;
 	const entries = career.launchBook.entries;
 	const cap = speedCeiling(origin);
+	const reach = pageBookReach();
 	let best = null;
 	for (let i = 0; i < entries.length; i++) {
 		const entry = entries[i];
-		if (entry.origin !== origin) continue;
+		if (entry.origin !== origin || entry.reach !== reach) continue;
 		const speed = GravityGame.speedOf(entry.speedU);
 		if (speed > cap + 1e-9) continue;
 		if (goalKey === 'planQuest') {

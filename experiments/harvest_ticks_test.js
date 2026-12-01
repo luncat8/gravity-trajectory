@@ -466,12 +466,14 @@ console.log('   stay-pay earned more on ' + dwellWins + '/4 probe flights');
 	const tuples = history.filter(a => a.type === 'bookTrace');
 	check(tuples.length >= 1, 'saveTrace recorded no bookTrace action');
 	const tuple = tuples[tuples.length - 1].trace;
-	check(tuple.length === 14, 'bookTrace tuple has ' + tuple.length + ' elements, want 14');
+	check(tuple.length === 15, 'bookTrace tuple has ' + tuple.length + ' elements, want 15');
+	check(tuple[14] === 1 && entry.reach === 1, 'element 14 and the saved entry keep the OBS reach');
 	check(tuple[12].length === tuple[11].length && tuple[12].join() === traceDwells.join(),
 		'element 12 must be the dwell trail');
 	check(tuple[13] === sim.predFarthest && entry.farthest === sim.predFarthest,
 		'element 13 and the saved entry keep the farthest record');
-	check(ctx.applyCareerBookTrace(tuple) === true, 'a 14-tuple must apply');
+	check(ctx.applyCareerBookTrace(tuple) === true, 'a 15-tuple must apply');
+	check(ctx.applyCareerBookTrace(tuple.slice(0, 14)) === true, 'a 14-tuple must apply');
 	check(ctx.applyCareerBookTrace(tuple.slice(0, 13)) === true, 'a 13-tuple must apply');
 	check(ctx.applyCareerBookTrace(tuple.slice(0, 13).concat(-1)) === false, 'negative farthest rejected');
 	check(ctx.applyCareerBookTrace(tuple.slice(0, 13).concat(NaN)) === false, 'NaN farthest rejected');
@@ -559,7 +561,7 @@ console.log('   stay-pay earned more on ' + dwellWins + '/4 probe flights');
 		Math.abs(stats40Tick.minPay - stats40Entry.minPay) < 1e-12 &&
 		Math.abs(stats40Tick.maxPay - stats40Entry.maxPay) < 1e-12,
 		'openingGroupStats and prepareCareerStarts must not vary with harvestMode');
-	console.log('7. page: 14-tuple + runRecord + ?map=&ht=1 + seat-cache round trip, stored price ' + moneyA.toFixed(4));
+	console.log('7. page: 15-tuple + runRecord + ?map=&ht=1 + seat-cache round trip, stored price ' + moneyA.toFixed(4));
 }
 
 console.log('HARVEST TICKS OK · ' + checks + ' checks');

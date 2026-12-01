@@ -1,0 +1,16 @@
+# bots buy the stock OBS-2 (0.8.8 slice F) · career_obs_probe.js SEEDS=42,9,7,31 STEPS=360000 (3000 s), level normal
+# per rival: flights / purse / pads / OBS (fitted at)
+base 078e307 (no bot OBS)
+seed 42 R0 37 / 44.0 / 16 / OBS-1 | R1 58 / 288.4 / 30 / OBS-1
+seed 9  R0 64 / 131.7 / 36 / OBS-1 | R1 47 / 114.2 / 10 / OBS-1
+seed 7  R0 65 / 173.7 / 27 / OBS-1 | R1 62 / 122.5 / 19 / OBS-1
+seed 31 R0 61 / 144.1 / 35 / OBS-1 | R1 36 / 45.5 / 11 / OBS-1
+sum of purses 1064.1
+bot OBS-2 (payback inside 2400 pad s, gain = pad's best booked shot re-traced at ×2)
+seed 42 R0 29 / 12.1 / 16 / OBS-1 | R1 57 / 355.2 / 30 / OBS-2@958s
+seed 9  R0 73 / 23.1 / 36 / OBS-1 | R1 49 / 222.8 / 10 / OBS-2@1475s
+seed 7  R0 55 / 208.2 / 27 / OBS-2@1104s | R1 61 / 135.6 / 19 / OBS-2@2370s
+seed 31 R0 59 / 257.1 / 38 / OBS-2@1108s | R1 37 / 16.6 / 8 / OBS-1
+sum of purses 1230.7
+# 5 of 8 buy (958–2370 s). Every buyer ends richer; a rival left at OBS-1 beside an OBS-2 buyer ends poorer in 3 of 3 cases (shared market).
+# the starter pad cycles ~1100–1300 pad s per launch, so the ~+5/launch gain on seed 42 is worth ~10 < 18 at the start; faster pads make it pay.

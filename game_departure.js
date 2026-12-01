@@ -202,6 +202,8 @@
 		}
 		stamp = Math.imul(stamp ^ sim.bodyCount, 0x01000193);
 		stamp = Math.imul(stamp ^ Math.round(sim.gravityScale * 100), 0x01000193);
+		/* cached pair ways carry visit logs traced at this OBS reach */
+		stamp = Math.imul(stamp ^ Math.round((sim.obsReach || 1) * 100), 0x01000193);
 		for (let i = 0; i < sim.bodyCount; i++) {
 			stamp = Math.imul(stamp ^ (Math.round(sim.strength[i] * 100) + i * 31), 0x01000193);
 		}

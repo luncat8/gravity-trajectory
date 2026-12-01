@@ -435,7 +435,7 @@ function plantLaunch(w, planet, money, steps, speed) {
 		origin: planet, angleU: 0, speedU: GravityGame.speedUnits(speed),
 		body: (planet + 1) % PLANETS, steps: steps, time: steps * DT, length: 900,
 		score: money * 0.5, money: money, logPlanet: new Int32Array(1),
-		logStep: new Int32Array(1), logCount: 0
+		logStep: new Int32Array(1), logCount: 0, reach: 1
 	});
 }
 

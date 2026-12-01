@@ -1889,7 +1889,7 @@ function bookTrace(origin, body, speedU, planets, logSteps, score) {
 	return {
 		origin: origin, body: body, angleU: 11, speedU: speedU,
 		steps: steps, time: steps * GravitySim.DT, length: steps, score: score,
-		logPlanet: logPlanet, logStep: logStep, logCount: logStep.length
+		logPlanet: logPlanet, logStep: logStep, logCount: logStep.length, reach: 1
 	};
 }
 

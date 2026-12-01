@@ -472,6 +472,49 @@ check('prediction: radarShips counts ships, not fleet records', () => {
 });
 
 /* 10. no-HQ companies buy once landed on an inhabited world */
+/* 0.8.8 slice F: the shared probe plans with the planning ship's OBS reach,
+ * and the one company book keeps each reach's rows apart */
+check('reach: a fleet ship plans at its own OBS reach; book rows per reach', () => {
+	const w = makeWorld(42);
+	const career = w.career;
+	fund(w, 200);
+	const f = GravityGame.buyFleetShip(career, w.trade, w.sim, 0);
+	f.ship.obs = OrbitTech.OBS[2];
+	w.bot.attachFleet(career, w.trade);
+	const probe = w.bot.probe;
+	const seen = new Set();
+	const predictFast = probe.predictFast;
+	probe.predictFast = function (...args) {
+		seen.add(this.obsReach);
+		return predictFast.apply(this, args);
+	};
+	const planAs = ship => {
+		const saved = GravityGame.saveCareerContext(career, career.contextBase);
+		if (ship) GravityGame.loadCareerContext(career, ship);
+		seen.clear();
+		const plan = w.bot.careerPlan(career, ship ? ship.sim : w.sim, w.market, 0, false);
+		const out = { score: plan ? plan.score : -Infinity, seen: Array.from(seen),
+			book: w.bot.careerScan.book };
+		if (ship) GravityGame.storeCareerContext(career, ship);
+		GravityGame.restoreCareerContext(career, saved);
+		return out;
+	};
+	const fleet = planAs(f);
+	assert.deepStrictEqual(fleet.seen, [2], 'the OBS-2 fleet ship traces at reach 2');
+	assert.ok(career.launchBook.entries.every(e => e.reach === 2), 'its find is booked at reach 2');
+	/* a burn leaves the probe at the last flown ship's reach */
+	probe.setObsReach(2);
+	const flag = planAs(null);
+	assert.deepStrictEqual(flag.seen, [1], 'the OBS-1 flagship traces at reach 1');
+	assert.strictEqual(flag.book, 0, 'the flagship skips the reach-2 row');
+	assert.ok(fleet.score > flag.score, 'the wider reach finds more: ' + fleet.score + ' vs ' + flag.score);
+	const reaches = career.launchBook.entries.map(e => e.reach).sort();
+	assert.deepStrictEqual(reaches, [1, 2], 'both finds share one book, neither wipes the other');
+	const again = planAs(f);
+	assert.ok(again.book >= 1, 'the fleet ship re-prices its own row');
+	assert.ok(Math.abs(again.score - fleet.score) < 1e-9, 'and the stored row scores as its trace did');
+});
+
 check('starts: space needs a landing, Capital needs no HQ', () => {
 	const w = makeWorld(42);
 	const space = GravityGame.createCareer(GravityGame.createLedger());

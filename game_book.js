@@ -23,7 +23,10 @@
 	 * stores the aim in engine units plus the visit log of its trace: pricing
 	 * that log at the live market gives the harvest exactly, so a stored shot
 	 * scores like a fresh trace without running one. The list is per career, so
-	 * the player and every rival company remember their own finds.
+	 * the player and every rival company remember their own finds. The log
+	 * holds only at the OBS reach it was traced with (`entry.reach`): the
+	 * flagship and its fleet ships share one book, so readers skip the rows of
+	 * another reach instead of wiping them.
 	 */
 
 	/* the world a trace was made in: a different tag makes stored paths stale */
@@ -84,10 +87,11 @@
 		return out;
 	}
 
-	function findLaunchEntry(book, origin, body, mask) {
+	function findLaunchEntry(book, origin, body, mask, reach) {
 		for (let i = 0; i < book.entries.length; i++) {
 			const entry = book.entries[i];
-			if (entry.origin === origin && entry.body === body && entry.mask === mask) return i;
+			if (entry.origin === origin && entry.body === body && entry.mask === mask &&
+				entry.reach === reach) return i;
 		}
 		return -1;
 	}
@@ -113,8 +117,9 @@
 
 	/*
 	 * Save one finished trace; `trace` carries origin, angleU, speedU, body,
-	 * steps, time, length, score and the visit log arrays. Same start planet,
-	 * landing and visited set: retain the higher-scoring trace, breaking ties by time.
+	 * steps, time, length, score, the OBS reach and the visit log arrays. Same
+	 * start planet, landing, visited set and reach: retain the higher-scoring
+	 * trace, breaking ties by time.
 	 */
 	function recordLaunch(book, tag, trace) {
 		if (book.tag !== tag) {
@@ -123,7 +128,7 @@
 		}
 		const count = trace.logCount < BOOK_LOG_MAX ? trace.logCount : BOOK_LOG_MAX;
 		const mask = launchMask(trace.logPlanet, count);
-		const at = findLaunchEntry(book, trace.origin, trace.body, mask);
+		const at = findLaunchEntry(book, trace.origin, trace.body, mask, trace.reach);
 		if (at >= 0 && (book.entries[at].score > trace.score ||
 			(book.entries[at].score === trace.score && book.entries[at].steps <= trace.steps))) return book.entries[at];
 		const entry = at >= 0 ? book.entries[at] : null;
@@ -139,6 +144,7 @@
 		out.length = trace.length;
 		out.farthest = trace.farthest === undefined ? 0 : trace.farthest;
 		out.mask = mask;
+		out.reach = trace.reach;
 		out.score = trace.score;
 		/* the cash the flight itself collected: launch time is priced against it */
 		out.money = trace.money === undefined ? trace.score : trace.money;
