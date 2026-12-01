@@ -325,8 +325,13 @@ for (const block of ['padBlockHtml', 'shopBlockHtml']) {
 	assert.doesNotMatch(page.context.fuelBlockHtml(career), /data-act="(?:buyFuel|produceFuel)"/);
 
 	career.ship.colonyKit = false;
+	/* a worn ship's main action is the repair (evac then sits in the menu);
+	 * this check is about the kit, so start from a new hull */
+	const condition = career.ship.condition;
+	G.setShipCondition(career, 1);
 	page.context.setLaunchState(true, false);
 	assert.strictEqual(page.elements.get('launch').value, 'evac', 'no kit: evacuation remains available');
+	G.setShipCondition(career, condition);
 	assert.notStrictEqual(G.foundRefusal(career), '');
 	career.ship.colonyKit = true;
 

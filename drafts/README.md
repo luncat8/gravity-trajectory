@@ -35,6 +35,7 @@ Both originals were removed once their text was placed, and
 | 18 | `observation-device-OBS-1.md` · `new/observation-satellite.md` | OBS-1 visit profit, uninstall on rotten planets, half-power OBS-0.5 satellite |
 | 19 | `GUI.md` · `balance.md` · `save.md` · `other.md` · `time-scale-units.md` | small notes: bot-log copy, preview diff, URL vs storage, visit-profit/bribe rebalance, replay/save, endgame, time units |
 | 20 | `new/gravity-precalculate-trade-trajectories.md` | background trade modes (`off`/`lines`/`curves`), the physical evacuation tow, the precalculated classic field grid, the GPU engine · new note, not from the split |
+| 21 | `new/balance.md` | commercial EMC cheaper than building EMC-1 (→ partial: price linked to the EMC-1 build in `game_network.js`, calibration in `0.8.3`), visit-profit regeneration speed |
 
 What is *not* here:
 

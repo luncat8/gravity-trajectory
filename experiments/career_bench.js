@@ -1425,6 +1425,10 @@ check('science: doubling mass reduces the fee by 1.5 when difficulty is unchange
 
 /* par of a merit axis read back in the axis' own units (a mirrored row stores
  * its loss, so the catapult's par 0.20 reads back as 80 % efficiency) */
+/* the merit-hull lab families; `obs` is a 1-D strength curve (0.8.8 F) with
+ * its own price law and no merit row, checked on its own below */
+const HULL_KINDS = GravityGame.SCIENCE_KINDS.filter(k => OrbitScience.MERIT[k]);
+
 function meritPar(family) {
 	const spec = GravityGame.SCIENCE_FAMILIES.filter(s => s.kind === family)[0];
 	const rungs = spec.table.filter(t => t.tier > 0);
@@ -1438,7 +1442,7 @@ function storedPar(family, axis) {
 
 check('merit: par is the middle rung of the tech table and costs exactly the base fee', () => {
 	const h = techHull();
-	for (const family of GravityGame.SCIENCE_KINDS) {
+	for (const family of HULL_KINDS) {
 		const par = meritPar(family);
 		assert.strictEqual(OrbitScience.MERIT[family].length, par.length, family + ' merit row');
 		for (let d = 0; d < par.length; d++) {
@@ -1500,7 +1504,7 @@ check('merit: the product of the axes is clamped to the lab band', () => {
 	assert.strictEqual(OrbitScience.meritFactor('engine', [60, 0.2]), OrbitScience.MERIT_MAX);
 	const draft = OrbitScience.meritFactor('engine', [26, 1.8]);
 	assert.ok(draft > OrbitScience.MERIT_MIN && draft < OrbitScience.MERIT_MAX, 'draft merit ' + draft);
-	for (const family of GravityGame.SCIENCE_KINDS) {
+	for (const family of HULL_KINDS) {
 		const par = meritPar(family);
 		for (const scale of [0.25, 4]) {
 			/* mirrored axes are scaled in merit space (their loss), not in value */
@@ -1754,6 +1758,13 @@ check('tank science & prototypes: seeded FT-1..FT-3 range, directional surcharge
 
 check('science families: one table drives seeding, prototypes and the frontier data', () => {
 	for (const spec of GravityGame.SCIENCE_FAMILIES) {
+		if (spec.kind === OrbitTech.KIND_OBS) {
+			/* the strength curve: one axis, no hull tables, built after research */
+			assert.strictEqual(spec.params(spec.table[1]).length, 1, 'obs is a 1-D strength curve');
+			assert.ok(!OrbitScience.MERIT.obs && !OrbitScience.FRONTIER.obs, 'obs has no merit hull');
+			assert.ok(spec.buildAfter === true && typeof spec.record === 'function', 'obs record builder');
+			continue;
+		}
 		assert.ok(OrbitScience.METRIC_SCALE[spec.kind], spec.kind + ' needs a metric scale');
 		const dim = spec.params(spec.table[0]).length;
 		assert.strictEqual(dim, 2, spec.kind + ' is a 2-D slider plot');
@@ -1761,7 +1772,8 @@ check('science families: one table drives seeding, prototypes and the frontier d
 		assert.ok(typeof spec.record === 'function', spec.kind + ' record builder');
 	}
 	assert.deepStrictEqual(GravityGame.SCIENCE_KINDS,
-		[OrbitTech.KIND_ENGINE, OrbitTech.KIND_CATAPULT, OrbitTech.KIND_TANK, OrbitTech.KIND_BATTERY]);
+		[OrbitTech.KIND_ENGINE, OrbitTech.KIND_CATAPULT, OrbitTech.KIND_TANK, OrbitTech.KIND_BATTERY,
+			OrbitTech.KIND_OBS]);
 });
 
 check('battery science: seeded BAT-1..BAT-5 range, leak direction, and a pad-wide prototype', () => {

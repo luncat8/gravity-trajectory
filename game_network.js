@@ -29,9 +29,22 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	 * operator keeps it fully charged and charges for the shot by its energy —
 	 * a base fee plus a rate per kWh, so a light hop is cheaper than a loaded
 	 * one. It is one immutable record — nothing drains or upgrades it.
+	 *
+	 * The price is tied to building your own EMC-1 (drafts/new/balance.md): renting
+	 * the rail must stay cheaper than building one, or commercial is only
+	 * the rescue for an empty battery. The base fee is `BASE_SHARE` of the
+	 * EMC-1 build price, and a shot that drains the whole commercial battery
+	 * costs `FULL_SHARE` of it — so every commercial shot is cheaper than a
+	 * build, while two or three hops from one planet pay for building there.
+	 * A rebalance of the EMC-1 price moves this fee with it. Final
+	 * calibration: `0.8.3-plan-bot-balancing.md`.
 	 */
-	const COMMERCIAL_BASE = 2.00;
-	const COMMERCIAL_KWH = 2.50;
+	const COMMERCIAL_BASE_SHARE = 0.4;
+	const COMMERCIAL_FULL_SHARE = 0.9;
+	const COMMERCIAL_BUILD = COMMERCIAL_PAD.catapult.buildCost;
+	const COMMERCIAL_BASE = COMMERCIAL_BASE_SHARE * COMMERCIAL_BUILD;
+	const COMMERCIAL_KWH = (COMMERCIAL_FULL_SHARE - COMMERCIAL_BASE_SHARE) * COMMERCIAL_BUILD /
+		COMMERCIAL_PAD.battery.capacity;
 
 	/* an uninhabited world has no infrastructure at all: this record stands in
 	 * for the missing pad so every reader of `padAt` sees `catapult === null`
@@ -476,7 +489,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	}
 
 	Object.assign(GravityGame, {
-		COMMERCIAL_BASE, COMMERCIAL_KWH, EMPTY_PAD, commercialFee, commercialMinFee, commercialPadAt,
+		COMMERCIAL_BASE_SHARE, COMMERCIAL_FULL_SHARE, COMMERCIAL_BASE, COMMERCIAL_KWH, EMPTY_PAD, commercialFee, commercialMinFee, commercialPadAt,
 		createGalaxy, resetGalaxy, rivalSeed, turretPeriod, turretAngle, padAt, padOwner, claimOwner,
 		refreshNetwork, setCommercial, launchFee, exitCost, exitCostAt, careerCanFire, padLift,
 		railOwnerText, railText, launchBlock, railBlock, repairLaunchBlock, fragileBreaks,

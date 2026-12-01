@@ -234,7 +234,8 @@ check('bots buy the stock OBS-2 when the wider reach pays it back', () => {
 	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'just short of payback: keep OBS-1');
 	assert.ok(career.ship.obs.id === 'OBS-1' && career.ledger.purse === 60, 'nothing spent');
 	bot.careerShotCycle = () => horizon / 18 * 0.99;
-	career.ledger.purse = 18 + 2;
+	/* one cent short of price + reserve (the reserve is the cheapest commercial shot) */
+	career.ledger.purse = 18 + require(path.join(root, 'gravity_bot.js')).CAREER_PURSE_RESERVE - 0.01;
 	assert.strictEqual(bot.careerObsShop(career, sim, 0), false, 'the purse keeps its reserve');
 	career.ledger.purse = 60;
 	assert.strictEqual(bot.careerObsShop(career, sim, 0), true, 'pays back: buy');
