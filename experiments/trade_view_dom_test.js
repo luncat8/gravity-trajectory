@@ -127,4 +127,29 @@ check('a curves (port arcs) boot also curves from the pre-history on', () => {
 	assert.ok(curved >= Math.ceil(sailing * 0.5));
 });
 
+check('a plain boot defaults to planet arcs; the sliders retune new departures', () => {
+	const env = loadPage({});
+	env.runFrames(2);
+	const sim = env.context.OrbitScene.sim;
+	const run = code => vm.runInContext(code, env.context);
+	assert.strictEqual(sim.tradeLaw, 'planets', 'default law');
+	assert.ok(env.elements.get('tradeViewPlanets').checked);
+	assert.strictEqual(sim.arcPull, 1);
+	assert.strictEqual(sim.arcSpeed, 1);
+	const pull = env.elements.get('tradeArcPull');
+	const speed = env.elements.get('tradeArcSpeed');
+	pull.value = '1';
+	speed.value = '0.6';
+	run('onArcTuningInput()');
+	assert.strictEqual(sim.arcPull, 2);
+	assert.strictEqual(sim.arcSpeed, 0.6);
+	assert.strictEqual(sim.arcCache.size, 0, 'retuning flushes the planet arcs');
+	sim.advanceTo(sim.t + 60);
+	assert.ok(sim.arcStats.curved > 0, 'retuned arcs fly');
+	assert.strictEqual(env.elements.get('tradeArcPullLabel').textContent, '×2');
+	run('updateHud(1e9)');
+	assert.ok(/pull ×2 · speed ×0\.6/.test(env.elements.get('tradeArcStats').textContent),
+		env.elements.get('tradeArcStats').textContent);
+});
+
 console.log('TRADE VIEW DOM OK · ' + checks + ' checks');

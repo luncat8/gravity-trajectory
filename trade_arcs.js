@@ -26,9 +26,10 @@
 
 	const TRADE_MIN_IN_GAME_SEC = 2;
 	/* tuned on the page's 26-planet lab world: 0.0015 bent a median 4–5 px
-	 * (reads as lines), 0.005 bends 12–19 px with 93–100 % of links
-	 * connecting, and above 0.015 most links are captured or crash */
-	const TRADE_GRAV_SCALE = 0.005;
+	 * (reads as lines); 0.02 with a ring start 20 px off the planet bends a
+	 * median ~15–20 px (p90 ~60–80) with 95–100 % of planet links
+	 * connecting. The page's `pull ×` slider scales it (job.accel). */
+	const TRADE_GRAV_SCALE = 0.02;
 	const ACCEL = TRADE_MIN_IN_GAME_SEC * TRADE_MIN_IN_GAME_SEC * TRADE_GRAV_SCALE;
 	/* integration step, trade-minutes; at ≤ 25 px/min that is ≤ 2.5 px a step */
 	const DT_ARC = 0.1;

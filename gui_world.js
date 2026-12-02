@@ -238,7 +238,8 @@ function refreshTradeArcStats() {
 	const flights = s.curved + s.straight;
 	const pct = flights > 0 ? Math.round(100 * s.curved / flights) : 0;
 	const avg = s.solves > 0 ? s.ms / s.solves : 0;
-	let text = flights + ' departures · ' + pct + ' % curved · solve ' +
+	let text = 'pull ×' + +tradeSim.arcPull.toFixed(2) + ' · speed ×' + +tradeSim.arcSpeed.toFixed(2) + ' · ' +
+		flights + ' departures · ' + pct + ' % curved · solve ' +
 		avg.toFixed(1) + ' ms avg, ' + s.msMax.toFixed(1) + ' max · ' + s.ms.toFixed(0) + ' ms total';
 	if (law === OrbitSim.LAW_PLANETS) {
 		text += ' · cache ' + s.cacheLinks + ' arcs, ' + s.cacheHits + ' hits';
@@ -246,11 +247,43 @@ function refreshTradeArcStats() {
 	el.textContent = text;
 }
 
+/* the arc sliders: pull is a log2 step (×0.25 … ×4), speed a plain factor;
+ * both apply to new departures at once (no rebuild) */
+let tradeArcPullLog = readSetting('tradeArcPull');
+let tradeArcSpeed = readSetting('tradeArcSpeed');
+
+function applyArcTuning() {
+	tradeSim.setArcTuning(Math.pow(2, tradeArcPullLog), tradeArcSpeed);
+	const pullEl = $('tradeArcPull');
+	const speedEl = $('tradeArcSpeed');
+	if (pullEl) pullEl.value = String(tradeArcPullLog);
+	if (speedEl) speedEl.value = String(tradeArcSpeed);
+	const pullLabel = $('tradeArcPullLabel');
+	const speedLabel = $('tradeArcSpeedLabel');
+	const pull = Math.pow(2, tradeArcPullLog);
+	if (pullLabel) pullLabel.textContent = '×' + (pull < 1 ? pull.toFixed(2) : pull.toFixed(pull % 1 ? 2 : 0));
+	if (speedLabel) speedLabel.textContent = '×' + tradeArcSpeed.toFixed(2).replace(/0$/, '').replace(/\.$/, '');
+	const tuning = $('tradeArcTuning');
+	if (tuning) tuning.hidden = tradeViewLaw(tradeView) === OrbitSim.LAW_LINES;
+}
+
+function onArcTuningInput() {
+	const pullEl = $('tradeArcPull');
+	const speedEl = $('tradeArcSpeed');
+	if (pullEl) tradeArcPullLog = Math.max(-2, Math.min(2, Number(pullEl.value) || 0));
+	if (speedEl) tradeArcSpeed = Math.max(0.25, Math.min(1.5, Number(speedEl.value) || 1));
+	saveSetting('tradeArcPull', tradeArcPullLog);
+	saveSetting('tradeArcSpeed', tradeArcSpeed);
+	applyArcTuning();
+	refreshTradeArcStats();
+}
+
 /* the law and the drawing switch; attachWorld calls this once the field of
  * the new world is built */
 function applyTradeLaw() {
 	tradeSim.setTradeLaw(tradeViewLaw(tradeView));
 	tradeSim.setArcSampler(cargoSim);
+	applyArcTuning();
 	if (scene.setTraffic) scene.setTraffic(tradeView !== 'off');
 	syncTradeViewRadios();
 }
@@ -285,6 +318,18 @@ function prepareTradeField() {
 	cargoSim.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);
 	tradeSim.setTradeLaw(tradeViewLaw(tradeView));
 	tradeSim.setArcSampler(cargoSim);
+	applyArcTuning();
+}
+
+/* the trade view a url boot runs: a link names its arc law (`bt=curves` /
+ * `bt=planets`) or it runs lines, so links and saved-map urls written
+ * before the arc laws reproduce; off/lines stay the local view choice.
+ * null for a malformed `bt`. */
+function urlTradeViewOf(params) {
+	const bt = params.get('bt');
+	if (bt !== null && bt !== 'curves' && bt !== 'planets' && bt !== 'lines') return null;
+	if (bt === 'curves' || bt === 'planets') return bt;
+	return tradeViewLaw(tradeView) !== OrbitSim.LAW_LINES ? 'lines' : tradeView;
 }
 
 /* sets the choice without a rebuild (url loads, before their own rebuild) */

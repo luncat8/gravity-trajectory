@@ -676,6 +676,10 @@ for (const [id, key] of [
 	if (box) box.addEventListener('change', () => saveSetting(key, box.checked));
 }
 if (scene.setBeforeHistory) scene.setBeforeHistory(prepareTradeField);
+for (const id of ['tradeArcPull', 'tradeArcSpeed']) {
+	const el = $(id);
+	if (el) el.addEventListener('input', onArcTuningInput);
+}
 for (const view of TRADE_VIEWS) {
 	const el = $(TRADE_VIEW_IDS[view]);
 	if (el) el.addEventListener('change', () => {

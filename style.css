@@ -1222,6 +1222,22 @@ body {
 	accent-color: var(--accent);
 }
 
+.tradeArcTuning {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px 10px;
+	padding-top: 4px;
+	font-size: 11px;
+}
+
+.tradeArcTuning .ctl input {
+	width: 100%;
+}
+
+.tradeArcTuning[hidden] {
+	display: none;
+}
+
 .tradeViewRow label.unavailable {
 	opacity: 0.45;
 	cursor: not-allowed;

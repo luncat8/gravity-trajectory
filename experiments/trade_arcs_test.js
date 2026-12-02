@@ -36,7 +36,10 @@ function fieldFor(trade) {
 	g.setPlanets(count, trade.planetX, trade.planetY, trade.planetR,
 		trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
 	const strength = new Float64Array(GravitySim.MAX_BODIES);
-	for (let i = 0; i < count; i++) strength[i] = PlanetGravity.gravity(trade.seed, i);
+	/* the page's default universe: only the first `tradePlanetLimit` planets
+	 * pull (26 classic, 104 periodic); the rest carry no gravity */
+	const inPlay = Math.min(count, trade.tradePlanetLimit || count);
+	for (let i = 0; i < inPlay; i++) strength[i] = PlanetGravity.gravity(trade.seed, i);
 	const fill = (t, x, y, c) => {
 		for (let i = 0; i < c; i++) { x[i] = trade.planetX[i]; y[i] = trade.planetY[i]; }
 	};

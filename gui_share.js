@@ -302,10 +302,8 @@ function loadSearchParams() {
 	if (fftFlag === null) return false;
 	/* the trade law is run identity (0.8.9 §5): a link names curves or it
 	 * runs lines; off/lines stay the local view choice */
-	const btParam = params.get('bt');
-	if (btParam !== null && btParam !== 'curves' && btParam !== 'planets' && btParam !== 'lines') return false;
-	const urlTradeView = btParam === 'curves' || btParam === 'planets' ? btParam
-		: (tradeViewLaw(tradeView) !== OrbitSim.LAW_LINES ? 'lines' : tradeView);
+	const urlTradeView = urlTradeViewOf(params);
+	if (urlTradeView === null) return false;
 	const exp = GravityGame.EXPERIMENT;
 	const gsNum = readUrlScale(params, 'gs', exp.gravityMin, exp.gravityMax);
 	const fsNum = readUrlScale(params, 'fs', exp.forceMin, exp.forceMax);

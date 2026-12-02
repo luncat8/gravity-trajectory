@@ -83,10 +83,18 @@
 	const LAW_PLANETS = 'planets';
 	/* the planet law: ships leave and meet the planet on a ring this far
 	 * beyond its radius, shuttling straight between the ring and the port */
-	const PLANET_RING = 8;
+	const PLANET_RING = 20;
 	/* the planet law's speed classes (px per trade-minute): a cached arc
 	 * serves every ship of its class */
 	const SPEED_CLASSES = [16, 20.5, 25];
+	/* a cached planet arc is solved once, so it may search wider than a
+	 * per-departure port arc: more launch speeds, the full bearing circle */
+	const PLANET_SPEED_TRIES = [1, 1.25, 0.8, 1.6, 0.65, 2, 2.5, 3.2, 4];
+	const PLANET_SCAN_STEPS = 31;
+	const PLANET_MAX_TIME_RATIO = 4;
+	/* the page's arc tuning sliders: pull × and launch speed × */
+	const ARC_PULL_MIN = 0.25, ARC_PULL_MAX = 4;
+	const ARC_SPEED_MIN = 0.25, ARC_SPEED_MAX = 1.5;
 	const arcClock = typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
 		? () => performance.now() : () => Date.now();
 
@@ -126,10 +134,14 @@
 		this.arcStats = newArcStats();
 		this.arcCache = new Map();
 		this.arcCacheSig = NaN;
+		/* arc tuning (page sliders): applies to new departures */
+		this.arcPull = 1;
+		this.arcSpeed = 1;
 		const sim = this;
 		this.planetJob = {
 			sampler: null, periodic: false, width: 0, height: 0, x0: 0, y0: 0,
-			speed: 0, lineTime: 0, tx: 0, ty: 0,
+			speed: 0, lineTime: 0, tx: 0, ty: 0, accel: 0,
+			speedTries: PLANET_SPEED_TRIES, scanSteps: PLANET_SCAN_STEPS, maxTimeRatio: PLANET_MAX_TIME_RATIO,
 			planetX: null, planetY: null, planetR: null, planetCount: 0, planetMask: null,
 			targetAt: function (t, out) {
 				out.x = this.tx;
@@ -553,7 +565,7 @@
 				return;
 			}
 			this.arcStats.straight++;
-		} else if (this.curvesLive() && this.solveArc(x, y, dest, time, this.shipSpeed[ship], arrive - time)) {
+		} else if (this.curvesLive() && this.solvePortArc(x, y, dest, time, this.shipSpeed[ship])) {
 			this.arcStats.curved++;
 			const solver = this.arcSolver;
 			arrive = time + solver.time;
@@ -608,6 +620,26 @@
 		return this.tradeLaw !== LAW_LINES && sampler !== null && sampler.fieldStatic !== false;
 	};
 
+	/* the page's arc sliders; a change flushes the planet-arc cache (it is
+	 * part of the field signature) and restarts the cost readout */
+	Sim.prototype.setArcTuning = function (pull, speed) {
+		const p = Math.min(ARC_PULL_MAX, Math.max(ARC_PULL_MIN, Number(pull) || 1));
+		const v = Math.min(ARC_SPEED_MAX, Math.max(ARC_SPEED_MIN, Number(speed) || 1));
+		if (p === this.arcPull && v === this.arcSpeed) return;
+		this.arcPull = p;
+		this.arcSpeed = v;
+		this.arcStats = newArcStats();
+		this.arcCache.clear();
+	};
+
+	/* a port arc at the tuned launch speed: its own straight time is the
+	 * search's reference flight */
+	Sim.prototype.solvePortArc = function (x, y, dest, time, shipSpeed) {
+		const speed = shipSpeed * this.arcSpeed;
+		const lineTime = this.solveRendezvous(x, y, dest, time, speed) - time;
+		return this.solveArc(x, y, dest, time, speed, lineTime);
+	};
+
 	/* solve one hop into the shared solver; pure in its inputs and the field */
 	Sim.prototype.solveArc = function (x, y, dest, time, speed, lineTime) {
 		if (!this.arcSolver) this.arcSolver = new TradeArcs.Solver();
@@ -627,6 +659,7 @@
 		job.planetR = this.planetR;
 		job.planetCount = this.planetCount || PLANETS;
 		job.planetMask = this.planetMask;
+		job.accel = TradeArcs.ACCEL * this.arcPull;
 		return this.timedSolve(job);
 	};
 
@@ -649,7 +682,8 @@
 		const sampler = this.arcSampler;
 		const count = sampler.bodyCount | 0;
 		const strength = sampler.strength;
-		let sig = count * 7919 + (sampler.periodic ? 0.5 : 0) + this.worldW * 3 + this.worldH;
+		let sig = count * 7919 + (sampler.periodic ? 0.5 : 0) + this.worldW * 3 + this.worldH +
+			this.arcPull * 104729 + this.arcSpeed * 15485863;
 		for (let i = 0; i < count; i++) {
 			const v = strength ? strength[i] : 1;
 			sig += v * (i + 1) * 1.6180339887 + this.planetR[i] * (i + 3) * 0.7071;
@@ -670,7 +704,7 @@
 			this.arcCache.clear();
 			this.arcCacheSig = sig;
 		}
-		const key = (i * PLANETS + j) * 4 + SPEED_CLASSES.indexOf(speed);
+		const key = (i * PLANETS + j) * 4 + SPEED_CLASSES.indexOf(speed / this.arcSpeed);
 		const stats = this.arcStats;
 		if (this.arcCache.has(key)) {
 			stats.cacheHits++;
@@ -705,6 +739,7 @@
 			job.planetR = this.planetR;
 			job.planetCount = this.planetCount || PLANETS;
 			job.planetMask = this.planetMask;
+			job.accel = TradeArcs.ACCEL * this.arcPull;
 			if (this.timedSolve(job)) {
 				const solver = this.arcSolver;
 				entry = {
@@ -794,7 +829,7 @@
 		const i = this.portPlanet[from];
 		const j = this.portPlanet[dest];
 		if (i === j) return false;
-		const speed = speedClass(this.shipSpeed[ship]);
+		const speed = speedClass(this.shipSpeed[ship]) * this.arcSpeed;
 		const entry = this.planetArc(i, j, speed);
 		if (entry === null) return false;
 		const arrive = this.planetPath(ship, entry, x, y, time, dest, speed, true);
@@ -846,17 +881,15 @@
 			const i = this.portPlanet[this.shipDock[ship]];
 			const j = this.portPlanet[target];
 			if (i === j) return 0;
-			const speed = speedClass(this.shipSpeed[ship]);
+			const speed = speedClass(this.shipSpeed[ship]) * this.arcSpeed;
 			const entry = this.planetArc(i, j, speed);
 			if (entry === null) return 0;
 			const arrive = this.planetPath(ship, entry, this.shipStartX[ship], this.shipStartY[ship],
 				depart, target, speed, true);
 			return Number.isFinite(arrive) ? this.arcN[ship] : 0;
 		}
-		const lineTime = this.solveRendezvous(this.shipStartX[ship], this.shipStartY[ship],
-			target, depart, this.shipSpeed[ship]) - depart;
-		if (!this.solveArc(this.shipStartX[ship], this.shipStartY[ship], target, depart,
-			this.shipSpeed[ship], lineTime)) return 0;
+		if (!this.solvePortArc(this.shipStartX[ship], this.shipStartY[ship], target, depart,
+			this.shipSpeed[ship])) return 0;
 		this.keepArc(ship, target, depart);
 		return this.arcN[ship];
 	};
@@ -1453,6 +1486,11 @@
 	Sim.LAW_CURVES = LAW_CURVES;
 	Sim.LAW_PLANETS = LAW_PLANETS;
 	Sim.SPEED_CLASSES = SPEED_CLASSES;
+	Sim.PLANET_RING = PLANET_RING;
+	Sim.ARC_PULL_MIN = ARC_PULL_MIN;
+	Sim.ARC_PULL_MAX = ARC_PULL_MAX;
+	Sim.ARC_SPEED_MIN = ARC_SPEED_MIN;
+	Sim.ARC_SPEED_MAX = ARC_SPEED_MAX;
 
 	if (typeof module !== 'undefined' && module.exports) module.exports = Sim;
 	else root.OrbitSim = Sim;
