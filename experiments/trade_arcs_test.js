@@ -251,6 +251,36 @@ check('a capture round-trips curved flights; a pre-0.8.9 capture flies on as lin
 	legacy.advanceTo(600);
 });
 
+check('planet law: cached arcs equal fresh solves; one jump equals chunks; a gravity edit flushes', () => {
+	const a = curvesWorld(42, { tradeLaw: Sim.LAW_PLANETS });
+	const b = curvesWorld(42, { tradeLaw: Sim.LAW_PLANETS });
+	a.advanceTo(300);
+	for (let t = 0; t < 300; t += 7) b.advanceTo(t);
+	b.advanceTo(300);
+	assert.strictEqual(fingerprint(a), fingerprint(b), 'chunked planet world diverged');
+	assert.ok(a.arcStats.cacheHits > 0, 'links reuse cached arcs');
+	let curved = 0;
+	for (let s = 0; s < a.shipCount; s++) if (a.shipState[s] === 1 && a.shipCurved[s] === 2) curved++;
+	assert.ok(curved > 0, 'planet-law flights in the air');
+	/* a fresh sim solves every link anew: same arcs as the cached ones */
+	const fresh = curvesWorld(42, { tradeLaw: Sim.LAW_PLANETS });
+	for (const [key, entry] of a.arcCache) {
+		const cls = Sim.SPEED_CLASSES[key % 4];
+		const ij = Math.floor(key / 4);
+		const again = fresh.planetArc(Math.floor(ij / 192), ij % 192, cls);
+		assert.strictEqual(again === null, entry === null, 'cache sign');
+		if (entry) assert.strictEqual(again.time, entry.time, 'cached arc time');
+	}
+	/* a strength edit changes the field identity: the cache is rebuilt */
+	const links = a.arcCache.size;
+	const st = a.arcSampler.strength;
+	let body = 0;
+	while (!(st[body] > 0)) body++;
+	st[body] *= 1.5;
+	a.planetArc(1, 2, Sim.SPEED_CLASSES[1]);
+	assert.ok(a.arcCache.size < links, 'cache flushed on a field change');
+});
+
 check('a periodic world wraps arcs across the seam', () => {
 	const trade = curvesWorld(5, { periodic: true });
 	trade.advanceTo(60);

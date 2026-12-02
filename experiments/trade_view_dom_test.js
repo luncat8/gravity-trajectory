@@ -89,4 +89,42 @@ check('the periodic torus flies arcs through the FFT field and draws them', () =
 	assert.ok(curved > 0);
 });
 
+check('&bt=planets flies cached planet arcs from the pre-history on, with a cost readout', () => {
+	const env = loadPage({ search: '?mode=lab&seed=7&bt=planets' });
+	env.runFrames(4);
+	const sim = env.context.OrbitScene.sim;
+	const run = code => vm.runInContext(code, env.context);
+	assert.strictEqual(sim.tradeLaw, 'planets');
+	assert.ok(sim.curvesLive());
+	assert.ok(env.elements.get('tradeViewPlanets').checked);
+	/* the pre-history already flew arcs: ships sailing at t+07:00 curve */
+	const early = curvedShips(sim);
+	console.log('   at load: sailing', early.sailing, 'curved', early.curved);
+	assert.ok(early.curved >= Math.ceil(early.sailing * 0.5), 'pre-history flights are arcs');
+	sim.advanceTo(sim.t + 120);
+	const stats = sim.arcStats;
+	assert.ok(stats.cacheHits > 0 && stats.cacheLinks > 0, 'links reuse cached arcs');
+	assert.ok(stats.curved > stats.straight, 'most departures curve');
+	/* a planet flight starts at the departure port and ends on the destination port */
+	for (let s = 0; s < sim.shipCount; s++) {
+		const n = sim.shipArc(s);
+		if (n < 2 || sim.shipCurved[s] !== 2) continue;
+		assert.ok(Math.abs(sim.arcX[s][0] - sim.shipStartX[s]) < 1e-3);
+		assert.ok(Math.abs(sim.arcX[s][n - 1] - sim.shipAimX[s]) < 1e-2);
+	}
+	run('updateHud(1e9)');
+	const text = env.elements.get('tradeArcStats').textContent;
+	console.log('   readout:', text);
+	assert.ok(/% curved/.test(text) && /cache/.test(text));
+	assert.ok(/[?&]bt=planets/.test(run('location.search') + run('location.href')));
+});
+
+check('a curves (port arcs) boot also curves from the pre-history on', () => {
+	const env = loadPage({ search: '?mode=lab&seed=7&bt=curves' });
+	env.runFrames(2);
+	const { curved, sailing } = curvedShips(env.context.OrbitScene.sim);
+	console.log('   at load: sailing', sailing, 'curved', curved);
+	assert.ok(curved >= Math.ceil(sailing * 0.5));
+});
+
 console.log('TRADE VIEW DOM OK · ' + checks + ' checks');

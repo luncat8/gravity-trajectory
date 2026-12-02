@@ -303,9 +303,9 @@ function loadSearchParams() {
 	/* the trade law is run identity (0.8.9 §5): a link names curves or it
 	 * runs lines; off/lines stay the local view choice */
 	const btParam = params.get('bt');
-	if (btParam !== null && btParam !== 'curves' && btParam !== 'lines') return false;
-	const urlTradeView = btParam === 'curves' ? 'curves'
-		: (tradeView === 'curves' ? 'lines' : tradeView);
+	if (btParam !== null && btParam !== 'curves' && btParam !== 'planets' && btParam !== 'lines') return false;
+	const urlTradeView = btParam === 'curves' || btParam === 'planets' ? btParam
+		: (tradeViewLaw(tradeView) !== OrbitSim.LAW_LINES ? 'lines' : tradeView);
 	const exp = GravityGame.EXPERIMENT;
 	const gsNum = readUrlScale(params, 'gs', exp.gravityMin, exp.gravityMax);
 	const fsNum = readUrlScale(params, 'fs', exp.forceMin, exp.forceMax);
@@ -349,7 +349,7 @@ function loadSearchParams() {
 	if (modeParam === PLAY_LAB || !shouldGame) {
 		const hadField = Boolean(PlanetGravity.armed());
 		const topologyChanged = periodicMode !== fftFlag;
-		const lawChanged = (tradeView === 'curves') !== (urlTradeView === 'curves');
+		const lawChanged = tradeViewLaw(tradeView) !== tradeViewLaw(urlTradeView);
 		loadingUrl = true;
 		clearMapField();
 		setTradeViewQuiet(urlTradeView);

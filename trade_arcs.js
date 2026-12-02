@@ -25,7 +25,10 @@
 	'use strict';
 
 	const TRADE_MIN_IN_GAME_SEC = 2;
-	const TRADE_GRAV_SCALE = 0.0015;
+	/* tuned on the page's 26-planet lab world: 0.0015 bent a median 4–5 px
+	 * (reads as lines), 0.005 bends 12–19 px with 93–100 % of links
+	 * connecting, and above 0.015 most links are captured or crash */
+	const TRADE_GRAV_SCALE = 0.005;
 	const ACCEL = TRADE_MIN_IN_GAME_SEC * TRADE_MIN_IN_GAME_SEC * TRADE_GRAV_SCALE;
 	/* integration step, trade-minutes; at ≤ 25 px/min that is ≤ 2.5 px a step */
 	const DT_ARC = 0.1;
@@ -34,16 +37,16 @@
 	/* search budget: secant runs, then a bearing scan of ±SCAN_STEPS ×
 	 * SCAN_ANGLE and false-position runs inside the found bracket */
 	const SECANT_RUNS = 8;
-	const SCAN_STEPS = 8;
-	const SCAN_ANGLE = 0.12;
+	const SCAN_STEPS = 24;
+	const SCAN_ANGLE = 0.1;
 	const BRACKET_RUNS = 16;
 	const MAX_STEP = 0.5;
 	/* launch-speed factors tried in order when the arc at the ship's own speed is blocked */
-	const SPEED_TRIES = [1, 1.25, 0.8];
+	const SPEED_TRIES = [1, 1.25, 0.8, 1.6, 0.65, 2, 2.5];
 	/* why the last bracket search gave up (diagnostics for the bench) */
 	const FAIL_NONE = 0, FAIL_NO_BRACKET = 1, FAIL_DEAD = 2, FAIL_SLOW = 3;
 	const MAX_RUNS = 2 + SECANT_RUNS + 2 * SCAN_STEPS + 1 + BRACKET_RUNS + 1;
-	const MAX_TIME_RATIO = 2.5;
+	const MAX_TIME_RATIO = 3;
 	/* the arc must pass within this of the moving port to count as a meeting */
 	const HIT_TOL = 0.5;
 	/* clearance from every planet core (px beyond its radius) */
@@ -175,7 +178,7 @@
 		const target = this.target;
 		const W = job.width, H = job.height;
 		const periodic = job.periodic;
-		const maxTime = job.lineTime * MAX_TIME_RATIO + 1;
+		const maxTime = job.lineTime * (job.maxTimeRatio || MAX_TIME_RATIO) + 1;
 		let x = job.x0, y = job.y0;
 		let vx = Math.cos(angle) * job.speed;
 		let vy = Math.sin(angle) * job.speed;
@@ -194,7 +197,7 @@
 		/* the departure port's own core is fine to start beside, not inside */
 		/* kick-drift-kick (leapfrog): one field sample per step, the end-of-step
 		 * pull is the next step's first kick */
-		const kick = ACCEL * DT_ARC * 0.5;
+		const kick = (job.accel > 0 ? job.accel : ACCEL) * DT_ARC * 0.5;
 		job.sampler.fieldAt(periodic ? wrap(x, W) : x, periodic ? wrap(y, H) : y, field);
 		while (t < maxTime) {
 			vx += field.ax * kick;
@@ -265,8 +268,9 @@
 		const base = job.speed;
 		let runs = 0;
 		let ok = false;
-		for (let i = 0; i < SPEED_TRIES.length && !ok; i++) {
-			job.speed = base * SPEED_TRIES[i];
+		const tries = job.speedTries || SPEED_TRIES;
+		for (let i = 0; i < tries.length && !ok; i++) {
+			job.speed = base * tries[i];
 			ok = this.solveAt(job);
 			runs += this.runs;
 			if (ok) this.speedUsed = job.speed;
@@ -327,18 +331,24 @@
 	 * first, then close the bracket with the Illinois false-position method.
 	 */
 	Solver.prototype.bracket = function (job, straight) {
-		const angles = this.scanA || (this.scanA = new Float64Array(2 * SCAN_STEPS + 1));
-		const misses = this.scanM || (this.scanM = new Float64Array(2 * SCAN_STEPS + 1));
-		for (let i = -SCAN_STEPS; i <= SCAN_STEPS; i++) {
-			const a = straight + i * SCAN_ANGLE;
-			angles[i + SCAN_STEPS] = a;
-			misses[i + SCAN_STEPS] = this.fly(job, a, false);
+		const steps = job.scanSteps || SCAN_STEPS;
+		const step = job.scanAngle || SCAN_ANGLE;
+		if (!this.scanA || this.scanA.length < 2 * steps + 1) {
+			this.scanA = new Float64Array(2 * steps + 1);
+			this.scanM = new Float64Array(2 * steps + 1);
+		}
+		const angles = this.scanA;
+		const misses = this.scanM;
+		for (let i = -steps; i <= steps; i++) {
+			const a = straight + i * step;
+			angles[i + steps] = a;
+			misses[i + steps] = this.fly(job, a, false);
 			this.runs++;
 		}
 		/* the sign change nearest the middle */
 		let lo = -1;
-		for (let d = 0; d < SCAN_STEPS && lo < 0; d++) {
-			for (const i of [SCAN_STEPS + d, SCAN_STEPS - d - 1]) {
+		for (let d = 0; d < steps && lo < 0; d++) {
+			for (const i of [steps + d, steps - d - 1]) {
 				const ma = misses[i], mb = misses[i + 1];
 				if (Number.isFinite(ma) && Number.isFinite(mb) && (ma === 0 || ma * mb < 0)) {
 					lo = i;
@@ -374,6 +384,7 @@
 	const TradeArcs = {
 		TRADE_MIN_IN_GAME_SEC, TRADE_GRAV_SCALE, ACCEL, DT_ARC, MAX_SAMPLES, MAX_RUNS,
 		MAX_TIME_RATIO, HIT_TOL, CORE_MARGIN, FAIL_NONE, FAIL_NO_BRACKET, FAIL_DEAD, FAIL_SLOW, SPEED_TRIES,
+		SCAN_STEPS, SCAN_ANGLE,
 		Solver,
 		createSolver: () => new Solver()
 	};

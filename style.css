@@ -1202,8 +1202,9 @@ body {
 
 .tradeViewRow {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	gap: 4px 10px;
 	padding-top: 6px;
 	color: var(--dim);
 	font-size: 11px;

@@ -176,16 +176,25 @@ function setPeriodicMode(next, rebuild = true) {
 }
 
 /*
- * Background trade row (0.8.9 §1): `off` hides the traffic, `lines` is the
- * straight law, `curves` flies gravity arcs through the live game field
- * (`cargoSim.fieldAt`). Only `curves` is law: switching it rebuilds the world
- * like the topology checkbox does; off ↔ lines is a view change. Moving ports
- * never give a static field, so curves is dark (and runs as lines) there.
- * The arcs start with the attached field: the world's pre-history before
- * `attachWorld` flies lines.
+ * Background trade row (0.8.9 §1): `off` hides the traffic (lines law),
+ * `lines` is the straight law, `curves` flies port-to-port gravity arcs solved
+ * at each departure (the ports move, so nothing is reused), `planets` flies
+ * planet-to-planet arcs between the static field bodies, solved once per link
+ * and cached, with straight shuttles between the port and the planet ring.
+ * Both arc laws read the live game field (`cargoSim.fieldAt`). Switching
+ * between laws rebuilds the world like the topology checkbox does; off ↔
+ * lines is a view change. Moving ports never give a static field, so both
+ * arc laws are dark (and run as lines) there.
  */
-const TRADE_VIEWS = ['off', 'lines', 'curves'];
+const TRADE_VIEWS = ['off', 'lines', 'curves', 'planets'];
+const TRADE_VIEW_IDS = { off: 'tradeViewOff', lines: 'tradeViewLines', curves: 'tradeViewCurves', planets: 'tradeViewPlanets' };
 let tradeView = readSetting('tradeView');
+
+function tradeViewLaw(view) {
+	if (view === 'curves') return OrbitSim.LAW_CURVES;
+	if (view === 'planets') return OrbitSim.LAW_PLANETS;
+	return OrbitSim.LAW_LINES;
+}
 
 function tradeCurvesAvailable() {
 	return mode !== MODE_PORTS;
@@ -194,27 +203,88 @@ function tradeCurvesAvailable() {
 function syncTradeViewRadios() {
 	const available = tradeCurvesAvailable();
 	for (const view of TRADE_VIEWS) {
-		const el = $('tradeView' + view.charAt(0).toUpperCase() + view.slice(1));
+		const el = $(TRADE_VIEW_IDS[view]);
 		if (el) el.checked = view === tradeView;
 	}
-	const curvesEl = $('tradeViewCurves');
-	const curvesLabel = $('tradeViewCurvesLabel');
-	if (curvesEl) curvesEl.disabled = !available && tradeView !== 'curves';
-	if (curvesLabel) {
-		curvesLabel.classList.toggle('unavailable', !available);
-		curvesLabel.title = available
-			? 'Trade ships fly gravity arcs through the planet field'
-			: 'Curves need a static field: unavailable while gravity positions is ports';
+	for (const view of ['curves', 'planets']) {
+		const el = $(TRADE_VIEW_IDS[view]);
+		const label = $(TRADE_VIEW_IDS[view] + 'Label');
+		if (el) el.disabled = !available && tradeView !== view;
+		if (label) {
+			label.classList.toggle('unavailable', !available);
+			if (!available) label.title = 'Arcs need a static field: unavailable while gravity positions is ports';
+			else label.title = '';
+		}
 	}
+	refreshTradeArcStats();
+}
+
+/* the readout under the row: how many departures curve and what the
+ * shooter costs (diagnostics; the simulation never reads it) */
+function refreshTradeArcStats() {
+	const el = $('tradeArcStats');
+	if (!el) return;
+	const law = tradeSim.tradeLaw;
+	if (law === OrbitSim.LAW_LINES) {
+		el.hidden = true;
+		return;
+	}
+	el.hidden = false;
+	if (!tradeSim.curvesLive()) {
+		el.textContent = 'arcs paused: the field is not static (moving ports)';
+		return;
+	}
+	const s = tradeSim.arcStats;
+	const flights = s.curved + s.straight;
+	const pct = flights > 0 ? Math.round(100 * s.curved / flights) : 0;
+	const avg = s.solves > 0 ? s.ms / s.solves : 0;
+	let text = flights + ' departures · ' + pct + ' % curved · solve ' +
+		avg.toFixed(1) + ' ms avg, ' + s.msMax.toFixed(1) + ' max · ' + s.ms.toFixed(0) + ' ms total';
+	if (law === OrbitSim.LAW_PLANETS) {
+		text += ' · cache ' + s.cacheLinks + ' arcs, ' + s.cacheHits + ' hits';
+	}
+	el.textContent = text;
 }
 
 /* the law and the drawing switch; attachWorld calls this once the field of
  * the new world is built */
 function applyTradeLaw() {
-	tradeSim.setTradeLaw(tradeView === 'curves' ? OrbitSim.LAW_CURVES : OrbitSim.LAW_LINES);
+	tradeSim.setTradeLaw(tradeViewLaw(tradeView));
 	tradeSim.setArcSampler(cargoSim);
 	if (scene.setTraffic) scene.setTraffic(tradeView !== 'off');
 	syncTradeViewRadios();
+}
+
+/*
+ * Run by the trade view just before a new world's pre-history: with an arc
+ * law, build the static planet field of the world now (the half of
+ * attachWorld that fills `cargoSim`), so ships flying at t+07:00 already
+ * ride arcs. attachWorld rebuilds the same field right after.
+ */
+function prepareTradeField() {
+	if (tradeViewLaw(tradeView) === OrbitSim.LAW_LINES || !tradeCurvesAvailable()) return;
+	const capacity = tradeSim.planetCount || PLANETS;
+	cargoSim.setPlanets(
+		capacity,
+		tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
+		tradeSim.orbitRX, tradeSim.orbitRY,
+		tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2
+	);
+	for (let p = 0; p < PLANETS; p++) {
+		if (p >= capacity) {
+			planetBaseStrength[p] = 0;
+			portPlanetStrength[p] = 0;
+			continue;
+		}
+		planetBaseStrength[p] = careerRule() && game.market.heavy[p] === 1
+			? PlanetGravity.emptyGravity(tradeSim.seed, p)
+			: GravityGame.planetGravity(tradeSim.seed, p);
+		portPlanetStrength[p] = planetBaseStrength[p];
+	}
+	syncPlanetStrengths();
+	cargoSim.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);
+	tradeSim.setTradeLaw(tradeViewLaw(tradeView));
+	tradeSim.setArcSampler(cargoSim);
 }
 
 /* sets the choice without a rebuild (url loads, before their own rebuild) */
@@ -226,11 +296,11 @@ function setTradeViewQuiet(next) {
 function setTradeView(next) {
 	if (!TRADE_VIEWS.includes(next) || next === tradeView ||
 		careerInputLocked() || replay.on ||
-		(next === 'curves' && !tradeCurvesAvailable())) {
+		(tradeViewLaw(next) !== OrbitSim.LAW_LINES && !tradeCurvesAvailable())) {
 		syncTradeViewRadios();
 		return;
 	}
-	const lawChanged = (next === 'curves') !== (tradeView === 'curves');
+	const lawChanged = tradeViewLaw(next) !== tradeViewLaw(tradeView);
 	tradeView = next;
 	saveSetting('tradeView', next);
 	if (!lawChanged) {

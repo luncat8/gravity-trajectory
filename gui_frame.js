@@ -18,6 +18,7 @@ function updateHud(now) {
 	if (game.on) updateGameHud();
 	updateFlightWhy();
 	commsTick();
+	refreshTradeArcStats();
 
 	calcEl.textContent = sim.predCount >= 2
 		? sim.predSteps + ' steps · ' + sim.predMs.toFixed(2) + ' ms'

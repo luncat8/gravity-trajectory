@@ -675,8 +675,9 @@ for (const [id, key] of [
 	const box = $(id);
 	if (box) box.addEventListener('change', () => saveSetting(key, box.checked));
 }
-for (const view of ['off', 'lines', 'curves']) {
-	const el = $('tradeView' + view.charAt(0).toUpperCase() + view.slice(1));
+if (scene.setBeforeHistory) scene.setBeforeHistory(prepareTradeField);
+for (const view of TRADE_VIEWS) {
+	const el = $(TRADE_VIEW_IDS[view]);
 	if (el) el.addEventListener('change', () => {
 		if (el.checked) setTradeView(view);
 	});

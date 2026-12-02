@@ -200,6 +200,8 @@
 	let showRoutes = routesBox.checked;
 	/* the trade row's `off` (0.8.9 §1): the traffic still flies, it is not drawn */
 	let showTraffic = true;
+	/* page hook run just before the pre-history fast-forward */
+	let beforeHistory = null;
 	let showMoons = moonsBox ? moonsBox.checked : true;
 	let pointerX = -1;
 	let pointerY = -1;
@@ -1301,6 +1303,9 @@
 	function settleWorld() {
 		if (!historyDue) return false;
 		historyDue = false;
+		/* the page builds the field the curves law flies through first, so
+		 * the pre-history's flights are arcs too */
+		if (beforeHistory) beforeHistory();
 		sim.step(START_MINUTES);
 		fastForwards += 1;
 		initMoonSystems();
@@ -1337,6 +1342,10 @@
 		hoverPort = -1;
 		/* moons resume from where they stopped, not from a jump over the pause */
 		moonClockT = sim.t;
+	}
+
+	function setBeforeHistory(fn) {
+		beforeHistory = typeof fn === 'function' ? fn : null;
 	}
 
 	function setTraffic(on) {
@@ -1435,6 +1444,7 @@
 		},
 		backdropVisible: () => showBackdrop,
 		setTraffic,
+		setBeforeHistory,
 		traffic: () => showTraffic,
 		layers: () => ({ orbits: showOrbits, moons: showMoons, links: showLinks, routes: showRoutes }),
 		setLayers,

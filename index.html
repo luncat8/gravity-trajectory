@@ -427,12 +427,14 @@
 				<label><input id="showLinks" type="checkbox" checked> links</label>
 				<label><input id="showRoutes" type="checkbox" checked> routes</label>
 			</div>
-			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="How trade ships fly: straight lines, or gravity curves through the planet field (curves restart the world; unavailable with moving ports)">
+			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="How trade ships fly: straight lines, port-to-port gravity arcs (solved per departure), or planet-to-planet arcs (cached per link). Switching an arc law restarts the world; arcs need a static field.">
 				<span class="tradeViewLabel">trade</span>
 				<label><input id="tradeViewOff" type="radio" name="tradeView" value="off"> off</label>
 				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines" checked> lines</label>
-				<label id="tradeViewCurvesLabel"><input id="tradeViewCurves" type="radio" name="tradeView" value="curves"> curves</label>
+				<label id="tradeViewCurvesLabel"><input id="tradeViewCurves" type="radio" name="tradeView" value="curves"> port arcs</label>
+				<label id="tradeViewPlanetsLabel"><input id="tradeViewPlanets" type="radio" name="tradeView" value="planets"> planet arcs</label>
 			</div>
+			<p id="tradeArcStats" class="settingsHint tradeArcStats" aria-live="off" hidden></p>
 		</div>
 	</details>
 

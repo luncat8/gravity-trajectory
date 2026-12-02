@@ -61,7 +61,7 @@
 		/* 0.8.9 curves: the law is carried as run identity, the arc caches are
 		 * re-solved from the saved departure on demand */
 		'tradeLaw', 'arcSampler', 'arcSolver', 'arcJob', 'arcX', 'arcY', 'arcN', 'arcEnd',
-		'arcKeyDepart', 'arcKeyTarget'];
+		'arcKeyDepart', 'arcKeyTarget', 'arcStats', 'arcCache', 'arcCacheSig', 'planetJob', 'pathEndX', 'pathEndY'];
 	const RIVAL_SKIP = ['sim', 'career', 'ledger', 'turret'];
 	/* a sim's geometry, field and refs are rebuilt; only the past is saved */
 	const SHIP_KEYS = ['status', 'landedBody', 'origin', 'angle', 'speed', 'cargo',
