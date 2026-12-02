@@ -284,6 +284,43 @@ check('planet law: cached arcs equal fresh solves; one jump equals chunks; a gra
 	assert.ok(a.arcCache.size < links, 'cache flushed on a field change');
 });
 
+check('arcs obey the game field: every sample accelerates by ACCEL · pull · fieldAt', () => {
+	for (const [law, pull] of [[Sim.LAW_PLANETS, 1], [Sim.LAW_PLANETS, 2], [Sim.LAW_CURVES, 1]]) {
+		const trade = curvesWorld(7, { tradeLaw: law });
+		trade.setArcTuning(pull, 1);
+		trade.advanceTo(200);
+		const accel = TradeArcs.ACCEL * trade.arcPull;
+		const dt = TradeArcs.DT_ARC;
+		const field = { ax: 0, ay: 0 };
+		const paths = [];
+		if (law === Sim.LAW_PLANETS) {
+			for (const entry of trade.arcCache.values()) if (entry) paths.push([entry.x, entry.y, entry.n]);
+		} else {
+			for (let s = 0; s < trade.shipCount; s++) {
+				const n = trade.shipArc(s);
+				if (n > 3 && trade.shipCurved[s] === 1) paths.push([trade.arcX[s], trade.arcY[s], n]);
+			}
+		}
+		assert.ok(paths.length > 5, law + ': arcs to check');
+		let worst = 0, peak = 0;
+		for (const [xs, ys, n] of paths) {
+			/* the last sample is the interpolated meeting, a partial step */
+			for (let i = 1; i < n - 2; i++) {
+				const ax = (xs[i + 1] - 2 * xs[i] + xs[i - 1]) / (dt * dt);
+				const ay = (ys[i + 1] - 2 * ys[i] + ys[i - 1]) / (dt * dt);
+				trade.arcSampler.fieldAt(xs[i], ys[i], field);
+				const ex = field.ax * accel, ey = field.ay * accel;
+				worst = Math.max(worst, Math.hypot(ax - ex, ay - ey));
+				peak = Math.max(peak, Math.hypot(ex, ey));
+			}
+		}
+		console.log('   ' + law + ' pull ×' + pull + ': ' + paths.length + ' arcs · worst deviation ' +
+			worst.toFixed(3) + ' of peak ' + peak.toFixed(2) + ' px/min²');
+		/* Float32 drawing samples: the second difference carries ~1e-2 noise */
+		assert.ok(worst < Math.max(0.05, peak * 0.01), law + ': arc does not follow the field');
+	}
+});
+
 check('a periodic world wraps arcs across the seam', () => {
 	const trade = curvesWorld(5, { periodic: true });
 	trade.advanceTo(60);
