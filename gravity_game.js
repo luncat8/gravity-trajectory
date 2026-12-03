@@ -133,7 +133,7 @@ const STATS_SAMPLES = 256;
 		user: PLAYER_USER,
 		bot: PLAYER_BOT
 	};
-	const RATE_MIN = 0.5;
+	const RATE_MIN = 0.25;
 	const RATE_MAX = 12;
 	/*
 	 * Per-planet growing visit profit: each launch costs 1.00 from a tight
@@ -310,7 +310,7 @@ const STATS_SAMPLES = 256;
 		const seed = Number(params.get('seed'));
 		const rate = Number(params.get('rate'));
 		if (!Number.isInteger(seed) || seed < 1 || seed > 0xffffffff) return null;
-		if (!Number.isInteger(rate * 2) || rate < RATE_MIN || rate > RATE_MAX) return null;
+		if (!Number.isInteger(rate * 4) || rate < RATE_MIN || rate > RATE_MAX) return null;
 		const ruleText = params.get('rule');
 		const rule = ruleText === null ? RULES.tour : RULES[ruleText];
 		if (!rule) return null;

@@ -39,8 +39,8 @@
 	 * are gravity sources, so they share this clock. URLs carry the raw speed;
 	 * the slider shows its multiple of the default. Pad charge and politics
 	 * do not read it. */
-	const TRADE_SPEED_DEFAULT = 0.5;
-	const RATE_TITLE = 'Shared orbit clock: moving ports are gravity sources, so rate and pause change trajectories, not gravity strength. ×1 = raw 0.5, range ×1…×24; raw is trade min per game second in flight, per real second in the idle lab. Pad charge and politics use game time.';
+	const TRADE_SPEED_DEFAULT = 0.25;
+	const RATE_TITLE = 'Shared orbit clock: moving ports are gravity sources, so rate and pause change trajectories, not gravity strength. ×1 = raw 0.25, range ×1…×48; raw is trade min per game second in flight, per real second in the idle lab. Pad charge and politics use game time.';
 	const VIEW_INSET = 14;
 	const VIEW_FOOT_MAX = 120;
 	const VIEW_FOOT_MIN = 76;

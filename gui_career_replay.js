@@ -176,7 +176,7 @@ const CAREER_MOVES = new Set(['fire', 'burn', 'land']);
 function validCareerActions(data) {
 	if (!data || data.v !== CareerActions.FORMAT || !Number.isInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff ||
 		!Number.isSafeInteger(data.steps) || data.steps < 0 ||
-		!Number.isFinite(data.rate) || data.rate < 0.5 || data.rate > 12 ||
+		!Number.isFinite(data.rate) || data.rate < 0.25 || data.rate > 12 ||
 		!Number.isFinite(data.g) || data.g < 0 || data.g > 9 ||
 		!Number.isFinite(data.f) || data.f < 0.25 || data.f > 3 ||
 		!Number.isFinite(data.w) || data.w < 0 || data.w > 3 ||
