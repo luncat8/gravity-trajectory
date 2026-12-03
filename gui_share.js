@@ -300,10 +300,6 @@ function loadSearchParams() {
 	if (!hasUrlGameHint(search)) return false;
 	const fftFlag = readUrlBool(params, 'fft', false);
 	if (fftFlag === null) return false;
-	/* the trade law is run identity (0.8.9 §5): a link names curves or it
-	 * runs lines; off/lines stay the local view choice */
-	const urlTradeView = urlTradeViewOf(params);
-	if (urlTradeView === null) return false;
 	const exp = GravityGame.EXPERIMENT;
 	const gsNum = readUrlScale(params, 'gs', exp.gravityMin, exp.gravityMax);
 	const fsNum = readUrlScale(params, 'fs', exp.forceMin, exp.forceMax);
@@ -347,10 +343,8 @@ function loadSearchParams() {
 	if (modeParam === PLAY_LAB || !shouldGame) {
 		const hadField = Boolean(PlanetGravity.armed());
 		const topologyChanged = periodicMode !== fftFlag;
-		const lawChanged = tradeViewLaw(tradeView) !== tradeViewLaw(urlTradeView);
 		loadingUrl = true;
 		clearMapField();
-		setTradeViewQuiet(urlTradeView);
 		setPeriodicMode(fftFlag, false);
 		if (!params.has('universe')) {
 			game.planetUniverse = 0;
@@ -364,7 +358,7 @@ function loadSearchParams() {
 		if (expFleetEl) expFleetEl.checked = afFlag;
 		setExperimentScales(gsNum, fsNum, false, wsNum, psNum, rsNum, ysNum);
 		setGiftBudgets(gifts[0], gifts[1], gifts[2]);
-		if (seedNum !== tradeSim.seed || topologyChanged || lawChanged) {
+		if (seedNum !== tradeSim.seed || topologyChanged) {
 			scene.reset(seedNum);
 			clearCargo();
 			applyPlanetUniverse();
@@ -375,7 +369,7 @@ function loadSearchParams() {
 			cargoSim.refreshField();
 			syncPlanetGravity();
 		}
-		applyTradeLaw();
+		applyTradeView();
 		if (sourceStr === 'ports' || sourceStr === 'port') setSource(MODE_PORTS);
 		else setSource(MODE_PLANETS);
 		if (speedStr !== null) scene.setSpeed(rateNum);
@@ -406,7 +400,6 @@ function loadSearchParams() {
 	if (cheatStr !== null && !(ruleStr === RULE_CAREER && GravityGame.CHEATS[cheatStr])) return false;
 	const prevPeriodic = periodicMode;
 	loadingUrl = true;
-	setTradeViewQuiet(urlTradeView);
 	setPeriodicMode(fftFlag, false);
 	/* the max-distance rules default to the wrapped FFT map; only an explicit
 	 * &fft=0 drops to the open strip (0.8.1 §2) */

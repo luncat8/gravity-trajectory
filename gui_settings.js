@@ -126,10 +126,7 @@ const SETTINGS_DEFS = {
 	showMoons: boolField('gravity.showMoons', true),
 	showLinks: boolField('gravity.showLinks', true),
 	showRoutes: boolField('gravity.showRoutes', true),
-	tradeView: enumField('gravity.tradeView', 'planets', ['off', 'lines', 'curves', 'planets']),
-	tradeArcPull: numField('gravity.tradeArcPull', 0, -2, 2),
-	/* log2 steps since round 3 (a new key: the old one stored a plain factor) */
-	tradeArcSpeed: numField('gravity.tradeArcSpeedLog', 0, -2, 2),
+	tradeView: enumField('gravity.tradeView', 'lines', ['off', 'lines']),
 	soundEnabled: boolStringField('gravity-sound-enabled', true),
 	soundEngine: enumField('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
 	soundAim: enumField('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),
@@ -384,8 +381,7 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('fs');
 	if (periodicMode) params.set('fft', '1');
 	else params.delete('fft');
-	if (tradeView === 'curves' || tradeView === 'planets') params.set('bt', tradeView);
-	else params.delete('bt');
+	params.delete('bt');
 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
 	else params.delete('ws');
 	if (game.on && careerRule() && padScale !== 1) params.set('ps', String(padScale));

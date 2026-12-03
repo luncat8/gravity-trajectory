@@ -427,24 +427,11 @@
 				<label><input id="showLinks" type="checkbox" checked> links</label>
 				<label><input id="showRoutes" type="checkbox" checked> routes</label>
 			</div>
-			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="How trade ships fly: straight lines, port-to-port gravity arcs (solved per departure), or planet-to-planet arcs (cached per link). Switching an arc law restarts the world; arcs need a static field.">
+			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="Show port-to-port trade lines or hide traffic. The economy keeps running in both modes.">
 				<span class="tradeViewLabel">trade</span>
 				<label><input id="tradeViewOff" type="radio" name="tradeView" value="off"> off</label>
-				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines"> lines</label>
-				<label id="tradeViewCurvesLabel"><input id="tradeViewCurves" type="radio" name="tradeView" value="curves"> port arcs</label>
-				<label id="tradeViewPlanetsLabel"><input id="tradeViewPlanets" type="radio" name="tradeView" value="planets" checked> planet arcs</label>
+				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines" checked> port–port line</label>
 			</div>
-			<div id="tradeArcTuning" class="tradeArcTuning">
-				<label class="ctl" title="Gravity influence on trade arcs: stronger pull bends them more and needs faster launches; very strong pull leaves more links on straight lines">pull
-					<input id="tradeArcPull" type="range" min="-2" max="2" step="0.25" value="0">
-					<output id="tradeArcPullLabel" for="tradeArcPull">×1</output>
-				</label>
-				<label class="ctl" title="Economy launch: trade ships leave with just enough speed to climb the highest hill on the way, plus this spare. Less spare curves more and connects fewer links">spare
-					<input id="tradeArcSpeed" type="range" min="-2" max="2" step="0.25" value="0">
-					<output id="tradeArcSpeedLabel" for="tradeArcSpeed">×1</output>
-				</label>
-			</div>
-			<p id="tradeArcStats" class="settingsHint tradeArcStats" aria-live="off" hidden></p>
 		</div>
 	</details>
 
@@ -629,7 +616,6 @@
 <script src="orbit_debris.js"></script>
 <script src="orbit_debris_shapes.js"></script>
 <script src="orbit_econ.js"></script>
-<script src="trade_arcs.js"></script>
 <script src="orbit_sim.js"></script>
 <script src="orbit_view.js"></script>
 <script src="orbit_science.js"></script>

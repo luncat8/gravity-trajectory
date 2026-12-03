@@ -1,0 +1,1472 @@
+/*
+ * Canvas renderer and trade controls for the background simulation.
+ *
+ * Port positions come from the closed-form ellipse in orbit_sim.js, so nothing
+ * here integrates motion or recomputes a route. The trade world is fast-forwarded
+ * to t+07:00 and then joins the frame loop at the slow default speed. The camera
+ * is exported through OrbitScene so the cargo overlay can share the projection.
+ */
+(function (root) {
+	'use strict';
+
+	const $ = id => document.getElementById(id);
+	const TAU = Math.PI * 2;
+	const CAP = OrbitSim.PORTS;
+	const NO_PORT = OrbitSim.NO_PORT;
+	const NO_GOOD = OrbitSim.NO_GOOD;
+	const EXPAND_COST = OrbitSim.EXPAND_COST;
+	const GOOD_COLORS = ['#67e0ff', '#ffb26b', '#c58bff'];
+	const GOOD_GLOWS = [
+		'rgba(103, 224, 255, 0.55)',
+		'rgba(255, 178, 107, 0.55)',
+		'rgba(197, 139, 255, 0.55)'
+	];
+	const GOOD_NAMES = OrbitSim.GOOD_NAMES;
+	const STAR_COLORS = ['#cfe6ff', '#9fc4e8', '#ffe3c2'];
+	const COLONY_COLOR = '#8ef0c0';
+	const COLONY_GLOW = 'rgba(142, 240, 192, 0.5)';
+	const HUD_INTERVAL = 100;
+	const STAR_COUNT = 240;
+	const STATION_R = 5.6;
+	const PROGRESS_R = 11;
+	const DOCK_OFFSET = 15;
+	/* curves law (0.8.9): sample spacing of a ship's arc, trade-minutes */
+	const ARC_DT = TradeArcs.DT_ARC;
+	const HOVER_PX = 17;
+	const NO_DASH = [];
+	const IDLE_DASH = [3, 7];
+	const START_MINUTES = 420;
+	/* Raw orbit speed is trade minutes per real second in the idle lab, or per
+	 * game second in a flight (pace then converts to real time). Moving ports
+	 * are gravity sources, so they share this clock. URLs carry the raw speed;
+	 * the slider shows its multiple of the default. Pad charge and politics
+	 * do not read it. */
+	const TRADE_SPEED_DEFAULT = 0.5;
+	const RATE_TITLE = 'Shared orbit clock: moving ports are gravity sources, so rate and pause change trajectories, not gravity strength. ×1 = raw 0.5, range ×1…×24; raw is trade min per game second in flight, per real second in the idle lab. Pad charge and politics use game time.';
+	const VIEW_INSET = 14;
+	const VIEW_FOOT_MAX = 120;
+	const VIEW_FOOT_MIN = 76;
+	const FRAME_MAIN = 'main';
+	const FRAME_FULL = 'full';
+	const FRAMES = [FRAME_MAIN, FRAME_FULL];
+	/* the two frames the zoom switch picks between: the planet field as drawn,
+	 * and the whole flight area around it. Both follow the live world size
+	 * (classic 1600×1000, FFT torus 3200×2000, max-distance strip 4800×1000);
+	 * the area adds the classic 1.5× pad around whatever world is live. */
+	function fieldBox() {
+		return { x: 0, y: 0, w: sim.worldW, h: sim.worldH };
+	}
+	function areaBox() {
+		const padX = sim.worldW * (OrbitWorld.AREA_SCALE - 1) / 2;
+		const padY = sim.worldH * (OrbitWorld.AREA_SCALE - 1) / 2;
+		return { x: -padX, y: -padY, w: sim.worldW + padX * 2, h: sim.worldH + padY * 2 };
+	}
+	const MOON_CAP = 2048;
+	const TRACK_CAP = 512;
+	const MOON_GRAV_K = 75;
+	const MOON_COLORS = ['#dfeaff', '#ffe3b3', '#9be6ff', '#c9d6e8'];
+	const seedRandom = OrbitWorld.seedRandom;
+
+	function wrapX(x) {
+		return x - sim.worldW * Math.floor(x / sim.worldW);
+	}
+
+	function wrapY(y) {
+		return y - sim.worldH * Math.floor(y / sim.worldH);
+	}
+
+	function minDx(dx) {
+		return dx - sim.worldW * Math.round(dx / sim.worldW);
+	}
+
+	function minDy(dy) {
+		return dy - sim.worldH * Math.round(dy / sim.worldH);
+	}
+
+	const canvas = $('c');
+	const ctx = canvas.getContext('2d');
+	const backdrop = document.createElement('canvas');
+	const backCtx = backdrop.getContext('2d');
+	const view = { dpr: 1, scale: 1, offX: 0, offY: 0, frame: FRAME_MAIN };
+
+	const clockEl = $('tradeClock');
+	const portsEl = $('tradePorts');
+	const shipsEl = $('tradeShips');
+	const deliveredEl = $('tradeDelivered');
+	const coloniesEl = $('tradeColonies');
+	const aimEl = $('tradeAim');
+	const speedSlider = $('tradeSpeed');
+	const speedControl = $('tradeRateControl');
+	const speedLabel = $('tradeSpeedLabel');
+	const speedHint = $('tradeRateHint');
+	const pauseButton = $('tradePause');
+	const orbitsBox = $('showOrbits');
+	const linksBox = $('showLinks');
+	const routesBox = $('showRoutes');
+	const moonsBox = $('showMoons');
+
+	const portPX = new Float64Array(CAP);
+	const portPY = new Float64Array(CAP);
+	const shipPX = new Float64Array(CAP);
+	const shipPY = new Float64Array(CAP);
+	const shipAngle = new Float64Array(CAP);
+	const planetG = new Float64Array(OrbitSim.PLANETS).fill(1);
+	const planetRootG = new Float64Array(OrbitSim.PLANETS);
+	const sysPXX = new Float64Array(OrbitSim.PLANETS);
+	const sysPXY = new Float64Array(OrbitSim.PLANETS);
+	const sysQXX = new Float64Array(OrbitSim.PLANETS);
+	const sysQXY = new Float64Array(OrbitSim.PLANETS);
+	const sysCosI = new Float64Array(OrbitSim.PLANETS);
+	const sysSinI = new Float64Array(OrbitSim.PLANETS);
+	const sysMajorAngle = new Float64Array(OrbitSim.PLANETS);
+	const moonPlanet = new Uint8Array(MOON_CAP);
+	const moonKind = new Uint8Array(MOON_CAP);
+	const moonTone = new Uint8Array(MOON_CAP);
+	const moonA = new Float64Array(MOON_CAP);
+	const moonE = new Float64Array(MOON_CAP);
+	const moonMinor = new Float64Array(MOON_CAP);
+	const moonMean = new Float64Array(MOON_CAP);
+	const moonOmega = new Float64Array(MOON_CAP);
+	const moonSize = new Float32Array(MOON_CAP);
+	const moonAlpha = new Float32Array(MOON_CAP);
+	const moonWX = new Float64Array(MOON_CAP);
+	const moonWY = new Float64Array(MOON_CAP);
+	const moonWZ = new Float64Array(MOON_CAP);
+	const trackPlanet = new Uint8Array(TRACK_CAP);
+	const trackA = new Float64Array(TRACK_CAP);
+	const trackE = new Float64Array(TRACK_CAP);
+	const trackMinor = new Float64Array(TRACK_CAP);
+	let moonCount = 0;
+	let trackCount = 0;
+	const glows = GOOD_GLOWS.map(makeGlow);
+	const colonyGlow = makeGlow(COLONY_GLOW);
+
+	/* the cargo layer's active planet subset; null = every planet drawn */
+	let planetMask = null;
+
+	/* ── universe mask ── planet/port/ship in-play tests */
+
+	function planetInPlay(planet) {
+		return planet < sim.world.planetCount && (!planetMask || planetMask[planet] === 1);
+	}
+	function setPlanetMask(mask) {
+		planetMask = mask || null;
+		stillDirty = true;
+		/* the trade world must not colonise a planet the run does not play */
+		if (sim.setPlanetMask) sim.setPlanetMask(planetMask);
+	}
+
+	/*
+	 * Ship and builder records are indexed by PORT, not by planet, and the
+	 * trade world keeps colonising past the planet subset a run plays. A route
+	 * whose origin or destination planet is not in play must not be drawn: the
+	 * old code tested the port id against the planet mask, so port 3 (on a
+	 * hidden planet) passed for planet 3 and its straight trace hung in space
+	 * from a station that is not on screen. `portInPlay` is the one test.
+	 */
+	function portInPlay(port) {
+		if (port < 0 || port >= sim.portCount) return false;
+		return planetInPlay(sim.portPlanet[port]);
+	}
+
+	/* a ship is drawn only when both ends of its current plan are on screen */
+	function shipInPlay(ship) {
+		if (!portInPlay(sim.shipHome[ship])) return false;
+		if (sim.shipState[ship] === 0) return portInPlay(sim.shipDock[ship]);
+		return portInPlay(sim.shipTarget[ship]);
+	}
+
+	/* the world waits for its first reset: the page boot names the seed, and
+	 * its pre-history then runs once instead of once per seed it passes */
+	const sim = new OrbitSim(7);
+	let historyDue = true;
+	let fastForwards = 0;
+
+	let paused = false;
+	/*
+	 * Shared so the cargo layer can extrapolate port positions at the same rate.
+	 * gameClock: the cargo layer advances the world itself, only while it flies.
+	 */
+	const tradeState = {
+		speed: TRADE_SPEED_DEFAULT,
+		rate: 1,
+		speedDefault: TRADE_SPEED_DEFAULT,
+		paused: false,
+		gameClock: false
+	};
+	let moonClockT = sim.t;
+	let showOrbits = orbitsBox.checked;
+	let showLinks = linksBox.checked;
+	let showRoutes = routesBox.checked;
+	/* the trade row's `off` (0.8.9 §1): the traffic still flies, it is not drawn */
+	let showTraffic = true;
+	/* page hook run just before the pre-history fast-forward */
+	let beforeHistory = null;
+	let showMoons = moonsBox ? moonsBox.checked : true;
+	let pointerX = -1;
+	let pointerY = -1;
+	let hoverPort = -1;
+	let hoverTitle = '';
+	let hoverLine1 = '';
+	let hoverLine2 = '';
+	let framePulse = 0.5;
+	/* a frozen world clock (paused career) stops the ambient pulse too */
+	let pulseFrozen = false;
+	let hudAt = -Infinity;
+	let lastFrame = performance.now();
+	/*
+	 * Still backdrop (lite profile over static planets): the trade traffic,
+	 * moons and pulses are decoration, so the canvas holds one static frame of
+	 * the planets and repaints only when something it shows changed. The world
+	 * clock is not this file's to skip: a run still advances `sim` itself.
+	 */
+	let still = false;
+	let stillDirty = true;
+	let paints = 0;
+	const stillState = new Uint8Array(OrbitSim.PLANETS);
+	const stillPort = new Int32Array(OrbitSim.PLANETS);
+	const stillSpec = new Uint8Array(OrbitSim.PLANETS);
+
+	/* ── backdrop & layout ── glow, rounded rects, the painted backdrop, resize, frames, positions, hover */
+
+	function makeGlow(fill) {
+		const sprite = document.createElement('canvas');
+		sprite.width = 64;
+		sprite.height = 64;
+		const paint = sprite.getContext('2d');
+		const gradient = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
+		gradient.addColorStop(0, fill);
+		gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+		paint.fillStyle = gradient;
+		paint.fillRect(0, 0, 64, 64);
+		return sprite;
+	}
+
+	function roundedRect(x, y, width, height, radius) {
+		ctx.beginPath();
+		ctx.moveTo(x + radius, y);
+		ctx.arcTo(x + width, y, x + width, y + height, radius);
+		ctx.arcTo(x + width, y + height, x, y + height, radius);
+		ctx.arcTo(x, y + height, x, y, radius);
+		ctx.arcTo(x, y, x + width, y, radius);
+		ctx.closePath();
+	}
+
+	function paintBackdrop(width, height) {
+		const dpr = view.dpr;
+		backdrop.width = Math.round(width * dpr);
+		backdrop.height = Math.round(height * dpr);
+		backCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		const sky = backCtx.createLinearGradient(0, 0, 0, height);
+		sky.addColorStop(0, '#06101f');
+		sky.addColorStop(0.55, '#030912');
+		sky.addColorStop(1, '#02060c');
+		backCtx.fillStyle = sky;
+		backCtx.fillRect(0, 0, width, height);
+
+		const cool = backCtx.createRadialGradient(
+			width * 0.18, height * 0.18, 0,
+			width * 0.18, height * 0.18, width * 0.62
+		);
+		cool.addColorStop(0, 'rgba(34, 92, 156, 0.20)');
+		cool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+		backCtx.fillStyle = cool;
+		backCtx.fillRect(0, 0, width, height);
+		const warm = backCtx.createRadialGradient(
+			width * 0.84, height * 0.78, 0,
+			width * 0.84, height * 0.78, width * 0.4
+		);
+		warm.addColorStop(0, 'rgba(120, 62, 150, 0.12)');
+		warm.addColorStop(1, 'rgba(0, 0, 0, 0)');
+		backCtx.fillStyle = warm;
+		backCtx.fillRect(0, 0, width, height);
+
+		const stars = seedRandom(31);
+		for (let i = 0; i < STAR_COUNT; i++) {
+			const x = stars() * width;
+			const y = stars() * height;
+			const size = 0.6 + stars() * 1.3;
+			backCtx.globalAlpha = 0.18 + stars() * 0.62;
+			backCtx.fillStyle = STAR_COLORS[i % STAR_COLORS.length];
+			backCtx.fillRect(x, y, size, size);
+		}
+		backCtx.globalAlpha = 0.5;
+		backCtx.strokeStyle = '#bcdcff';
+		backCtx.lineWidth = 0.7;
+		for (let i = 0; i < 9; i++) {
+			const x = stars() * width;
+			const y = stars() * height;
+			backCtx.beginPath();
+			backCtx.moveTo(x - 4, y);
+			backCtx.lineTo(x + 4, y);
+			backCtx.moveTo(x, y - 4);
+			backCtx.lineTo(x, y + 4);
+			backCtx.stroke();
+		}
+		backCtx.globalAlpha = 1;
+
+		backCtx.setTransform(
+			dpr * view.scale, 0, 0, dpr * view.scale,
+			dpr * view.offX, dpr * view.offY
+		);
+		/* the play area is darker than the starfield, the planet field darker
+		 * again, and both edges are drawn so a flight that leaves the framed
+		 * canvas still reads as inside the area; on a periodic torus the world
+		 * has no outer pad box */
+		const box = sim.periodic ? fieldBox() : areaBox();
+		const areaX = box.x;
+		const areaY = box.y;
+		const areaR = areaX + box.w;
+		const areaB = areaY + box.h;
+		if (!sim.periodic) {
+			backCtx.fillStyle = 'rgba(7, 16, 30, 0.22)';
+			backCtx.fillRect(areaX, areaY, box.w, box.h);
+		}
+		backCtx.fillStyle = sim.periodic ? 'rgba(7, 16, 30, 0.34)' : 'rgba(7, 16, 30, 0.20)';
+		backCtx.fillRect(0, 0, sim.worldW, sim.worldH);
+		backCtx.strokeStyle = 'rgba(96, 150, 200, 0.045)';
+		backCtx.lineWidth = 1;
+		backCtx.beginPath();
+		for (let x = Math.ceil(areaX / 200) * 200; x < areaR; x += 200) {
+			backCtx.moveTo(x, areaY);
+			backCtx.lineTo(x, areaB);
+		}
+		for (let y = Math.ceil(areaY / 200) * 200; y < areaB; y += 200) {
+			backCtx.moveTo(areaX, y);
+			backCtx.lineTo(areaR, y);
+		}
+		backCtx.stroke();
+		if (!sim.periodic) {
+			backCtx.strokeStyle = 'rgba(103, 224, 255, 0.06)';
+			backCtx.strokeRect(areaX, areaY, box.w, box.h);
+		}
+		backCtx.strokeStyle = 'rgba(103, 224, 255, 0.12)';
+		backCtx.strokeRect(0, 0, sim.worldW, sim.worldH);
+	}
+
+	function resize() {
+		const width = window.innerWidth;
+		const height = window.innerHeight;
+		const dpr = Math.min(2, window.devicePixelRatio || 1);
+		canvas.width = Math.round(width * dpr);
+		canvas.height = Math.round(height * dpr);
+		canvas.style.width = width + 'px';
+		canvas.style.height = height + 'px';
+		view.dpr = dpr;
+		/* keep the chosen frame above the control bar without wasting height */
+		const foot = Math.min(VIEW_FOOT_MAX, Math.max(VIEW_FOOT_MIN, height * 0.08));
+		const availW = width - VIEW_INSET * 2;
+		const availH = height - VIEW_INSET - foot;
+		const box = view.frame === FRAME_FULL && !sim.periodic ? areaBox() : fieldBox();
+		view.scale = Math.min(availW / box.w, availH / box.h);
+		view.offX = VIEW_INSET + (availW - box.w * view.scale) / 2 - box.x * view.scale;
+		view.offY = VIEW_INSET + (availH - box.h * view.scale) / 2 - box.y * view.scale;
+		paintBackdrop(width, height);
+		hudAt = -Infinity;
+		stillDirty = true;
+	}
+
+	/* the zoom switch: `main` frames the planet field, `full` frames the whole
+	 * flight area so a ship outside the canvas is still on screen */
+	function setFrame(next) {
+		if (FRAMES.indexOf(next) < 0) return false;
+		if (view.frame === next) return false;
+		view.frame = next;
+		resize();
+		return true;
+	}
+
+	function updatePortPositions() {
+		const periodic = sim.periodic;
+		for (let p = 0; p < sim.portCount; p++) {
+			const x = sim.portX(p, sim.t);
+			const y = sim.portY(p, sim.t);
+			portPX[p] = periodic ? wrapX(x) : x;
+			portPY[p] = periodic ? wrapY(y) : y;
+		}
+	}
+
+	function updateShipPositions() {
+		const periodic = sim.periodic;
+		for (let ship = 0; ship < sim.shipCount; ship++) {
+			if (sim.shipState[ship] === 0) {
+				const port = sim.shipDock[ship];
+				const angle = sim.shipDockAngle[ship];
+				const x = portPX[port] + Math.cos(angle) * DOCK_OFFSET;
+				const y = portPY[port] + Math.sin(angle) * DOCK_OFFSET;
+				shipPX[ship] = periodic ? wrapX(x) : x;
+				shipPY[ship] = periodic ? wrapY(y) : y;
+				shipAngle[ship] = angle + Math.PI * 0.5;
+				continue;
+			}
+			const arcN = sim.shipArc(ship);
+			if (arcN > 1) {
+				arcPosition(ship, arcN);
+				continue;
+			}
+			const span = sim.shipArrive[ship] - sim.shipDepart[ship];
+			let f = span > 0 ? (sim.t - sim.shipDepart[ship]) / span : 1;
+			if (f < 0) f = 0;
+			else if (f > 1) f = 1;
+			const x = sim.shipStartX[ship] +
+				(sim.shipAimX[ship] - sim.shipStartX[ship]) * f;
+			const y = sim.shipStartY[ship] +
+				(sim.shipAimY[ship] - sim.shipStartY[ship]) * f;
+			shipPX[ship] = periodic ? wrapX(x) : x;
+			shipPY[ship] = periodic ? wrapY(y) : y;
+			shipAngle[ship] = Math.atan2(
+				sim.shipAimY[ship] - sim.shipStartY[ship],
+				sim.shipAimX[ship] - sim.shipStartX[ship]
+			);
+		}
+	}
+
+	/* a curved flight: sample k sits at k·ARC_DT after departure, the last at
+	 * the meeting time; interpolate, heading along the segment */
+	function arcPosition(ship, n) {
+		const xs = sim.arcX[ship];
+		const ys = sim.arcY[ship];
+		const end = sim.arcEnd[ship];
+		let tau = sim.t - sim.shipDepart[ship];
+		if (tau < 0) tau = 0;
+		else if (tau > end) tau = end;
+		let i = Math.floor(tau / ARC_DT);
+		if (i > n - 2) i = n - 2;
+		const t0 = i * ARC_DT;
+		const t1 = i + 1 === n - 1 ? end : (i + 1) * ARC_DT;
+		let f = t1 > t0 ? (tau - t0) / (t1 - t0) : 1;
+		if (f < 0) f = 0;
+		else if (f > 1) f = 1;
+		const x = xs[i] + (xs[i + 1] - xs[i]) * f;
+		const y = ys[i] + (ys[i + 1] - ys[i]) * f;
+		shipPX[ship] = sim.periodic ? wrapX(x) : x;
+		shipPY[ship] = sim.periodic ? wrapY(y) : y;
+		shipAngle[ship] = Math.atan2(ys[i + 1] - ys[i], xs[i + 1] - xs[i]);
+	}
+
+	/* a ship's arc as one polyline; on the torus, shifted so it starts in the
+	 * world and repeated once per seam it crosses */
+	function traceArc(ship, n) {
+		const xs = sim.arcX[ship];
+		const ys = sim.arcY[ship];
+		if (!sim.periodic) {
+			ctx.moveTo(xs[0], ys[0]);
+			for (let i = 1; i < n; i++) ctx.lineTo(xs[i], ys[i]);
+			return;
+		}
+		const W = sim.worldW, H = sim.worldH;
+		const sx = wrapX(xs[0]) - xs[0];
+		const sy = wrapY(ys[0]) - ys[0];
+		let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+		for (let i = 0; i < n; i++) {
+			const x = xs[i] + sx, y = ys[i] + sy;
+			if (x < minX) minX = x;
+			if (x > maxX) maxX = x;
+			if (y < minY) minY = y;
+			if (y > maxY) maxY = y;
+		}
+		for (let ox = -W; ox <= W; ox += W) {
+			if (maxX + ox < 0 || minX + ox > W) continue;
+			for (let oy = -H; oy <= H; oy += H) {
+				if (maxY + oy < 0 || minY + oy > H) continue;
+				ctx.moveTo(xs[0] + sx + ox, ys[0] + sy + oy);
+				for (let i = 1; i < n; i++) ctx.lineTo(xs[i] + sx + ox, ys[i] + sy + oy);
+			}
+		}
+	}
+
+	function updateHover() {
+		if (pointerX < 0 || pointerY < 0) {
+			hoverPort = -1;
+			return;
+		}
+		const wx = (pointerX - view.offX) / view.scale;
+		const wy = (pointerY - view.offY) / view.scale;
+		const reach = HOVER_PX / view.scale;
+		let best = reach * reach;
+		let hit = -1;
+		for (let p = 0; p < sim.portCount; p++) {
+			if (!planetInPlay(sim.portPlanet[p])) continue;
+			const dx = sim.periodic ? minDx(portPX[p] - wx) : portPX[p] - wx;
+			const dy = sim.periodic ? minDy(portPY[p] - wy) : portPY[p] - wy;
+			const dist = dx * dx + dy * dy;
+			if (dist < best) {
+				best = dist;
+				hit = p;
+			}
+		}
+		if (hit !== hoverPort) {
+			hoverPort = hit;
+			updateHoverInfo();
+		}
+	}
+
+	/* ── moons ── moon systems, tracks, stepping and drawing */
+
+	function addMoon(planet, kind, tone, a, e, phase, size, alpha, dir) {
+		if (moonCount >= MOON_CAP) return;
+		const slot = moonCount;
+		moonPlanet[slot] = planet;
+		moonKind[slot] = kind;
+		moonTone[slot] = tone;
+		moonA[slot] = a;
+		moonE[slot] = e;
+		moonMinor[slot] = Math.sqrt(1 - e * e);
+		moonMean[slot] = phase;
+		moonOmega[slot] = dir * MOON_GRAV_K / (a * Math.sqrt(a));
+		moonSize[slot] = size;
+		moonAlpha[slot] = alpha;
+		moonCount = slot + 1;
+	}
+
+	function addTrack(planet, a, e) {
+		if (trackCount >= TRACK_CAP) return;
+		const slot = trackCount;
+		trackPlanet[slot] = planet;
+		trackA[slot] = a;
+		trackE[slot] = e;
+		trackMinor[slot] = Math.sqrt(1 - e * e);
+		trackCount = slot + 1;
+	}
+
+	/*
+	 * Coplanar moons and ring/asteroid belts per planet (visual only).
+	 * All bodies in a system share the port ellipse's plane (major-axis node,
+	 * inclination b/a, prograde spin and apocenter axis) and obey Kepler motion.
+	 */
+	function initMoonSystems() {
+		const rand = seedRandom(sim.seed ^ 0x51a7);
+		moonCount = 0;
+		trackCount = 0;
+		for (let p = 0; p < sim.world.planetCount; p++) {
+			const rx = sim.orbitRX[p];
+			const ry = sim.orbitRY[p];
+			const major = rx >= ry ? rx : ry;
+			const minor = rx >= ry ? ry : rx;
+			const node = rx >= ry ? sim.orbitTilt[p] : sim.orbitTilt[p] + Math.PI * 0.5;
+			const cosI = minor / major;
+			const sinI = Math.sqrt(Math.max(0, 1 - cosI * cosI));
+			const cn = Math.cos(node);
+			const sn = Math.sin(node);
+			sysCosI[p] = cosI;
+			sysSinI[p] = sinI;
+			sysMajorAngle[p] = node;
+			sysPXX[p] = cn;
+			sysPXY[p] = sn;
+			sysQXX[p] = -cosI * sn;
+			sysQXY[p] = cosI * cn;
+
+			const dir = sim.orbitOmega[p] < 0 ? -1 : 1;
+			const type = sim.planetType[p];
+			const r = sim.planetR[p];
+			const ecc = 0.06 + rand() * 0.08;
+
+			if (type === OrbitWorld.TYPE_GAS || type === OrbitWorld.TYPE_ICE) {
+				const tone = type === OrbitWorld.TYPE_GAS ? 1 : 2;
+				const innerCount = type === OrbitWorld.TYPE_GAS ? 24 : 16;
+				const outerCount = type === OrbitWorld.TYPE_GAS ? 18 : 12;
+				for (let k = 0; k < innerCount; k++) {
+					const a = r * (1.45 + 0.55 * (k + rand()) / innerCount);
+					addMoon(p, 1, tone, a, 0.03, rand() * TAU,
+						0.8 + rand() * 0.55, 0.30 + rand() * 0.34, dir);
+				}
+				for (let k = 0; k < outerCount; k++) {
+					const a = r * (2.18 + 0.58 * (k + rand()) / outerCount);
+					addMoon(p, 1, tone, a, 0.03, rand() * TAU,
+						0.75 + rand() * 0.5, 0.22 + rand() * 0.28, dir);
+				}
+				const moons = type === OrbitWorld.TYPE_GAS ? 4 : 3;
+				for (let m = 0; m < moons; m++) {
+					const frac = 0.31 + m * 0.165 + rand() * 0.04;
+					const a = Math.max(r * 3.3 + m * 6, major * frac);
+					if (a > major * 0.9) break;
+					addMoon(p, 0, m === moons - 1 ? 1 : 0, a, ecc, rand() * TAU,
+						1.25 + rand() * 0.85, 0.72 + rand() * 0.22, dir);
+					addTrack(p, a, ecc);
+				}
+				continue;
+			}
+
+			if (type === OrbitWorld.TYPE_TERRAN) {
+				const a1 = Math.max(r * 2.8, major * (0.44 + rand() * 0.14));
+				addMoon(p, 0, 0, a1, ecc, rand() * TAU, 1.7 + rand() * 0.4, 0.88, dir);
+				addTrack(p, a1, ecc);
+				if (rand() < 0.45) {
+					const a2 = Math.min(major * 0.84, a1 * 1.48);
+					addMoon(p, 0, 3, a2, ecc, rand() * TAU, 1.05, 0.62, dir);
+					addTrack(p, a2, ecc);
+				}
+				continue;
+			}
+
+			const ringed = rand() < 0.22;
+			if (ringed) {
+				for (let k = 0; k < 16; k++) {
+					const a = r * (1.55 + 0.6 * (k + rand()) / 16);
+					addMoon(p, 1, 3, a, 0.04, rand() * TAU,
+						0.75 + rand() * 0.4, 0.22 + rand() * 0.24, dir);
+				}
+			} else if (rand() < 0.35) {
+				/* outer asteroid / moonlet rubble belt within the system */
+				for (let k = 0; k < 16; k++) {
+					const a = major * (0.54 + 0.14 * (k + rand()) / 16);
+					addMoon(p, 1, 3, a, ecc, rand() * TAU,
+						0.75 + rand() * 0.45, 0.20 + rand() * 0.22, dir);
+				}
+			}
+			const moons = rand() < 0.2 ? 0 : rand() < 0.62 ? 1 : 2;
+			for (let m = 0; m < moons; m++) {
+				const a = Math.max(r * (2.4 + m * 1.4), major * (0.30 + m * 0.24 + rand() * 0.08));
+				if (a > major * 0.88) break;
+				addMoon(p, 0, m === 0 ? 0 : 3, a, ecc, rand() * TAU,
+					1.1 + rand() * 0.6, 0.68 + rand() * 0.2, dir);
+				addTrack(p, a, ecc);
+			}
+		}
+		stepMoons(0);
+	}
+
+	function stepMoons(dt) {
+		for (let p = 0; p < OrbitSim.PLANETS; p++) {
+			const g = planetG[p];
+			planetRootG[p] = Math.sqrt(g < 0 ? -g : g);
+		}
+		for (let i = 0; i < moonCount; i++) {
+			const p = moonPlanet[i];
+			let M = moonMean[i] + moonOmega[i] * planetRootG[p] * dt;
+			if (M >= TAU || M <= -TAU) M = M % TAU;
+			moonMean[i] = M;
+			const e = moonE[i];
+			let E = M + e * Math.sin(M);
+			E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+			const a = moonA[i];
+			const xo = a * (Math.cos(E) - e);
+			const yo = a * moonMinor[i] * Math.sin(E);
+			moonWX[i] = sim.planetX[p] + xo * sysPXX[p] + yo * sysQXX[p];
+			moonWY[i] = sim.planetY[p] + xo * sysPXY[p] + yo * sysQXY[p];
+			moonWZ[i] = sysSinI[p] * yo;
+		}
+	}
+
+	function forOrbitWrap(x, y, rx, ry, fn) {
+		fn(x, y);
+		if (!sim.periodic) return;
+		const W = sim.worldW;
+		const H = sim.worldH;
+		const sx = x - rx < 0 ? W : x + rx > W ? -W : 0;
+		const sy = y - ry < 0 ? H : y + ry > H ? -H : 0;
+		if (sx !== 0) fn(x + sx, y);
+		if (sy !== 0) fn(x, y + sy);
+		if (sx !== 0 && sy !== 0) fn(x + sx, y + sy);
+	}
+
+	function traceOrbitSegment(x0, y0, x1, y1) {
+		if (!sim.periodic) {
+			ctx.moveTo(x0, y0);
+			ctx.lineTo(x1, y1);
+			return;
+		}
+		const wx0 = wrapX(x0);
+		const wy0 = wrapY(y0);
+		const wx1 = wrapX(x1);
+		const wy1 = wrapY(y1);
+		const dx = minDx(wx1 - wx0);
+		const dy = minDy(wy1 - wy0);
+		ctx.moveTo(wx0, wy0);
+		ctx.lineTo(wx0 + dx, wy0 + dy);
+		if (wx0 + dx !== wx1 || wy0 + dy !== wy1) {
+			ctx.moveTo(wx1 - dx, wy1 - dy);
+			ctx.lineTo(wx1, wy1);
+		}
+	}
+
+	function drawMoonTracks() {
+		ctx.strokeStyle = '#6f93b5';
+		ctx.globalAlpha = 0.09;
+		ctx.lineWidth = 0.7;
+		ctx.setLineDash(NO_DASH);
+		ctx.beginPath();
+		for (let i = 0; i < trackCount; i++) {
+			const p = trackPlanet[i];
+			if (!planetInPlay(p)) continue;
+			const a = trackA[i];
+			const focus = a * trackE[i];
+			forOrbitWrap(sim.planetX[p], sim.planetY[p], a + focus, a + focus, (px, py) => {
+				ctx.moveTo(px + (a - focus) * sysPXX[p], py + (a - focus) * sysPXY[p]);
+				ctx.ellipse(
+					px - focus * sysPXX[p], py - focus * sysPXY[p],
+					a, a * trackMinor[i] * sysCosI[p],
+					sysMajorAngle[p], 0, TAU
+				);
+			});
+		}
+		ctx.stroke();
+		ctx.globalAlpha = 1;
+	}
+
+	function drawMoons(front) {
+		const periodic = sim.periodic;
+		for (let i = 0; i < moonCount; i++) {
+			if (!planetInPlay(moonPlanet[i])) continue;
+			if ((moonWZ[i] >= 0) !== front) continue;
+			const x = periodic ? wrapX(moonWX[i]) : moonWX[i];
+			const y = periodic ? wrapY(moonWY[i]) : moonWY[i];
+			const size = moonSize[i];
+			ctx.fillStyle = MOON_COLORS[moonTone[i]];
+			ctx.globalAlpha = moonAlpha[i];
+			if (moonKind[i] === 1) {
+				ctx.fillRect(x - size * 0.5, y - size * 0.5, size, size);
+				continue;
+			}
+			forOrbitWrap(x, y, size, size, (mx, my) => {
+				ctx.beginPath();
+				ctx.arc(mx, my, size, 0, TAU);
+				ctx.fill();
+			});
+		}
+		ctx.globalAlpha = 1;
+	}
+
+	/* ── world drawing ── orbits, links, planets, builders, routes, stations, ships, hover cards */
+
+	function orbitTrailAt(px, py, planet, colour) {
+		/* fading arc behind the station shows which way the ellipse turns */
+		const omega = sim.orbitOmega[planet];
+		const phase = sim.orbitPhase[planet] + omega * sim.t;
+		const behind = omega < 0;
+		ctx.strokeStyle = colour;
+		ctx.setLineDash(NO_DASH);
+		for (let k = 0; k < 4; k++) {
+			const near = phase - (behind ? -1 : 1) * 0.16 * k;
+			const far = phase - (behind ? -1 : 1) * 0.16 * (k + 1);
+			ctx.beginPath();
+			ctx.ellipse(
+				px, py,
+				sim.orbitRX[planet], sim.orbitRY[planet],
+				sim.orbitTilt[planet], near, far, behind
+			);
+			ctx.globalAlpha = 0.3 * (1 - k * 0.22);
+			ctx.lineWidth = 1.4 - k * 0.25;
+			ctx.stroke();
+		}
+	}
+
+	function drawOrbits(trails) {
+		ctx.lineWidth = 1;
+		for (let planet = 0; planet < OrbitSim.PLANETS; planet++) {
+			if (!planetInPlay(planet)) continue;
+			const port = sim.planetPort[planet];
+			const active = port !== NO_PORT;
+			const colour = active ? GOOD_COLORS[sim.portSpec[port]] : '#3a5573';
+			const rx = sim.orbitRX[planet];
+			const ry = sim.orbitRY[planet];
+			const reach = rx >= ry ? rx : ry;
+			forOrbitWrap(sim.planetX[planet], sim.planetY[planet], reach, reach, (px, py) => {
+				ctx.beginPath();
+				ctx.ellipse(px, py, rx, ry, sim.orbitTilt[planet], 0, TAU);
+				ctx.strokeStyle = colour;
+				ctx.globalAlpha = 0.17;
+				ctx.setLineDash(active ? NO_DASH : IDLE_DASH);
+				ctx.stroke();
+				if (active && trails) orbitTrailAt(px, py, planet, colour);
+			});
+		}
+		ctx.globalAlpha = 1;
+		ctx.setLineDash(NO_DASH);
+	}
+
+	function drawLinks() {
+		ctx.beginPath();
+		for (let p = 0; p < sim.portCount; p++) {
+			if (!planetInPlay(sim.portPlanet[p])) continue;
+			const base = p * OrbitSim.MAX_LINKS;
+			const count = sim.partnerCount[p];
+			for (let k = 0; k < count; k++) {
+				const q = sim.partners[base + k];
+				if (q === NO_PORT || q <= p || !planetInPlay(sim.portPlanet[q])) continue;
+				traceOrbitSegment(portPX[p], portPY[p], portPX[q], portPY[q]);
+			}
+		}
+		ctx.strokeStyle = 'rgba(126, 180, 230, 0.11)';
+		ctx.lineWidth = 0.8;
+		ctx.globalAlpha = 1;
+		ctx.stroke();
+	}
+
+	function drawPlanets() {
+		for (let planet = 0; planet < OrbitSim.PLANETS; planet++) {
+			if (!planetInPlay(planet)) continue;
+			const port = sim.planetPort[planet];
+			const state = sim.planetState[planet];
+			const r = sim.planetR[planet];
+			forOrbitWrap(sim.planetX[planet], sim.planetY[planet], r + 5, r + 5, (x, y) => {
+				ctx.beginPath();
+				ctx.arc(x, y, r, 0, TAU);
+				if (state === 1) {
+					const colour = GOOD_COLORS[sim.portSpec[port]];
+					ctx.fillStyle = '#101d31';
+					ctx.fill();
+					ctx.strokeStyle = colour;
+					ctx.globalAlpha = 0.72;
+					ctx.lineWidth = 1.4;
+					ctx.setLineDash(NO_DASH);
+					ctx.stroke();
+					ctx.beginPath();
+					ctx.arc(x, y, r + 4, 0, TAU);
+					ctx.globalAlpha = 0.12;
+					ctx.lineWidth = 2.4;
+					ctx.stroke();
+					return;
+				}
+				ctx.fillStyle = state === 2 ? '#131b16' : '#08111d';
+				ctx.fill();
+				ctx.strokeStyle = state === 2 ? COLONY_COLOR : 'rgba(78, 108, 138, 0.7)';
+				ctx.globalAlpha = 0.75;
+				ctx.lineWidth = 1;
+				ctx.setLineDash(state === 2 ? [2, 3] : NO_DASH);
+				ctx.stroke();
+			});
+		}
+		ctx.globalAlpha = 1;
+		ctx.setLineDash(NO_DASH);
+	}
+
+	function drawBuilders() {
+		ctx.lineWidth = 1;
+		for (let p = 0; p < sim.portCount; p++) {
+			if (sim.builderActive[p] === 0) continue;
+			if (!portInPlay(p)) continue;
+			if (!planetInPlay(sim.builderTarget[p])) continue;
+			const span = sim.builderArrive[p] - sim.builderDepart[p];
+			let f = span > 0 ? (sim.t - sim.builderDepart[p]) / span : 1;
+			if (f < 0) f = 0;
+			else if (f > 1) f = 1;
+			const rawX = sim.builderStartX[p] + (sim.builderEndX[p] - sim.builderStartX[p]) * f;
+			const rawY = sim.builderStartY[p] + (sim.builderEndY[p] - sim.builderStartY[p]) * f;
+			const x = sim.periodic ? wrapX(rawX) : rawX;
+			const y = sim.periodic ? wrapY(rawY) : rawY;
+			const endX = sim.periodic ? wrapX(sim.builderEndX[p]) : sim.builderEndX[p];
+			const endY = sim.periodic ? wrapY(sim.builderEndY[p]) : sim.builderEndY[p];
+			if (showRoutes) {
+				ctx.beginPath();
+				traceOrbitSegment(sim.builderStartX[p], sim.builderStartY[p],
+					sim.builderEndX[p], sim.builderEndY[p]);
+				ctx.strokeStyle = COLONY_COLOR;
+				ctx.globalAlpha = 0.2;
+				ctx.setLineDash([2, 6]);
+				ctx.stroke();
+			}
+			ctx.globalAlpha = 0.5;
+			ctx.drawImage(colonyGlow, x - 18, y - 18, 36, 36);
+			ctx.beginPath();
+			ctx.arc(endX, endY, 12 + framePulse * 6, 0, TAU);
+			ctx.strokeStyle = COLONY_COLOR;
+			ctx.globalAlpha = 0.4;
+			ctx.setLineDash(NO_DASH);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(x, y - 6);
+			ctx.lineTo(x + 4.4, y);
+			ctx.lineTo(x, y + 6);
+			ctx.lineTo(x - 4.4, y);
+			ctx.closePath();
+			ctx.fillStyle = COLONY_COLOR;
+			ctx.globalAlpha = 0.95;
+			ctx.fill();
+		}
+		ctx.globalAlpha = 1;
+		ctx.setLineDash(NO_DASH);
+	}
+
+	function drawRoutes() {
+		for (let ship = 0; ship < sim.shipCount; ship++) {
+			if (sim.shipState[ship] === 0) continue;
+			if (!shipInPlay(ship)) continue;
+			const good = sim.shipGood[ship];
+			const colour = good === NO_GOOD ? '#8aa6bd' : GOOD_COLORS[good];
+			const aimX = sim.periodic ? wrapX(sim.shipAimX[ship]) : sim.shipAimX[ship];
+			const aimY = sim.periodic ? wrapY(sim.shipAimY[ship]) : sim.shipAimY[ship];
+			ctx.beginPath();
+			const arcN = sim.shipArc(ship);
+			if (arcN > 1) traceArc(ship, arcN);
+			else traceOrbitSegment(sim.shipStartX[ship], sim.shipStartY[ship],
+				sim.shipAimX[ship], sim.shipAimY[ship]);
+			ctx.strokeStyle = colour;
+			ctx.globalAlpha = 0.2;
+			ctx.lineWidth = 0.9;
+			ctx.setLineDash([4, 5]);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.arc(aimX, aimY, 3.6, 0, TAU);
+			ctx.globalAlpha = 0.62;
+			ctx.setLineDash(NO_DASH);
+			ctx.stroke();
+		}
+		ctx.globalAlpha = 1;
+		ctx.setLineDash(NO_DASH);
+	}
+
+	function drawStations() {
+		for (let p = 0; p < sim.portCount; p++) {
+			const spec = sim.portSpec[p];
+			const colour = GOOD_COLORS[spec];
+			const planet = sim.portPlanet[p];
+			if (!planetInPlay(planet)) continue;
+			const x = portPX[p];
+			const y = portPY[p];
+			ctx.beginPath();
+			traceOrbitSegment(sim.planetX[planet], sim.planetY[planet], x, y);
+			ctx.strokeStyle = colour;
+			ctx.globalAlpha = 0.22;
+			ctx.lineWidth = 0.8;
+			ctx.setLineDash(NO_DASH);
+			ctx.stroke();
+			ctx.globalAlpha = 0.62;
+			ctx.drawImage(glows[spec], x - 24, y - 24, 48, 48);
+			ctx.beginPath();
+			ctx.moveTo(x, y - STATION_R);
+			ctx.lineTo(x + STATION_R, y);
+			ctx.lineTo(x, y + STATION_R);
+			ctx.lineTo(x - STATION_R, y);
+			ctx.closePath();
+			ctx.fillStyle = '#06101b';
+			ctx.globalAlpha = 1;
+			ctx.fill();
+			ctx.strokeStyle = colour;
+			ctx.lineWidth = 1.6;
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.arc(x, y, 1.7, 0, TAU);
+			ctx.fillStyle = colour;
+			ctx.fill();
+		}
+
+		for (let p = 0; p < sim.portCount; p++) {
+			if (!planetInPlay(sim.portPlanet[p])) continue;
+			const grown = sim.portProgress[p] / EXPAND_COST;
+			const progress = grown > 1 ? 1 : grown;
+			const ready = progress >= 1;
+			if (progress <= 0.002) continue;
+			/* a full ring only pulses while there is still somewhere to expand */
+			let alpha = 0.62;
+			if (ready) alpha = 0.35;
+			if (ready && sim.planetEmpty > 0) alpha = 0.4 + framePulse * 0.55;
+			ctx.beginPath();
+			ctx.arc(portPX[p], portPY[p], PROGRESS_R,
+				-Math.PI * 0.5, -Math.PI * 0.5 + TAU * progress);
+			ctx.strokeStyle = COLONY_COLOR;
+			ctx.globalAlpha = alpha;
+			ctx.lineWidth = ready ? 2.4 : 1.6;
+			ctx.stroke();
+		}
+		ctx.globalAlpha = 1;
+	}
+
+	function drawShips() {
+		for (let ship = 0; ship < sim.shipCount; ship++) {
+			if (!shipInPlay(ship)) continue;
+			const x = shipPX[ship];
+			const y = shipPY[ship];
+			const angle = shipAngle[ship];
+			const sailing = sim.shipState[ship] === 1;
+			const good = sim.shipGood[ship];
+			const colour = good === NO_GOOD ? '#a8bfd3' : GOOD_COLORS[good];
+			let size = sailing ? 4.2 : 3.4;
+			if (sailing && good !== NO_GOOD) {
+				size += 2.4 * Math.min(1, sim.shipAmount[ship] / OrbitSim.SHIP_CAPACITY);
+			}
+			if (sailing) {
+				ctx.beginPath();
+				ctx.moveTo(x - Math.cos(angle) * 13, y - Math.sin(angle) * 13);
+				ctx.lineTo(x - Math.cos(angle) * 3, y - Math.sin(angle) * 3);
+				ctx.strokeStyle = colour;
+				ctx.globalAlpha = 0.3;
+				ctx.lineWidth = 1.2;
+				ctx.stroke();
+			}
+			ctx.beginPath();
+			ctx.moveTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+			ctx.lineTo(x + Math.cos(angle + 2.6) * size * 0.8,
+				y + Math.sin(angle + 2.6) * size * 0.8);
+			ctx.lineTo(x + Math.cos(angle - 2.6) * size * 0.8,
+				y + Math.sin(angle - 2.6) * size * 0.8);
+			ctx.closePath();
+			ctx.fillStyle = colour;
+			ctx.globalAlpha = 1;
+			ctx.fill();
+			ctx.strokeStyle = 'rgba(3, 8, 16, 0.85)';
+			ctx.lineWidth = 0.7;
+			ctx.stroke();
+		}
+		ctx.globalAlpha = 1;
+	}
+
+	function drawHoverWorld() {
+		if (hoverPort < 0 || !planetInPlay(sim.portPlanet[hoverPort])) return;
+		const spec = sim.portSpec[hoverPort];
+		const colour = GOOD_COLORS[spec];
+		const x = portPX[hoverPort];
+		const y = portPY[hoverPort];
+		const base = hoverPort * OrbitSim.MAX_LINKS;
+		const count = sim.partnerCount[hoverPort];
+
+		ctx.beginPath();
+		ctx.arc(x, y, OrbitSim.EXPAND_RADIUS, 0, TAU);
+		ctx.strokeStyle = colour;
+		ctx.globalAlpha = 0.17;
+		ctx.lineWidth = 1;
+		ctx.setLineDash([5, 10]);
+		ctx.stroke();
+
+		ctx.beginPath();
+		for (let k = 0; k < count; k++) {
+			const q = sim.partners[base + k];
+			if (q === NO_PORT) continue;
+			traceOrbitSegment(x, y, portPX[q], portPY[q]);
+		}
+		ctx.strokeStyle = colour;
+		ctx.globalAlpha = 0.48;
+		ctx.lineWidth = 1.1;
+		ctx.setLineDash(NO_DASH);
+		ctx.stroke();
+
+		for (let k = 0; k < count; k++) {
+			const q = sim.partners[base + k];
+			if (q === NO_PORT) continue;
+			ctx.beginPath();
+			ctx.arc(portPX[q], portPY[q], 9, 0, TAU);
+			ctx.strokeStyle = colour;
+			ctx.globalAlpha = 0.4;
+			ctx.lineWidth = 1;
+			ctx.stroke();
+		}
+
+		const target = sim.scoreTarget(hoverPort);
+		if (target !== NO_PORT) {
+			ctx.beginPath();
+			traceOrbitSegment(x, y, sim.planetX[target], sim.planetY[target]);
+			ctx.strokeStyle = COLONY_COLOR;
+			ctx.globalAlpha = 0.45;
+			ctx.lineWidth = 1.1;
+			ctx.setLineDash([3, 5]);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.arc(sim.planetX[target], sim.planetY[target],
+				15 + framePulse * 5, 0, TAU);
+			ctx.globalAlpha = 0.6;
+			ctx.setLineDash(NO_DASH);
+			ctx.stroke();
+		}
+
+		ctx.beginPath();
+		ctx.arc(x, y, 16, 0, TAU);
+		ctx.strokeStyle = colour;
+		ctx.globalAlpha = 0.55;
+		ctx.lineWidth = 1.2;
+		ctx.stroke();
+		ctx.globalAlpha = 1;
+		ctx.setLineDash(NO_DASH);
+	}
+
+	function drawHoverCard() {
+		if (hoverPort < 0 || pointerX < 0) return;
+		const width = 224;
+		const height = 76;
+		let x = pointerX + 18;
+		let y = pointerY + 18;
+		if (x + width > window.innerWidth - 12) x = pointerX - width - 14;
+		if (y + height > window.innerHeight - 12) y = pointerY - height - 14;
+		roundedRect(x, y, width, height, 9);
+		ctx.fillStyle = 'rgba(5, 13, 24, 0.94)';
+		ctx.fill();
+		ctx.strokeStyle = GOOD_COLORS[sim.portSpec[hoverPort]];
+		ctx.globalAlpha = 0.4;
+		ctx.lineWidth = 1;
+		ctx.stroke();
+		ctx.globalAlpha = 1;
+		ctx.fillStyle = GOOD_COLORS[sim.portSpec[hoverPort]];
+		roundedRect(x, y + 10, 2.5, height - 20, 1.5);
+		ctx.fill();
+		ctx.textAlign = 'left';
+		ctx.textBaseline = 'alphabetic';
+		ctx.font = '600 12px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+		ctx.fillText(hoverTitle, x + 12, y + 18);
+		ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+		ctx.fillStyle = '#cfe0f0';
+		ctx.fillText(hoverLine1, x + 12, y + 39);
+		ctx.fillStyle = '#8fa8bf';
+		ctx.fillText(hoverLine2, x + 12, y + 58);
+	}
+
+	let showBackdrop = true;
+
+	/* ── paint & still frame ── beginPaint, paintStill, the stale test, draw */
+
+	/* clears to the sky (or the bare frame over the field view) and leaves
+	 * the world transform applied inside a save() */
+	function beginPaint() {
+		paints += 1;
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		if (showBackdrop) ctx.drawImage(backdrop, 0, 0);
+		ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+		ctx.save();
+		ctx.translate(view.offX, view.offY);
+		ctx.scale(view.scale, view.scale);
+		if (!showBackdrop) {
+			if (!sim.periodic) {
+				const area = areaBox();
+				ctx.strokeStyle = 'rgba(103, 224, 255, 0.08)';
+				ctx.lineWidth = 1;
+				ctx.strokeRect(area.x, area.y, area.w, area.h);
+			}
+			ctx.strokeStyle = 'rgba(103, 224, 255, 0.16)';
+			ctx.lineWidth = 1;
+			ctx.strokeRect(0, 0, sim.worldW, sim.worldH);
+		}
+		if (sim.periodic && typeof ctx.clip === 'function') {
+			ctx.beginPath();
+			ctx.rect(0, 0, sim.worldW, sim.worldH);
+			ctx.clip();
+		}
+	}
+
+	function paintStill() {
+		beginPaint();
+		if (showOrbits) drawOrbits(false);
+		drawPlanets();
+		ctx.restore();
+		stillState.set(sim.planetState);
+		stillPort.set(sim.planetPort);
+		for (let p = 0; p < OrbitSim.PLANETS; p++) {
+			const port = sim.planetPort[p];
+			stillSpec[p] = port === NO_PORT ? 255 : sim.portSpec[port];
+		}
+		stillDirty = false;
+	}
+
+	/* a colony founded, lost, or shifting export spec recolours its planet and orbit */
+	function stillStale() {
+		if (stillDirty) return true;
+		for (let p = 0; p < OrbitSim.PLANETS; p++) {
+			const port = sim.planetPort[p];
+			const spec = port === NO_PORT ? 255 : sim.portSpec[port];
+			if (stillState[p] !== sim.planetState[p] || stillPort[p] !== port || stillSpec[p] !== spec) return true;
+		}
+		return false;
+	}
+
+	function draw(now) {
+		if (!pulseFrozen) framePulse = 0.5 + 0.5 * Math.sin(now * 0.005);
+		beginPaint();
+		if (showOrbits) drawOrbits(true);
+		if (showOrbits && showMoons) drawMoonTracks();
+		if (showLinks) drawLinks();
+		if (showMoons) drawMoons(false);
+		drawPlanets();
+		if (showMoons) drawMoons(true);
+		if (showTraffic) drawBuilders();
+		if (showTraffic && showRoutes) drawRoutes();
+		drawStations();
+		if (showTraffic) drawShips();
+		drawHoverWorld();
+		ctx.restore();
+		drawHoverCard();
+	}
+
+	/* ── HUD & clock controls ── clock text, hover info, HUD, pause, speed, game-clock lock */
+
+	function formatClock(minutes) {
+		const total = Math.floor(minutes);
+		const hours = Math.floor(total / 60);
+		const mins = total % 60;
+		return 't+ ' + (hours < 10 ? '0' : '') + hours + ':' +
+			(mins < 10 ? '0' : '') + mins;
+	}
+
+	function updateHoverInfo() {
+		if (hoverPort < 0) {
+			hoverTitle = '';
+			hoverLine1 = '';
+			hoverLine2 = '';
+			return;
+		}
+		if (!planetInPlay(sim.portPlanet[hoverPort])) {
+			hoverPort = -1;
+			hoverTitle = '';
+			hoverLine1 = '';
+			hoverLine2 = '';
+			return;
+		}
+		const spec = sim.portSpec[hoverPort];
+		const progress = Math.min(1, sim.portProgress[hoverPort] / EXPAND_COST);
+		const planet = sim.portPlanet[hoverPort];
+		hoverTitle = 'PORT ' + hoverPort + ' · ' + GOOD_NAMES[spec]
+			+ ' · ' + OrbitSim.TYPE_NAMES[sim.planetType[planet]];
+		hoverLine1 = 'trade ' + Math.round(sim.portTrade[hoverPort]) +
+			' · growth ' + Math.round(progress * 100) + '%';
+		if (sim.builderActive[hoverPort] === 1) {
+			hoverLine2 = 'colony ship → planet ' + sim.builderTarget[hoverPort];
+			return;
+		}
+		if (progress >= 1) {
+			hoverLine2 = 'colony ship ready';
+			return;
+		}
+		const base = hoverPort * OrbitSim.MAX_LINKS;
+		const count = sim.partnerCount[hoverPort];
+		let links = 'links';
+		for (let k = 0; k < count; k++) {
+			const q = sim.partners[base + k];
+			if (q !== NO_PORT) links += ' ' + q;
+		}
+		hoverLine2 = count > 0 ? links : 'no neighbours';
+	}
+
+	function updateHud(now) {
+		if (now - hudAt < HUD_INTERVAL) return;
+		hudAt = now;
+		clockEl.textContent = formatClock(sim.t);
+		let active = 0;
+		for (let p = 0; p < sim.world.planetCount; p++) if (planetInPlay(p)) active++;
+		portsEl.textContent = sim.portCount + ' / ' + active;
+		shipsEl.textContent = sim.shipCount;
+		deliveredEl.textContent = Math.round(sim.delivered);
+		coloniesEl.textContent = sim.coloniesBuilt + ' / ' +
+			Math.max(0, active - OrbitSim.INITIAL_PORTS);
+		aimEl.textContent = sim.maxAimError < 0.0005
+			? '0.000 px'
+			: sim.maxAimError.toFixed(3) + ' px';
+		updateHoverInfo();
+	}
+
+	function refreshPauseHint() {
+		pauseButton.title = tradeState.gameClock
+			? 'Orbits and moving-port gravity follow the game clock; use its time controls'
+			: (paused ? 'Resume' : 'Pause') + ' the shared orbit clock (Space). Moving-port gravity follows it; ships keep flying on the flight clock';
+	}
+
+	function setPaused(value) {
+		paused = value;
+		tradeState.paused = value;
+		pauseButton.textContent = paused ? 'play' : 'pause';
+		pauseButton.classList.toggle('on', paused);
+		refreshPauseHint();
+	}
+
+	/* URLs and physics use raw speed; only the label is a relative multiplier. */
+	function setSpeed(value) {
+		tradeState.speed = value;
+		tradeState.rate = value / TRADE_SPEED_DEFAULT;
+		speedLabel.textContent = '×' + tradeState.rate;
+		speedSlider.value = String(value);
+	}
+
+	function setGameClock(on) {
+		tradeState.gameClock = on;
+		pauseButton.disabled = on;
+		refreshPauseHint();
+		moonClockT = sim.t;
+	}
+
+	function lockSpeed(locked, reason) {
+		speedSlider.disabled = locked;
+		const title = locked ? reason + '. ' + RATE_TITLE : RATE_TITLE;
+		/* A disabled input may not show its own tooltip; its label still does. */
+		speedControl.title = title;
+		speedSlider.title = title;
+		speedHint.textContent = locked
+			? reason + '. Moving ports share this gravity clock.'
+			: 'Moving ports: rate and pause also affect gravity and trajectories.';
+	}
+
+	/* ── world lifecycle & frame loop ── reset, settle, frame, still mode */
+
+	/* rebuilds the world in place, so OrbitScene.sim stays the same object;
+	 * `deferHistory` leaves the fast-forward to `settle`, for a boot that may
+	 * reset again at once when it starts a run */
+	function resetWorld(seed, deferHistory) {
+		sim.reset(seed);
+		/* startGame has already selected the new rule's universe. Retire hidden
+		 * seed ports before the seven-minute fast-forward, so no background ship
+		 * can depart on a route that the career immediately removes. */
+		if (planetMask) sim.setPlanetMask(planetMask);
+		historyDue = true;
+		if (!deferHistory) settleWorld();
+		hoverPort = -1;
+		updateHoverInfo();
+		hudAt = -Infinity;
+		stillDirty = true;
+	}
+
+	/* runs a deferred pre-history; true when it had one to run */
+	function settleWorld() {
+		if (!historyDue) return false;
+		historyDue = false;
+		/* the page builds the field the curves law flies through first, so
+		 * the pre-history's flights are arcs too */
+		if (beforeHistory) beforeHistory();
+		sim.step(START_MINUTES);
+		fastForwards += 1;
+		initMoonSystems();
+		moonClockT = sim.t;
+		stillDirty = true;
+		return true;
+	}
+
+	function frame(now) {
+		const dt = Math.min(0.1, (now - lastFrame) / 1000);
+		lastFrame = now;
+		requestAnimationFrame(frame);
+		if (still) {
+			if (stillStale()) paintStill();
+			updateHud(now);
+			return;
+		}
+		const gameClock = tradeState.gameClock;
+		if (!gameClock && !paused && dt > 0) sim.step(dt * tradeState.speed);
+		if (showMoons && dt > 0 && (!gameClock || sim.t !== moonClockT)) stepMoons(dt);
+		moonClockT = sim.t;
+		updatePortPositions();
+		if (showTraffic) updateShipPositions();
+		updateHover();
+		draw(now);
+		updateHud(now);
+	}
+
+	function setStill(on) {
+		on = Boolean(on);
+		if (on === still) return;
+		still = on;
+		stillDirty = true;
+		hoverPort = -1;
+		/* moons resume from where they stopped, not from a jump over the pause */
+		moonClockT = sim.t;
+	}
+
+	function setBeforeHistory(fn) {
+		beforeHistory = typeof fn === 'function' ? fn : null;
+	}
+
+	function setTraffic(on) {
+		showTraffic = Boolean(on);
+		stillDirty = true;
+	}
+
+	function setLayers(next) {
+		if (!next) return;
+		if (next.orbits !== undefined) {
+			const on = Boolean(next.orbits);
+			if (on !== showOrbits) stillDirty = true;
+			showOrbits = on;
+			if (orbitsBox) orbitsBox.checked = on;
+		}
+		if (next.moons !== undefined) {
+			showMoons = Boolean(next.moons);
+			if (moonsBox) moonsBox.checked = showMoons;
+		}
+		if (next.links !== undefined) {
+			showLinks = Boolean(next.links);
+			if (linksBox) linksBox.checked = showLinks;
+		}
+		if (next.routes !== undefined) {
+			showRoutes = Boolean(next.routes);
+			if (routesBox) routesBox.checked = showRoutes;
+		}
+	}
+
+	speedSlider.addEventListener('input', () => {
+		setSpeed(Number(speedSlider.value));
+	});
+	pauseButton.addEventListener('click', () => setPaused(!paused));
+	orbitsBox.addEventListener('change', () => {
+		showOrbits = orbitsBox.checked;
+		stillDirty = true;
+	});
+	linksBox.addEventListener('change', () => {
+		showLinks = linksBox.checked;
+	});
+	routesBox.addEventListener('change', () => {
+		showRoutes = routesBox.checked;
+	});
+	if (moonsBox) {
+		moonsBox.addEventListener('change', () => {
+			showMoons = moonsBox.checked;
+		});
+	}
+	canvas.addEventListener('pointermove', event => {
+		const rect = canvas.getBoundingClientRect();
+		pointerX = event.clientX - rect.left;
+		pointerY = event.clientY - rect.top;
+	});
+	canvas.addEventListener('pointerleave', () => {
+		pointerX = -1;
+		pointerY = -1;
+		hoverPort = -1;
+	});
+	window.addEventListener('resize', resize);
+	window.addEventListener('keydown', event => {
+		if (event.code !== 'Space') return;
+		const tag = event.target && event.target.tagName;
+		if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+		event.preventDefault();
+		if (!tradeState.gameClock) setPaused(!paused);
+	});
+
+	root.OrbitScene = {
+		sim: sim,
+		view: view,
+		trade: tradeState,
+		FRAME_MAIN,
+		FRAME_FULL,
+		setFrame,
+		syncTopology: resize,
+		planetG: planetG,
+		setPlanetMask: setPlanetMask,
+		reset: resetWorld,
+		settle: settleWorld,
+		setStill,
+		still: () => still,
+		/* test hooks: canvas paints and seven-hour fast-forwards so far */
+		paints: () => paints,
+		fastForwards: () => fastForwards,
+		setSpeed,
+		setGameClock: setGameClock,
+		lockSpeed: lockSpeed,
+		/* freezes the ambient pulse: a paused world clock shows a still world */
+		setFrozen: on => {
+			pulseFrozen = Boolean(on);
+		},
+		setBackdrop: on => {
+			on = Boolean(on);
+			if (on !== showBackdrop) stillDirty = true;
+			showBackdrop = on;
+		},
+		backdropVisible: () => showBackdrop,
+		setTraffic,
+		setBeforeHistory,
+		traffic: () => showTraffic,
+		layers: () => ({ orbits: showOrbits, moons: showMoons, links: showLinks, routes: showRoutes }),
+		setLayers,
+		moons: {
+			count: () => moonCount,
+			tracks: () => trackCount,
+			planet: moonPlanet,
+			kind: moonKind,
+			a: moonA,
+			e: moonE,
+			omega: moonOmega,
+			x: moonWX,
+			y: moonWY,
+			z: moonWZ,
+			step: stepMoons
+		}
+	};
+
+	setSpeed(Number(speedSlider.value));
+	lockSpeed(false);
+	setGameClock(false);
+	resize();
+	updateHud(performance.now());
+	requestAnimationFrame(frame);
+})(typeof globalThis !== 'undefined' ? globalThis : this);

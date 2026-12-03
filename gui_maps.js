@@ -660,9 +660,6 @@ function savedMapParam(text) {
 function loadSavedMapParam(params) {
 	const record = savedMapParam(params.get('map'));
 	if (!record) return false;
-	const mapTradeView = urlTradeViewOf(params);
-	if (mapTradeView === null) return false;
-	setTradeViewQuiet(mapTradeView);
 	if (params.has('fft')) {
 		const fftStr = params.get('fft');
 		if (fftStr !== '1' && fftStr !== '0' && fftStr !== 'true' && fftStr !== 'false') return false;

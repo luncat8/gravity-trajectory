@@ -34,7 +34,7 @@ Both originals were removed once their text was placed, and
 | 17 | `new/battery-on-ship.md` | ship battery: 10× smaller than planetary, solar variant, energy-transfer slider |
 | 18 | `observation-device-OBS-1.md` · `new/observation-satellite.md` | OBS-1 visit profit, uninstall on rotten planets, half-power OBS-0.5 satellite |
 | 19 | `GUI.md` · `balance.md` · `save.md` · `other.md` · `time-scale-units.md` | small notes: bot-log copy, preview diff, URL vs storage, visit-profit/bribe rebalance, replay/save, endgame, time units |
-| 20 | `new/gravity-precalculate-trade-trajectories.md` | background trade modes (`off`/`lines`/`curves`), the physical evacuation tow, the precalculated classic field grid, the GPU engine · new note, not from the split |
+| 20 | `new/gravity-precalculate-trade-trajectories.md` | background trade off/port–port line + planned visual-only bent-line/flock variants, the precalculated classic field grid, the GPU engine · new note, not from the split |
 | 21 | `new/balance.md` | commercial EMC cheaper than building EMC-1 (→ partial: price linked to the EMC-1 build in `game_network.js`, calibration in `0.8.3`), visit-profit regeneration speed |
 
 What is *not* here:
@@ -123,7 +123,7 @@ radar and the `0.7.51`–`0.7.52` view rework, not against the `0.7.43` world
 they were first drafted on.
 
 1. **Pre-FFT (`0.7.45`, archived) — automatic company fleet.** It builds on the shipped `0.7.44` empty worlds and the `0.7.47` seat search and composition rule; it does not change `MAX_PLAYERS` or the fair-start contract.
-2. **FFT & gameplay completion (`0.8.2`, `0.8.3`, `0.8.9`, `0.8.10`) — Rival Characters, background trade modes & the physical evacuation tow (`0.8.9`), the classic precalculated field grid (`0.8.10`), and the single final bot/economy calibration pass.** The Periodic FFT torus (`0.8.0`), Max-Distance modes & `SPORT_MAXDIST` (`0.8.1`) and career space weather (`0.8.8`) are archived. `0.8.3` lands last in this group, after `0.8.2` and `0.8.9`–`0.8.10` have settled the rules it calibrates; it also carries the bot items those archived plans left open (hull research, OBS for bots, fleet reach, max-distance rival strategy).
+2. **FFT & gameplay completion (`0.8.2`, `0.8.3`, `0.8.9`, `0.8.10`) — Rival Characters, visual-only background trade (`0.8.9`, not a rules/calibration dependency), the classic precalculated field grid (`0.8.10`), and the single final bot/economy calibration pass.** The Periodic FFT torus (`0.8.0`), Max-Distance modes & `SPORT_MAXDIST` (`0.8.1`) and career space weather (`0.8.8`) are archived. `0.8.3` lands last in this group, after `0.8.2` and `0.8.10` have settled the rules it calibrates; it also carries the bot items those archived plans left open (hull research, OBS for bots, fleet reach, max-distance rival strategy).
 3. **Final UX, readout & sound polish (`0.8.4`–`0.8.6`, after all rules settle) — Helper Dialog (`H` M3/M4), Accessibility Live Readout (`#srStatus`), and Sound Improvements (Voronoi neighbor-scale consonance across 13–192 bodies/FFT, aim-channel cues).** `0.8.4` M0–M2 (`launchReasons`, `comms_copy.js`, `gui_comms.js`) are already live; only M3/M4 remain.
 4. **Engine (`0.8.11`, no rule changes) — the GPU engine: WebGL build of the precalculated field and FFT snapshots plus field/potential/weather view rasters, CPU always the complete game and the test contract.**
 
@@ -140,7 +140,7 @@ they were first drafted on.
 | `../archive/0.8.8-plan-space-weather.md` (done) | `0.8` | `map.md` §add space weather, `prototype/space-weather.md`, `observation-device-OBS-1.md` (debris wear, jammers, interference, OBS strength & advanced OBS; port ρ deferred) |
 | `../archive/0.7.3-plan-hull-strength.md` (done) | `0.7` | `wear-ship-maintenance-cost.md` §hull strength, `observation-device-OBS-1.md` (fragile OBS) |
 | `../archive/0.8.12-plan-settings-presets.md` (done) | `0.8` | `settings-storage-url.md`, `GUI.md` (settings presets, storage vs URL) |
-| `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §trade trajectories (background trade `off`/`lines`/`curves`, cached ballistic arcs, the physical evacuation tow) |
+| `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §trade trajectories (off/port–port line; planned visual-only port–planet~planet–port bent-line and flock modes) |
 | `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
 | `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `new/gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
 | `../archive/0.7.44-plan-founding-colony.md` (done) | — | `found-colony-land.md`, `career-economy.md` §2.5 (empty heavy worlds `13 → 16`, single-use colonization kit, founding turns an empty world into a settled colony) |
@@ -217,3 +217,10 @@ status line; the folder holds the proposals as written.
 | folder | note | merged concept |
 |---|---|---|
 | `helper-dialog/` | `helper-dialog-draft.md` — the captain's-base assistant H | `concept-helper-dialog-merged.md` (over `concept-helper-dialog-by-arena.md`, `suggestion-by-ERNIE55f.md`, `concept-helper-dialog-by-GLM53f-en.md`) |
+
+## deferred background trade research
+
+`deferred/background-trade-trajectories/README.md` indexes the physical arc solver,
+integrated code snapshots, tests, screenshots, findings, old plan and worklog.
+It is not loaded by the page or the active test tiers. Physical evacuation-tow
+routing remains deferred there; `../0.8.9-plan-trade-trajectories.md` is presentation only.

@@ -82,7 +82,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | `gui_replay.js` | 194 | replay lifecycle, per-shot aim replay, verdicts, skip |
 | `gui_cheat.js` | 77 | cheat panel: +10 cr, communism (all free), test mode (endgame fit), panel locks and url adoption |
 | `gui_hud_game.js` | 220 | scoreboard, score meta, player/rival summaries, the career map-statistics strip |
-| `gui_world.js` | 566 | planet universe and strengths, attach to the trade world, the background trade row (off/lines/curves, 0.8.9), mode/bot/score radios, seed url |
+| `gui_world.js` | 566 | planet universe and strengths, attach to the trade world, the background trade row (off/port–port line; visual-only 0.8.9 plan), mode/bot/score radios, seed url |
 | `gui_career.js` | 523 | career tabs, wait easing and settlement, build/bulk/part/accept/drop, evacuate, act |
 | `gui_predict.js` | 551 | predicted gain/profit/rate readouts, experiment panel, aim trace, rule gating, blocked pad notes |
 | `gui_hud_text.js` | 578 | paint entry, clock and end text, live HUD, launch state, status |
@@ -191,7 +191,7 @@ how a part is wired (`experiments/parts_test.js` checks all of it):
 | touch | run |
 |---|---|
 | `orbit_world`, `orbit_sim`, `orbit_econ` trade laws | `special_planets_test`, `orbit_clock_test`, `politics_test` |
-| `trade_arcs.js` shooter, curves law in `orbit_sim`, trade row (`&bt=curves`) | `trade_arcs_test` (fast), `trade_view_dom_test` (page) |
+| background trade display (off/port–port line), no alternate simulation law | `trade_view_dom_test` (page), `trade_route_mask_test` (fast); deferred research in `drafts/deferred/background-trade-trajectories/` |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
 | `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test` |
 | `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the pairing table above, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |

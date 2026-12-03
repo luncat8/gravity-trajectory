@@ -1,0 +1,216 @@
+diff --git a/gravity_gui.js b/gravity_gui.js
+index cf5f9e1..e6a695d 100644
+--- a/gravity_gui.js
++++ b/gravity_gui.js
+@@ -675,11 +675,6 @@ for (const [id, key] of [
+ 	const box = $(id);
+ 	if (box) box.addEventListener('change', () => saveSetting(key, box.checked));
+ }
+-if (scene.setBeforeHistory) scene.setBeforeHistory(prepareTradeField);
+-for (const id of ['tradeArcPull', 'tradeArcSpeed']) {
+-	const el = $(id);
+-	if (el) el.addEventListener('input', onArcTuningInput);
+-}
+ for (const view of TRADE_VIEWS) {
+ 	const el = $(TRADE_VIEW_IDS[view]);
+ 	if (el) el.addEventListener('change', () => {
+diff --git a/gui_frame.js b/gui_frame.js
+index 1f4cf29..1351fa4 100644
+--- a/gui_frame.js
++++ b/gui_frame.js
+@@ -18,7 +18,6 @@ function updateHud(now) {
+ 	if (game.on) updateGameHud();
+ 	updateFlightWhy();
+ 	commsTick();
+-	refreshTradeArcStats();
+ 
+ 	calcEl.textContent = sim.predCount >= 2
+ 		? sim.predSteps + ' steps · ' + sim.predMs.toFixed(2) + ' ms'
+diff --git a/gui_maps.js b/gui_maps.js
+index fa57516..3c65507 100644
+--- a/gui_maps.js
++++ b/gui_maps.js
+@@ -660,9 +660,6 @@ function savedMapParam(text) {
+ function loadSavedMapParam(params) {
+ 	const record = savedMapParam(params.get('map'));
+ 	if (!record) return false;
+-	const mapTradeView = urlTradeViewOf(params);
+-	if (mapTradeView === null) return false;
+-	setTradeViewQuiet(mapTradeView);
+ 	if (params.has('fft')) {
+ 		const fftStr = params.get('fft');
+ 		if (fftStr !== '1' && fftStr !== '0' && fftStr !== 'true' && fftStr !== 'false') return false;
+diff --git a/gui_settings.js b/gui_settings.js
+index cfb338a..dc79d72 100644
+--- a/gui_settings.js
++++ b/gui_settings.js
+@@ -126,10 +126,7 @@ const SETTINGS_DEFS = {
+ 	showMoons: boolField('gravity.showMoons', true),
+ 	showLinks: boolField('gravity.showLinks', true),
+ 	showRoutes: boolField('gravity.showRoutes', true),
+-	tradeView: enumField('gravity.tradeView', 'planets', ['off', 'lines', 'curves', 'planets']),
+-	tradeArcPull: numField('gravity.tradeArcPull', 0, -2, 2),
+-	/* log2 steps since round 3 (a new key: the old one stored a plain factor) */
+-	tradeArcSpeed: numField('gravity.tradeArcSpeedLog', 0, -2, 2),
++	tradeView: enumField('gravity.tradeView', 'lines', ['off', 'lines']),
+ 	soundEnabled: boolStringField('gravity-sound-enabled', true),
+ 	soundEngine: enumField('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
+ 	soundAim: enumField('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),
+@@ -384,8 +381,7 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
+ 	else params.delete('fs');
+ 	if (periodicMode) params.set('fft', '1');
+ 	else params.delete('fft');
+-	if (tradeView === 'curves' || tradeView === 'planets') params.set('bt', tradeView);
+-	else params.delete('bt');
++	params.delete('bt');
+ 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
+ 	else params.delete('ws');
+ 	if (game.on && careerRule() && padScale !== 1) params.set('ps', String(padScale));
+diff --git a/gui_share.js b/gui_share.js
+index d8fc59d..1810d5f 100644
+--- a/gui_share.js
++++ b/gui_share.js
+@@ -300,10 +300,6 @@ function loadSearchParams() {
+ 	if (!hasUrlGameHint(search)) return false;
+ 	const fftFlag = readUrlBool(params, 'fft', false);
+ 	if (fftFlag === null) return false;
+-	/* the trade law is run identity (0.8.9 §5): a link names curves or it
+-	 * runs lines; off/lines stay the local view choice */
+-	const urlTradeView = urlTradeViewOf(params);
+-	if (urlTradeView === null) return false;
+ 	const exp = GravityGame.EXPERIMENT;
+ 	const gsNum = readUrlScale(params, 'gs', exp.gravityMin, exp.gravityMax);
+ 	const fsNum = readUrlScale(params, 'fs', exp.forceMin, exp.forceMax);
+@@ -347,10 +343,8 @@ function loadSearchParams() {
+ 	if (modeParam === PLAY_LAB || !shouldGame) {
+ 		const hadField = Boolean(PlanetGravity.armed());
+ 		const topologyChanged = periodicMode !== fftFlag;
+-		const lawChanged = tradeViewLaw(tradeView) !== tradeViewLaw(urlTradeView);
+ 		loadingUrl = true;
+ 		clearMapField();
+-		setTradeViewQuiet(urlTradeView);
+ 		setPeriodicMode(fftFlag, false);
+ 		if (!params.has('universe')) {
+ 			game.planetUniverse = 0;
+@@ -364,7 +358,7 @@ function loadSearchParams() {
+ 		if (expFleetEl) expFleetEl.checked = afFlag;
+ 		setExperimentScales(gsNum, fsNum, false, wsNum, psNum, rsNum, ysNum);
+ 		setGiftBudgets(gifts[0], gifts[1], gifts[2]);
+-		if (seedNum !== tradeSim.seed || topologyChanged || lawChanged) {
++		if (seedNum !== tradeSim.seed || topologyChanged) {
+ 			scene.reset(seedNum);
+ 			clearCargo();
+ 			applyPlanetUniverse();
+@@ -375,7 +369,7 @@ function loadSearchParams() {
+ 			cargoSim.refreshField();
+ 			syncPlanetGravity();
+ 		}
+-		applyTradeLaw();
++		applyTradeView();
+ 		if (sourceStr === 'ports' || sourceStr === 'port') setSource(MODE_PORTS);
+ 		else setSource(MODE_PLANETS);
+ 		if (speedStr !== null) scene.setSpeed(rateNum);
+@@ -406,7 +400,6 @@ function loadSearchParams() {
+ 	if (cheatStr !== null && !(ruleStr === RULE_CAREER && GravityGame.CHEATS[cheatStr])) return false;
+ 	const prevPeriodic = periodicMode;
+ 	loadingUrl = true;
+-	setTradeViewQuiet(urlTradeView);
+ 	setPeriodicMode(fftFlag, false);
+ 	/* the max-distance rules default to the wrapped FFT map; only an explicit
+ 	 * &fft=0 drops to the open strip (0.8.1 §2) */
+diff --git a/index.html b/index.html
+index 47b7963..d42bf9f 100755
+--- a/index.html
++++ b/index.html
+@@ -427,24 +427,11 @@
+ 				<label><input id="showLinks" type="checkbox" checked> links</label>
+ 				<label><input id="showRoutes" type="checkbox" checked> routes</label>
+ 			</div>
+-			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="How trade ships fly: straight lines, port-to-port gravity arcs (solved per departure), or planet-to-planet arcs (cached per link). Switching an arc law restarts the world; arcs need a static field.">
++			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="Show port-to-port trade lines or hide traffic. The economy keeps running in both modes.">
+ 				<span class="tradeViewLabel">trade</span>
+ 				<label><input id="tradeViewOff" type="radio" name="tradeView" value="off"> off</label>
+-				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines"> lines</label>
+-				<label id="tradeViewCurvesLabel"><input id="tradeViewCurves" type="radio" name="tradeView" value="curves"> port arcs</label>
+-				<label id="tradeViewPlanetsLabel"><input id="tradeViewPlanets" type="radio" name="tradeView" value="planets" checked> planet arcs</label>
++				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines" checked> port–port line</label>
+ 			</div>
+-			<div id="tradeArcTuning" class="tradeArcTuning">
+-				<label class="ctl" title="Gravity influence on trade arcs: stronger pull bends them more and needs faster launches; very strong pull leaves more links on straight lines">pull
+-					<input id="tradeArcPull" type="range" min="-2" max="2" step="0.25" value="0">
+-					<output id="tradeArcPullLabel" for="tradeArcPull">×1</output>
+-				</label>
+-				<label class="ctl" title="Economy launch: trade ships leave with just enough speed to climb the highest hill on the way, plus this spare. Less spare curves more and connects fewer links">spare
+-					<input id="tradeArcSpeed" type="range" min="-2" max="2" step="0.25" value="0">
+-					<output id="tradeArcSpeedLabel" for="tradeArcSpeed">×1</output>
+-				</label>
+-			</div>
+-			<p id="tradeArcStats" class="settingsHint tradeArcStats" aria-live="off" hidden></p>
+ 		</div>
+ 	</details>
+ 
+@@ -629,7 +616,6 @@
+ <script src="orbit_debris.js"></script>
+ <script src="orbit_debris_shapes.js"></script>
+ <script src="orbit_econ.js"></script>
+-<script src="trade_arcs.js"></script>
+ <script src="orbit_sim.js"></script>
+ <script src="orbit_view.js"></script>
+ <script src="orbit_science.js"></script>
+diff --git a/saved_map.js b/saved_map.js
+index 3ed52a5..f54c0fe 100644
+--- a/saved_map.js
++++ b/saved_map.js
+@@ -57,11 +57,7 @@
+ 	const FLEET_SKIP = ['career', 'sim', 'tasks', 'turret', 'radarStamp', 'purseBefore'];
+ 	const TRADE_SKIP = ['periodic', 'handleEvent', 'onColonyEvent', 'world', 'rand', 'events',
+ 		'colonies', 'corruption', 'mapOut', 'log', 'planetMask', 'emptyMask', 'colonyGravityMask',
+-		'reportScale2', 'reportSec', 'reportJammers', 'reportField',
+-		/* 0.8.9 curves: the law is carried as run identity, the arc caches are
+-		 * re-solved from the saved departure on demand */
+-		'tradeLaw', 'arcSampler', 'arcSolver', 'arcJob', 'arcX', 'arcY', 'arcN', 'arcEnd',
+-		'arcKeyDepart', 'arcKeyTarget', 'arcStats', 'arcCache', 'arcCacheSig', 'planetJob', 'pathEndX', 'pathEndY', 'arcPull', 'arcSpeed'];
++		'reportScale2', 'reportSec', 'reportJammers', 'reportField'];
+ 	const RIVAL_SKIP = ['sim', 'career', 'ledger', 'turret'];
+ 	/* a sim's geometry, field and refs are rebuilt; only the past is saved */
+ 	const SHIP_KEYS = ['status', 'landedBody', 'origin', 'angle', 'speed', 'cargo',
+@@ -353,7 +349,6 @@
+ 			trade.rand.setState(state.tradeRand);
+ 		}
+ 		unpackData(trade, state.trade, TRADE_SKIP);
+-		if (typeof trade.restoredArcs === 'function') trade.restoredArcs();
+ 		trade.events.time = unpackData(trade.events.time, state.tradeEvents.time);
+ 		trade.events.kind = unpackData(trade.events.kind, state.tradeEvents.kind);
+ 		trade.events.ref = unpackData(trade.events.ref, state.tradeEvents.ref);
+diff --git a/style.css b/style.css
+index f20e9e5..eab3d15 100644
+--- a/style.css
++++ b/style.css
+@@ -1222,27 +1222,6 @@ body {
+ 	accent-color: var(--accent);
+ }
+ 
+-.tradeArcTuning {
+-	display: grid;
+-	grid-template-columns: repeat(2, minmax(0, 1fr));
+-	gap: 4px 10px;
+-	padding-top: 4px;
+-	font-size: 11px;
+-}
+-
+-.tradeArcTuning .ctl input {
+-	width: 100%;
+-}
+-
+-.tradeArcTuning[hidden] {
+-	display: none;
+-}
+-
+-.tradeViewRow label.unavailable {
+-	opacity: 0.45;
+-	cursor: not-allowed;
+-}
+-
+ .soundCtl {
+ 	margin-top: 6px;
+ }
