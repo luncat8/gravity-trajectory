@@ -23,6 +23,46 @@
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
+	/* the tow sweeps the same bent line the background trade shuttles ride:
+	 * the straight tow chord bulges sideways by this fraction of its length */
+	const EVAC_BEND_FRAC = 0.16;
+
+	/* snapshots the tow's quadratic bend at evacuation start: the control point
+	 * sits at the chord midpoint, pushed away from the world centre (the same
+	 * outward rule the trade visuals use, so wrapped tows bulge into open
+	 * space); degenerate chords stay straight. Planets drift on the orbit
+	 * clock while the tow keeps its snapshot, like the stored endpoints. */
+	function evacControlPoint(career, sim) {
+		career.evacCtrlX = (career.evacFromX + career.evacToX) / 2;
+		career.evacCtrlY = (career.evacFromY + career.evacToY) / 2;
+		if (!sim) return;
+		const periodic = Boolean(sim.periodic);
+		const width = sim.worldW;
+		const height = sim.worldH;
+		let dx = career.evacToX - career.evacFromX;
+		let dy = career.evacToY - career.evacFromY;
+		if (periodic) {
+			dx = GravitySim.minImage(dx, width);
+			dy = GravitySim.minImage(dy, height);
+		}
+		const len = Math.hypot(dx, dy);
+		if (!(len > 1)) return;
+		let ox = career.evacCtrlX - width * 0.5;
+		let oy = career.evacCtrlY - height * 0.5;
+		if (periodic) {
+			ox = GravitySim.minImage(ox, width);
+			oy = GravitySim.minImage(oy, height);
+		}
+		let olen = Math.hypot(ox, oy);
+		if (olen < 1e-6) {
+			/* midpoint dead-centre: bulge perpendicular, upward of the chord */
+			ox = -dy;
+			oy = dx;
+			olen = Math.hypot(ox, oy);
+		}
+		career.evacCtrlX += ox / olen * len * EVAC_BEND_FRAC;
+		career.evacCtrlY += oy / olen * len * EVAC_BEND_FRAC;
+	}
 
 	/* landing on `planet`: cargo pickup, delivery payout, competition payout */
 	function settleLanding(career, sim, planet, step) {
@@ -275,6 +315,7 @@ function careerAdvanceShip(career, steps, flightStep) {
 			career.evacStartStep = career.evacUntilStep = 0;
 			career.evacDurationSteps = 0;
 			career.evacFromX = career.evacFromY = career.evacToX = career.evacToY = 0;
+			career.evacCtrlX = career.evacCtrlY = 0;
 			career.evacFrom = -1;
 			placeShip(career, sim, target);
 			checkEnded(career);
@@ -288,7 +329,9 @@ function careerAdvanceShip(career, steps, flightStep) {
 		career.evacFromY = career.at >= 0 && hasPlanets ? sim.planetY[career.at] : sim.cargo.y;
 		career.evacToX = hasPlanets ? sim.planetX[target] : 0;
 		career.evacToY = hasPlanets ? sim.planetY[target] : 0;
+		evacControlPoint(career, sim);
 		career.evacFrom = from;
+		career.evacProgress = 0;
 		career.evacuating = true;
 		career.at = -1;
 		career.flying = false;
@@ -306,11 +349,18 @@ function careerAdvanceShip(career, steps, flightStep) {
 		const elapsed = Math.max(0, Math.min(career.evacDurationSteps,
 			Math.round(runStep) - career.evacStartStep));
 		const progress = career.evacDurationSteps > 0 ? elapsed / career.evacDurationSteps : 1;
+		career.evacProgress = progress;
 		if (sim) {
-			sim.cargo.x = career.evacFromX +
-				(career.evacToX - career.evacFromX) * progress;
-			sim.cargo.y = career.evacFromY +
-				(career.evacToY - career.evacFromY) * progress;
+			/* quadratic bend through the snapshot control point:
+			 * P(t) = (1−t)²·from + 2(1−t)t·ctrl + t²·to — the same bent
+			 * planet-to-planet sweep the background trade shuttles ride,
+			 * never the straight chord */
+			const t = progress;
+			const u = 1 - t;
+			sim.cargo.x = u * u * career.evacFromX + 2 * u * t * career.evacCtrlX +
+				t * t * career.evacToX;
+			sim.cargo.y = u * u * career.evacFromY + 2 * u * t * career.evacCtrlY +
+				t * t * career.evacToY;
 			sim.evacuationTrip = career;
 		}
 		if (runStep < career.evacUntilStep) return true;

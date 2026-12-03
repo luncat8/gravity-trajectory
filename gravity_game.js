@@ -412,8 +412,8 @@ const STATS_SAMPLES = 256;
 	 */
 	const CAREER = {
 		evacFee: 6,
-		evacFullSeconds: 12,
-		evacFreeSeconds: 240,
+		evacFullSeconds: 9.6,
+		evacFreeSeconds: 192,
 		taxPerKwh: 1,
 		endgamePurse: 99,
 		hqMinLight: 0.5,

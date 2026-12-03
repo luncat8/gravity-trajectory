@@ -926,11 +926,10 @@ function drawCargo(now, sim = activeSim(), other = false) {
 	const y = wrapWorldY(sim.cargo.y);
 	if (sim.evacuationTrip) {
 		const trip = sim.evacuationTrip;
-		const dx = worldDeltaX(trip.evacToX - trip.evacFromX);
-		const dy = worldDeltaY(trip.evacToY - trip.evacFromY);
-		const angle = Math.atan2(dy, dx);
+		const t = Math.max(0, Math.min(1, trip.evacProgress || 0));
+		const angle = evacBendAngle(trip, t);
 		ctx.beginPath();
-		traceWorldSegment(trip.evacFromX, trip.evacFromY, x, y);
+		traceEvacBend(trip, t);
 		ctx.strokeStyle = 'rgba(255, 207, 110, 0.55)';
 		ctx.lineWidth = 1.15 * px;
 		ctx.stroke();

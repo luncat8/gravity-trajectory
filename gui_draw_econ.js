@@ -87,14 +87,13 @@ function drawRivalsWorld(now) {
 		/* rival ship chevron in flight or ring when ended; evacuating rival rides the tow */
 		if (rivalEvacuating) {
 			const trip = r.career;
-			const dx = worldDeltaX(trip.evacToX - trip.evacFromX);
-			const dy = worldDeltaY(trip.evacToY - trip.evacFromY);
-			const angle = Math.atan2(dy, dx);
+			const t = Math.max(0, Math.min(1, trip.evacProgress || 0));
+			const angle = evacBendAngle(trip, t);
 			const x = wrapWorldX(sim.cargo.x);
 			const y = wrapWorldY(sim.cargo.y);
 			const size = 4.3 * px;
 			ctx.beginPath();
-			traceWorldSegment(trip.evacFromX, trip.evacFromY, x, y);
+			traceEvacBend(trip, t);
 			ctx.strokeStyle = colour;
 			ctx.globalAlpha = 0.35;
 			ctx.lineWidth = 1.05 * px;
@@ -467,14 +466,13 @@ function drawFleetWorld() {
 		const sim = f.sim;
 		drawFleetPrediction(f);
 		if (f.evacuating) {
-			const dx = worldDeltaX(f.evacToX - f.evacFromX);
-			const dy = worldDeltaY(f.evacToY - f.evacFromY);
-			const angle = Math.atan2(dy, dx);
+			const t = Math.max(0, Math.min(1, f.evacProgress || 0));
+			const angle = evacBendAngle(f, t);
 			const size = 4.3 * px;
 			const sx0 = wrapWorldX(sim.cargo.x);
 			const sy0 = wrapWorldY(sim.cargo.y);
 			ctx.beginPath();
-			traceWorldSegment(f.evacFromX, f.evacFromY, sx0, sy0);
+			traceEvacBend(f, t);
 			ctx.strokeStyle = MINT;
 			ctx.globalAlpha = 0.35;
 			ctx.lineWidth = 1.05 * px;

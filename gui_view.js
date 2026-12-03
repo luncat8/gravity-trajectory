@@ -278,6 +278,35 @@ function traceWorldSegment(x0, y0, x1, y1) {
 	}
 }
 
+/* the evacuation tow rides the background-trade bent line: a quadratic through
+ * the career's snapshot control point, sampled and seam-split segment by
+ * segment; `uptoT` in [0,1] draws only the part already flown */
+function traceEvacBend(trip, uptoT) {
+	const steps = 12;
+	const fx = trip.evacFromX, fy = trip.evacFromY;
+	const cx = trip.evacCtrlX, cy = trip.evacCtrlY;
+	const tx = trip.evacToX, ty = trip.evacToY;
+	let lastX = fx, lastY = fy;
+	for (let i = 1; i <= steps; i++) {
+		const t = i / steps * uptoT;
+		const u = 1 - t;
+		const bx = u * u * fx + 2 * u * t * cx + t * t * tx;
+		const by = u * u * fy + 2 * u * t * cy + t * t * ty;
+		traceWorldSegment(lastX, lastY, bx, by);
+		lastX = bx;
+		lastY = by;
+	}
+}
+
+/* the tow's instantaneous heading along that same quadratic at t */
+function evacBendAngle(trip, t) {
+	const dx = 2 * (1 - t) * (trip.evacCtrlX - trip.evacFromX) +
+		2 * t * (trip.evacToX - trip.evacCtrlX);
+	const dy = 2 * (1 - t) * (trip.evacCtrlY - trip.evacFromY) +
+		2 * t * (trip.evacToY - trip.evacCtrlY);
+	return Math.atan2(dy, dx);
+}
+
 /* traces a path array, breaking wrapped steps at the seam instead of drawing chords */
 function traceWorldPolyline(pathX, pathY, count, stride) {
 	if (count < 2) return;
