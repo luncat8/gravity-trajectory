@@ -26,14 +26,22 @@
 
 	const TRADE_MIN_IN_GAME_SEC = 2;
 	/* tuned on the page's 26-planet lab world: 0.0015 bent a median 4–5 px
-	 * (reads as lines); 0.02 with a ring start 20 px off the planet bends a
-	 * median ~15–20 px (p90 ~60–80) with 95–100 % of planet links
-	 * connecting. The page's `pull ×` slider scales it (job.accel). */
-	const TRADE_GRAV_SCALE = 0.02;
+	 * (reads as lines); 0.02 with a ring start 20 px off the planet bent a
+	 * median ~15–20 px. Round 3 (user): pull ×4 of that is the new ×1, with
+	 * economy launches (below). The page's `pull ×` slider scales it.
+	 *
+	 * TIME_STRETCH: a ballistic path's shape depends only on pull / speed²,
+	 * so pull / k² with every speed / k flies the same curves k× slower. The
+	 * shapes are those of pull 0.08 with a spare of 0.2 of the class speed;
+	 * k keeps the curved trade's cadence near the straight law's (economy
+	 * launches fall through the wells ~2.5× faster than the class speed). */
+	const TIME_STRETCH = 2.5;
+	const TRADE_GRAV_SCALE = 0.08 / (TIME_STRETCH * TIME_STRETCH);
 	const ACCEL = TRADE_MIN_IN_GAME_SEC * TRADE_MIN_IN_GAME_SEC * TRADE_GRAV_SCALE;
-	/* integration step, trade-minutes; at ≤ 25 px/min that is ≤ 2.5 px a step */
-	const DT_ARC = 0.1;
-	/* samples kept for drawing: every step, so 102 trade-minutes at most */
+	/* integration step, trade-minutes: 0.1 × TIME_STRETCH keeps ≤ 2.5 px a
+	 * step at the stretched speeds (the same steps as the unstretched arc) */
+	const DT_ARC = 0.1 * TIME_STRETCH;
+	/* samples kept for drawing: every step, so 256 trade-minutes at most */
 	const MAX_SAMPLES = 1024;
 	/* search budget: secant runs, then a bearing scan of ±SCAN_STEPS ×
 	 * SCAN_ANGLE and false-position runs inside the found bracket */
@@ -44,6 +52,13 @@
 	const MAX_STEP = 0.5;
 	/* launch-speed factors tried in order when the arc at the ship's own speed is blocked */
 	const SPEED_TRIES = [1, 1.25, 0.8, 1.6, 0.65, 2, 2.5];
+	/* economy launches (round 3): a trade ship leaves with just enough speed
+	 * to climb the field's highest hill on the way, keeping ECONOMY_SPARE of
+	 * its class speed on top; the tries rise, so the first arc that connects
+	 * is the cheapest launch */
+	const ECONOMY_SPARE = 0.2 / TIME_STRETCH;
+	const ECONOMY_TRIES = [1, 1.1, 1.25, 1.5, 2, 2.5];
+	const CLIMB_STEPS = 64;
 	/* why the last bracket search gave up (diagnostics for the bench) */
 	const FAIL_NONE = 0, FAIL_NO_BRACKET = 1, FAIL_DEAD = 2, FAIL_SLOW = 3;
 	const MAX_RUNS = 2 + SECANT_RUNS + 2 * SCAN_STEPS + 1 + BRACKET_RUNS + 1;
@@ -76,6 +91,8 @@
 	 *   lineTime   the straight law's flight time for this hop (budget base)
 	 *   targetAt(t, out)  destination port at t trade-minutes after departure
 	 *   planetX, planetY, planetR, planetCount, planetMask (optional)
+	 *   economy    (optional) `speed` is the spare speed over the hill: the
+	 *              launch is economySpeed(job), tried at ECONOMY_TRIES
 	 */
 	function Solver() {
 		this.x = new Float64Array(MAX_SAMPLES);
@@ -263,20 +280,50 @@
 	 * ship meets the moving port elsewhere and later, on a different arc.
 	 * `speedUsed` is the launch speed of the arc found.
 	 */
+	/*
+	 * The economy launch speed for `job`: √(spare² + 2·climb), where climb is
+	 * the highest potential rise (trade units) on the straight line from the
+	 * start to the straight law's meeting point, and spare the job's speed.
+	 */
+	Solver.prototype.economySpeed = function (job) {
+		const target = this.target;
+		const field = this.field;
+		const W = job.width, H = job.height;
+		job.targetAt(job.lineTime, target);
+		const dx = job.periodic ? minImage(target.x - job.x0, W) : target.x - job.x0;
+		const dy = job.periodic ? minImage(target.y - job.y0, H) : target.y - job.y0;
+		const accel = job.accel > 0 ? job.accel : ACCEL;
+		const sx = dx / CLIMB_STEPS, sy = dy / CLIMB_STEPS;
+		let phi = 0, top = 0, prev = 0;
+		for (let k = 0; k <= CLIMB_STEPS; k++) {
+			const x = job.x0 + sx * k, y = job.y0 + sy * k;
+			job.sampler.fieldAt(job.periodic ? wrap(x, W) : x, job.periodic ? wrap(y, H) : y, field);
+			const a = (field.ax * sx + field.ay * sy) * accel;
+			if (k > 0) {
+				phi -= (prev + a) * 0.5;
+				if (phi > top) top = phi;
+			}
+			prev = a;
+		}
+		this.climb = top;
+		return Math.sqrt(job.speed * job.speed + 2 * top);
+	};
+
 	Solver.prototype.solve = function (job) {
 		if (!job.sampler || !(job.speed > 0) || !(job.lineTime > 0)) return false;
 		this.buildIndex(job);
-		const base = job.speed;
+		const spare = job.speed;
+		const base = job.economy ? this.economySpeed(job) : job.speed;
 		let runs = 0;
 		let ok = false;
-		const tries = job.speedTries || SPEED_TRIES;
+		const tries = job.economy ? ECONOMY_TRIES : (job.speedTries || SPEED_TRIES);
 		for (let i = 0; i < tries.length && !ok; i++) {
 			job.speed = base * tries[i];
 			ok = this.solveAt(job);
 			runs += this.runs;
 			if (ok) this.speedUsed = job.speed;
 		}
-		job.speed = base;
+		job.speed = spare;
 		this.runs = runs;
 		return ok;
 	};
@@ -385,6 +432,7 @@
 	const TradeArcs = {
 		TRADE_MIN_IN_GAME_SEC, TRADE_GRAV_SCALE, ACCEL, DT_ARC, MAX_SAMPLES, MAX_RUNS,
 		MAX_TIME_RATIO, HIT_TOL, CORE_MARGIN, FAIL_NONE, FAIL_NO_BRACKET, FAIL_DEAD, FAIL_SLOW, SPEED_TRIES,
+		ECONOMY_SPARE, ECONOMY_TRIES, TIME_STRETCH,
 		SCAN_STEPS, SCAN_ANGLE,
 		Solver,
 		createSolver: () => new Solver()

@@ -92,9 +92,11 @@
 	const PLANET_SPEED_TRIES = [1, 1.25, 0.8, 1.6, 0.65, 2, 2.5, 3.2, 4];
 	const PLANET_SCAN_STEPS = 31;
 	const PLANET_MAX_TIME_RATIO = 4;
-	/* the page's arc tuning sliders: pull × and launch speed × */
+	/* the page's arc tuning sliders: pull × and spare speed ×, both log2
+	 * steps with ×1 (pull ×4 of round 2, spare 0.2 of the class) centred */
 	const ARC_PULL_MIN = 0.25, ARC_PULL_MAX = 4;
-	const ARC_SPEED_MIN = 0.25, ARC_SPEED_MAX = 1.5;
+	const ARC_SPEED_MIN = 0.25, ARC_SPEED_MAX = 4;
+	const SPARE = TradeArcs.ECONOMY_SPARE;
 	const arcClock = typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
 		? () => performance.now() : () => Date.now();
 
@@ -140,7 +142,7 @@
 		const sim = this;
 		this.planetJob = {
 			sampler: null, periodic: false, width: 0, height: 0, x0: 0, y0: 0,
-			speed: 0, lineTime: 0, tx: 0, ty: 0, accel: 0,
+			speed: 0, lineTime: 0, tx: 0, ty: 0, accel: 0, economy: true,
 			speedTries: PLANET_SPEED_TRIES, scanSteps: PLANET_SCAN_STEPS, maxTimeRatio: PLANET_MAX_TIME_RATIO,
 			planetX: null, planetY: null, planetR: null, planetCount: 0, planetMask: null,
 			targetAt: function (t, out) {
@@ -150,7 +152,7 @@
 		};
 		this.arcJob = {
 			sampler: null, periodic: false, width: 0, height: 0, x0: 0, y0: 0,
-			speed: 0, lineTime: 0, dest: 0, depart: 0,
+			speed: 0, lineTime: 0, dest: 0, depart: 0, economy: true,
 			planetX: null, planetY: null, planetR: null, planetCount: 0, planetMask: null,
 			targetAt: function (t, out) {
 				out.x = sim.portX(this.dest, this.depart + t);
@@ -632,10 +634,10 @@
 		this.arcCache.clear();
 	};
 
-	/* a port arc at the tuned launch speed: its own straight time is the
-	 * search's reference flight */
+	/* a port arc with an economy launch at the tuned spare speed: the
+	 * straight time at the spare speed is the search's reference flight */
 	Sim.prototype.solvePortArc = function (x, y, dest, time, shipSpeed) {
-		const speed = shipSpeed * this.arcSpeed;
+		const speed = shipSpeed * SPARE * this.arcSpeed;
 		const lineTime = this.solveRendezvous(x, y, dest, time, speed) - time;
 		return this.solveArc(x, y, dest, time, speed, lineTime);
 	};
@@ -692,8 +694,9 @@
 	};
 
 	/*
-	 * The planet law's arc from planet i's ring to planet j's ring at a speed
-	 * class: the solved samples (unwrapped from planet i's ring point) and
+	 * The planet law's arc from planet i's ring to planet j's ring for a speed
+	 * class (economy launch, spare = class × SPARE × arcSpeed): the solved
+	 * samples (unwrapped from planet i's ring point) and
 	 * flight time, or null when the link has no ballistic connection. Solved
 	 * once per (i, j, class) and field; pure, so a cache miss and a hit give
 	 * the same arc.
@@ -704,7 +707,7 @@
 			this.arcCache.clear();
 			this.arcCacheSig = sig;
 		}
-		const key = (i * PLANETS + j) * 4 + SPEED_CLASSES.indexOf(speed / this.arcSpeed);
+		const key = (i * PLANETS + j) * 4 + SPEED_CLASSES.indexOf(speed);
 		const stats = this.arcStats;
 		if (this.arcCache.has(key)) {
 			stats.cacheHits++;
@@ -732,8 +735,11 @@
 			job.y0 = this.planetY[i] + uy * ri;
 			job.tx = this.planetX[i] + dx - ux * rj;
 			job.ty = this.planetY[i] + dy - uy * rj;
-			job.speed = speed;
-			job.lineTime = (len - ri - rj) / speed;
+			/* the economy spare over the hill; the class line time at it is
+			 * the search budget's base */
+			const spare = speed * SPARE * this.arcSpeed;
+			job.speed = spare;
+			job.lineTime = (len - ri - rj) / spare;
 			job.planetX = this.planetX;
 			job.planetY = this.planetY;
 			job.planetR = this.planetR;
@@ -829,7 +835,8 @@
 		const i = this.portPlanet[from];
 		const j = this.portPlanet[dest];
 		if (i === j) return false;
-		const speed = speedClass(this.shipSpeed[ship]) * this.arcSpeed;
+		/* the class speed keys the cached arc and paces the port shuttles */
+		const speed = speedClass(this.shipSpeed[ship]);
 		const entry = this.planetArc(i, j, speed);
 		if (entry === null) return false;
 		const arrive = this.planetPath(ship, entry, x, y, time, dest, speed, true);
@@ -881,7 +888,7 @@
 			const i = this.portPlanet[this.shipDock[ship]];
 			const j = this.portPlanet[target];
 			if (i === j) return 0;
-			const speed = speedClass(this.shipSpeed[ship]) * this.arcSpeed;
+			const speed = speedClass(this.shipSpeed[ship]);
 			const entry = this.planetArc(i, j, speed);
 			if (entry === null) return 0;
 			const arrive = this.planetPath(ship, entry, this.shipStartX[ship], this.shipStartY[ship],

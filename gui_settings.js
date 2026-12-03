@@ -128,7 +128,8 @@ const SETTINGS_DEFS = {
 	showRoutes: boolField('gravity.showRoutes', true),
 	tradeView: enumField('gravity.tradeView', 'planets', ['off', 'lines', 'curves', 'planets']),
 	tradeArcPull: numField('gravity.tradeArcPull', 0, -2, 2),
-	tradeArcSpeed: numField('gravity.tradeArcSpeed', 1, 0.25, 1.5),
+	/* log2 steps since round 3 (a new key: the old one stored a plain factor) */
+	tradeArcSpeed: numField('gravity.tradeArcSpeedLog', 0, -2, 2),
 	soundEnabled: boolStringField('gravity-sound-enabled', true),
 	soundEngine: enumField('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
 	soundAim: enumField('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),

@@ -238,7 +238,7 @@ function refreshTradeArcStats() {
 	const flights = s.curved + s.straight;
 	const pct = flights > 0 ? Math.round(100 * s.curved / flights) : 0;
 	const avg = s.solves > 0 ? s.ms / s.solves : 0;
-	let text = 'pull ×' + +tradeSim.arcPull.toFixed(2) + ' · speed ×' + +tradeSim.arcSpeed.toFixed(2) + ' · ' +
+	let text = 'pull ×' + +tradeSim.arcPull.toFixed(2) + ' · spare ×' + +tradeSim.arcSpeed.toFixed(2) + ' · ' +
 		flights + ' departures · ' + pct + ' % curved · solve ' +
 		avg.toFixed(1) + ' ms avg, ' + s.msMax.toFixed(1) + ' max · ' + s.ms.toFixed(0) + ' ms total';
 	if (law === OrbitSim.LAW_PLANETS) {
@@ -247,22 +247,26 @@ function refreshTradeArcStats() {
 	el.textContent = text;
 }
 
-/* the arc sliders: pull is a log2 step (×0.25 … ×4), speed a plain factor;
- * both apply to new departures at once (no rebuild) */
+/* the arc sliders, both log2 steps (×0.25 … ×4) centred on ×1: pull of the
+ * field, and the economy launch's spare speed over the hill; both apply to
+ * new departures at once (no rebuild) */
 let tradeArcPullLog = readSetting('tradeArcPull');
-let tradeArcSpeed = readSetting('tradeArcSpeed');
+let tradeArcSpeedLog = readSetting('tradeArcSpeed');
+
+function arcFactorLabel(v) {
+	return '×' + (v < 1 ? v.toFixed(2).replace(/0$/, '') : v.toFixed(v % 1 ? 2 : 0).replace(/(\.\d)0$/, '$1'));
+}
 
 function applyArcTuning() {
-	tradeSim.setArcTuning(Math.pow(2, tradeArcPullLog), tradeArcSpeed);
+	tradeSim.setArcTuning(Math.pow(2, tradeArcPullLog), Math.pow(2, tradeArcSpeedLog));
 	const pullEl = $('tradeArcPull');
 	const speedEl = $('tradeArcSpeed');
 	if (pullEl) pullEl.value = String(tradeArcPullLog);
-	if (speedEl) speedEl.value = String(tradeArcSpeed);
+	if (speedEl) speedEl.value = String(tradeArcSpeedLog);
 	const pullLabel = $('tradeArcPullLabel');
 	const speedLabel = $('tradeArcSpeedLabel');
-	const pull = Math.pow(2, tradeArcPullLog);
-	if (pullLabel) pullLabel.textContent = '×' + (pull < 1 ? pull.toFixed(2) : pull.toFixed(pull % 1 ? 2 : 0));
-	if (speedLabel) speedLabel.textContent = '×' + tradeArcSpeed.toFixed(2).replace(/0$/, '').replace(/\.$/, '');
+	if (pullLabel) pullLabel.textContent = arcFactorLabel(Math.pow(2, tradeArcPullLog));
+	if (speedLabel) speedLabel.textContent = arcFactorLabel(Math.pow(2, tradeArcSpeedLog));
 	const tuning = $('tradeArcTuning');
 	if (tuning) tuning.hidden = tradeViewLaw(tradeView) === OrbitSim.LAW_LINES;
 }
@@ -271,9 +275,9 @@ function onArcTuningInput() {
 	const pullEl = $('tradeArcPull');
 	const speedEl = $('tradeArcSpeed');
 	if (pullEl) tradeArcPullLog = Math.max(-2, Math.min(2, Number(pullEl.value) || 0));
-	if (speedEl) tradeArcSpeed = Math.max(0.25, Math.min(1.5, Number(speedEl.value) || 1));
+	if (speedEl) tradeArcSpeedLog = Math.max(-2, Math.min(2, Number(speedEl.value) || 0));
 	saveSetting('tradeArcPull', tradeArcPullLog);
-	saveSetting('tradeArcSpeed', tradeArcSpeed);
+	saveSetting('tradeArcSpeed', tradeArcSpeedLog);
 	applyArcTuning();
 	refreshTradeArcStats();
 }

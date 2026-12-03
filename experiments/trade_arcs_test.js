@@ -92,7 +92,7 @@ check('solved arcs start on the port, meet the moving port, and clear every core
 		const n = trade.planetCount || World.PLANETS;
 		eachLink(trade, (p, q, x, y, t, lineTime) => {
 			tried += 1;
-			if (!trade.solveArc(x, y, q, t, trade.shipSpeed[p], lineTime)) return;
+			if (!trade.solvePortArc(x, y, q, t, trade.shipSpeed[p])) return;
 			solved += 1;
 			const s = trade.arcSolver;
 			assert.ok(s.n >= 2 && s.n <= TradeArcs.MAX_SAMPLES, 'sample count ' + s.n);
@@ -113,7 +113,9 @@ check('solved arcs start on the port, meet the moving port, and clear every core
 		});
 	}
 	console.log('   arcs ' + solved + ' / ' + tried + ' links (' + (100 * solved / tried).toFixed(0) + ' %)');
-	assert.ok(solved / tried >= 0.7, 'most links fly an arc: ' + solved + ' / ' + tried);
+	/* round 3 defaults (pull ×4 of round 2, economy launch with 0.2 spare):
+	 * deep wells leave ~45 % of port links ballistic (round 2 had ~75 %) */
+	assert.ok(solved / tried >= 0.35, 'enough links fly an arc: ' + solved + ' / ' + tried);
 });
 
 check('a solve is pure and never draws from the trade random stream', () => {
