@@ -126,7 +126,7 @@ const SETTINGS_DEFS = {
 	showMoons: boolField('gravity.showMoons', true),
 	showLinks: boolField('gravity.showLinks', true),
 	showRoutes: boolField('gravity.showRoutes', true),
-	tradeView: enumField('gravity.tradeView', 'lines', ['off', 'lines']),
+	tradeView: enumField('gravity.tradeView', 'lines', ['off', 'lines', 'bent', 'flock']),
 	soundEnabled: boolStringField('gravity-sound-enabled', true),
 	soundEngine: enumField('gravity-sound-engine', 'voronoi', ['voronoi', 'trajectory', 'samples', 'fallback']),
 	soundAim: enumField('gravity-sound-aim', 'outcome', ['outcome', 'flythrough']),

@@ -174,6 +174,13 @@
 		return portInPlay(sim.shipTarget[ship]);
 	}
 
+	/* bent/flock trips are presentation only: off, lines and lite keep the
+	 * old straight interpolation and schedule no visual work at all */
+	function visualActive() {
+		return showTraffic && !liteVisuals &&
+			(tradeViewMode === 'bent' || tradeViewMode === 'flock');
+	}
+
 	/* the world waits for its first reset: the page boot names the seed, and
 	 * its pre-history then runs once instead of once per seed it passes */
 	const sim = new OrbitSim(7);
@@ -196,8 +203,14 @@
 	let showOrbits = orbitsBox.checked;
 	let showLinks = linksBox.checked;
 	let showRoutes = routesBox.checked;
-	/* the trade row's `off` (0.8.9 §1): the traffic still flies, it is not drawn */
+	/* the trade row (0.8.9 §1): `off` hides traffic, `lines` keeps the plain
+	 * port–port trace, `bent`/`flock` play the visual-only three-stage trips */
+	const TRAFFIC_MODES = ['off', 'lines', 'bent', 'flock'];
+	let tradeViewMode = 'lines';
 	let showTraffic = true;
+	/* lite schedules no visual builds or agent steps (0.8.9 §4) */
+	let liteVisuals = false;
+	const tripOut = { x: 0, y: 0, angle: 0 };
 	/* page hook run just before the pre-history fast-forward */
 	let showMoons = moonsBox ? moonsBox.checked : true;
 	let pointerX = -1;
@@ -394,6 +407,16 @@
 				shipPX[ship] = periodic ? wrapX(x) : x;
 				shipPY[ship] = periodic ? wrapY(y) : y;
 				shipAngle[ship] = angle + Math.PI * 0.5;
+				continue;
+			}
+			/* 0.8.9: bent/flock markers follow the cached three-stage trip;
+			 * a trip that is still building falls back to the straight line */
+			const visual = visualActive() && shipInPlay(ship);
+			if (visual) TradeVisuals.observe(sim, ship);
+			if (visual && TradeVisuals.move(ship, sim.t, tripOut)) {
+				shipPX[ship] = periodic ? wrapX(tripOut.x) : tripOut.x;
+				shipPY[ship] = periodic ? wrapY(tripOut.y) : tripOut.y;
+				shipAngle[ship] = tripOut.angle;
 				continue;
 			}
 			const span = sim.shipArrive[ship] - sim.shipDepart[ship];
@@ -817,6 +840,7 @@
 	}
 
 	function drawRoutes() {
+		const visual = visualActive();
 		for (let ship = 0; ship < sim.shipCount; ship++) {
 			if (sim.shipState[ship] === 0) continue;
 			if (!shipInPlay(ship)) continue;
@@ -824,9 +848,19 @@
 			const colour = good === NO_GOOD ? '#8aa6bd' : GOOD_COLORS[good];
 			const aimX = sim.periodic ? wrapX(sim.shipAimX[ship]) : sim.shipAimX[ship];
 			const aimY = sim.periodic ? wrapY(sim.shipAimY[ship]) : sim.shipAimY[ship];
+			const path = visual ? TradeVisuals.route(ship) : null;
 			ctx.beginPath();
-			traceOrbitSegment(sim.shipStartX[ship], sim.shipStartY[ship],
-				sim.shipAimX[ship], sim.shipAimY[ship]);
+			if (path) {
+				/* unwrapped polyline: one min-image segment per edge, with the
+				 * seam copies traceOrbitSegment already draws */
+				for (let i = 0; i + 1 < path.count; i++) {
+					traceOrbitSegment(path.pts[i * 2], path.pts[i * 2 + 1],
+						path.pts[i * 2 + 2], path.pts[i * 2 + 3]);
+				}
+			} else {
+				traceOrbitSegment(sim.shipStartX[ship], sim.shipStartY[ship],
+					sim.shipAimX[ship], sim.shipAimY[ship]);
+			}
 			ctx.strokeStyle = colour;
 			ctx.globalAlpha = 0.2;
 			ctx.lineWidth = 0.9;
@@ -840,6 +874,62 @@
 		}
 		ctx.globalAlpha = 1;
 		ctx.setLineDash(NO_DASH);
+	}
+
+	/* decorative flock explorers (0.8.9 §3): small background ships that fade
+	 * and recycle; they never carry cargo */
+	function drawExplorers() {
+		const list = TradeVisuals.agents();
+		if (!list) return;
+		for (let i = 0; i < list.count; i++) {
+			if (!list.state[i]) continue;
+			const x = sim.periodic ? wrapX(list.x[i]) : list.x[i];
+			const y = sim.periodic ? wrapY(list.y[i]) : list.y[i];
+			const angle = list.angle[i];
+			const alpha = (list.state[i] === 1 ? 1 : list.alpha[i]) * 0.6;
+			const size = 2.6;
+			ctx.beginPath();
+			ctx.moveTo(x - Math.cos(angle) * 7, y - Math.sin(angle) * 7);
+			ctx.lineTo(x - Math.cos(angle) * 2, y - Math.sin(angle) * 2);
+			ctx.strokeStyle = '#9fb6cc';
+			ctx.globalAlpha = alpha * 0.5;
+			ctx.lineWidth = 1;
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+			ctx.lineTo(x + Math.cos(angle + 2.6) * size * 0.8,
+				y + Math.sin(angle + 2.6) * size * 0.8);
+			ctx.lineTo(x + Math.cos(angle - 2.6) * size * 0.8,
+				y + Math.sin(angle - 2.6) * size * 0.8);
+			ctx.closePath();
+			ctx.fillStyle = '#9fb6cc';
+			ctx.globalAlpha = alpha;
+			ctx.fill();
+		}
+		ctx.globalAlpha = 1;
+	}
+
+	/* one smooth highlight ~1 s after a flock route is discovered (§3) */
+	function drawFlashes() {
+		const n = TradeVisuals.flashCount();
+		if (!n) return;
+		ctx.setLineDash(NO_DASH);
+		ctx.lineWidth = 2.2;
+		for (let i = 0; i < n; i++) {
+			const alpha = TradeVisuals.flashAlpha(i);
+			if (alpha <= 0) continue;
+			const path = TradeVisuals.flashPath(i);
+			if (!path) continue;
+			ctx.beginPath();
+			for (let k = 0; k + 1 < path.count; k++) {
+				traceOrbitSegment(path.pts[k * 2], path.pts[k * 2 + 1],
+					path.pts[k * 2 + 2], path.pts[k * 2 + 3]);
+			}
+			ctx.strokeStyle = COLONY_COLOR;
+			ctx.globalAlpha = alpha;
+			ctx.stroke();
+		}
+		ctx.globalAlpha = 1;
 	}
 
 	function drawStations() {
@@ -1105,6 +1195,10 @@
 		if (showTraffic && showRoutes) drawRoutes();
 		drawStations();
 		if (showTraffic) drawShips();
+		if (visualActive()) {
+			if (tradeViewMode === 'flock') drawExplorers();
+			drawFlashes();
+		}
 		drawHoverWorld();
 		ctx.restore();
 		drawHoverCard();
@@ -1223,6 +1317,8 @@
 	 * reset again at once when it starts a run */
 	function resetWorld(seed, deferHistory) {
 		sim.reset(seed);
+		/* visual caches, agents and flashes are disposable, never run state */
+		TradeVisuals.reset(seed);
 		/* startGame has already selected the new rule's universe. Retire hidden
 		 * seed ports before the seven-minute fast-forward, so no background ship
 		 * can depart on a route that the career immediately removes. */
@@ -1258,6 +1354,8 @@
 		}
 		const gameClock = tradeState.gameClock;
 		if (!gameClock && !paused && dt > 0) sim.step(dt * tradeState.speed);
+		/* bounded visual builds/agent steps; off, lines and lite never get here */
+		if (visualActive()) TradeVisuals.tick(sim, now);
 		if (showMoons && dt > 0 && (!gameClock || sim.t !== moonClockT)) stepMoons(dt);
 		moonClockT = sim.t;
 		updatePortPositions();
@@ -1277,9 +1375,28 @@
 		moonClockT = sim.t;
 	}
 
-	function setTraffic(on) {
-		showTraffic = Boolean(on);
-		stillDirty = true;
+	/* the trade row's choice (0.8.9 §1): switching is local presentation
+	 * only — no world reset, no planner, no market update */
+	function setTraffic(next) {
+		const mode = TRAFFIC_MODES.includes(next) ? next : 'lines';
+		if (mode !== tradeViewMode) {
+			tradeViewMode = mode;
+			TradeVisuals.setMode(mode);
+			stillDirty = true;
+		}
+		showTraffic = mode !== 'off';
+	}
+
+	function setLite(on) {
+		liteVisuals = Boolean(on);
+	}
+
+	/* the already-ready field-map snapshot (§Ownership): the page points this
+	 * at the FFT grid when one exists; a missing map is the cheap fallback */
+	function setFieldSource(snapshotFn, scaleFn) {
+		TradeVisuals.setField(snapshotFn
+			? { snapshot: snapshotFn, scale: scaleFn || (() => 1) }
+			: null);
 	}
 
 	function setLayers(next) {
@@ -1342,6 +1459,9 @@
 		if (!tradeState.gameClock) setPaused(!paused);
 	});
 
+	/* read-only world facts for the visual trips: effective planet strengths */
+	TradeVisuals.setFacts({ planetG: planetG });
+
 	root.OrbitScene = {
 		sim: sim,
 		view: view,
@@ -1374,6 +1494,9 @@
 		backdropVisible: () => showBackdrop,
 		setTraffic,
 		traffic: () => showTraffic,
+		trafficMode: () => tradeViewMode,
+		setLite,
+		setFieldSource,
 		layers: () => ({ orbits: showOrbits, moons: showMoons, links: showLinks, routes: showRoutes }),
 		setLayers,
 		moons: {

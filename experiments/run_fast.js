@@ -70,6 +70,7 @@ const FAST = [
 	['gift_test.js', 5],
 	['two_leg_test.js', 6],
 	['trade_route_mask_test.js', 0.6],
+	['trade_visuals_test.js', 0.6],
 	['balance_lab_test.js', 2],
 	['career_stats_test.js', 3],
 	['career_wear_test.js', 6],

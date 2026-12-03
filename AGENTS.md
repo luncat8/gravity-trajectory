@@ -49,6 +49,8 @@ is the one draft kept at the root: signed-off decisions, cited by the economy pl
 experiments/ - measurement scripts (node), not loaded by the page.
 experiments/logs/ - without long formatting, keep only useful data that helpful in future to compare and detect improvement vs regression;
 
+root `trade_visuals.js` - visual-only background trade (0.8.9): pooled three-stage paths, flock agents, discovery flashes; reads sim facts, never writes them.
+
 ### gravity gui
 
 the gui is split one file per area (0.5, done): 26 `gui_*.js` classic scripts plus
@@ -67,11 +69,11 @@ every file below is in place. each area file reads the composer's state as ordin
 | file | lines | owns |
 |---|---|---|
 | `gui_tables.js` | 280 | constants, gear/tech/science/help tables, speed presets, rule copy, stats plot sizes/labels |
-| `gui_settings.js` | 530 | declarative `localStorage` registry (52 settings), shareable URL builder, 16 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
+| `gui_settings.js` | 685 | declarative `localStorage` registry (52 settings), shareable URL builder, 16 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
 | `gui_help.js` | 62 | rule help drawer: open, pin, hold to preview |
 | `gui_share.js` | 197 | url copy, replay/bot links, load from link, bot log |
 | `gui_maps.js` | 505 | saved maps: the four buttons, the `?map=` boot, run capture and restore, status line |
-| `gui_lite.js` | 107 | lite profile: `?lite=` / stored choice, the `#liteMode` box, saved-opening seeds and arming, still backdrop, sound and postcard gates |
+| `gui_lite.js` | 119 | lite profile: `?lite=` / stored choice, the `#liteMode` box, saved-opening seeds and arming, still backdrop (and its visual-trade gate), sound and postcard gates |
 | `gui_science.js` | 454 | hull plot geometry, merit and spec text, accept, sliders |
 | `gui_shop.js` | 752 | cost/cap/pad/gear text, purse checks, shop buttons, EMC claims, part and proto rows |
 | `gui_book.js` | 391 | task board, launch book, money trace, ranked launch list, rail lines |
@@ -82,7 +84,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | `gui_replay.js` | 194 | replay lifecycle, per-shot aim replay, verdicts, skip |
 | `gui_cheat.js` | 77 | cheat panel: +10 cr, communism (all free), test mode (endgame fit), panel locks and url adoption |
 | `gui_hud_game.js` | 220 | scoreboard, score meta, player/rival summaries, the career map-statistics strip |
-| `gui_world.js` | 566 | planet universe and strengths, attach to the trade world, the background trade row (off/port–port line; visual-only 0.8.9 plan), mode/bot/score radios, seed url |
+| `gui_world.js` | 521 | planet universe and strengths, attach to the trade world, the background trade row (off/port–port line/bent/flock; visual-only 0.8.9), mode/bot/score radios, seed url |
 | `gui_career.js` | 523 | career tabs, wait easing and settlement, build/bulk/part/accept/drop, evacuate, act |
 | `gui_predict.js` | 551 | predicted gain/profit/rate readouts, experiment panel, aim trace, rule gating, blocked pad notes |
 | `gui_hud_text.js` | 578 | paint entry, clock and end text, live HUD, launch state, status |
@@ -191,7 +193,7 @@ how a part is wired (`experiments/parts_test.js` checks all of it):
 | touch | run |
 |---|---|
 | `orbit_world`, `orbit_sim`, `orbit_econ` trade laws | `special_planets_test`, `orbit_clock_test`, `politics_test` |
-| background trade display (off/port–port line), no alternate simulation law | `trade_view_dom_test` (page), `trade_route_mask_test` (fast); deferred research in `drafts/deferred/background-trade-trajectories/` |
+| background trade display (off/port–port line/bent/flock; visual-only), no alternate simulation law | `trade_visuals_test` (fast), `trade_view_dom_test` (page), `trade_route_mask_test` (fast); deferred research in `drafts/deferred/background-trade-trajectories/` |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
 | `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test` |
 | `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the pairing table above, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |

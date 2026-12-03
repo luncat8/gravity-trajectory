@@ -85,9 +85,11 @@ function liteArmOpening(seed) {
 	}
 }
 
-/* moving ports are gravity bodies, so only a planet field may hold still */
+/* moving ports are gravity bodies, so only a planet field may hold still.
+ * lite also schedules no visual trade builds or agent steps (0.8.9 §4). */
 function syncStillBackdrop() {
 	scene.setStill(liteMode && mode === MODE_PLANETS);
+	scene.setLite(liteMode);
 }
 
 function applyLite() {

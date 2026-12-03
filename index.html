@@ -427,10 +427,12 @@
 				<label><input id="showLinks" type="checkbox" checked> links</label>
 				<label><input id="showRoutes" type="checkbox" checked> routes</label>
 			</div>
-			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="Show port-to-port trade lines or hide traffic. The economy keeps running in both modes.">
+			<div id="tradeViewRow" class="tradeViewRow" role="radiogroup" aria-label="background trade" title="Show port-to-port trade lines, gravity-bent planet arcs, flock exploration, or hide traffic. The economy keeps running in all modes.">
 				<span class="tradeViewLabel">trade</span>
 				<label><input id="tradeViewOff" type="radio" name="tradeView" value="off"> off</label>
 				<label><input id="tradeViewLines" type="radio" name="tradeView" value="lines" checked> port–port line</label>
+				<label><input id="tradeViewBent" type="radio" name="tradeView" value="bent"> bent line</label>
+				<label><input id="tradeViewFlock" type="radio" name="tradeView" value="flock"> flock</label>
 			</div>
 		</div>
 	</details>
@@ -617,6 +619,7 @@
 <script src="orbit_debris_shapes.js"></script>
 <script src="orbit_econ.js"></script>
 <script src="orbit_sim.js"></script>
+<script src="trade_visuals.js"></script>
 <script src="orbit_view.js"></script>
 <script src="orbit_science.js"></script>
 <script src="orbit_tech.js"></script>

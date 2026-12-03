@@ -175,9 +175,15 @@ function setPeriodicMode(next, rebuild = true) {
 	return true;
 }
 
-/* Background traffic is presentation only; the economy always flies lines. */
-const TRADE_VIEWS = ['off', 'lines'];
-const TRADE_VIEW_IDS = { off: 'tradeViewOff', lines: 'tradeViewLines' };
+/* Background traffic is presentation only; the economy always flies straight
+ * port–port rendezvous. bent/flock bend the drawing, never the schedule. */
+const TRADE_VIEWS = ['off', 'lines', 'bent', 'flock'];
+const TRADE_VIEW_IDS = {
+	off: 'tradeViewOff',
+	lines: 'tradeViewLines',
+	bent: 'tradeViewBent',
+	flock: 'tradeViewFlock'
+};
 let tradeView = readSetting('tradeView');
 
 function syncTradeViewRadios() {
@@ -188,7 +194,7 @@ function syncTradeViewRadios() {
 }
 
 function applyTradeView() {
-	scene.setTraffic(tradeView !== 'off');
+	scene.setTraffic(tradeView);
 	syncTradeViewRadios();
 }
 
@@ -391,6 +397,12 @@ function attachWorld() {
 	helperAttachWorld();
 	helperUpdateUi();
 	applyExperiment();
+	/* the visual trips read the ready FFT grid when periodic planets hold one;
+	 * classic and moving-port fields stay on the cheap geometric fallback */
+	scene.setFieldSource(
+		() => cargoSim.periodicGrid(),
+		() => cargoSim.gravityScale
+	);
 	applyTradeView();
 }
 
