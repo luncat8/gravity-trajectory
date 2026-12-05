@@ -237,6 +237,31 @@ env.runFrames(1, 16);
 	assert.strictEqual(cache(env).time, clockSeconds(env), 'restored clock');
 }
 
+/* --- 6b. rewind: a clock rollback rebuilds at once, not after the throttle ---- */
+{
+	const steps = run(env, 'game.clockSteps');
+	env.click('careerClock');
+	env.runFrames(6, 16);
+	assert.ok(cache(env).ready, 'the cache settled while the clock ran');
+	/* force a build at the current wall time so the throttle window is fresh */
+	const builds0 = cache(env).builds;
+	run(env, 'updateWeatherCache(' + env.now() + ')');
+	assert.ok(cache(env).builds >= builds0, 'the cache builds on request');
+	assert.ok(env.now() - cache(env).startedAt < run(env, 'WEATHER_REFRESH_MS'),
+		'the rebuild throttle is still active');
+	/* a rewind inside the throttle window must not wait for it to expire */
+	const builds = cache(env).builds;
+	run(env, 'game.clockSteps = 2');
+	env.runFrames(1, 16);
+	assert.strictEqual(cache(env).time, clockSeconds(env), 'a rewind rebuilds on the next fast frame');
+	assert.strictEqual(cache(env).builds, builds + 1, 'the rewind build is immediate');
+	assertGridMatches(env, 'rewind');
+	env.click('careerClock');
+	run(env, 'game.clockSteps = ' + steps);
+	env.runFrames(2, 300);
+	assert.strictEqual(cache(env).time, clockSeconds(env), 'restored clock after the rewind test');
+}
+
 /* --- 7. sliced rebuild keeps the old bitmap until the new one is complete -- */
 {
 	const c = cache(env);

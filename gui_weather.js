@@ -272,7 +272,11 @@ function updateWeatherCache(now) {
 	if (weatherGeometryChanged(world)) resetWeatherGeometry(world);
 	const effect = WEATHER_EFFECTS[weatherView];
 	const t = weatherSeconds();
-	const urgent = !c.ready || c.effect !== effect;
+	/* a clock rollback (a replay seek or a restored run) invalidates the bitmap at
+	 * once: the cached frame shows a future the clock no longer has, and the wall-time
+	 * throttle would leave it on screen for a quarter second */
+	const rewound = t < c.time;
+	const urgent = !c.ready || c.effect !== effect || rewound;
 	if (c.buildRow >= 0 && c.buildEffect !== effect) c.buildRow = -1;
 	/* a sliced grid is painted in a frame of its own */
 	if (c.buildRow > c.rows) {
