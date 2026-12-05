@@ -491,6 +491,9 @@ function launchArmedShot() {
 
 function fire(abortStep) {
 	if (game.on && routeRule()) return;
+	/* the classic precalc law refuses physics before its grid is ready; the
+	 * shot is not recorded either, so a held click simply waits */
+	if (!precalcFieldReady) return;
 	clearBurnAim();
 	const slot = activeSlotIndex();
 	const sim = slotSim(slot);

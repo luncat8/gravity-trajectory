@@ -642,6 +642,75 @@
 		return true;
 	};
 
+	/* ── budgeted readiness (0.8.10 browser stage) ── one shared wall-clock
+	 * deadline for every grid prepared inside a scope. The page's frame pump
+	 * and the sliced seat search open a scope; headless setup never does, so
+	 * outside a scope tryReadyPrecalc drains exactly like readyPrecalc and
+	 * every synchronous result is unchanged. Inside a scope each call spends
+	 * what is left of the shared deadline, but always at least
+	 * PRECALC_MIN_SLICE_MS, so a caller that restarts after a pause always
+	 * makes progress, even when earlier work used up the frame. */
+	let precalcDeadline = Infinity;
+	const PRECALC_MIN_SLICE_MS = 1;
+	const PRECALC_SLICE_CELLS = 1 << 30;
+
+	GravitySim.PRECALC_MIN_SLICE_MS = PRECALC_MIN_SLICE_MS;
+
+	/* run fn with a shared budget of budgetMs from now, measured on this
+	 * module's clock (callers may run on another one, e.g. a test's fake
+	 * clock); nested scopes keep the tighter deadline and restore the outer.
+	 * A non-finite or NaN budget opens no scope. */
+	GravitySim.withPrecalcBudget = function (budgetMs, fn) {
+		if (!Number.isFinite(budgetMs)) return fn();
+		const outer = precalcDeadline;
+		const deadline = performance.now() + Math.max(0, budgetMs);
+		precalcDeadline = deadline < outer ? deadline : outer;
+		try {
+			return fn();
+		} finally {
+			precalcDeadline = outer;
+		}
+	};
+
+	/* true while a budgeted scope is open: callers that can pause may */
+	GravitySim.precalcBudgeted = function () {
+		return precalcDeadline !== Infinity;
+	};
+
+	/* one budgeted slice toward readiness. True when no grid is needed or
+	 * the snapshot is ready; false keeps the job (and its progress) for the
+	 * next call. Outside a scope this drains, so it never returns false. */
+	GravitySim.tryReadyPrecalc = function (sim) {
+		if (!sim.precalc || sim.periodic || !sim.fieldStatic) return true;
+		if (precalcDeadline === Infinity) return GravitySim.readyPrecalc(sim);
+		const left = precalcDeadline - performance.now();
+		return sim.preparePrecalc(PRECALC_SLICE_CELLS,
+			left > PRECALC_MIN_SLICE_MS ? left : PRECALC_MIN_SLICE_MS);
+	};
+
+	/* drop an unfinished build without touching an adopted snapshot: a
+	 * cancelled preparation (restart, abandoned planning) frees its buffers
+	 * and the next preparation starts from the field installed then */
+	GravitySim.prototype.cancelPrecalc = function () {
+		if (!this.precalcJob_) return false;
+		this.precalcJob_ = null;
+		return true;
+	};
+
+	/* readiness in [0, 1] for loading feedback: 1 when no grid is needed or
+	 * it is ready, the build fraction of this sim's (or its candidate
+	 * source's) running job otherwise, 0 before any slice ran */
+	GravitySim.prototype.precalcProgress = function () {
+		if (!this.precalc || this.periodic || !this.fieldStatic) return 1;
+		if (this.precalcGrid()) return 1;
+		let job = this.precalcJob_;
+		for (let owner = this.precalcSource_; !job && owner; owner = owner.precalcSource_) {
+			if (owner.precalcGrid() && this.precalcMatches(owner)) return 1;
+			job = owner.precalcJob_;
+		}
+		return job ? job.completedCells / job.totalCells : 0;
+	};
+
 	GravitySim.prototype.precalcMatches = function (source) {
 		if (!source.precalc || source.periodic || !source.fieldStatic ||
 			source.worldW !== this.worldW || source.worldH !== this.worldH ||

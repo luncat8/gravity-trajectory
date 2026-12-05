@@ -239,7 +239,11 @@
 		return entry;
 	}
 
-	function openingSyncField(world) {
+	/* `pausable` (0.8.10 browser stage): the walk's field-install unit may
+	 * return false instead of draining a grid build inside a budgeted scope;
+	 * it repeats the (idempotent) install until true. Synchronous callers
+	 * omit it and always get a ready field. */
+	function openingSyncField(world, pausable) {
 		const extent = openingExtent(openingFieldMask, world);
 		const entry = world ? openingFieldEntry(world, openingFieldMask, extent) : null;
 		if (!entry || openingInstalledEntry !== entry) {
@@ -255,7 +259,9 @@
 			openingInstalledEntry = entry;
 		}
 		openingActiveExitMemo = entry ? entry.memo : openingExitMemo;
+		if (pausable) return openingGridReady(true);
 		openingReadyGrid();
+		return true;
 	}
 
 	/* with the precalc law on, the opening probe samples a grid snapshot: drain
@@ -263,6 +269,25 @@
 	 * when the snapshot is ready or the law is off. */
 	function openingReadyGrid() {
 		if (openingSim.precalc) GravitySim.readyPrecalc(openingSim);
+	}
+
+	/* the resumable form: inside a budgeted scope (the sliced seat search) a
+	 * pausable caller spends only the shared deadline and reports false, so
+	 * the walk yields between distinct masked fields as well as within one
+	 * grid. Every result is unchanged: the job keeps its cells, and paused
+	 * fans resume exactly like a frame-quota pause. */
+	function openingGridReady(pausable) {
+		if (!openingSim.precalc) return true;
+		if (pausable && GravitySim.precalcBudgeted()) return GravitySim.tryReadyPrecalc(openingSim);
+		GravitySim.readyPrecalc(openingSim);
+		return true;
+	}
+
+	/* abandon the probe's unfinished build (restart, cancelled planning); an
+	 * adopted snapshot and the installed field stay, so nothing is rebuilt
+	 * that was already complete. True when a build was dropped. */
+	function cancelOpeningPrecalc() {
+		return openingSim ? openingSim.cancelPrecalc() : false;
 	}
 
 	/* An exit counts for a *new* rail only with a quarter of the kit's power
@@ -380,7 +405,16 @@
 				anyPay.fill(-Infinity);
 				buildPay.fill(-Infinity);
 			}
-			openingReadyGrid();
+			/* a fan bounded by the frame quota may also wait for its grid:
+			 * park it exactly like a quota pause (counted once, resumed at
+			 * the same bearing) while a budgeted scope builds the field */
+			if (!openingGridReady(openingFanQuota !== Infinity)) {
+				entry.fans.set(fanKey, {
+					partial: true, si: si, ai: ai, pay: pay, reach: reach,
+					anyPay: anyPay, buildPay: buildPay, seen: openingSeen.slice()
+				});
+				return OPENING_PAUSED;
+			}
 			const cap = OrbitTech.speedLimit(OrbitTech.BATTERIES[0].capacity,
 				OrbitTech.SHIP_DRY_MASS, OrbitTech.CATAPULTS[0], openingForceScale);
 			const minU = GravitySim.SPEED_MIN * SPEED_STEPS;
@@ -650,7 +684,7 @@
 
 	Object.assign(GravityGame, {
 		HQ_GRAVITY_MAX, openingTracks, openingPrepare, careerOpenings, OPENING_BANDS,
-		exitSpeedHasMargin
+		exitSpeedHasMargin, cancelOpeningPrecalc
 	});
 	Object.assign(inner, {
 		HQ_GRAVITY_MAX, OPENING_ANGLES, OPENING_SPEEDS, OPENING_EXIT_ANGLES, OPENING_EXIT_FRACTIONS,

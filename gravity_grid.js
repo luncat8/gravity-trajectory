@@ -137,6 +137,7 @@
 		return Object.freeze({
 			step,
 			get completedCells() { return cursor; },
+			get totalCells() { return ax.length; },
 			get snapshot() { return snapshot; }
 		});
 	}

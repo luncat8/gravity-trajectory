@@ -554,6 +554,9 @@ function stepCareerPlanning(budgetMs) {
 
 /* cancel the planning state: called on restart, a roster change, or a decision */
 function cancelCareerPlanning() {
+	/* an abandoned search must not keep a half-built probe grid alive (or
+	 * resume it on a later, different field): drop the unfinished build */
+	if (careerPlanSearch) GravityGame.cancelOpeningPrecalc();
 	careerPlanning = false;
 	careerPlanSearch = null;
 	careerPlanSeed = 0;

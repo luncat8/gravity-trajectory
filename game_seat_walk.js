@@ -157,7 +157,9 @@
 					/* the field install is its own unit: a cold prepare plus
 					 * sync used to sit inside the first probe chunk */
 					openingPrepare(world, trade, mask, count, null, sourceSim);
-					openingSyncField(world);
+					/* a budgeted scope may still be building this field's
+					 * grid: repeat the idempotent install next unit */
+					if (!openingSyncField(world, true)) return false;
 					lightPrepared = true;
 					return false;
 				}

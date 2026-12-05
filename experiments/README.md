@@ -72,8 +72,13 @@ high-index sources, unchanged moving/periodic paths and live/full/fast/sliced/bu
 agreement. `precalc_probe_test.js` covers probe propagation and per-law trace
 caches. `precalc_persistence_test.js` covers strict link flags, saved-seat/run
 isolation, exact headless grid-flight resume, recording law invariance, compact
-opening carry and refusal of unsupported browser imports. The grid is not loaded
-by the page until browser readiness/UI integration.
+opening carry and refusal of unsupported browser imports. `precalc_ready_test.js`
+covers budgeted readiness: shared-deadline scopes, minimum slices, cancellation,
+progress, and the sliced seat search pausing on unready masked grids while seating
+the synchronous plan. `precalc_page_test.js` covers the page pump: off is free, on
+holds launches until every live grid is built, field changes re-close the gate,
+abandoned planning cancels the probe build. The page loads the grid; the checkbox,
+settings and URL adoption are the next stage.
 
 `node --expose-gc experiments/precalc_perf_test.js` is a measurement, not a speed
 assertion: alternating paired medians, actual prediction/live step counts, cold

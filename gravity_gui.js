@@ -518,6 +518,12 @@ let careerPlanMode = GravityGame.START_PLANET;
  * wait more (or start fair), and the snapshot plan is the tier that was
  * complete when this decision appeared */
 let careerPlanDecision = null;
+/* 0.8.10 browser stage: the classic precalc law must have every live grid
+ * ready before physics samples it. The frame pump (gui_frame.js) builds them
+ * a few milliseconds per frame under one shared budget; until it reports
+ * ready, launches, predictions, helper scans and the game clock hold. */
+let precalcFieldReady = true;
+let precalcFieldProgress = 1;
 const slotPaused = new Array(MAX_PLAYERS).fill(false);
 /* wall-clock instant the career clock was paused; draw ticks freeze on it
  * so nothing animates while the world clock holds still */
@@ -1130,6 +1136,9 @@ window.addEventListener('keyup', event => {
 	setStartMode,
 	careerPlanning: () => careerPlanning,
 	drainCareerPlanning,
+	precalcReady: () => precalcFieldReady,
+	precalcProgress: () => precalcFieldProgress,
+	pumpPrecalc: budgetMs => pumpPrecalc(budgetMs),
 	slotType: slot => slotTypes[slot],
 	setSlotType: setSlotType,
 	activeSlot: () => activeSlotIndex(),

@@ -276,8 +276,20 @@
 			return (walkIdx + walks[walkIdx].progress()) / walks.length;
 		}
 
+		/* A finite budget is also the precalc deadline (0.8.10 browser stage):
+		 * grid builds share it with the walk and pause a unit instead of
+		 * blocking, and a paused unit resumes on the next step. An infinite
+		 * budget opens no scope, so synchronous planning drains exactly as
+		 * before. Results never depend on where a step paused. */
 		function step(budgetMs) {
 			const limit = budgetMs === undefined ? Infinity : budgetMs;
+			if (Number.isFinite(limit) && limit > 0) {
+				return GravitySim.withPrecalcBudget(limit, () => stepWalk(limit));
+			}
+			return stepWalk(limit);
+		}
+
+		function stepWalk(limit) {
 			const checkClock = Number.isFinite(limit);
 			const started = checkClock ? performance.now() : 0;
 			while (limit > 0 && !tierDone) {

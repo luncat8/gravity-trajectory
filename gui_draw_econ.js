@@ -448,6 +448,7 @@ const fleetRadarRecord = { sim: null, predX: null, predY: null, predCount: 0, bo
 function drawFleetPrediction(f) {
 	const sim = f.sim;
 	if (sim !== radarHoverSim && sim !== radarPressSim) return;
+	if (!precalcFieldReady) return;
 	if (!GravityGame.radarPredict(f, activeSim()) || sim.predCount < 2) return;
 	fleetRadarRecord.sim = sim;
 	fleetRadarRecord.predX = sim.predX;

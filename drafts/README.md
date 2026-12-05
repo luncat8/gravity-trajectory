@@ -36,6 +36,7 @@ Both originals were removed once their text was placed, and
 | 19 | `GUI.md` · `balance.md` · `save.md` · `other.md` · `time-scale-units.md` | small notes: bot-log copy, preview diff, URL vs storage, visit-profit/bribe rebalance, replay/save, endgame, time units |
 | 20 | `new/gravity-precalculate-trade-trajectories.md` | background trade off/port–port line + planned visual-only bent-line/flock variants, the precalculated classic field grid, the GPU engine · new note, not from the split |
 | 21 | `new/balance.md` | commercial EMC cheaper than building EMC-1 (→ partial: price linked to the EMC-1 build in `game_network.js`, calibration in `0.8.3`), visit-profit regeneration speed |
+| 22 | `new/start-splash.md` | start splash: storyline while the page prepares, settings stay live · new note (chat 2026-12-05) |
 
 What is *not* here:
 
@@ -143,6 +144,7 @@ they were first drafted on.
 | `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §trade trajectories (off/port–port line; planned visual-only port–planet~planet–port bent-line and flock modes) |
 | `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
 | `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `new/gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
+| `../0.8.19-plan-start-splash.md` | `0.8` after 0.8.10 browser stage | `new/start-splash.md` (responsive start: storyline splash over the live page while seats and precalc grids prepare in budgeted slices; story text slots empty until written) |
 | `../archive/0.7.44-plan-founding-colony.md` (done) | — | `found-colony-land.md`, `career-economy.md` §2.5 (empty heavy worlds `13 → 16`, single-use colonization kit, founding turns an empty world into a settled colony) |
 | `../archive/0.7.46-plan-fair-start-fallback.md` (superseded) | — | `flight-lab-and-modes.md` §1.4 — **superseded by `../archive/0.7.47-plan-fair-start-modes.md`**; options 2 (repair the map), 4 (`MONEY.initSec`) and 5 (cheaper exact check) stay open, see below |
 | `../archive/0.7.47-plan-fair-start-modes.md` (done) | — | `map-fair-start-modes.md` (composition rule, exit margin, background search, space & capital starts) |

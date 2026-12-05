@@ -659,6 +659,9 @@ function launchRideTitle(career) {
 
 function statusText() {
 	if (careerPlanning) return 'preparing the map · open H for search progress';
+	if (!precalcFieldReady) {
+		return 'preparing gravity field · ' + Math.floor(precalcFieldProgress * 100) + ' %';
+	}
 	if (replay.on) {
 		if (replay.route) return 'replay · tracing plan';
 		return slotSim(activeSlotIndex()).status === STATUS_FLYING

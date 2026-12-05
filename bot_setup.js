@@ -115,6 +115,19 @@
 		this.player.sim.setPrecalc(next, this.probe);
 	};
 
+	/* every bot-owned sim the precalc law reaches, appended to `out` in the
+	 * order setPrecalc wires them (snapshot owners before borrowers), for the
+	 * page's budgeted readiness pump. Allocates nothing. */
+	GravityBot.prototype.collectPrecalcSims = function (out) {
+		out.push(this.probe, this.exitProbe, this.burnShotSim);
+		for (let i = 0; i < this.rivals.length; i++) out.push(this.rivals[i].sim);
+		for (let i = 0; i < this.fleet.length; i++) {
+			if (this.fleet[i] && this.fleet[i].sim) out.push(this.fleet[i].sim);
+		}
+		out.push(this.player.sim);
+		return out;
+	};
+
 	/* Resize every bot-owned sim (FFT 3200×2000, classic 1600×1000). Call
 	 * before setPeriodic so borrowed grids are re-established after. */
 	GravityBot.prototype.setWorldSize = function (w, h) {

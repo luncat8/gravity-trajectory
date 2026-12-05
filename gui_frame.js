@@ -56,6 +56,57 @@ function syncField() {
 	}
 }
 
+/* ── precalc readiness (0.8.10 browser stage) ── every sim the frame can
+ * ask for a classic grid, prepared under one shared budget per frame. The
+ * list is collected afresh each call, so a restart, a roster change or a
+ * field edit never leaves a stale preparation running: an invalidated sim
+ * already dropped its job, and a sim that left the run is simply not
+ * pumped. Off (and periodic, and moving fields) costs one flag check per
+ * sim. Snapshot owners come before borrowers, so adoption is O(1). */
+const PRECALC_FRAME_MS = 6;
+const precalcPumpSims = [];
+
+function collectPrecalcSims(out) {
+	out.length = 0;
+	out.push(cargoSim);
+	bot.collectPrecalcSims(out);
+	const fleet = game.career ? game.career.fleet : null;
+	for (let i = 0; fleet && i < fleet.length; i++) {
+		if (fleet[i] && fleet[i].sim) out.push(fleet[i].sim);
+	}
+	return out;
+}
+
+function pumpPrecalcSims() {
+	const sims = precalcPumpSims;
+	for (let i = 0; i < sims.length; i++) {
+		if (!GravitySim.tryReadyPrecalc(sims[i])) return false;
+	}
+	return true;
+}
+
+/* one budgeted slice toward readiness; true when every live grid is ready */
+function pumpPrecalc(budgetMs) {
+	const sims = collectPrecalcSims(precalcPumpSims);
+	let needed = false;
+	for (let i = 0; i < sims.length && !needed; i++) {
+		const sim = sims[i];
+		if (sim.precalc && !sim.periodic && sim.fieldStatic) needed = true;
+	}
+	let ready = true;
+	if (needed) ready = GravitySim.withPrecalcBudget(budgetMs, pumpPrecalcSims);
+	let progress = 1;
+	if (!ready) {
+		for (let i = 0; i < sims.length; i++) {
+			const p = sims[i].precalcProgress();
+			if (p < progress) progress = p;
+		}
+	}
+	precalcFieldReady = ready;
+	precalcFieldProgress = progress;
+	return ready;
+}
+
 function frame(now) {
 	const frameStart = performance.now();
 	const rawMs = now - lastFrame;
@@ -69,11 +120,16 @@ function frame(now) {
 	/* a paused or freshly loaded career reads the current OBS ranges too */
 	if (game.on) GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	tickCareerPlanning();
-	if (game.on) stepGame(now, dt);
+	/* the classic precalc law: no physics until every live grid is ready */
+	let fieldReady = pumpPrecalc(PRECALC_FRAME_MS);
+	if (game.on && fieldReady) stepGame(now, dt);
 	careerRecordingCapture(false);
-	if (helperState.active) helperTick(HELPER_BUDGET_MS);
+	if (helperState.active && fieldReady) helperTick(HELPER_BUDGET_MS);
 	syncField();
-	if (!game.on) cargoSim.step(dt * playScale());
+	/* syncField may install a new field (port roster): re-check, spending
+	 * only the minimum slice, before anything samples it this frame */
+	if (fieldReady) fieldReady = pumpPrecalc(0);
+	if (!game.on && fieldReady) cargoSim.step(dt * playScale());
 	if (soundFlightSim && soundFlightSim.status !== STATUS_FLYING) {
 		sound.stopFlight();
 		soundFlightSim = null;
@@ -91,7 +147,10 @@ function frame(now) {
 
 	const sim = activeSim();
 	const bodiesMoved = !sim.fieldStatic && sim.fieldT !== sim.predFieldT;
-	if (armed || aiming) {
+	if (!fieldReady) {
+		/* keep the aim dirty: the trace runs on the first ready frame */
+		if (armed || aiming) dirty = true;
+	} else if (armed || aiming) {
 		const stale = aimReportSec !== tradeSim.reportSec || aimTraceStale(bodiesMoved);
 		if (!dirty && autoSkip === 0 && stale) {
 			dirty = true;

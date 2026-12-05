@@ -705,6 +705,11 @@ function radarRecordShown(record) {
 }
 
 function drawRadar() {
+	/* radar paths are predictions: none while a precalc grid is building */
+	if (!precalcFieldReady) {
+		radarOutCount = 0;
+		return;
+	}
 	const career = careerRule() ? activeCareer() : null;
 	if (career) {
 		radarOutCount = career.radar
