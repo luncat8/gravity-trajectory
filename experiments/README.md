@@ -63,6 +63,15 @@ with no fair opening: the registry is also the pool `load map` draws from, so
 
 ## what covers what
 
+`precalc_field_test.js` checks the standalone classic force grid (0.8.10 stage 1):
+25,200 independent oracle samples, signed/dense cancellation fields, bounded jobs,
+source ownership, cell-centred interpolation, scale, open boundaries and browser
+script loading. `precalc_sim_test.js` covers the default-off sim hook: explicit
+readiness, invalidation/cancelled jobs, compatible snapshot adoption, sparse
+high-index sources, unchanged moving/periodic paths and live/full/fast/sliced/burn
+agreement. Probe/cache and URL/replay integration are still open; the grid is not
+loaded by the page until the later integration stage.
+
 | touched | start with |
 |---|---|
 | `orbit_world`, `orbit_sim`, `orbit_econ` trade laws | `special_planets_test`, `orbit_clock_test`, `politics_test` |

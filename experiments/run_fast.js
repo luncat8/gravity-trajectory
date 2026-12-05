@@ -50,6 +50,8 @@ const FAST = [
 	['maxdist_test.js', 0.5],
 	['maxdist_rules_test.js', 0.1],
 	['fft_test.js', 2],
+	['precalc_field_test.js', 1],
+	['precalc_sim_test.js', 2],
 	['periodic_sim_test.js', 0.5],
 	['periodic_roster_test.js', 10],
 	['launch_reason_test.js', 0.2],

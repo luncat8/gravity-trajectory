@@ -51,6 +51,8 @@ experiments/logs/ - without long formatting, keep only useful data that helpful 
 
 root `trade_visuals.js` - visual-only background trade (0.8.9): pooled three-stage paths, flock agents, discovery flashes; public `pairRoute`/`evalTrip` share those paths with the evacuation tow, and `setPace` runs a continuous decorative shuttle on the career's game clock (free-evac hop); reads sim facts, never writes them.
 
+`gravity_grid.js` — 0.8.10 classic force-grid builder (not loaded by the page yet): copied sources, budgeted `createJob().step()`, finished snapshots only, cell-centred Float32 acceleration with allocation-free `sample`. `GravitySim.setPrecalc` is default-off; explicit `preparePrecalc(maxCells, budgetMs)` slices build/adoption before physics, and `precalcGrid()` exposes only a ready compatible snapshot. Pending physics throws instead of changing laws or building synchronously. Fast checks: `precalc_field_test`, `precalc_sim_test`. Probe/cache/URL/UI integration remains open.
+
 ### gravity gui
 
 the gui is split one file per area (0.5, done): 26 `gui_*.js` classic scripts plus
