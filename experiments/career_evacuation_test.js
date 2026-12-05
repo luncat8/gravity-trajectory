@@ -3,14 +3,16 @@
 
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const OrbitWorld = require('../orbit_world.js');
 const { loadPage } = require('./dom_stub.js');
 
 /* The reported replay without its unused book traces. It was recorded under
  * the 0.7.42 `+3.5` draw; `gravity` pins that field (P4 and P10 are heavier
- * under the 0.7.43 stretch, which sends the first shot home). */
+ * under the 0.7.43 stretch, which sends the first shot home). Event balances
+ * reflect current shop/pay laws; the flight inputs and landing steps stay pinned. */
 const data = {
 	v: 3, seed: 999064, rate: 0.5, bot: 'normal', players: ['user', 'bot', 'bot'],
-	mask: '1'.repeat(13) + '0'.repeat(35), seats: [1, 3, 12], targetPay: 1.4672744835753886,
+	mask: '1'.repeat(13).padEnd(OrbitWorld.PLANETS, '0'), seats: [1, 3, 12], targetPay: 1.4672744835753886,
 	gravity: [1, 1, 1, 1, 3.35, 1.1, 2.7, 0.95, 1.2, 0.4, 3.15, 1.25, 1],
 	g: 1, f: 1, w: 1, h: false, source: 0, corruption: false, steps: 11145, watch: 0,
 	actions: [
@@ -37,10 +39,10 @@ const data = {
 		[11, 0, 'fire', 'P1 · v53.7 · purse 6.00', 1, 5.692968222703228, 53.74609375],
 		[3167, 0, 'land', 'P8 · purse 7.48 · 1 pads', 8, 1, 3156],
 		[3167, 0, 'ready', 'shop done · next try in 8.0 s'],
-		[3756, 0, 'fire', 'P8 · v65.0 · purse 0.90', 8, 2.136673450488476, 64.9814453125],
-		[8629, 0, 'land', 'P8 · purse 1.73 · 2 pads', 8, 1, 4873],
-		[8717, 0, 'fire', 'P8 · v61.6 · purse 1.12', 8, 1.6832083564071412, 61.6279296875],
-		[11145, 0, 'land', 'P8 · purse 1.51 · 2 pads', 8, 1, 2428]
+		[3756, 0, 'fire', 'P8 · v65.0 · purse 0.89', 8, 2.136673450488476, 64.9814453125],
+		[8629, 0, 'land', 'P8 · purse 1.78 · 2 pads', 8, 1, 4873],
+		[8717, 0, 'fire', 'P8 · v61.6 · purse 1.17', 8, 1.6832083564071412, 61.6279296875],
+		[11145, 0, 'land', 'P8 · purse 1.55 · 2 pads', 8, 1, 2428]
 	]
 };
 
@@ -78,7 +80,13 @@ assert.match(el('careerMsg').textContent, /step 11145 · YOU history matches \(7
 assert.equal(career.at, 8);
 assert.equal(career.stranded, false);
 assert(Game.careerCanFire(career, sim, 8, Sim.SPEED_MIN), 'the standing rail can still launch');
-const quote = 'evacuate · 1.51 · ' + Math.round(Game.evacuationSeconds(career)) + ' s';
+/* The current commercial fare is cheaper than the recorded purse. Keep
+ * this UI case priced out of both repair and a ticket, with a usable rail. */
+career.ledger.purse = 1;
+assert(Game.repairCost(career) > career.ledger.purse);
+assert(Game.commercialFee(career, career.at, Sim.SPEED_MIN) > career.ledger.purse);
+run('cancelAim(); commsInvalidate(); commsTick(); updateLiveHud()');
+const quote = 'evacuate · 1.00 · ' + Math.round(Game.evacuationSeconds(career)) + ' s';
 assert.equal(el('launch').textContent, quote, 'tow is primary while no other launch action is ready');
 assert.equal(el('launch').disabled, false);
 assert.equal(el('launchMenuBtn').hidden, false);
@@ -96,10 +104,10 @@ run('cancelAim(); updateLiveHud()');
 assert.equal(el('launch').textContent, quote);
 
 const evacSec = Math.round(Game.evacuationSeconds(career));
-assert.match(el('commsCallReason').textContent, new RegExp('back to P8.*tow to HQ\\? 1\\.51 · ' + evacSec + ' s'));
+assert.match(el('commsCallReason').textContent, new RegExp('back to P8.*tow to HQ\\? 1\\.00 · ' + evacSec + ' s'));
 env.click('commsAnswerCall');
-assert.match(el('commsAnswer').textContent, new RegExp('HQ P1 for 1\\.51; it takes ' + evacSec + ' s'));
-assert.match(el('commsCtas').innerHTML, new RegExp('data-comms-act="evac">evacuate · 1\\.51 · ' + evacSec + ' s'));
+assert.match(el('commsAnswer').textContent, new RegExp('HQ P1 for 1\\.00; it takes ' + evacSec + ' s'));
+assert.match(el('commsCtas').innerHTML, new RegExp('data-comms-act="evac">evacuate · 1\\.00 · ' + evacSec + ' s'));
 const purse = career.ledger.purse;
 career.ledger.purse = 0;
 run('commsInvalidate(); commsTick(); updateLiveHud()');

@@ -147,7 +147,7 @@ checks.
 
 ## red on a clean main
 
-Five files are exempt in `run_fast.js` `KNOWN_RED`; each carries the named
+Four files are exempt in `run_fast.js` `KNOWN_RED`; each carries the named
 failure it was reproduced with on a base revision, and a green result means
 the note is stale. A new exemption needs a named failure reproduced on the
 base revision, not just a count.
@@ -163,13 +163,6 @@ base revision, not just a count.
 - `balance_knobs_test.js` — pre-existing, not the 0.8.0 periodic-FFT work:
   the pinned pre-0.7.42 600-step career state hash diverges at base `8d6abdc`
   (reproduced with the step-2 `gravity_sim.js` changes stashed aside).
-- `career_evacuation_test.js` — pre-existing, not the 0.8.17/0.8.18 work:
-  the recorded `v: 3` action payload carries a 48-character mask, and
-  `validCareerActions` has required `mask.length === PLANETS` since 0.8.0
-  raised `PLANETS` to 192, so the replay input is refused with
-  `not a valid replay` before the tow under test. Reproduced on base
-  `e6f8ec1` (2026-11-29). The fix is regenerating the fixture's mask (13
-  settled planets, zero-padded to 192) and re-checking its pinned events.
 - `colony_bench.js` — pre-existing balance inversion, not the 0.8.17/0.8.18
   work: the `rock sites beat ice giants` check measures higher settlement
   rates on ice giants than on rock sites for every drawn seed (1, 7, 42,
@@ -184,6 +177,12 @@ base revision, not just a count.
   passes in the fast tier, so it is no longer exempt.
 
 Previously fixed:
+
+- `career_evacuation_test.js` (2026-12-05): pad the 13-world replay mask to
+  `OrbitWorld.PLANETS`, refresh the four changed event balances, and explicitly
+  set the tow-only UI case below both repair and commercial-ticket cost. The
+  seven-event replay, paid/free quotes, menu and tow-arrival checks all pass;
+  exemption removed.
 
 - `dom_smoke.js` (2026-11-29): `SMOKE OK` again, exemption removed. Three
   stale fixtures, none a game bug. (1) `0.4.17: no landing with a commercial
