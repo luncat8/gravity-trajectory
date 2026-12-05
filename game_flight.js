@@ -23,45 +23,18 @@
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
-	/* the tow sweeps the same bent line the background trade shuttles ride:
-	 * the straight tow chord bulges sideways by this fraction of its length */
-	const EVAC_BEND_FRAC = 0.16;
+	/* the tow rides the cached pair route (§3): TradeVisuals' bent path for
+	 * (from → HQ), the very line the background trade shuttles fly — a
+	 * surface → anchor → planet → anchor → surface sweep that bends with the
+	 * gravity field, never a bespoke curve across the map. Headless runs
+	 * (no TradeVisuals) and space starts fall back to the straight chord. */
+	const evacPos = { x: 0, y: 0, angle: 0 };
 
-	/* snapshots the tow's quadratic bend at evacuation start: the control point
-	 * sits at the chord midpoint, pushed away from the world centre (the same
-	 * outward rule the trade visuals use, so wrapped tows bulge into open
-	 * space); degenerate chords stay straight. Planets drift on the orbit
-	 * clock while the tow keeps its snapshot, like the stored endpoints. */
-	function evacControlPoint(career, sim) {
-		career.evacCtrlX = (career.evacFromX + career.evacToX) / 2;
-		career.evacCtrlY = (career.evacFromY + career.evacToY) / 2;
-		if (!sim) return;
-		const periodic = Boolean(sim.periodic);
-		const width = sim.worldW;
-		const height = sim.worldH;
-		let dx = career.evacToX - career.evacFromX;
-		let dy = career.evacToY - career.evacFromY;
-		if (periodic) {
-			dx = GravitySim.minImage(dx, width);
-			dy = GravitySim.minImage(dy, height);
-		}
-		const len = Math.hypot(dx, dy);
-		if (!(len > 1)) return;
-		let ox = career.evacCtrlX - width * 0.5;
-		let oy = career.evacCtrlY - height * 0.5;
-		if (periodic) {
-			ox = GravitySim.minImage(ox, width);
-			oy = GravitySim.minImage(oy, height);
-		}
-		let olen = Math.hypot(ox, oy);
-		if (olen < 1e-6) {
-			/* midpoint dead-centre: bulge perpendicular, upward of the chord */
-			ox = -dy;
-			oy = dx;
-			olen = Math.hypot(ox, oy);
-		}
-		career.evacCtrlX += ox / olen * len * EVAC_BEND_FRAC;
-		career.evacCtrlY += oy / olen * len * EVAC_BEND_FRAC;
+	function evacEntry(career, sim, target) {
+		const visuals = globalThis.TradeVisuals;
+		if (!visuals || !visuals.pairRoute || !(career.evacFrom >= 0)) return null;
+		if (!(target >= 0) || target === career.evacFrom) return null;
+		return visuals.pairRoute(sim, career.evacFrom, target);
 	}
 
 	/* landing on `planet`: cargo pickup, delivery payout, competition payout */
@@ -315,7 +288,6 @@ function careerAdvanceShip(career, steps, flightStep) {
 			career.evacStartStep = career.evacUntilStep = 0;
 			career.evacDurationSteps = 0;
 			career.evacFromX = career.evacFromY = career.evacToX = career.evacToY = 0;
-			career.evacCtrlX = career.evacCtrlY = 0;
 			career.evacFrom = -1;
 			placeShip(career, sim, target);
 			checkEnded(career);
@@ -329,7 +301,6 @@ function careerAdvanceShip(career, steps, flightStep) {
 		career.evacFromY = career.at >= 0 && hasPlanets ? sim.planetY[career.at] : sim.cargo.y;
 		career.evacToX = hasPlanets ? sim.planetX[target] : 0;
 		career.evacToY = hasPlanets ? sim.planetY[target] : 0;
-		evacControlPoint(career, sim);
 		career.evacFrom = from;
 		career.evacProgress = 0;
 		career.evacuating = true;
@@ -351,16 +322,23 @@ function careerAdvanceShip(career, steps, flightStep) {
 		const progress = career.evacDurationSteps > 0 ? elapsed / career.evacDurationSteps : 1;
 		career.evacProgress = progress;
 		if (sim) {
-			/* quadratic bend through the snapshot control point:
-			 * P(t) = (1−t)²·from + 2(1−t)t·ctrl + t²·to — the same bent
-			 * planet-to-planet sweep the background trade shuttles ride,
-			 * never the straight chord */
-			const t = progress;
-			const u = 1 - t;
-			sim.cargo.x = u * u * career.evacFromX + 2 * u * t * career.evacCtrlX +
-				t * t * career.evacToX;
-			sim.cargo.y = u * u * career.evacFromY + 2 * u * t * career.evacCtrlY +
-				t * t * career.evacToY;
+			/* the cached pair route, sampled through the shared evaluator —
+			 * the drawn polyline and the flown path are the same call (§3);
+			 * without TradeVisuals the straight chord carries the fare law */
+			const entry = evacEntry(career, sim, evacTarget(career));
+			if (entry && globalThis.TradeVisuals) {
+				globalThis.TradeVisuals.evalTrip(sim, entry,
+					career.evacFromX, career.evacFromY,
+					career.evacToX, career.evacToY,
+					career.evacDurationSteps * GravitySim.DT, progress, evacPos);
+				sim.cargo.x = evacPos.x;
+				sim.cargo.y = evacPos.y;
+			} else {
+				sim.cargo.x = career.evacFromX +
+					(career.evacToX - career.evacFromX) * progress;
+				sim.cargo.y = career.evacFromY +
+					(career.evacToY - career.evacFromY) * progress;
+			}
 			sim.evacuationTrip = career;
 		}
 		if (runStep < career.evacUntilStep) return true;

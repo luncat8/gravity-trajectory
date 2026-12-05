@@ -149,7 +149,7 @@
 			!Number.isInteger(snapshot.universe) || snapshot.universe < 4 || snapshot.universe > cap ||
 			!Array.isArray(snapshot.seats) || !snapshot.seats.length ||
 			snapshot.seats.length > GravityBot.MAX_RIVALS + 1 ||
-			!Number.isFinite(snapshot.rate) || snapshot.rate < 0.25 || snapshot.rate > 12 ||
+			!Number.isFinite(snapshot.rate) || snapshot.rate < 0.125 || snapshot.rate > 12 ||
 			!Number.isFinite(snapshot.gs) || snapshot.gs < 0 || snapshot.gs > 9 ||
 			!Number.isFinite(snapshot.fs) || snapshot.fs < 0.25 || snapshot.fs > 3 ||
 			!Number.isFinite(snapshot.ws) || snapshot.ws < 0 || snapshot.ws > 3 ||

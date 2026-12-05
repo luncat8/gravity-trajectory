@@ -49,7 +49,7 @@ is the one draft kept at the root: signed-off decisions, cited by the economy pl
 experiments/ - measurement scripts (node), not loaded by the page.
 experiments/logs/ - without long formatting, keep only useful data that helpful in future to compare and detect improvement vs regression;
 
-root `trade_visuals.js` - visual-only background trade (0.8.9): pooled three-stage paths, flock agents, discovery flashes; reads sim facts, never writes them.
+root `trade_visuals.js` - visual-only background trade (0.8.9): pooled three-stage paths, flock agents, discovery flashes; public `pairRoute`/`evalTrip` share those paths with the evacuation tow, and `setPace` runs a continuous decorative shuttle on the career's game clock (free-evac hop); reads sim facts, never writes them.
 
 ### gravity gui
 
@@ -151,7 +151,7 @@ how a part is wired (`experiments/parts_test.js` checks all of it):
 | deliveries, medics, board | `game_contracts.js` | `bot_career_shop.js` | `gui_book.js`, `gui_career.js` | `fragile_test`, `special_planets_test` |
 | sport race | `game_sport.js` | `bot_career_shot.js` (race entry) | `gui_book.js` | `competition_test` |
 | departure solvency, two-leg quests | `game_departure.js`, `game_legs.js` | `bot_career_assets.js`, `bot_career_plan.js` | `gui_helper.js`, `gui_predict.js` | `two_leg_test`, `career_departure_test` |
-| flight hooks, landing, evacuation | `game_flight.js` | `bot_career_shot.js` | `gui_flight.js`, `gui_career.js` | `career_evacuation_test` |
+| flight hooks, landing, evacuation | `game_flight.js` | `bot_career_shot.js` | `gui_flight.js`, `gui_career.js` | `evac_bend_test` (fast; the tow rides `TradeVisuals.pairRoute`), `career_evacuation_test` |
 | launch book | `game_book.js` | `bot_career_plan.js` | `gui_book.js` | `career_bench` |
 | non-career bots (tour/money/route) | `game_market.js` | `bot_rivals.js`, `bot_route.js` | `gui_route.js`, `gui_hud_game.js` | `bot_bench`, `route_bench` |
 | impulse burns, fuel pricing, rescue | `game_ship.js` | `bot_career_burn.js` | `gui_aim.js`, `gui_flight.js` | `multiplayer_impulse_test`, `career_bot_bench` |
@@ -193,7 +193,7 @@ how a part is wired (`experiments/parts_test.js` checks all of it):
 | touch | run |
 |---|---|
 | `orbit_world`, `orbit_sim`, `orbit_econ` trade laws | `special_planets_test`, `orbit_clock_test`, `politics_test` |
-| background trade display (off/port–port line/bent/flock; visual-only), no alternate simulation law | `trade_visuals_test` (fast), `trade_view_dom_test` (page), `trade_route_mask_test` (fast); deferred research in `drafts/deferred/background-trade-trajectories/` |
+| background trade display (off/port–port line/bent/flock; visual-only), no alternate simulation law, plus the career's paced hop on the game clock | `trade_visuals_test` (fast), `trade_pace_test` (fast; free-evac hop, rate-independent), `trade_view_dom_test` (page), `trade_route_mask_test` (fast); deferred research in `drafts/deferred/background-trade-trajectories/` |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
 | `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test` |
 | `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the pairing table above, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |

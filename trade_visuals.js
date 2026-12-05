@@ -85,6 +85,16 @@
 	const TRIP_READY = 2;
 	const TRIP_DEAD = 3;
 
+	/* paced mode (the career's game clock): every ship slot runs a continuous
+	 * decorative shuttle whose hop lasts the free-evac law's seconds — the
+	 * background can never outrun the tow — while the economy underneath keeps
+	 * its own rate. The visual clock is game seconds; agents read it in
+	 * lab-equivalent trade minutes (the default rate's look). */
+	const PACE_REST_FRAC = 0.05;
+	const PACE_AGENT_SCALE = 0.125;
+	let paceHop = 0;
+	let paceRate = 1;
+
 	const MODE_OFF = 'off';
 	const MODE_LINES = 'lines';
 	const MODE_BENT = 'bent';
@@ -212,6 +222,27 @@
 			lastSimT = null;
 		}
 
+		/* bent/flock always run their visual machinery; lines joins them only
+		 * while a paced hop is on (the career), so the lab's off/lines
+		 * contract — allocate nothing, never touch the world — holds (§5) */
+		function visualsRun() {
+			return mode === MODE_BENT || mode === MODE_FLOCK ||
+				(mode === MODE_LINES && paceHop > 0);
+		}
+
+		/* the decorative hop clock: hopSeconds in game-seconds (0 = the
+		 * economic contract), rate only steers the landing aim ahead of the
+		 * moving destination port */
+		function setPace(hopSeconds, rate) {
+			paceHop = Number.isFinite(hopSeconds) && hopSeconds > 0 ? hopSeconds : 0;
+			if (Number.isFinite(rate) && rate > 0) paceRate = rate;
+			if (!paceHop && (mode === MODE_OFF || mode === MODE_LINES)) dropPool();
+		}
+
+		function paced() {
+			return paceHop > 0;
+		}
+
 		function setMode(next) {
 			if (next !== MODE_OFF && next !== MODE_LINES &&
 				next !== MODE_BENT && next !== MODE_FLOCK) next = MODE_LINES;
@@ -222,7 +253,7 @@
 			/* a mode switch cancels pending work and flashes, never the world */
 			pendCount = 0;
 			actCount = 0;
-			if (mode === MODE_OFF || mode === MODE_LINES) dropPool();
+			if (mode === MODE_OFF || (mode === MODE_LINES && !paced())) dropPool();
 			else if (pool && mode === MODE_BENT && pool.agents) pool.agents.state.fill(0);
 		}
 
@@ -687,7 +718,10 @@
 			return rec;
 		}
 
-		function lookup(rec) {
+		function lookup(rec, sim) {
+			/* lines flies a straight port–planet–planet–port chord and never
+			 * touches the path cache (§2) */
+			if (mode === MODE_LINES && paceHop > 0) return straightEntry(sim, rec.src, rec.dst);
 			const want = mode === MODE_FLOCK ? KIND_FLOCK : KIND_BENT;
 			const idx = cacheFind(rec.src, rec.dst, want);
 			if (idx < 0) return null;
@@ -696,8 +730,25 @@
 			return e;
 		}
 
+		/* the two-point chord of a pair, assembled fresh: lines' paced hop is
+		 * presentational, so it is never cached or built through a job */
+		function straightEntry(sim, from, to) {
+			const e = makeEntry(from, to, KIND_LINE, 0, 2);
+			e.pts = new Float64Array(4);
+			e.pts[0] = sim.planetX[from];
+			e.pts[1] = sim.planetY[from];
+			e.pts[2] = sim.planetX[to];
+			e.pts[3] = sim.planetY[to];
+			e.len = Math.hypot(e.pts[2] - e.pts[0], e.pts[3] - e.pts[1]);
+			e.times = new Float64Array(2);
+			e.times[1] = e.len;
+			e.timeWeight = e.len;
+			e.bytes = 64;
+			return e;
+		}
+
 		function tryAssemble(sim, rec) {
-			const entry = lookup(rec);
+			const entry = lookup(rec, sim);
 			if (entry) {
 				assembleTrip(sim, rec, entry);
 				return;
@@ -794,23 +845,147 @@
 			vertex.y = rec.aimY;
 		}
 
-		/* called per visible flight per frame: identity check only when settled */
-		function observe(sim, ship) {
-			if (mode !== MODE_BENT && mode !== MODE_FLOCK) return;
+		/* ── the shared path evaluator & pair lookup (§3): the flight advance,
+		 * the tow draw and the pair fetch all speak through these — one
+		 * source of truth for the three-stage law ── */
+
+		const evalRec = {
+			state: 0, depart: 0, arrive: 0, target: -1, src: -1, dst: -1,
+			startX: 0, startY: 0, aimX: 0, aimY: 0,
+			entry: null, midCount: 0, offX: 0, offY: 0,
+			span: 0, vertCount: 0, park: 0, scan: 0,
+			times: new Float64Array(TRAIL_CAP + 3)
+		};
+
+		function straightChord(startX, startY, aimX, aimY, p, out) {
+			const t = Number.isFinite(p) ? Math.max(0, Math.min(1, p)) : 0;
+			out.x = startX + (aimX - startX) * t;
+			out.y = startY + (aimY - startY) * t;
+			out.angle = Math.atan2(aimY - startY, aimX - startX);
+			return out;
+		}
+
+		/* position (and heading) along a three-stage trip at progress p ∈ [0,1]:
+		 * start → entry polyline → aim, timed exactly as assembleTrip times a
+		 * flight, so the sampled path and the flown path cannot disagree.
+		 * span only sets the fit (compress/park); callers pass the trip's own
+		 * duration in its own clock units. A degenerate entry — or no
+		 * TradeVisuals-backed path at all — is the straight chord (§1). */
+		function evalTrip(sim, entry, startX, startY, aimX, aimY, span, p, out) {
+			out = out || { x: 0, y: 0, angle: 0 };
+			if (!entry || entry.count < 2 || !(span > 0)) {
+				return straightChord(startX, startY, aimX, aimY, p, out);
+			}
+			const rec = evalRec;
+			rec.depart = 0;
+			rec.arrive = span;
+			rec.startX = startX;
+			rec.startY = startY;
+			rec.aimX = aimX;
+			rec.aimY = aimY;
+			rec.entry = null;
+			rec.scan = 0;
+			assembleTrip(sim, rec, entry);
+			if (rec.state !== TRIP_READY) {
+				return straightChord(startX, startY, aimX, aimY, p, out);
+			}
+			const tau = Math.max(0, Math.min(1, Number.isFinite(p) ? p : 0)) * rec.span;
+			const times = rec.times;
+			const last = rec.vertCount - 1;
+			let i = 0;
+			while (i < last && times[i + 1] < tau) i++;
+			const t0 = times[i];
+			const t1 = times[i + 1];
+			const f = t1 > t0 ? (tau - t0) / (t1 - t0) : 0;
+			vertexAt(rec, i);
+			const x0 = vertex.x;
+			const y0 = vertex.y;
+			vertexAt(rec, i + 1);
+			out.x = x0 + (vertex.x - x0) * f;
+			out.y = y0 + (vertex.y - y0) * f;
+			out.angle = Math.atan2(vertex.y - y0, vertex.x - x0);
+			return out;
+		}
+
+		/* the cached route for a directed pair: reuse what the background
+		 * traffic already flew, otherwise one synchronous bounded build — the
+		 * tow rides the very line the ships fly (§3) */
+		function pairRoute(sim, from, to) {
+			if (!(from >= 0) || !(to >= 0) || from === to) return null;
 			ensurePool();
-			const depart = sim.shipDepart[ship];
-			const target = sim.shipTarget[ship];
+			rev = computeRev(sim);
+			const idx = cacheFind(from, to, KIND_BENT);
+			if (idx >= 0) {
+				const hit = pool.cache[idx];
+				hit.usedAt = ++useCounter;
+				return hit;
+			}
+			const e = buildBent(sim, from, to);
+			cachePut(e);
+			return e;
+		}
+
+		/* called per visible flight per frame: identity check only when settled */
+		function observe(sim, ship, clock) {
+			if (!visualsRun()) return;
+			ensurePool();
 			const rec = tripFor(ship);
-			if (rec.state !== TRIP_FRESH && rec.depart === depart && rec.target === target) return;
-			rec.depart = depart;
-			rec.arrive = sim.shipArrive[ship];
-			rec.target = target;
-			rec.src = sim.portPlanet[sim.shipDock[ship]];
-			rec.dst = sim.portPlanet[target];
-			rec.startX = sim.shipStartX[ship];
-			rec.startY = sim.shipStartY[ship];
-			rec.aimX = sim.shipAimX[ship];
-			rec.aimY = sim.shipAimY[ship];
+			if (paceHop <= 0) {
+				/* the contract: one trip per economic flight (§1) */
+				const depart = sim.shipDepart[ship];
+				const target = sim.shipTarget[ship];
+				if (rec.state !== TRIP_FRESH && rec.depart === depart && rec.target === target) return;
+				rec.depart = depart;
+				rec.arrive = sim.shipArrive[ship];
+				rec.target = target;
+				rec.src = sim.portPlanet[sim.shipDock[ship]];
+				rec.dst = sim.portPlanet[target];
+				rec.startX = sim.shipStartX[ship];
+				rec.startY = sim.shipStartY[ship];
+				rec.aimX = sim.shipAimX[ship];
+				rec.aimY = sim.shipAimY[ship];
+				rec.state = TRIP_WAIT;
+				rec.entry = null;
+				rec.scan = 0;
+				tryAssemble(sim, rec);
+				return;
+			}
+			/* paced (§): a continuous decorative shuttle on the game clock.
+			 * The economy only picks the pair — a hop in progress is never
+			 * interrupted, and the next launch refreshes from the latest
+			 * economic identity. */
+			const t = Number.isFinite(clock) ? clock : 0;
+			const rest = paceHop * PACE_REST_FRAC;
+			if (rec.state === TRIP_READY && t <= rec.depart + rec.span + rest) return;
+			if (rec.state === TRIP_WAIT) return;   /* a job is building it; ensureWaiting self-heals */
+			if (rec.state === TRIP_DEAD && rec.src < 0) return;
+			const flying = sim.shipState[ship] === 1;
+			const dock = sim.shipDock[ship];
+			let src = rec.src;
+			let dstPort = rec.target;
+			if (flying) {
+				const target = sim.shipTarget[ship];
+				if (dock < 0 || target < 0) return;
+				src = sim.portPlanet[dock];
+				dstPort = target;
+			} else if (rec.target >= 0 && dock >= 0) {
+				/* between flights: relaunch from the current dock along the last pair */
+				src = sim.portPlanet[dock];
+			} else {
+				return;   /* no route yet: stay docked */
+			}
+			if (!(src >= 0) || !(dstPort >= 0)) return;
+			rec.depart = t;
+			rec.arrive = t + paceHop;
+			rec.target = dstPort;
+			rec.src = src;
+			rec.dst = sim.portPlanet[dstPort];
+			rec.startX = sim.portX(dock, sim.t);
+			rec.startY = sim.portY(dock, sim.t);
+			/* aim at where the destination port will be when the hop lands */
+			const landT = sim.t + paceHop * paceRate;
+			rec.aimX = sim.portX(dstPort, landT);
+			rec.aimY = sim.portY(dstPort, landT);
 			rec.state = TRIP_WAIT;
 			rec.entry = null;
 			rec.scan = 0;
@@ -905,8 +1080,8 @@
 
 		/* ── tick: bounded batch of builds, agent steps and flashes (§4) ── */
 
-		function tick(sim, nowMs) {
-			if (mode !== MODE_BENT && mode !== MODE_FLOCK) return;
+		function tick(sim, nowMs, clockT) {
+			if (!visualsRun()) return;
 			ensurePool();
 			if (mode === MODE_FLOCK) ensureAgents();
 			const t0 = clock();
@@ -915,18 +1090,23 @@
 			scale = scaleOf();
 			flashNow = nowMs;
 			advanceFlashes(nowMs);
+			/* agents read the clock the markers fly on: the economic sim.t in
+			 * the contract, the game clock in lab-equivalent minutes while
+			 * paced, so an explorer never outpaces a shuttle */
+			const pacedMode = paceHop > 0 && Number.isFinite(clockT);
+			const agentT = pacedMode ? clockT * PACE_AGENT_SCALE : sim.t;
 			let dt = 0;
 			if (lastSimT !== null) {
-				dt = sim.t - lastSimT;
+				dt = agentT - lastSimT;
 				if (!(dt > 0)) dt = 0;
 				else if (dt > DT_CLAMP) dt = DT_CLAMP;
 			}
-			lastSimT = sim.t;
+			lastSimT = agentT;
 			ensureWaiting(sim);
 			runJobs(sim, t0);
 			lastSteps = 0;
 			if (mode === MODE_FLOCK) {
-				maybeSpawn(sim, t0);
+				maybeSpawn(sim, t0, agentT);
 				stepAgents(sim, dt, nowMs, t0);
 				fadeAgents(nowMs);
 			}
@@ -972,15 +1152,15 @@
 
 		/* explorers launch only for pairs a flock flight asked for (§3): a
 		 * bounded request queue, at most one spawn per cadence window */
-		function maybeSpawn(sim, t0) {
+		function maybeSpawn(sim, t0, agentT) {
 			const p = pool;
-			if (p.reqCount === 0 || sim.t < p.agents.nextSpawnT) return;
+			if (p.reqCount === 0 || agentT < p.agents.nextSpawnT) return;
 			if (clock() - t0 > FRAME_BUDGET_MS) return;
 			const from = p.reqFrom[p.reqHead];
 			const to = p.reqTo[p.reqHead];
 			p.reqHead = (p.reqHead + 1) % REQUEST_CAP;
 			p.reqCount--;
-			p.agents.nextSpawnT = sim.t + SPAWN_MIN + rand() * SPAWN_SPREAD;
+			p.agents.nextSpawnT = agentT + SPAWN_MIN + rand() * SPAWN_SPREAD;
 			if (successCount(from, to) >= SUCCESS_VARIANTS) return;
 			if (pairAgents(from, to) >= AGENTS_PER_PAIR) return;
 			spawnAgent(sim, from, to);
@@ -1290,6 +1470,8 @@
 		return {
 			setMode,
 			mode: () => mode,
+			setPace,
+			paced,
 			setFacts,
 			setField,
 			setReducedMotion,
@@ -1303,7 +1485,9 @@
 			flashCount,
 			flashPath,
 			flashAlpha,
-			stats
+			stats,
+			pairRoute,
+			evalTrip
 		};
 	}
 

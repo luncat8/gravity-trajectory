@@ -39,8 +39,8 @@
 	 * are gravity sources, so they share this clock. URLs carry the raw speed;
 	 * the slider shows its multiple of the default. Pad charge and politics
 	 * do not read it. */
-	const TRADE_SPEED_DEFAULT = 0.25;
-	const RATE_TITLE = 'Shared orbit clock: moving ports are gravity sources, so rate and pause change trajectories, not gravity strength. ×1 = raw 0.25, range ×1…×48; raw is trade min per game second in flight, per real second in the idle lab. Pad charge and politics use game time.';
+	const TRADE_SPEED_DEFAULT = 0.125;
+	const RATE_TITLE = 'Shared orbit clock: moving ports are gravity sources, so rate and pause change trajectories, not gravity strength. ×1 = raw 0.125, range ×1…×96; raw is trade min per game second in flight, per real second in the idle lab. Pad charge and politics use game time.';
 	const VIEW_INSET = 14;
 	const VIEW_FOOT_MAX = 120;
 	const VIEW_FOOT_MIN = 76;
@@ -174,11 +174,19 @@
 		return portInPlay(sim.shipTarget[ship]);
 	}
 
-	/* bent/flock trips are presentation only: off, lines and lite keep the
-	 * old straight interpolation and schedule no visual work at all */
+	/* bent/flock trips are presentation only: off and lite keep the old
+	 * straight interpolation and schedule no visual work at all; lines joins
+	 * them only while a paced hop runs (the career's game clock) */
 	function visualActive() {
 		return showTraffic && !liteVisuals &&
-			(tradeViewMode === 'bent' || tradeViewMode === 'flock');
+			(tradeViewMode === 'bent' || tradeViewMode === 'flock' ||
+				(tradeViewMode === 'lines' && TradeVisuals.paced()));
+	}
+
+	/* the visual clock: game seconds while the career's clock drives the
+	 * world, the economic sim clock in the lab */
+	function gameClockSeconds() {
+		return game ? game.clockSteps * DT : 0;
 	}
 
 	/* the world waits for its first reset: the page boot names the seed, and
@@ -398,7 +406,20 @@
 
 	function updateShipPositions() {
 		const periodic = sim.periodic;
+		const visual = visualActive();
+		/* paced (the career's game clock): every slot keeps a decorative
+		 * shuttle on the visual clock, and its marker is the ship — the
+		 * economic pose only shows while a hop is still building */
+		const paced = visual && TradeVisuals.paced();
+		const clock = paced ? gameClockSeconds() : sim.t;
 		for (let ship = 0; ship < sim.shipCount; ship++) {
+			if (paced && shipInPlay(ship)) TradeVisuals.observe(sim, ship, clock);
+			if (paced && shipInPlay(ship) && TradeVisuals.move(ship, clock, tripOut)) {
+				shipPX[ship] = periodic ? wrapX(tripOut.x) : tripOut.x;
+				shipPY[ship] = periodic ? wrapY(tripOut.y) : tripOut.y;
+				shipAngle[ship] = tripOut.angle;
+				continue;
+			}
 			if (sim.shipState[ship] === 0) {
 				const port = sim.shipDock[ship];
 				const angle = sim.shipDockAngle[ship];
@@ -411,9 +432,9 @@
 			}
 			/* 0.8.9: bent/flock markers follow the cached three-stage trip;
 			 * a trip that is still building falls back to the straight line */
-			const visual = visualActive() && shipInPlay(ship);
-			if (visual) TradeVisuals.observe(sim, ship);
-			if (visual && TradeVisuals.move(ship, sim.t, tripOut)) {
+			const trip = visual && !paced && shipInPlay(ship);
+			if (trip) TradeVisuals.observe(sim, ship);
+			if (trip && TradeVisuals.move(ship, sim.t, tripOut)) {
 				shipPX[ship] = periodic ? wrapX(tripOut.x) : tripOut.x;
 				shipPY[ship] = periodic ? wrapY(tripOut.y) : tripOut.y;
 				shipAngle[ship] = tripOut.angle;
@@ -841,14 +862,17 @@
 
 	function drawRoutes() {
 		const visual = visualActive();
+		const paced = visual && TradeVisuals.paced();
 		for (let ship = 0; ship < sim.shipCount; ship++) {
-			if (sim.shipState[ship] === 0) continue;
+			if (!paced && sim.shipState[ship] === 0) continue;
 			if (!shipInPlay(ship)) continue;
+			const path = visual ? TradeVisuals.route(ship) : null;
+			/* a docked slot with no hop of its own has no line to draw */
+			if (!path && sim.shipState[ship] === 0) continue;
 			const good = sim.shipGood[ship];
 			const colour = good === NO_GOOD ? '#8aa6bd' : GOOD_COLORS[good];
 			const aimX = sim.periodic ? wrapX(sim.shipAimX[ship]) : sim.shipAimX[ship];
 			const aimY = sim.periodic ? wrapY(sim.shipAimY[ship]) : sim.shipAimY[ship];
-			const path = visual ? TradeVisuals.route(ship) : null;
 			ctx.beginPath();
 			if (path) {
 				/* unwrapped polyline: one min-image segment per edge, with the
@@ -1285,15 +1309,25 @@
 	}
 
 	/* URLs and physics use raw speed; only the label is a relative multiplier. */
+	/* the paced hop is the free-evac law's seconds — the tow's full ride —
+	 * so background ships take about as long as an evacuation; only the
+	 * career asks for one, and only then does GravityGame need to exist */
+	function paceHopSeconds() {
+		return tradeState.gameClock && globalThis.GravityGame
+			? GravityGame.CAREER.evacFreeSeconds : 0;
+	}
+
 	function setSpeed(value) {
 		tradeState.speed = value;
 		tradeState.rate = value / TRADE_SPEED_DEFAULT;
 		speedLabel.textContent = '×' + tradeState.rate;
 		speedSlider.value = String(value);
+		TradeVisuals.setPace(paceHopSeconds(), tradeState.rate);
 	}
 
 	function setGameClock(on) {
 		tradeState.gameClock = on;
+		TradeVisuals.setPace(paceHopSeconds(), tradeState.rate);
 		pauseButton.disabled = on;
 		refreshPauseHint();
 		moonClockT = sim.t;
@@ -1354,8 +1388,12 @@
 		}
 		const gameClock = tradeState.gameClock;
 		if (!gameClock && !paused && dt > 0) sim.step(dt * tradeState.speed);
-		/* bounded visual builds/agent steps; off, lines and lite never get here */
-		if (visualActive()) TradeVisuals.tick(sim, now);
+		/* bounded visual builds/agent steps; off, lines (unpaced) and lite
+		 * never get here — the paced career passes its game clock so markers
+		 * and explorers move with the tow, never with the economy's rate */
+		if (visualActive()) {
+			TradeVisuals.tick(sim, now, TradeVisuals.paced() ? gameClockSeconds() : undefined);
+		}
 		if (showMoons && dt > 0 && (!gameClock || sim.t !== moonClockT)) stepMoons(dt);
 		moonClockT = sim.t;
 		updatePortPositions();

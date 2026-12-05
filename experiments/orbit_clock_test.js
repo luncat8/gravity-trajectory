@@ -16,22 +16,22 @@ const snapshot = sim => Array.from(sim.predX.slice(0, sim.predCount));
 /* Raw speed and the displayed multiple must not mix when a URL is reopened. */
 const lab = loadPage({ search: '?mode=lab&seed=7&src=ports' });
 lab.runFrames(1, 0);
-assert.strictEqual(lab.context.OrbitScene.trade.speed, 0.25);
+assert.strictEqual(lab.context.OrbitScene.trade.speed, 0.125);
 assert.strictEqual(lab.elements.get('tradeSpeedLabel').textContent, '×1');
 assert.strictEqual(query(lab).get('speed'), null);
 const reopened = loadPage({ search: new URL(lab.context.location.href).search });
 reopened.runFrames(1, 0);
-assert.strictEqual(reopened.context.OrbitScene.trade.speed, 0.25);
-assert.strictEqual(reopened.context.GravityScene.sim.fieldRate, 0.25);
+assert.strictEqual(reopened.context.OrbitScene.trade.speed, 0.125);
+assert.strictEqual(reopened.context.GravityScene.sim.fieldRate, 0.125);
 lab.setValue('tradeSpeed', 2);
 lab.runFrames(1, 0);
-assert.strictEqual(lab.elements.get('tradeSpeedLabel').textContent, '×8');
+assert.strictEqual(lab.elements.get('tradeSpeedLabel').textContent, '×16');
 assert.strictEqual(query(lab).get('speed'), '2');
 assert.strictEqual(lab.context.GravityScene.sim.fieldRate, 2);
 const fast = loadPage({ search: new URL(lab.context.location.href).search });
 fast.runFrames(1, 0);
 assert.strictEqual(fast.context.OrbitScene.trade.speed, 2);
-assert.strictEqual(fast.elements.get('tradeSpeedLabel').textContent, '×8');
+assert.strictEqual(fast.elements.get('tradeSpeedLabel').textContent, '×16');
 assert.strictEqual(fast.context.GravityScene.sim.fieldRate, 2);
 const slow = loadPage({ search: '?mode=lab&seed=7&src=ports' });
 slow.runFrames(1, 0);
@@ -55,7 +55,7 @@ for (let i = 0; i < 120; i++) {
 }
 assert.notStrictEqual(slowSim.cargo.x, fastSim.cargo.x);
 assert.notStrictEqual(slowSim.cargo.y, fastSim.cargo.y);
-assert.ok(Math.abs(slowSim.flightFieldT - slowSim.fieldT - slowSim.flightTime * 0.25) < 1e-9);
+assert.ok(Math.abs(slowSim.flightFieldT - slowSim.fieldT - slowSim.flightTime * 0.125) < 1e-9);
 assert.ok(Math.abs(fastSim.flightFieldT - fastSim.fieldT - fastSim.flightTime * 2) < 1e-9);
 const orbit = fast.context.OrbitScene.sim;
 fastSim.fillStep(fastSim.flightFieldT);
@@ -97,7 +97,7 @@ assert.match(reopened.elements.get('tradePause').title, /gravity.*flight clock/i
 reopened.click('tradePause');
 reopened.runFrames(2, 16);
 assert.ok(reopened.context.OrbitScene.sim.t > pausedT);
-assert.strictEqual(free.fieldRate, 0.25);
+assert.strictEqual(free.fieldRate, 0.125);
 
 /* The warning is visible without hover, described by the input, and still
  * available on the wrapping label when a shared run disables the input. */
@@ -110,7 +110,7 @@ const career = loadPage({ search: '?mode=career&seed=42&rate=1&bot=off' });
 career.runFrames(1, 0);
 const cui = career.elements;
 const cs = career.context.GravityScene;
-assert.strictEqual(cui.get('tradeSpeedLabel').textContent, '×4');
+assert.strictEqual(cui.get('tradeSpeedLabel').textContent, '×8');
 assert(cui.get('tradeSpeed').disabled && cui.get('tradePause').disabled);
 assert.match(cui.get('tradeRateControl').title, /Locked in career.*game clock/);
 assert.match(cui.get('tradeRateHint').textContent, /Locked in career/);

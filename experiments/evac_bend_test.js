@@ -1,6 +1,8 @@
-/* The evacuation tow rides the background-trade bent line: a quadratic through
- * a snapshot control point bulged away from the world centre, never the
- * straight chord, and it still lands on the main HQ. */
+/* The evacuation tow rides the cached pair route: the very bent line the
+ * background trade traffic flies (TradeVisuals' path for from → HQ), so the
+ * ride bends with the gravity field instead of sweeping one straight chord
+ * across the map — and it still lands on the main HQ at the fare's price.
+ * Run: node experiments/evac_bend_test.js */
 'use strict';
 
 const assert = require('assert');
@@ -14,77 +16,119 @@ function get(env, expression) {
 const env = loadPage({ search: '?mode=career&seed=42&bot=off' });
 env.runFrames(1, 0);
 
-/* pick the active planet farthest from HQ so the bend is wide and unambiguous */
+/* pick the far planet whose pair route to HQ bends hardest off its chord:
+ * a wide, unambiguous field bend that a straight tow could never trace */
 const setup = get(env, `(() => {
 	const career = game.career;
 	const sim = GravityScene.sim;
 	const target = GravityGame.evacTarget(career);
-	let best = -1;
-	let bestD = -1;
+	let best = -1, bestOff = -1, bestChord = 0;
 	for (let p = 0; p < sim.planetCount; p++) {
 		if (p === target || p === career.capitalPlanet) continue;
-		const d = Math.hypot(sim.planetX[p] - sim.planetX[target],
+		const chord = Math.hypot(sim.planetX[p] - sim.planetX[target],
 			sim.planetY[p] - sim.planetY[target]);
-		if (d > bestD) { bestD = d; best = p; }
+		if (chord < 400) continue;
+		const entry = TradeVisuals.pairRoute(sim, p, target);
+		if (!entry || entry.count < 4) continue;
+		const ax = sim.planetX[p], ay = sim.planetY[p];
+		const dx = sim.planetX[target] - ax, dy = sim.planetY[target] - ay;
+		const len = Math.hypot(dx, dy) || 1;
+		let mid = 0;
+		const i = Math.floor(entry.count / 2);
+		mid = Math.abs((entry.pts[i * 2] - ax) * dy - (entry.pts[i * 2 + 1] - ay) * dx) / len;
+		const frac = mid / chord;
+		if (frac > bestOff) { bestOff = frac; best = p; bestChord = chord; }
 	}
+	if (best < 0) return { target, best: -1 };
 	GravityGame.placeShip(career, sim, best);
 	career.ledger.purse = GravityGame.CAREER.evacFee;
 	const fee = GravityGame.evacuationCost(career);
 	const ok = GravityGame.evacuate(career, sim, fee, game.clockSteps);
+	const entry = TradeVisuals.pairRoute(sim, best, target);
 	return {
-		ok, from: best, target,
+		ok, from: best, target, chord: bestChord, midFrac: bestOff,
 		fx: career.evacFromX, fy: career.evacFromY,
 		tx: career.evacToX, ty: career.evacToY,
-		cx: career.evacCtrlX, cy: career.evacCtrlY,
-		start: career.evacStartStep, duration: career.evacDurationSteps,
-		paid: career.evacLastPaid,
-		purse: career.ledger.purse
+		ctrlGone: career.evacCtrlX === undefined && career.evacCtrlY === undefined,
+		entryCount: entry ? entry.count : 0,
+		paid: career.evacLastPaid, fee,
+		purse: career.ledger.purse,
+		start: career.evacStartStep, duration: career.evacDurationSteps
 	};
 })()`);
 
 assert.ok(setup.target >= 0, 'the career has a main HQ to evacuate to');
+assert.ok(setup.from >= 0, 'seed 42 has a far pair whose route bends off the chord');
 assert.ok(setup.ok, 'evacuate accepted');
 assert.ok(setup.from >= 0 && setup.from !== setup.target, 'tow starts away from HQ');
-assert.strictEqual(setup.paid, setup.target >= 0 ? setup.paid : 0);
+assert.ok(setup.ctrlGone, 'the bespoke quadratic control point is gone');
+assert.ok(setup.midFrac > 0.03 && setup.midFrac < 0.25,
+	'the chosen pair route bends 3–25% off its chord: ' + setup.midFrac);
+assert.ok(setup.entryCount >= 4, 'the pair route is a real polyline');
+assert.strictEqual(setup.paid, setup.fee, 'the full fare leaves the purse');
+assert.ok(setup.purse <= setup.fee, 'the purse paid up');
+assert.ok(setup.duration > 0, 'the ride has a duration');
 
-/* the control point sits off the chord midpoint: a real bulge, never degenerate */
-const chordMidX = (setup.fx + setup.tx) / 2;
-const chordMidY = (setup.fy + setup.ty) / 2;
-const chordLen = Math.hypot(setup.tx - setup.fx, setup.ty - setup.fy);
-assert.ok(chordLen > 1, 'the tow spans two distinct planets');
-const bend = Math.hypot(setup.cx - chordMidX, setup.cy - chordMidY);
-assert.ok(bend > chordLen * 0.05 && bend <= chordLen * 0.16 + 1e-6,
-	'bulge is the trade-visuals fraction of the chord: ' + bend / chordLen);
-
-/* every sampled cargo position lies exactly on that quadratic — the tow is
- * the bent trajectory, and at mid-trip it is far off the straight chord */
+/* min distance from a point to the cached route polyline: the tow must ride
+ * the very line the trade visuals hold, never a curve of its own */
 const samples = get(env, `(() => {
 	const career = game.career;
 	const sim = GravityScene.sim;
+	const entry = TradeVisuals.pairRoute(sim, career.evacFrom, GravityGame.evacTarget(career));
+	function minDist(x, y) {
+		let best = 1e9;
+		for (let i = 1; i < entry.count; i++) {
+			const x0 = entry.pts[(i - 1) * 2], y0 = entry.pts[(i - 1) * 2 + 1];
+			const x1 = entry.pts[i * 2], y1 = entry.pts[i * 2 + 1];
+			const vx = x1 - x0, vy = y1 - y0;
+			const l2 = vx * vx + vy * vy || 1;
+			let t = ((x - x0) * vx + (y - y0) * vy) / l2;
+			t = t < 0 ? 0 : t > 1 ? 1 : t;
+			best = Math.min(best, Math.hypot(x - (x0 + vx * t), y - (y0 + vy * t)));
+		}
+		return best;
+	}
 	const out = [];
-	for (let k = 0; k <= 8; k++) {
-		GravityGame.advanceEvacuation(career, sim,
-			career.evacStartStep + Math.round(career.evacDurationSteps * k / 8));
-		out.push({ x: sim.cargo.x, y: sim.cargo.y, t: k / 8 });
+	for (const p of [0.35, 0.5, 0.65]) {
+		const step = career.evacStartStep + Math.round(career.evacDurationSteps * p);
+		GravityGame.advanceEvacuation(career, sim, step, tradeSim);
+		const x = sim.cargo.x, y = sim.cargo.y;
+		/* off-chord at this sample */
+		const ax = career.evacFromX, ay = career.evacFromY;
+		const dx = career.evacToX - ax, dy = career.evacToY - ay;
+		const len = Math.hypot(dx, dy) || 1;
+		const off = Math.abs((x - ax) * dy - (y - ay) * dx) / len;
+		out.push({ p, onRoute: minDist(x, y), offChord: off });
 	}
 	return out;
 })()`);
 
 for (const s of samples) {
-	const u = 1 - s.t;
-	const bx = u * u * setup.fx + 2 * u * s.t * setup.cx + s.t * s.t * setup.tx;
-	const by = u * u * setup.fy + 2 * u * s.t * setup.cy + s.t * s.t * setup.ty;
-	assert.ok(Math.abs(s.x - bx) < 1e-9 && Math.abs(s.y - by) < 1e-9,
-		'cargo follows the quadratic bend at t=' + s.t);
-	if (s.t > 0.25 && s.t < 0.75) {
-		const chordX = setup.fx + (setup.tx - setup.fx) * s.t;
-		const chordY = setup.fy + (setup.ty - setup.fy) * s.t;
-		assert.ok(Math.hypot(s.x - chordX, s.y - chordY) > chordLen * 0.03,
-			'mid-trip cargo is visibly off the chord at t=' + s.t);
+	if (s.p === 0.5) {
+		/* the middle of the ride: on the cached polyline (never a quadratic
+		 * of its own) and visibly off the straight chord (never a chord) */
+		assert.ok(s.onRoute < 0.5,
+			'the tow sits on the cached pair route at mid-trip: ' + s.onRoute + ' px off');
+		assert.ok(s.offChord > setup.chord * 0.03,
+			'the tow is visibly off the straight chord at mid-trip: ' + s.offChord);
+	} else {
+		/* the shuttles approach and leave the polyline; stay in its corridor */
+		assert.ok(s.onRoute < setup.chord * 0.25,
+			'the tow stays in the route corridor at p=' + s.p + ': ' + s.onRoute + ' px off');
 	}
 }
 
-/* the trip ends on the main HQ, with the fare spent */
+/* the draw helpers speak the same path: a finite heading from the evaluator,
+ * and the polyline trace runs without touching the control point it lost */
+const heading = get(env, `(() => {
+	const trip = game.career;
+	const a = evacBendAngle(trip, 0.5);
+	traceEvacBend(trip, 0.5);
+	return Number.isFinite(a);
+})()`);
+assert.ok(heading, 'the page exposes a finite tow heading from the shared path');
+
+/* the ride ends on the main HQ, with the fare already spent */
 const finish = get(env, `(() => {
 	const career = game.career;
 	const sim = GravityScene.sim;
@@ -93,8 +137,8 @@ const finish = get(env, `(() => {
 		at: career.at, hq: career.hq, evacuating: career.evacuating,
 		progress: career.evacProgress,
 		purse: career.ledger.purse,
-		bendAngleIsFn: typeof evacBendAngle === 'function',
-		traceBendIsFn: typeof traceEvacBend === 'function'
+		cargoX: sim.cargo.x, cargoY: sim.cargo.y,
+		toX: career.evacToX, toY: career.evacToY
 	};
 })()`);
 
@@ -103,6 +147,7 @@ assert.strictEqual(finish.hq, setup.target, 'the landing is the career HQ itself
 assert.strictEqual(finish.evacuating, false, 'the ride is over');
 assert.strictEqual(finish.progress, 0, 'arrival cleared the trip state');
 assert.strictEqual(finish.purse, setup.purse, 'the fare left the purse at the start');
-assert.ok(finish.bendAngleIsFn && finish.traceBendIsFn, 'the page exposes the bend draw helpers');
+	assert.strictEqual(finish.cargoX, setup.tx, 'the cargo sits on the HQ at arrival');
+	assert.strictEqual(finish.cargoY, setup.ty, 'the cargo sits on the HQ at arrival');
 
-console.log('EVAC BEND OK · tow rides the bent trade-style line and lands on the main HQ');
+console.log('EVAC BEND OK · tow rides the cached trade pair route and lands on the main HQ');

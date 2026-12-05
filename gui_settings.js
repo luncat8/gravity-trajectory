@@ -108,7 +108,7 @@ const SETTINGS_DEFS = {
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
 	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
 	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
-	tradeSpeed: numField('gravity.speed', 0.25, 0.25, 12),
+	tradeSpeed: numField('gravity.speed', 0.125, 0.125, 12),
 
 	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),

@@ -282,6 +282,10 @@
 		const fee = price(career, CAREER.evacFee);
 		if (fee <= 0) return CAREER.evacFreeSeconds;
 		const fractionPaid = Math.min(1, Math.max(0, paid / fee));
+		/* the endpoints are the law, exactly: interpolating through the
+		 * subtraction loses 9.6's trailing bits to float noise */
+		if (fractionPaid >= 1) return CAREER.evacFullSeconds;
+		if (fractionPaid <= 0) return CAREER.evacFreeSeconds;
 		return CAREER.evacFreeSeconds -
 			(CAREER.evacFreeSeconds - CAREER.evacFullSeconds) * fractionPaid;
 	}

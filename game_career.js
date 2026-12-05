@@ -95,7 +95,7 @@
 		'arrested', 'arrestUntilStep',
 		'evacuating', 'evacUntilStep', 'evacStartStep', 'evacDurationSteps',
 		'evacFromX', 'evacFromY', 'evacToX', 'evacToY', 'evacLastPaid', 'evacLastSteps',
-		'evacFrom', 'evacCtrlX', 'evacCtrlY', 'evacProgress'
+		'evacFrom', 'evacProgress'
 	];
 	const LEDGER_KEYS = ['fee', 'shotGain', 'shotVisits', 'lastPlanet', 'reports'];
 
@@ -415,8 +415,6 @@
 			evacFromY: 0,
 			evacToX: 0,
 			evacToY: 0,
-			evacCtrlX: 0,
-			evacCtrlY: 0,
 			evacProgress: 0,
 			evacDurationSteps: 0,
 			evacLastPaid: 0,
@@ -723,7 +721,6 @@
 		career.evacDurationSteps = 0;
 		career.evacStartStep = 0;
 		career.evacFromX = career.evacFromY = career.evacToX = career.evacToY = 0;
-		career.evacCtrlX = career.evacCtrlY = 0;
 		career.evacProgress = 0;
 		career.evacFrom = -1;
 		if (sim && sim.evacuationTrip === career) sim.evacuationTrip = null;

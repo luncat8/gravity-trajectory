@@ -3035,8 +3035,8 @@ function protoOf(career, family, id) {
 		'career wait did not hide outside career');
 	check(bui.get('playbackGroup').hidden === false && bui.get('playTag').textContent === '×1',
 		'flight playback did not stay in lab');
-	check(bui.get('tradeSpeedLabel').textContent === '×4', 'linked rate 1 must show ×4 of the 0.25 default');
-	bar.setValue('tradeSpeed', 0.25);
+	check(bui.get('tradeSpeedLabel').textContent === '×8', 'linked rate 1 must show ×8 of the 0.125 default');
+	bar.setValue('tradeSpeed', 0.125);
 	check(bui.get('tradeSpeedLabel').textContent === '×1', 'default trade rate label');
 	console.log('0.4.16 verified: wait + flight playback in the bottom game bar · ' +
 		'2 s eased fast-forward · cost-blocked prices red');

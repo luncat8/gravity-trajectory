@@ -72,6 +72,7 @@ const FAST = [
 		['trade_route_mask_test.js', 0.6],
 		['trade_visuals_test.js', 0.6],
 		['evac_bend_test.js', 1],
+		['trade_pace_test.js', 6],
 	['balance_lab_test.js', 2],
 	['career_stats_test.js', 3],
 	['career_wear_test.js', 6],

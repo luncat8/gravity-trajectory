@@ -278,33 +278,65 @@ function traceWorldSegment(x0, y0, x1, y1) {
 	}
 }
 
-/* the evacuation tow rides the background-trade bent line: a quadratic through
- * the career's snapshot control point, sampled and seam-split segment by
- * segment; `uptoT` in [0,1] draws only the part already flown */
+/* the tow rides the cached pair route (§3): TradeVisuals' bent path for the
+ * pair, sampled through the shared evaluator — the same call the flight
+ * advance makes, so the drawn line and the flown line cannot disagree.
+ * Headless fallback (no TradeVisuals) is the straight chord. */
+function evacRouteEntry(trip) {
+	const visuals = globalThis.TradeVisuals;
+	if (!visuals || !visuals.pairRoute || !(trip.evacFrom >= 0)) return null;
+	const target = GravityGame.evacTarget(trip);
+	if (!(target >= 0) || target === trip.evacFrom) return null;
+	return visuals.pairRoute(cargoSim, trip.evacFrom, target);
+}
+
+const evacSample = { x: 0, y: 0, angle: 0 };
+
+/* samples the tow's real path, seam-split segment by segment; `uptoT` in
+ * [0,1] draws only the part already flown */
 function traceEvacBend(trip, uptoT) {
 	const steps = 12;
-	const fx = trip.evacFromX, fy = trip.evacFromY;
-	const cx = trip.evacCtrlX, cy = trip.evacCtrlY;
-	const tx = trip.evacToX, ty = trip.evacToY;
-	let lastX = fx, lastY = fy;
+	const visuals = globalThis.TradeVisuals;
+	const entry = evacRouteEntry(trip);
+	const span = trip.evacDurationSteps * GravitySim.DT;
+	let lastX = trip.evacFromX, lastY = trip.evacFromY;
 	for (let i = 1; i <= steps; i++) {
 		const t = i / steps * uptoT;
-		const u = 1 - t;
-		const bx = u * u * fx + 2 * u * t * cx + t * t * tx;
-		const by = u * u * fy + 2 * u * t * cy + t * t * ty;
+		let bx, by;
+		if (entry && visuals) {
+			visuals.evalTrip(cargoSim, entry, trip.evacFromX, trip.evacFromY,
+				trip.evacToX, trip.evacToY, span, t, evacSample);
+			bx = evacSample.x;
+			by = evacSample.y;
+		} else {
+			bx = trip.evacFromX + (trip.evacToX - trip.evacFromX) * t;
+			by = trip.evacFromY + (trip.evacToY - trip.evacFromY) * t;
+		}
 		traceWorldSegment(lastX, lastY, bx, by);
 		lastX = bx;
 		lastY = by;
 	}
 }
 
-/* the tow's instantaneous heading along that same quadratic at t */
+/* the tow's instantaneous heading along that same path at t */
 function evacBendAngle(trip, t) {
-	const dx = 2 * (1 - t) * (trip.evacCtrlX - trip.evacFromX) +
-		2 * t * (trip.evacToX - trip.evacCtrlX);
-	const dy = 2 * (1 - t) * (trip.evacCtrlY - trip.evacFromY) +
-		2 * t * (trip.evacToY - trip.evacCtrlY);
-	return Math.atan2(dy, dx);
+	const visuals = globalThis.TradeVisuals;
+	const entry = evacRouteEntry(trip);
+	if (entry && visuals) {
+		const span = trip.evacDurationSteps * GravitySim.DT;
+		const t0 = Math.max(0, Math.min(1, t));
+		const t1 = Math.min(1, t0 + 0.01);
+		visuals.evalTrip(cargoSim, entry, trip.evacFromX, trip.evacFromY,
+			trip.evacToX, trip.evacToY, span, t0, evacSample);
+		const ax = evacSample.x, ay = evacSample.y;
+		visuals.evalTrip(cargoSim, entry, trip.evacFromX, trip.evacFromY,
+			trip.evacToX, trip.evacToY, span, t1, evacSample);
+		if (Math.hypot(evacSample.x - ax, evacSample.y - ay) > 1e-9) {
+			return Math.atan2(evacSample.y - ay, evacSample.x - ax);
+		}
+	}
+	return Math.atan2(trip.evacToY - trip.evacFromY,
+		trip.evacToX - trip.evacFromX);
 }
 
 /* traces a path array, breaking wrapped steps at the seam instead of drawing chords */
