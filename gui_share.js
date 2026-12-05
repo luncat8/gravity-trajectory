@@ -50,6 +50,7 @@ function copyLink() {
 		player: game.player,
 		cheat: game.cheat,
 		periodic: game.periodic,
+		precalc: cargoSim.precalc,
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale,
 		spaceWearScale: game.spaceWearScale,
@@ -176,6 +177,11 @@ function copyBotLog() {
 function loadLink(hash = location.hash) {
 	if (!GravityGame.isGameLink(hash)) return false;
 	const params = new URLSearchParams(String(hash).replace(/^#/, ''));
+	if (params.has('pg') && params.get('pg') !== '0') {
+		linkNote = 'precalc field is not available in the browser yet';
+		refreshGameUi();
+		return false;
+	}
 	const movieText = params.get('replay');
 	if (movieText !== null) {
 		const movie = CareerReplay.decode(movieText);
@@ -294,6 +300,12 @@ function loadSearchParams() {
 		loadingUrl = true;
 		setViewMode(viewParam);
 		loadingUrl = false;
+	}
+	/* Grid-law imports wait for budgeted browser readiness integration. */
+	if (params.has('pg') && readUrlBool(params, 'pg', false) !== false) {
+		linkNote = 'precalc field is not available in the browser yet';
+		refreshGameUi();
+		return false;
 	}
 	/* a saved map is a local file, not a shareable seed: it wins over the rest */
 	if (params.has('map')) return loadSavedMapParam(params);

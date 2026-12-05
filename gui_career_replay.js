@@ -119,6 +119,7 @@ function copyCareerReplay() {
 		seed: game.seed, rate: scene.trade.speed, rule: game.rule, bot: game.bot,
 		player: game.player, cheat: game.cheat,
 		periodic: Boolean(shared.start && shared.start.fft),
+		precalc: Boolean(shared.start && shared.start.pg),
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale, spaceWearScale: game.spaceWearScale,
 		padScale: game.padScale, rotScale: game.rotScale, payScale: game.payScale,
@@ -138,6 +139,7 @@ function careerOpening(start) {
 	return {
 		seed: start.seed, rate: start.rate, bot: start.bot,
 		...(start.fft ? { fft: true } : {}),
+		...(start.pg ? { pg: true } : {}),
 		players: start.state.run.slots.slice(0, start.seats.length),
 		mask: start.state.mask, seats: start.seats, targetPay: start.targetPay,
 		g: start.gs, f: start.fs, w: start.ws,
@@ -197,7 +199,8 @@ function validCareerActions(data) {
 		!Number.isFinite(data.targetPay) || !Number.isInteger(data.watch) || data.watch < 0 || data.watch >= MAX_PLAYERS ||
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
 	const replayPeriodic = data.fft === true;
-	if (data.fft !== undefined && typeof data.fft !== 'boolean') return false;
+	if ((data.fft !== undefined && typeof data.fft !== 'boolean') ||
+		(data.pg !== undefined && typeof data.pg !== 'boolean') || (data.fft && data.pg)) return false;
 	const cap = replayPeriodic ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (!data.seats.every(p => p < cap)) return false;
 	let maxActive = -1;
@@ -235,7 +238,7 @@ function validCareerActions(data) {
 }
 
 function startCareerActionsReplay(data) {
-	if (!validCareerActions(data)) return false;
+	if (!validCareerActions(data) || data.pg) return false;
 	const universe = data.mask.split('1').length - 1;
 	const replayPeriodic = data.fft === true;
 	careerActionReplayReset();

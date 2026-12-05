@@ -155,7 +155,7 @@ const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'fft', 'bt',
-	'ga', 'gb', 'gh'
+	'ga', 'gb', 'gh', 'pg'
 ];
 
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */

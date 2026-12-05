@@ -23,7 +23,7 @@ let liteMode = liteParam === null ? readSetting('lite') : liteParam === '1';
 /* saved openings a career on this roster and these scales can be seated from */
 function liteRecords(universe, seats) {
 	return savedMapList().filter(record => record.kind === 'start' &&
-		Boolean(record.fft) === periodicMode &&
+		Boolean(record.fft) === periodicMode && !record.pg &&
 		record.universe === universe && record.seats.length === seats &&
 		!Array.isArray(record.gravity) &&
 		(record.gs ?? 1) === gravityScale && (record.fs ?? 1) === forceScale &&

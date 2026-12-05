@@ -53,6 +53,8 @@ const FAST = [
 	['precalc_field_test.js', 1],
 	['precalc_sim_test.js', 2],
 	['precalc_probe_test.js', 2],
+	['precalc_persistence_test.js', 2],
+	['precalc_perf_fixture_test.js', 1],
 	['periodic_sim_test.js', 0.5],
 	['periodic_roster_test.js', 10],
 	['launch_reason_test.js', 0.2],

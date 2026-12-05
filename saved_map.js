@@ -207,6 +207,8 @@
 		if (info.fft === true || info.periodic === true || (info.trade && info.trade.periodic === true)) {
 			fields.fft = true;
 		}
+		if (!fields.fft && (info.pg === true || info.precalc === true ||
+			(info.cargo && info.cargo.precalc))) fields.pg = true;
 		/* start-gift budgets [all, bot, human]; absent = no gifts */
 		const gift = info.gift;
 		if (gift && (gift[0] > 0 || gift[1] > 0 || gift[2] > 0)) fields.gift = gift.slice(0, 3);
@@ -228,7 +230,7 @@
 
 	function mapLabel(fields) {
 		return 'seed ' + fields.seed + ' · ' + fields.universe + ' planets · ' +
-			fields.seats.length + ' seats' + (fields.fft ? ' · fft' : '');
+			fields.seats.length + ' seats' + (fields.fft ? ' · fft' : fields.pg ? ' · pg' : '');
 	}
 
 	function startRecord(info) {
@@ -337,6 +339,14 @@
 		return record;
 	}
 
+	function matchesLaw(record, sim) {
+		if ((record.fft !== undefined && typeof record.fft !== 'boolean') ||
+			(record.pg !== undefined && typeof record.pg !== 'boolean') ||
+			(record.fft && record.pg)) return false;
+		return Boolean(record.fft) === Boolean(sim && sim.periodic) &&
+			Boolean(record.pg) === Boolean(sim && !sim.periodic && sim.precalc);
+	}
+
 	/* The saved state is written into the live objects a fresh `startGame` just
 	 * built: `game.career`, the galaxy, the market and the trade sim are held by
 	 * closures, so they must be mutated, never replaced. */
@@ -344,7 +354,11 @@
 		const state = record.state;
 		if (!state) return false;
 		const trade = info.trade;
-		if (Boolean(record.fft) !== Boolean(trade && trade.periodic)) return false;
+		if (Boolean(record.fft) !== Boolean(trade && trade.periodic) ||
+			!matchesLaw(record, info.cargo)) return false;
+		for (let i = 0; i < info.sims.length; i++) {
+			if (!matchesLaw(record, info.sims[i])) return false;
+		}
 		if (state.tradeRand !== null && typeof trade.rand.setState === 'function') {
 			trade.rand.setState(state.tradeRand);
 		}
@@ -470,7 +484,7 @@
 		const record = armed;
 		if (!record || !record.seats || record.seats.length !== wanted) return null;
 		const recordPeriodic = record.fft === true;
-		if (recordPeriodic !== Boolean(sourceSim && sourceSim.periodic)) return null;
+		if (!matchesLaw(record, sourceSim)) return null;
 		if (trade && recordPeriodic !== Boolean(trade.periodic)) return null;
 		if ((world.seed >>> 0) !== (record.seed >>> 0) || count !== record.universe) return null;
 		if (record.state && record.state.mask && record.state.mask !== maskBits(mask)) return null;

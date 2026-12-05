@@ -235,11 +235,12 @@ const STATS_SAMPLES = 256;
 		const fftPart = ruleIsMaxDist(game.rule)
 			? '&fft=' + (game.periodic ? '1' : '0')
 			: (game.periodic ? '&fft=1' : '');
+		const pgPart = !game.periodic && game.precalc ? '&pg=1' : '';
 		const botPart = game.bot && game.bot !== BOT_OFF ? '&bot=' + game.bot : '';
 		const playerPart = game.player === PLAYER_BOT ? '&you=' + PLAYER_BOT : '';
 		const cheatPart = game.rule === RULE_CAREER && game.cheat ? '&cheat=' + game.cheat : '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
-			rulePart + fftPart + botPart + playerPart + cheatPart +
+			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(game.rule === RULE_CAREER
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
@@ -317,7 +318,10 @@ const STATS_SAMPLES = 256;
 		const fftText = params.get('fft');
 		if (fftText !== null && fftText !== '1' && fftText !== '0') return null;
 		const periodic = fftText === null ? Boolean(rule.maxDist) : fftText === '1';
-		if (periodic && rule.name === RULE_ROUTE) return null;
+		const pgText = params.get('pg');
+		if (pgText !== null && pgText !== '1' && pgText !== '0') return null;
+		const precalc = pgText === '1';
+		if (periodic && (precalc || rule.name === RULE_ROUTE)) return null;
 		const botText = params.get('bot');
 		const bot = botText === null ? BOT_OFF : BOTS[botText];
 		if (!bot) return null;
@@ -367,7 +371,7 @@ const STATS_SAMPLES = 256;
 		const endMatch = END_FORM.exec(params.get('end') || '');
 		const end = endMatch ? { visited: Number(endMatch[1]), steps: Number(endMatch[2]) } : null;
 		if (end && end.visited > GravitySim.MAX_BODIES) return null;
-		return { seed: seed, rate: rate, rule: rule.name, periodic: periodic,
+		return { seed: seed, rate: rate, rule: rule.name, periodic: periodic, precalc: precalc,
 			bot: bot, player: player, cheat: cheat,
 			gravityScale: gravityScale, forceScale: forceScale, spaceWearScale: spaceWearScale,
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,

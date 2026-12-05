@@ -69,8 +69,17 @@ source ownership, cell-centred interpolation, scale, open boundaries and browser
 script loading. `precalc_sim_test.js` covers the default-off sim hook: explicit
 readiness, invalidation/cancelled jobs, compatible snapshot adoption, sparse
 high-index sources, unchanged moving/periodic paths and live/full/fast/sliced/burn
-agreement. Probe/cache and URL/replay integration are still open; the grid is not
-loaded by the page until the later integration stage.
+agreement. `precalc_probe_test.js` covers probe propagation and per-law trace
+caches. `precalc_persistence_test.js` covers strict link flags, saved-seat/run
+isolation, exact headless grid-flight resume, recording law invariance, compact
+opening carry and refusal of unsupported browser imports. The grid is not loaded
+by the page until browser readiness/UI integration.
+
+`node --expose-gc experiments/precalc_perf_test.js` is a measurement, not a speed
+assertion: alternating paired medians, actual prediction/live step counts, cold
+opening fixtures separately from cache hits, in-grid field samples, retained
+(not peak) opening buffers and a real periodic-FFT context. `precalc_perf_fixture_test.js`
+guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 
 | touched | start with |
 |---|---|

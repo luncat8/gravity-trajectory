@@ -542,6 +542,7 @@
 			bot: GravityGame.BOT_OFF,
 			player: GravityGame.PLAYER_USER,
 			periodic: this.periodic,
+			precalc: this.precalc,
 			gravityScale: gravityScale,
 			forceScale: forceScale,
 			spaceWearScale: spaceWearScale,

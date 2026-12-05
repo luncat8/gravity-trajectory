@@ -142,7 +142,9 @@
 
 	function validSnapshot(snapshot) {
 		if (!snapshot || snapshot.kind !== 'run' || snapshot.rule !== 'career' ||
-			(snapshot.fft !== undefined && typeof snapshot.fft !== 'boolean')) return false;
+			(snapshot.fft !== undefined && typeof snapshot.fft !== 'boolean') ||
+			(snapshot.pg !== undefined && typeof snapshot.pg !== 'boolean') ||
+			(snapshot.fft && snapshot.pg)) return false;
 		const periodic = snapshot.fft === true;
 		const cap = periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS;
 		if (!Number.isInteger(snapshot.seed) || snapshot.seed < 1 || snapshot.seed > 0xffffffff ||
@@ -235,11 +237,13 @@
 				!safeTree(record) || !validSnapshot(record.start)) return false;
 			let current = copy(record.start);
 			const startPeriodic = record.start.fft === true;
+			const startPrecalc = record.start.pg === true;
 			let last = 0;
 			for (const frame of record.frames) {
 				if (!frame || !Number.isFinite(frame.t) || frame.t < last || !Array.isArray(frame.d)) return false;
 				current = apply(current, frame.d);
-				if ((current.fft === true) !== startPeriodic || !validSnapshot(current)) return false;
+				if ((current.fft === true) !== startPeriodic ||
+					(current.pg === true) !== startPrecalc || !validSnapshot(current)) return false;
 				last = frame.t;
 			}
 			return true;

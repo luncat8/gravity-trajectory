@@ -98,7 +98,7 @@ function recordByOptionKey(value) {
 }
 
 function recordMatchesTopology(record) {
-	return Boolean(record && record.fft) === periodicMode;
+	return Boolean(record && Boolean(record.fft) === periodicMode && !record.pg);
 }
 
 function matchesLoadKind(record, kind) {
@@ -212,6 +212,7 @@ function mapRunInfo() {
 		player: game.player,
 		cheat: game.cheat,
 		fft: periodicMode,
+		pg: cargoSim.precalc,
 		startMode: game.startMode,
 		rate: scene.trade.speed,
 		gs: gravityScale,
@@ -253,7 +254,8 @@ function mapsReady(what) {
 
 /* two records of the same world and seats are the same start map */
 function mapSameStart(a, b) {
-	if (a.seed !== b.seed || a.universe !== b.universe || Boolean(a.fft) !== Boolean(b.fft)) return false;
+	if (a.seed !== b.seed || a.universe !== b.universe ||
+		Boolean(a.fft) !== Boolean(b.fft) || Boolean(a.pg) !== Boolean(b.pg)) return false;
 	if (!sameRecordField(a, b)) return false;
 	if (a.seats.length !== b.seats.length) return false;
 	for (let i = 0; i < a.seats.length; i++) {
@@ -516,6 +518,10 @@ function startMapRecord(record) {
 	const rule = record && (record.rule || (record.kind === 'field' ? RULE_CAREER : ''));
 	if (!record || !RULES[rule]) {
 		mapNotice('no saved map to load');
+		return false;
+	}
+	if (record.pg !== undefined && record.pg !== false) {
+		mapNotice('precalc field is not available in the browser yet');
 		return false;
 	}
 	const recordPeriodic = record.fft === true;

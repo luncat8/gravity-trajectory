@@ -1,0 +1,179 @@
+/* Grid-law data contracts; the browser intentionally refuses pg until its
+ * budgeted readiness flow is integrated. Run: node experiments/precalc_persistence_test.js */
+'use strict';
+
+const assert = require('assert');
+const vm = require('vm');
+const Game = require('../gravity_game.js');
+const Sim = require('../gravity_sim.js');
+const Bot = require('../gravity_bot.js');
+const Maps = require('../saved_map.js');
+const Replay = require('../career_replay.js');
+const { loadPage, mapSearch } = require('./dom_stub.js');
+const plain = value => JSON.parse(JSON.stringify(value));
+let checks = 0;
+function check(name, fn) {
+	fn();
+	checks++;
+	console.log('PASS ' + name);
+}
+
+check('links pin the classic grid law without changing ordinary encodings', () => {
+	const original = { seed: 7, rate: 1, shots: [] };
+	assert.strictEqual(Game.encodeLink(original), 'game=1&seed=7&rate=1');
+	for (const rule of Object.keys(Game.RULES)) {
+		const spec = { ...original, rule, periodic: false, precalc: true };
+		const text = Game.encodeLink(spec);
+		assert(text.includes('&pg=1'));
+		const decoded = Game.decodeLink(text);
+		assert(decoded && decoded.precalc && !decoded.periodic, rule);
+		assert.strictEqual(Game.encodeLink(decoded), text, rule + ' round trip');
+	}
+	const direct = Game.decodeLink('game=1&seed=7&rate=1&pg=0');
+	assert.strictEqual(direct.precalc, false);
+	assert.strictEqual(Game.decodeLink(Game.encodeLink(original)).precalc, false);
+	for (const pg of ['', '2', 'true', 'false', '-1']) {
+		assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&pg=' + pg), null);
+	}
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&fft=1&pg=1'), null);
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&rule=' + Game.RULE_MAXDIST_EMC + '&pg=1'), null);
+	const torus = Game.encodeLink({ ...original, periodic: true, precalc: true });
+	assert(!torus.includes('pg='), 'an inactive classic grid flag is not a second torus law');
+});
+
+check('bot replay links carry the probe law', () => {
+	const bot = new Bot(1600, 1000);
+	bot.setPrecalc(true);
+	const link = Game.decodeLink(bot.rivalLink(7, 1, 0));
+	assert(link && link.precalc);
+	bot.setPrecalc(false);
+	assert.strictEqual(Game.decodeLink(bot.rivalLink(7, 1, 0)).precalc, false);
+});
+
+const page = loadPage({ search: mapSearch(42) });
+const baseInfo = page.context.mapRunInfo();
+const directStart = Maps.startRecord(baseInfo);
+
+/* Use real Node sims so these tests do not load/enable the unintegrated grid
+ * in the page. The saved page supplies the career/market fixture only. */
+function nodeInfo(precalc) {
+	const sims = [];
+	for (const src of baseInfo.sims) {
+		const sim = new Sim(src.worldW, src.worldH);
+		sim.setPeriodic(src.periodic);
+		sim.setPrecalc(precalc, sims[0]);
+		sim.setPlanets(src.planetCapacity, src.planetX, src.planetY, src.planetR,
+			src.orbitRX, src.orbitRY, src.tiltCos, src.tiltSin, src.sysScale2);
+		sim.setPlanetMask(src.planetMask);
+		sim.setScales(src.gravityScale, src.forceScale);
+		sim.setField(src.bodyCount, src.bodyR, src.strength, src.fillField, src.fieldStatic);
+		Sim.readyPrecalc(sim);
+		sims.push(sim);
+	}
+	return { ...baseInfo, cargo: sims[0], sims };
+}
+const gridInfo = nodeInfo(true);
+const gridStart = Maps.startRecord(gridInfo);
+
+check('start and file records carry pg, never grid buffers', () => {
+	assert.strictEqual(directStart.pg, undefined, 'existing direct records keep their shape');
+	assert.strictEqual(gridStart.pg, true, 'capture derives the law from the live cargo sim');
+	assert(gridStart.name.endsWith(' · pg'));
+	const context = vm.createContext({});
+	vm.runInContext(Maps.fileText([gridStart]), context);
+	assert.deepStrictEqual(plain(context.SAVED_MAPS[0]), plain(gridStart));
+	const encoded = JSON.stringify(gridStart);
+	assert(!encoded.includes('precalcGrid') && !encoded.includes('Float32Array'));
+	assert.strictEqual(Maps.startRecord({ ...gridInfo, fft: true }).pg, undefined);
+});
+
+check('saved seats cannot cross numerical laws; mismatch does not consume the record', () => {
+	const args = [Game.createGalaxy(), baseInfo.trade.world, baseInfo.trade,
+		baseInfo.mask, baseInfo.universe, directStart.seats.length];
+	Maps.arm(directStart);
+	assert.strictEqual(Maps.applySeats(...args, gridInfo.cargo), null);
+	assert.strictEqual(Maps.armed(), directStart);
+	Maps.arm(gridStart);
+	assert.strictEqual(Maps.applySeats(...args, baseInfo.cargo), null);
+	assert.strictEqual(Maps.armed(), gridStart);
+	assert.deepStrictEqual(plain(Maps.applySeats(...args, gridInfo.cargo)), plain(gridStart.seats));
+	assert.strictEqual(Maps.armed(), null);
+});
+
+check('full saves reject mismatches before mutation and resume grid flight exactly', () => {
+	const sim = gridInfo.cargo;
+	sim.stepLimit = Game.CAP_STEPS;
+	sim.launch(baseInfo.game.career.at, 0.7, 180);
+	for (let i = 0; i < 5; i++) sim.stepOne();
+	assert(sim.liveSteps > 0);
+	const record = Maps.runRecord(gridInfo);
+	assert.strictEqual(record.pg, true);
+	const direct = nodeInfo(false);
+	const before = JSON.stringify(Maps.captureState(direct));
+	assert.strictEqual(Maps.applyState(direct, record), false);
+	assert.strictEqual(JSON.stringify(Maps.captureState(direct)), before);
+	const target = nodeInfo(true);
+	const beforeTarget = JSON.stringify(Maps.captureState(target));
+	assert.strictEqual(Maps.applyState(target, { ...record, pg: false }), false);
+	assert.strictEqual(Maps.applyState(target, { ...record, pg: '1' }), false);
+	assert.strictEqual(JSON.stringify(Maps.captureState(target)), beforeTarget);
+	target.sims[1].setPrecalc(false);
+	assert.strictEqual(Maps.applyState(target, record), false, 'all actor sims must use the recorded law');
+	target.sims[1].setPrecalc(true, target.cargo);
+	Sim.readyPrecalc(target.sims[1]);
+	assert.strictEqual(Maps.applyState(target, record), true);
+	for (let i = 0; i < 120; i++) {
+		sim.stepOne();
+		target.cargo.stepOne();
+		assert.deepStrictEqual(target.cargo.cargo, sim.cargo);
+		assert.strictEqual(target.cargo.status, sim.status);
+		assert.strictEqual(target.cargo.liveSteps, sim.liveSteps);
+	}
+});
+
+const snapshot = plain(page.context.careerRecordingSnapshot());
+check('recording codec preserves pg and refuses changes of law between frames', () => {
+	const start = { ...snapshot, pg: true };
+	const movie = Replay.create(start);
+	assert(Replay.valid(movie));
+	assert.strictEqual(Replay.decode(Replay.encode(movie)).start.pg, true);
+	for (const pg of ['1', 1, null]) assert(!Replay.valid(Replay.create({ ...snapshot, pg })));
+	assert(!Replay.valid(Replay.create({ ...start, fft: true })));
+	for (const [before, after] of [[snapshot, start], [start, snapshot]]) {
+		const switched = Replay.create(before);
+		switched.frames.push({ t: 1, d: Replay.difference(before, after) });
+		assert(!Replay.valid(switched));
+		assert.strictEqual(Replay.decode(Replay.encode(switched)), null);
+	}
+	const unchanged = Replay.create(start);
+	const next = plain(start);
+	next.state.careers[0].ledger.purse += 1;
+	unchanged.frames.push({ t: 1, d: Replay.difference(start, next) });
+	assert(Replay.valid(unchanged), 'ordinary same-law state deltas remain valid');
+});
+
+check('compact opening data carries pg; unsupported browser imports leave the run untouched', () => {
+	const opening = page.context.careerOpening({ ...snapshot, pg: true });
+	assert.strictEqual(opening.pg, true);
+	const actions = { v: page.context.CareerActions.FORMAT, ...opening,
+		steps: 0, watch: 0, actions: [], events: [] };
+	assert(page.context.validCareerActions(actions));
+	const before = JSON.stringify(page.context.careerRecordingSnapshot());
+	assert.strictEqual(page.context.startCareerActionsReplay(actions), false);
+	assert.strictEqual(page.context.startCareerReplay(Replay.create({ ...snapshot, pg: true })), false);
+	assert.strictEqual(page.context.startMapRecord(gridStart), false);
+	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=1'), false);
+	const directMovie = Replay.encode(Replay.create(snapshot));
+	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=1&replay=' + directMovie), false,
+		'a recording payload cannot bypass an unsupported URL law');
+	page.context.location.search = '?rule=career&seed=7&pg=1';
+	assert.strictEqual(page.context.loadSearchParams(), false);
+	assert.strictEqual(JSON.stringify(page.context.careerRecordingSnapshot()), before);
+	assert.strictEqual(page.context.mapSameStart(directStart, gridStart), false);
+	assert.strictEqual(page.context.recordMatchesTopology(gridStart), false);
+	page.context.SAVED_MAPS.push(gridStart);
+	assert(!page.context.liteRecords(gridStart.universe, gridStart.seats.length)
+		.some(record => record.pg));
+});
+
+console.log('PRECALC PERSISTENCE OK (' + checks + ' checks)');
