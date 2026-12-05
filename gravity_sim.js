@@ -223,6 +223,7 @@
 		this.precalcSource_ = null;
 		this.precalcRevision_ = 0;
 		this.precalcBuilds = 0;
+		this._precalcGeom = null;
 		/* scratch output for grid sampling so advance() never allocates */
 		this._accOut = null;
 		this.bodyX = new Float64Array(MAX_BODIES);
@@ -509,6 +510,7 @@
 		this.periodic = next;
 		this.padX = next ? 0 : this.worldW * AREA_PAD;
 		this.padY = next ? 0 : this.worldH * AREA_PAD;
+		this._precalcGeom = null;
 		this.periodicGrid_ = null;
 		this.periodicSource_ = source;
 		if (modeChanged && this.planetCapacity > 0) this.buildPlanetIndex();
@@ -524,6 +526,7 @@
 		this.worldH = h;
 		this.padX = this.periodic ? 0 : w * AREA_PAD;
 		this.padY = this.periodic ? 0 : h * AREA_PAD;
+		this._precalcGeom = null;
 		this.invalidatePeriodic();
 		if (this.planetCapacity > 0) this.buildPlanetIndex();
 		return true;
@@ -610,6 +613,33 @@
 		if (!this.precalc || this.periodic || !this.fieldStatic) return null;
 		if (this.precalcSource_ && this.precalcGrid_ !== this.precalcSource_.precalcGrid()) return null;
 		return this.precalcGrid_;
+	};
+
+	/* the grid geometry this sim's precalc law builds or adopts (the flight
+	 * area, not the field box), or null when the law does not apply (off,
+	 * periodic, moving). Cache-key identity only — the grid itself is built
+	 * by preparePrecalc. Cached per geometry: world size and topology are the
+	 * only inputs, and cache keys read it on hot trace paths. */
+	GravitySim.prototype.precalcGeometry = function () {
+		if (!this.precalc || this.periodic || !this.fieldStatic) return null;
+		if (!this._precalcGeom) {
+			this._precalcGeom = GravityGrid.gridFor(
+				this.worldW + 2 * this.padX, this.worldH + 2 * this.padY);
+		}
+		return this._precalcGeom;
+	};
+
+	/* drain a sim's budgeted grid build/adoption to readiness. A no-op when the
+	 * grid is already ready or the law does not apply. Setup callers (probes,
+	 * fleet sims) call this once after installing their field, so the first
+	 * physics query never races a half-built snapshot. */
+	GravitySim.readyPrecalc = function (sim, maxCells = 8192, budgetMs = 4) {
+		if (!sim.precalc || sim.periodic || !sim.fieldStatic) return true;
+		let guard = 0;
+		while (!sim.preparePrecalc(maxCells, budgetMs)) {
+			if (++guard > 100000) throw new Error('GravitySim: precalc build did not finish');
+		}
+		return true;
 	};
 
 	GravitySim.prototype.precalcMatches = function (source) {

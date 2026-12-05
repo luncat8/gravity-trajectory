@@ -52,6 +52,7 @@ const FAST = [
 	['fft_test.js', 2],
 	['precalc_field_test.js', 1],
 	['precalc_sim_test.js', 2],
+	['precalc_probe_test.js', 2],
 	['periodic_sim_test.js', 0.5],
 	['periodic_roster_test.js', 10],
 	['launch_reason_test.js', 0.2],
@@ -146,6 +147,7 @@ const BENCH = [
 	['career_bench.js', 240],
 	['career_bot_bench.js', 330],
 	['career_gravity_bench.js', 240],
+	['precalc_perf_test.js', 60],
 	['space_weather_view_bench.js', 2]
 ];
 

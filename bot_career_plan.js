@@ -69,9 +69,11 @@
 	/* the world a stored trajectory was traced in (`career.launchBook`) */
 	GravityBot.prototype.careerBookTag = function () {
 		const probe = this.probe;
+		const g = probe.precalcGeometry ? probe.precalcGeometry() : null;
 		return GravityGame.launchBookTag(probe.fieldStatic, probe.gravityScale,
 			probe.forceScale, probe.strength, probe.bodyCount,
-			probe.periodic, probe.worldW, probe.worldH);
+			probe.periodic, probe.worldW, probe.worldH,
+			probe.precalc, g ? g.gridX : 0, g ? g.gridY : 0);
 	};
 
 	/* copy the finished trace out of the probe, so the next candidate cannot

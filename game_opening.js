@@ -98,9 +98,15 @@
 		const periodic = openingPeriodicOf(world, trade, sourceSim);
 		const w = sourceSim && sourceSim.worldW ? sourceSim.worldW : OrbitWorld.WORLD_W;
 		const h = sourceSim && sourceSim.worldH ? sourceSim.worldH : OrbitWorld.WORLD_H;
-		if (periodic) return ':p' + w + 'x' + h;
-		if (w !== OrbitWorld.WORLD_W || h !== OrbitWorld.WORLD_H) return ':c' + w + 'x' + h;
-		return '';
+		let tag = periodic ? ':p' + w + 'x' + h
+			: (w !== OrbitWorld.WORLD_W || h !== OrbitWorld.WORLD_H ? ':c' + w + 'x' + h : '');
+		/* the classic precalc law (0.8.10): a grid field is a different field,
+		 * so its traces never share a direct-sum cache entry and vice versa */
+		if (!periodic && sourceSim && sourceSim.precalc) {
+			const g = sourceSim.precalcGeometry ? sourceSim.precalcGeometry() : null;
+			tag += ':pg' + (g ? g.gridX + 'x' + g.gridY : '0');
+		}
+		return tag;
 	}
 
 	/* The shared scratch sim follows the current trade world, not the first
@@ -126,6 +132,15 @@
 		}
 		if (openingSim.periodic !== periodic) {
 			openingSim.setPeriodic(periodic);
+			openingInstalledEntry = null;
+		}
+		/* the opening probe mirrors the source's numerical law: with precalc on
+		 * its fans sample the owner's grid snapshot (adoption validates the
+		 * field at preparation), so the trace caches below are stamped with the
+		 * same flag/geometry as the traces they hold */
+		const precalc = Boolean(sourceSim && sourceSim.precalc);
+		if (openingSim.precalc !== precalc) {
+			openingSim.setPrecalc(precalc, sourceSim);
 			openingInstalledEntry = null;
 		}
 		if (openingTrade !== trade ||
@@ -229,11 +244,25 @@
 		const entry = world ? openingFieldEntry(world, openingFieldMask, extent) : null;
 		if (!entry || openingInstalledEntry !== entry) {
 			openingInstalledStrengths.set(openingStrengths);
+			/* the entry key hashes the strength values, so a new entry means
+			 * the installed content changed in place: drop the cached grids
+			 * (the direct law reads content live and the periodic solve
+			 * re-solves on every setField; the precalc grid would otherwise
+			 * keep the previous entry's field) */
+			openingSim.invalidateField();
 			openingSim.setField(extent, openingTrade.planetR, openingInstalledStrengths,
 				openingFill, true);
 			openingInstalledEntry = entry;
 		}
 		openingActiveExitMemo = entry ? entry.memo : openingExitMemo;
+		openingReadyGrid();
+	}
+
+	/* with the precalc law on, the opening probe samples a grid snapshot: drain
+	 * the budgeted build/adoption to readiness before any fan flies. A no-op
+	 * when the snapshot is ready or the law is off. */
+	function openingReadyGrid() {
+		if (openingSim.precalc) GravitySim.readyPrecalc(openingSim);
 	}
 
 	/* An exit counts for a *new* rail only with a quarter of the kit's power
@@ -260,6 +289,7 @@
 		const speedU = Math.max(minU, Math.round(capU * OPENING_EXIT_FRACTIONS[0]));
 		const speed = speedU / SPEED_STEPS;
 		if (!exitSpeedHasMargin(speed, cap)) return false;
+		openingReadyGrid();
 		for (let a = 0; a < OPENING_EXIT_ANGLES; a++) {
 			const angle = angleOf(angleUnits((a + 0.5) / OPENING_EXIT_ANGLES * Math.PI * 2));
 			openingFanQuota -= 1;
@@ -327,6 +357,10 @@
 			let buildPay;
 			if (openingInstalledEntry !== entry) {
 				openingInstalledStrengths.set(openingStrengths);
+				/* the fan's field pins this home's strength to 1: the content
+				 * changed in place, so the cached grids must drop before the
+				 * install (see openingSyncField) */
+				sim.invalidateField();
 				sim.setField(extent, openingTrade.planetR, openingInstalledStrengths,
 					openingFill, true);
 				openingInstalledEntry = entry;
@@ -346,6 +380,7 @@
 				anyPay.fill(-Infinity);
 				buildPay.fill(-Infinity);
 			}
+			openingReadyGrid();
 			const cap = OrbitTech.speedLimit(OrbitTech.BATTERIES[0].capacity,
 				OrbitTech.SHIP_DRY_MASS, OrbitTech.CATAPULTS[0], openingForceScale);
 			const minU = GravitySim.SPEED_MIN * SPEED_STEPS;

@@ -360,6 +360,10 @@
 			compositionStrengths = compositionStrengths || new Float64Array(GravitySim.MAX_BODIES);
 		}
 		if (compositionSim.periodic !== periodic) compositionSim.setPeriodic(periodic);
+		/* the composition probe mirrors the source's numerical law too; its
+		 * cached stats are keyed by the same topology tag (flag + geometry) */
+		const precalc = Boolean(sourceSim && sourceSim.precalc);
+		if (compositionSim.precalc !== precalc) compositionSim.setPrecalc(precalc);
 		compositionWorld = world;
 		compositionSim.setPlanets(world.planetCount || OrbitWorld.PLANETS,
 			world.planetX, world.planetY, world.planetR,
@@ -380,8 +384,14 @@
 				compositionStrengths[i] = PlanetGravity.emptyGravity(world.seed, i);
 			} else compositionStrengths[i] = planetGravity(world.seed, i);
 		}
+		/* compositionStrengths is rewritten in place for every cache miss, so
+		 * the installed content changed even though the array reference did
+		 * not: drop the cached grids before the install (the direct law reads
+		 * content live and the periodic solve re-solves on every setField) */
+		compositionSim.invalidateField();
 		compositionSim.setField(openingExtent(mask, world), world.planetR, compositionStrengths,
 			compositionFill, true);
+		GravitySim.readyPrecalc(compositionSim);
 		compositionSim.fieldT = 0;
 		compositionSim.fieldRate = 1;
 		compositionSim.stepLimit = CAP_STEPS;

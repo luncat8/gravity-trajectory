@@ -11,7 +11,7 @@
 )(function (GravityBot, inner) {
 	'use strict';
 	const {
-		GravityGame, OrbitWorld, PLANETS, MAX_RIVALS, PLAYER_INDEX, MAX_BOT_SHOTS, STATUS_FLYING,
+		GravitySim, GravityGame, OrbitWorld, PLANETS, MAX_RIVALS, PLAYER_INDEX, MAX_BOT_SHOTS, STATUS_FLYING,
 		MONEY, END_OPEN, CAREER_REFINE_SEEDS, CAREER_BURN_AT, createRival
 	} = inner;
 
@@ -93,6 +93,28 @@
 		this.player.sim.setPeriodic(next, this.probe);
 	};
 
+	/* the classic precalc law (0.8.10): the probe borrows the source's grid
+	 * snapshot, every other bot sim borrows the probe's, exactly like the
+	 * periodic chain. Adoption validates the field at the next preparation. */
+	GravityBot.prototype.setPrecalc = function (precalc, gridSource) {
+		const next = !!precalc;
+		const source = next && gridSource ? gridSource : null;
+		this.precalc = next;
+		this.precalcSource = source;
+		this.probe.setPrecalc(next, source);
+		this.exitProbe.setPrecalc(next, this.probe);
+		this.burnShotSim.setPrecalc(next, this.probe);
+		for (let i = 0; i < this.rivals.length; i++) {
+			this.rivals[i].sim.setPrecalc(next, this.probe);
+		}
+		for (let i = 0; i < this.fleet.length; i++) {
+			if (this.fleet[i] && this.fleet[i].sim) {
+				this.fleet[i].sim.setPrecalc(next, source || this.probe);
+			}
+		}
+		this.player.sim.setPrecalc(next, this.probe);
+	};
+
 	/* Resize every bot-owned sim (FFT 3200×2000, classic 1600×1000). Call
 	 * before setPeriodic so borrowed grids are re-established after. */
 	GravityBot.prototype.setWorldSize = function (w, h) {
@@ -129,6 +151,7 @@
 			const rival = createRival(this.worldW, this.worldH);
 			rival.index = this.rivals.length;
 			rival.sim.setPeriodic(this.periodic, this.probe);
+			rival.sim.setPrecalc(this.precalc, this.probe);
 			this.rivals.push(rival);
 			this.rivalTypes.push(GravityGame.PLAYER_BOT);
 			if (this.tradeSim) {
@@ -143,10 +166,13 @@
 		this.tradeSim = tradeSim;
 		const periodic = Boolean((tradeSim && tradeSim.periodic) ||
 			(tradeSim && tradeSim.world && tradeSim.world.periodic));
+		const precalc = Boolean((tradeSim && tradeSim.precalc) ||
+			(tradeSim && tradeSim.world && tradeSim.world.precalc));
 		if (tradeSim && tradeSim.worldW && tradeSim.worldH) {
 			this.setWorldSize(tradeSim.worldW, tradeSim.worldH);
 		}
 		this.setPeriodic(periodic, this.gridSource);
+		this.setPrecalc(precalc, this.precalcSource);
 		this.strength.fill(1);
 		this.departureSourceSim = null;
 		this.careerExitCacheCap.fill(-1);
@@ -193,6 +219,9 @@
 		let count = mask ? PLANETS : capacity;
 		if (mask) while (count > 0 && !mask[count - 1]) count--;
 		sim.setField(count, trade.planetR, this.strength, this.fillPlanets, true);
+		/* a freshly bound field invalidates any borrowed grid: drain the
+		 * budgeted build/adoption before this sim's next trace */
+		GravitySim.readyPrecalc(sim);
 	};
 
 	/* the run's active planet subset: every bot-owned sim and career mirrors it */
@@ -237,13 +266,17 @@
 			? GravityGame.SRC_PORTS : GravityGame.SRC_PLANETS;
 		this.periodic = Boolean(sourceSim.periodic);
 		this.gridSource = this.periodic ? sourceSim : null;
+		this.precalc = Boolean(sourceSim.precalc);
+		this.precalcSource = this.precalc ? sourceSim : null;
 		const bind = function (sim) {
 			sim.fieldT = sourceSim.fieldT;
 			sim.fieldRate = sourceSim.fieldRate;
 			sim.setScales(sourceSim.gravityScale, sourceSim.forceScale);
 			sim.setPeriodic(sourceSim.periodic, sourceSim);
+			sim.setPrecalc(sourceSim.precalc, sourceSim);
 			sim.setField(sourceSim.bodyCount, sourceSim.bodyR, sourceSim.strength,
 				sourceSim.fillField, sourceSim.fieldStatic);
+			GravitySim.readyPrecalc(sim);
 		};
 		bind(this.probe);
 		bind(this.exitProbe);

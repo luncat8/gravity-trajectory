@@ -121,6 +121,10 @@
 		legProbe.setScales(sourceSim.gravityScale, sourceSim.forceScale);
 		if (sourceSim.periodic) legProbe.setPeriodic(true, sourceSim);
 		else if (legProbe.periodic) legProbe.setPeriodic(false);
+		/* the leg probe mirrors the source's numerical law: with precalc on it
+		 * adopts the owner's grid snapshot instead of re-solving the field */
+		if (sourceSim.precalc) legProbe.setPrecalc(true, sourceSim);
+		else if (legProbe.precalc) legProbe.setPrecalc(false);
 		const cap = sourceSim.planetCapacity !== undefined
 			? sourceSim.planetCapacity : legProbe.planetCapacity;
 		const planetsChanged = cold || periodicChanged ||
@@ -188,6 +192,9 @@
 		} else if (!legProbe.fieldStatic) {
 			legProbe.refreshField();
 		}
+		/* with the precalc law on, the probe samples a grid snapshot: drain the
+		 * budgeted build/adoption to readiness before any trace flies */
+		if (legProbe.precalc) GravitySim.readyPrecalc(legProbe);
 		return legProbe;
 	}
 
@@ -199,6 +206,19 @@
 		if (sim.periodic && sim.fieldStatic) {
 			const snap = sim.ensurePeriodicGrid();
 			stamp = Math.imul(stamp ^ (snap ? snap.revision : 0), 0x01000193);
+		}
+		/* the classic precalc law (0.8.10): flag, grid geometry and snapshot
+		 * revision separate a grid trace from a direct-sum one (and a not-ready
+		 * grid — revision 0 under the flag — from both) */
+		stamp = Math.imul(stamp ^ (sim.precalc ? 1 : 0), 0x01000193);
+		if (sim.precalc && !sim.periodic && sim.fieldStatic) {
+			const snap = sim.precalcGrid();
+			stamp = Math.imul(stamp ^ (snap ? snap.revision : 0), 0x01000193);
+			const g = sim.precalcGeometry ? sim.precalcGeometry() : null;
+			if (g) {
+				stamp = Math.imul(stamp ^ g.gridX, 0x01000193);
+				stamp = Math.imul(stamp ^ g.gridY, 0x01000193);
+			}
 		}
 		stamp = Math.imul(stamp ^ sim.bodyCount, 0x01000193);
 		stamp = Math.imul(stamp ^ Math.round(sim.gravityScale * 100), 0x01000193);

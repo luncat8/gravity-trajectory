@@ -169,6 +169,9 @@
 		ship.mass = OrbitTech.shipMass(ship, 0);
 		const fleetSim = new GravitySim(sim.worldW, sim.worldH);
 		fleetSim.setPeriodic(sim.periodic, sim);
+		/* the fleet sim mirrors the flagship's numerical law: with precalc on it
+		 * adopts the owner's grid snapshot for its own flights */
+		fleetSim.setPrecalc(sim.precalc, sim);
 		fleetSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
 			trade.planetX, trade.planetY, trade.planetR,
 			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
@@ -176,6 +179,7 @@
 		fleetSim.setPlanetMask(sim.planetMask);
 		fleetSim.setScales(sim.gravityScale, sim.forceScale);
 		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
+		GravitySim.readyPrecalc(fleetSim);
 		fleetSim.fieldT = trade.t;
 		fleetSim.fieldRate = sim.fieldRate;
 		/* the launch gate reads the fleet ship's own fit, not the flagship's */
@@ -250,6 +254,8 @@
 		ship.mass = OrbitTech.shipMass(ship, 0);
 		const fleetSim = new GravitySim(sim.worldW, sim.worldH);
 		fleetSim.setPeriodic(sim.periodic, sim);
+		/* the restored fleet sim mirrors the flagship's numerical law as well */
+		fleetSim.setPrecalc(sim.precalc, sim);
 		fleetSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
 			trade.planetX, trade.planetY, trade.planetR,
 			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
@@ -257,6 +263,7 @@
 		fleetSim.setPlanetMask(sim.planetMask);
 		fleetSim.setScales(sim.gravityScale, sim.forceScale);
 		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
+		GravitySim.readyPrecalc(fleetSim);
 		fleetSim.fieldT = trade.t;
 		fleetSim.fieldRate = sim.fieldRate;
 		/* the launch gate and standing position are re-derived from the saved

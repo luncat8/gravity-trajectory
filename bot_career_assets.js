@@ -105,6 +105,9 @@
 		const reach = sourceSim.obsReach || 1;
 		const periodicChanged = sim.periodic !== Boolean(sourceSim.periodic);
 		sim.setPeriodic(sourceSim.periodic, sourceSim);
+		/* the exit probe mirrors the source's numerical law: with precalc on it
+		 * adopts the owner's grid snapshot instead of re-solving the field */
+		sim.setPrecalc(sourceSim.precalc, sourceSim);
 		sim.fieldT = sourceSim.fieldT;
 		sim.fieldRate = sourceSim.fieldRate;
 		sim.setScales(sourceSim.gravityScale, sourceSim.forceScale);
@@ -170,6 +173,9 @@
 		} else if (!sim.fieldStatic) {
 			sim.refreshField();
 		}
+		/* with the precalc law on, the exit probe samples a grid snapshot: drain
+		 * the budgeted build/adoption to readiness before any trace flies */
+		GravitySim.readyPrecalc(sim);
 	};
 
 	GravityBot.prototype.careerExitFieldStamp = function () {
@@ -181,8 +187,20 @@
 			const snap = sim.ensurePeriodicGrid();
 			snapRev = snap ? snap.revision : 0;
 		}
+		/* the classic precalc identity (0.8.10): flag, grid geometry and
+		 * snapshot revision folded into one value; 0 when the law does not
+		 * apply. A not-ready grid (revision 0 under the flag) still differs
+		 * from the direct law and from any ready snapshot. */
+		let pgId = 0;
+		if (sim.precalc && !sim.periodic && sim.fieldStatic) {
+			const snap = sim.precalcGrid();
+			const g = sim.precalcGeometry ? sim.precalcGeometry() : null;
+			pgId = ((snap ? snap.revision : 0) * 1048576 +
+				(g ? g.gridX * 1024 + g.gridY : 0)) | 0;
+		}
 		if (sim.fieldStatic && this._exitStampValid &&
 			this._exitStampRev === snapRev &&
+			this._exitStampPg === pgId &&
 			this._exitStampGrav === sim.gravityScale &&
 			this._exitStampSeed === seedVal) {
 			return this._exitStampCached;
@@ -211,11 +229,13 @@
 			stamp = Math.imul(stamp ^ Math.round(sim.worldW), 0x01000193);
 			stamp = Math.imul(stamp ^ Math.round(sim.worldH), 0x01000193);
 		}
+		stamp = Math.imul(stamp ^ pgId, 0x01000193);
 		if (!sim.fieldStatic) stamp = Math.imul(stamp ^ Math.round(sim.fieldT * 120), 0x01000193);
 		const out = stamp >>> 0;
 		if (sim.fieldStatic) {
 			this._exitStampValid = true;
 			this._exitStampRev = snapRev;
+			this._exitStampPg = pgId;
 			this._exitStampGrav = sim.gravityScale;
 			this._exitStampSeed = seedVal;
 			this._exitStampCached = out;

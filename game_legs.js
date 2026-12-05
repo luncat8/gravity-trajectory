@@ -526,8 +526,10 @@
 
 		const fieldTime2 = sim.fieldStatic ? sim.fieldT : sim.fieldT + flightSec1 * sim.fieldRate;
 		const pairSlot = lookupLegPairSlot(sim, body, goal2, fieldTime2);
+		const pgGeo = sim.precalcGeometry ? sim.precalcGeometry() : null;
 		const bookTag = sim.fieldStatic ? launchBookTag(sim.fieldStatic, sim.gravityScale,
-			sim.forceScale, sim.strength, sim.bodyCount, sim.periodic, sim.worldW, sim.worldH) : 0;
+			sim.forceScale, sim.strength, sim.bodyCount, sim.periodic, sim.worldW, sim.worldH,
+			sim.precalc, pgGeo ? pgGeo.gridX : 0, pgGeo ? pgGeo.gridY : 0) : 0;
 		const bookEntries = career.launchBook && bookReady(career.launchBook, bookTag)
 			? career.launchBook.entries : null;
 		const bookReach = OrbitTech.obsReach(career.ship);

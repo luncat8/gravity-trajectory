@@ -30,7 +30,7 @@
 	 */
 
 	/* the world a trace was made in: a different tag makes stored paths stale */
-	function launchBookTag(fieldStatic, gravityScale, forceScale, strength, count, periodic, worldW, worldH) {
+	function launchBookTag(fieldStatic, gravityScale, forceScale, strength, count, periodic, worldW, worldH, precalc, gridX, gridY) {
 		let tag = fieldStatic ? 0x9e3779b9 : 0x85ebca6b;
 		for (let i = 0; i < count; i++) {
 			tag = Math.imul(tag ^ (Math.round(strength[i] * 100) + i * 31), 0x01000193) >>> 0;
@@ -45,6 +45,13 @@
 			(worldW !== OrbitWorld.WORLD_W || worldH !== OrbitWorld.WORLD_H)) {
 			tag = Math.imul(tag ^ Math.round(worldW), 0x01000193) >>> 0;
 			tag = Math.imul(tag ^ Math.round(worldH), 0x01000193) >>> 0;
+		}
+		/* the classic precalc law (0.8.10): a saved trajectory flown on the
+		 * grid is a different field from the same one flown direct */
+		if (precalc) {
+			tag = Math.imul(tag ^ 0x50475249, 0x01000193) >>> 0;
+			tag = Math.imul(tag ^ (gridX || 0), 0x01000193) >>> 0;
+			tag = Math.imul(tag ^ (gridY || 0), 0x01000193) >>> 0;
 		}
 		return tag;
 	}

@@ -184,6 +184,8 @@
 		this.worldH = worldH;
 		this.periodic = false;
 		this.gridSource = null;
+		this.precalc = false;
+		this.precalcSource = null;
 		this.tradeSim = null;
 		this.probe = new GravitySim(worldW, worldH);
 		this.exitProbe = new GravitySim(worldW, worldH);
