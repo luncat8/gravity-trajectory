@@ -776,7 +776,7 @@ check('on-pad and burn forecasts cannot invent a max-distance prize', () => {
 	assert.strictEqual(facts.cash, 0, 'barrel wait counts against deadline');
 });
 
-check('bot entry rejects short or non-returning EMC traces, including missing distance', () => {
+check('bot entry rejects short, non-returning or impulse-assisted EMC traces', () => {
 	const GravityBot = require(path.join(root, 'gravity_bot.js'));
 	for (const variant of ['emc-return', 'imp-landfar']) {
 		const w = makeWorld(23);
@@ -795,6 +795,13 @@ check('bot entry rejects short or non-returning EMC traces, including missing di
 			assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50), false);
 			plan.body = s.planet;
 		}
+		plan.fuelKg = 1;
+		assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50),
+			variant === 'imp-landfar', 'only IMP races may enter with a burn-priced plan');
+		if (variant === 'imp-landfar') {
+			GravityGame.dropTask(w.career, GravityGame.COMPETE_SLOT);
+		}
+		plan.fuelKg = 0;
 		assert.strictEqual(bot.careerRaceEntry(w.career, w.sim, plan, 50), true);
 	}
 });

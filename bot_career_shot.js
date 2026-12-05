@@ -51,7 +51,7 @@
 			(sport.enteredMask & (1 << career.index)) !== 0 ||
 			plan.origin !== sport.planet) return false;
 		if (!GravityGame.sportFlightMeets(sport, plan.origin, plan.body,
-			plan.length, plan.farthest)) return false;
+			plan.length, plan.farthest, plan.fuelKg > 0)) return false;
 		if (sim && !sim.fieldStatic && runStep < sport.startsAt) return false;
 		const holdStep = runStep < sport.startsAt ? sport.startsAt : runStep;
 		const period = GravityGame.turretPeriod(career.galaxy, plan.origin);
