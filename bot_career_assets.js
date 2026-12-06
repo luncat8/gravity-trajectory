@@ -401,17 +401,25 @@
 	 * slower exit that careerDeparture found; that is still one neighbour. */
 	GravityBot.prototype.careerSiteValue = function (career, planet, target, cap) {
 		const reach = Math.max(1, this.careerReach(planet, cap));
-		return career.light[planet] + reach * CAREER_REACH_VALUE -
-			this.careerGravityCost(planet, this.exitProbe) + (planet === target ? CAREER_SITE_BONUS : 0);
+		return career.light[planet] + reach * CAREER_REACH_VALUE +
+			(planet === target ? CAREER_SITE_BONUS : 0);
 	};
 
 	/* Price the rail we would own, not the commercial ticket that may be the
 	 * cheapest one-off exit. Use the same site valuation for a landing and a
-	 * remote purchase, at the mass the kit actually has to launch. */
-	GravityBot.prototype.careerClaimValue = function (career, planet, target, departure, mass) {
+	 * remote purchase, at the mass the kit actually has to launch.
+	 * `careerClaimRaw` is the raw positive ownership benefit — the pad a rail
+	 * opens plus its site worth — which a persona's property weight scales;
+	 * the gravity penalty and the exit cost stay raw (0.8.2 §2). */
+	GravityBot.prototype.careerClaimRaw = function (career, planet, target, departure, mass) {
 		const cap = OrbitTech.speedLimit(departure.battery.capacity, mass, departure.catapult, this.exitProbe.forceScale);
 		return (departure.canBuildStarter ? CAREER_NETWORK_PAD_VALUE : CAREER_STEEP_PAD_VALUE) +
-			this.careerSiteValue(career, planet, target, cap) - departure.cost;
+			this.careerSiteValue(career, planet, target, cap);
+	};
+
+	GravityBot.prototype.careerClaimValue = function (career, planet, target, departure, mass) {
+		return this.careerClaimRaw(career, planet, target, departure, mass) -
+			this.careerGravityCost(planet, this.exitProbe) - departure.cost;
 	};
 
 	GravityBot.prototype.careerPadOffer = function (career, planet, cash, sim) {
@@ -427,7 +435,10 @@
 				!GravityGame.planetBuildable(career, p)) continue;
 			const exit = this.careerPadOffer(career, p, cash, sim);
 			if (!exit.builds) continue;
-			const value = this.careerClaimValue(career, p, target, exit, career.ship.mass);
+			/* the persona's property weight ranks the same eligible offers;
+			 * the eligibility fan and its budget are untouched (0.8.2 §3) */
+			const value = this.careerPersona(career).property *
+				this.careerClaimValue(career, p, target, exit, career.ship.mass);
 			if (value <= bestValue) continue;
 			best = p;
 			bestValue = value;

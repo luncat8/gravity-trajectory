@@ -367,12 +367,21 @@
 				colonyKit: false,
 				condition: 1
 			},
-			/* 1 flagship; a bought ship wears WEAR_FLEET times faster */
-			wearScale: 1,
-			repairs: 0,
-			maintenanceSpent: 0,
-			owned: {},
-			science: OrbitScience.createHull(),
+		/* 1 flagship; a bought ship wears WEAR_FLEET times faster */
+		wearScale: 1,
+		repairs: 0,
+		maintenanceSpent: 0,
+		owned: {},
+		/* rival character (0.8.2): the persona ID this company acts by; the
+		 * weights live in the persona table, only the ID is saved here */
+		character: 'uniform',
+		/* per-company activity counters (0.8.2 §4): own fresh pads built
+		 * (HQ and start gifts excluded), race entries, attempts and pool wins */
+		padsBuilt: 0,
+		sportEntries: 0,
+		sportAttempts: 0,
+		sportEarned: 0,
+		science: OrbitScience.createHull(),
 			prototypes: newPrototypes(),
 			research: 0,
 			/* hull science (0.7.3): the share of the hull base it adds, 0..1 */
@@ -661,6 +670,10 @@
 		career.bribeIncome = 0;
 		career.patientsDelivered = 0;
 		career.medicTrips = 0;
+		career.padsBuilt = 0;
+		career.sportEntries = 0;
+		career.sportAttempts = 0;
+		career.sportEarned = 0;
 		career.visitIncome = 0;
 		career.flownPx = 0;
 		career.feesPaid = 0;

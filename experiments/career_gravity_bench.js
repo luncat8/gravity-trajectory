@@ -67,6 +67,13 @@ const parseSeeds = value => {
 	return list;
 };
 const SEEDS = parseSeeds(process.env.SEEDS || '1-12');
+/* rival characters (0.8.2): CHARS=builder,emissary,… pins the cast (one rung
+ * of the paired A/B); absent, every seat uses the seeded draw */
+const CHARS = process.env.CHARS !== undefined && process.env.CHARS !== ''
+	? GravityBot.parseCharacterCast(process.env.CHARS, why => {
+		throw new Error('CHARS: ' + why);
+	})
+	: null;
 const mask = new Uint8Array(PLANETS);
 mask.fill(1, 0, UNIVERSE);
 const STARTER_CAP = OrbitTech.speedLimit(OrbitTech.BATTERIES[0].capacity,
@@ -110,6 +117,7 @@ function makeWorld(seed) {
 	bot.attachWorld(trade);
 	bot.reset(seed, GravityGame.RULE_CAREER, 'normal', GravityGame.PLAYER_USER,
 		[GravityGame.PLAYER_BOT, GravityGame.PLAYER_BOT]);
+	bot.careerCast = CHARS;
 	bot.setPlanetMask(mask, UNIVERSE);
 	for (let p = 0; p < PLANETS; p++) bot.strength[p] = strength[p];
 	if (SEATS) GravityGame.prepareCareerStarts(galaxy, trade.world, trade, mask,
@@ -231,7 +239,8 @@ for (const seed of SEEDS) {
 		totals.flights += r.career.flights;
 		totals.earned += r.career.earned;
 		totals.purse += r.career.ledger.purse;
-		purses.push('PURSE seed ' + seed + ' R' + (i + 1) + ' ' + r.career.ledger.purse.toFixed(4));
+		purses.push('PURSE seed ' + seed + ' R' + (i + 1) + ' ' + r.career.character +
+			' ' + r.career.ledger.purse.toFixed(4));
 		totals.pads += pad.pads;
 		totals.dead += pad.dead.length;
 		totals.reach += pad.reach;
@@ -264,10 +273,14 @@ for (const seed of SEEDS) {
 				throw new Error('conversion ate reserved charge: R' + (i + 1) + ' seed ' + seed);
 			}
 		}
-		rows.push('R' + (i + 1) + (stuck ? ' STUCK' : '') + ' · P' + r.career.at +
+		rows.push('R' + (i + 1) + ' ' + r.career.character + (stuck ? ' STUCK' : '') +
+			' · P' + r.career.at +
 			' · purse ' + r.career.ledger.purse.toFixed(2) +
 			' · earned ' + r.career.earned.toFixed(2) +
 			' · ' + r.career.flights + ' flights · ' + pad.pads + ' pads' +
+			' · built ' + r.career.padsBuilt +
+			' · entries ' + r.career.sportEntries + ' · attempts ' + r.career.sportAttempts +
+			' · wins ' + r.career.competitions +
 			' · reach ' + pad.reach.toFixed(1) +
 			(pad.dead.length ? ' · dead ' + pad.dead.join(',') : ''));
 	}

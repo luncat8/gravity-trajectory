@@ -410,6 +410,15 @@ function loadSearchParams() {
 	if (playerStr !== null && !(playerStr in GravityGame.PLAYER_TYPES)) return false;
 	const cheatStr = params.get('cheat');
 	if (cheatStr !== null && !(ruleStr === RULE_CAREER && GravityGame.CHEATS[cheatStr])) return false;
+	/* rival characters (0.8.2): a malformed override rejects the whole link
+	 * with a visible note — never shifted slots or silent truncation */
+	let charsStr = params.get('chars');
+	if (charsStr !== null && !GravityBot.parseCharacterCast(charsStr,
+		note => { linkNote = note; })) {
+		refreshGameUi();
+		return false;
+	}
+	game.chars = charsStr;
 	const prevPeriodic = periodicMode;
 	loadingUrl = true;
 	setPeriodicMode(fftFlag, false);

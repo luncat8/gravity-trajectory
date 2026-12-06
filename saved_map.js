@@ -192,6 +192,8 @@
 			bot: info.bot,
 			player: info.player,
 			cheat: info.cheat || null,
+			/* rival characters (0.8.2): the override a restoring run pins */
+			chars: info.chars || null,
 			/* 0.7.47 WS5: the start mode the run used; a record owns its seats,
 			 * so loading one always forces a planet start */
 			startMode: info.startMode || 'planet',

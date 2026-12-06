@@ -52,9 +52,12 @@
 				this.rivalTypes[i] !== GravityGame.PLAYER_USER);
 			/* whoever flies this company by hand needs the live rail gate */
 			r.sim.attachCareer(r.career);
-			r.career.bribeProne = this.careerBribeProne(i);
+			/* rival character (0.8.2): override wins, then the seeded draw; the
+			 * resolved bribe flag stays coherent with the ID */
+			this.careerApplyCharacter(r.career, this.careerCastId(i, seed), i);
 			r.basePlanet = r.career.at >= 0 ? r.career.at : GravityGame.evacTarget(r.career);
-			this.traceAdd(i, 'start', careerStartTraceText(r.career,
+			this.traceAdd(i, 'start', GravityBot.personaTraceText(this.careerPersona(r.career)) +
+				' · ' + careerStartTraceText(r.career,
 				(r.readyStep * GravitySim.DT).toFixed(1) + ' s'), 0);
 		}
 	};
@@ -108,12 +111,13 @@
 		GravityGame.startCareer(r.career, r.sim, GravityGame.rivalSeed(this.seed, i),
 			trade, null, galaxy, mode === GravityGame.START_PLANET ? planet : -1, mode, true);
 		r.sim.attachCareer(r.career);
-		r.career.bribeProne = this.careerBribeProne(i);
+		this.careerApplyCharacter(r.career, this.careerCastId(i, this.seed), i);
 		r.basePlanet = r.career.at >= 0 ? r.career.at : GravityGame.evacTarget(r.career);
 		this.count += 1;
-		this.traceAdd(i, 'start', mode === GravityGame.START_PLANET
+		this.traceAdd(i, 'start', GravityBot.personaTraceText(this.careerPersona(r.career)) +
+			' · ' + (mode === GravityGame.START_PLANET
 			? 'HQ P' + planet
-			: (r.career.flying ? 'space' : 'Capital P' + r.career.at), step);
+			: (r.career.flying ? 'space' : 'Capital P' + r.career.at)), step);
 	};
 
 	GravityBot.prototype.removeCareerRival = function () {
@@ -251,7 +255,9 @@
 	 * a fresh start); the returned plan is read from `careerPlayer.plan`.
 	 */
 	GravityBot.prototype.attachCareerPlayer = function (career, sim) {
-		career.bribeProne = this.careerBribeProne(PLAYER_INDEX);
+		/* YOU keeps the uniform control (0.8.2): the cast override pins rivals,
+		 * not the player seat; the seeded bribe roll still applies */
+		this.careerApplyCharacter(career, 'uniform', PLAYER_INDEX);
 		this.careerPlayer.career = career;
 		this.careerPlayer.sim = sim;
 		this.careerPlayer.idleTries = 0;

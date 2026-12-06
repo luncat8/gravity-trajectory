@@ -274,5 +274,23 @@ assert.strictEqual(get(colony, 'careerOverText()'), '',
 	'the commercial rail on the founded colony lifts the ship');
 verify(capture(colony).text, colony, 0);
 
+/* Rival characters (0.8.2): the compact replay owns the cast — the payload
+ * carries the override and the opening assigned cast, and replaying it pins
+ * the same personas regardless of any URL override on the importing page. */
+{
+	const castLive = loadPage({ search: '?seed=12&mode=career&chars=builder,emissary' });
+	const cast = capture(castLive);
+	assert.strictEqual(cast.data.v, 4, 'FORMAT 4 carries the cast');
+	assert.strictEqual(cast.data.chars, 'builder,emissary', 'the override rides along');
+	assert.deepStrictEqual(Array.from(cast.data.cast), ['uniform', 'builder', 'emissary'],
+		'the opening assigned cast rides along');
+	const replay = open(cast.text);
+	assert.strictEqual(get(replay, 'bot.rivals[0].career.character'), 'builder',
+		'the replay re-pins the saved cast');
+	assert.strictEqual(get(replay, 'bot.rivals[1].career.character'), 'emissary');
+	until(replay, '!careerActionReplay.active', 35);
+	assert.match(replay.elements.get('careerMsg').textContent, /history matches/);
+}
+
 console.log('CAREER ACTIONS OK · ' + first.text.length + ' chars for a first launch, ' + record.text.length +
 	' chars for the handover · exact steps, human and bot history, shared inputs, waits and a founding');

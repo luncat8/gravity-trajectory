@@ -479,6 +479,7 @@
 			const sport = sportStateOf(career);
 			career.ledger.purse -= COMPETE_ENTRY;
 			career.stakeSpent += COMPETE_ENTRY;
+			career.sportEntries += 1;
 			sport.pool = round2(sport.pool + COMPETE_ENTRY);
 			sport.enteredMask |= 1 << career.index;
 			task.state = TASK_ACCEPTED;
@@ -519,6 +520,10 @@
 		out.cash = visitPay;
 		out.credit = 0;
 		out.leg = LEG_NONE;
+		/* what inside `cash`/`credit` is quest work (0.8.2 §2): the bot weights
+		 * the task-specific utility, never the landing cash or a sport prize */
+		out.questCash = 0;
+		out.sportCredit = 0;
 		/* a contract that runs out before the landing pays nothing: the board
 		 * drops it before the ship arrives */
 		if (career.contract >= 0 && runStep + steps <= career.tasks[career.contract].deadline) {
@@ -527,6 +532,7 @@
 				/* patients pay at the Capital, medics only have to reach the rebellion */
 				if (task.aboard > 0 && body === career.capitalPlanet) {
 					out.cash += task.aboard * OrbitEcon.MEDIC_REWARD_PER_PATIENT;
+					out.questCash += task.aboard * OrbitEcon.MEDIC_REWARD_PER_PATIENT;
 					out.leg = LEG_PATIENTS;
 				} else if (task.aboard === 0 && body === task.to) {
 					out.credit += task.reward * LEG_CREDIT;
@@ -537,6 +543,7 @@
 				 * line prices the void before the click */
 				if (!fragileBreaks(task, speed)) {
 					out.cash += task.reward;
+					out.questCash += task.reward;
 					out.leg = LEG_DELIVER;
 				}
 			} else if (task.state === TASK_ACCEPTED && body === task.from) {
@@ -572,6 +579,7 @@
 					/* entering at the Capital before this shot nets the refund
 					 * less the stake, and the win would pay the pool on top */
 					out.credit += (CAPITAL_REFUND - COMPETE_ENTRY) * LEG_CREDIT;
+					out.sportCredit += (CAPITAL_REFUND - COMPETE_ENTRY) * LEG_CREDIT;
 				}
 			}
 		}

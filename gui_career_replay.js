@@ -147,7 +147,10 @@ function careerOpening(start) {
 		...(start.gift ? { gift: start.gift } : {}),
 		source: start.source, corruption: start.state.market.permanentCorruption,
 		...(Array.isArray(start.gravity) ? { gravity: start.gravity } : {}),
-		...(start.cheat ? { cheat: start.cheat } : {})
+		...(start.cheat ? { cheat: start.cheat } : {}),
+		/* rival characters (0.8.2): the override plus the opening assigned cast */
+		...(start.chars ? { chars: start.chars } : {}),
+		cast: start.state.careers.map(career => career.character)
 	};
 }
 
@@ -175,8 +178,25 @@ function copyCareerActions() {
 
 const CAREER_MOVES = new Set(['fire', 'burn', 'land']);
 
+/* The cast a recording owns (0.8.2): the override must parse, the assigned
+ * cast must be one known ID per seat — a replay never inherits the page URL's.
+ * A legacy FORMAT 3 payload owns no cast at all: it stays valid and its seats
+ * draw the seeded personas on load (documented compat break — a pre-0.8.2
+ * recording never had characters, so its rivals now fly their drawn ones). */
+function validCastPayload(data) {
+	if (data.chars === undefined && data.cast === undefined) return true;
+	if (data.chars !== undefined) {
+		if (typeof data.chars !== 'string' ||
+			!GravityBot.parseCharacterCast(data.chars)) return false;
+	}
+	if (!Array.isArray(data.cast) || data.cast.length !== data.players.length ||
+		!data.cast.every(id => Object.hasOwn(GravityBot.CAREER_CHARACTERS, id))) return false;
+	return true;
+}
+
 function validCareerActions(data) {
-	if (!data || data.v !== CareerActions.FORMAT || !Number.isInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff ||
+	if (!data || (data.v !== CareerActions.FORMAT && data.v !== CareerActions.LEGACY_FORMAT) ||
+		!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff ||
 		!Number.isSafeInteger(data.steps) || data.steps < 0 ||
 		!Number.isFinite(data.rate) || data.rate < 0.125 || data.rate > 12 ||
 		!Number.isFinite(data.g) || data.g < 0 || data.g > 9 ||
@@ -197,6 +217,7 @@ function validCareerActions(data) {
 		new Set(data.seats).size !== data.seats.length ||
 		!data.seats.every(p => Number.isInteger(p) && p >= 0 && p < PLANETS && data.mask[p] === '1') ||
 		!Number.isFinite(data.targetPay) || !Number.isInteger(data.watch) || data.watch < 0 || data.watch >= MAX_PLAYERS ||
+		!validCastPayload(data) ||
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
 	const replayPeriodic = data.fft === true;
 	if ((data.fft !== undefined && typeof data.fft !== 'boolean') ||
@@ -261,7 +282,17 @@ function startCareerActionsReplay(data) {
 	applyRecordGifts(data);
 	scene.setSpeed(data.rate);
 	setSource(data.source, false);
+	/* the recording owns its cast (0.8.2): its override replaces the page URL's
+	 * before startGame, the opening assigned cast is re-pinned after it */
+	game.chars = data.chars || null;
 	startGame(data.seed, true, RULE_CAREER, data.bot, data.players[0], data.cheat);
+	for (let i = 0; data.cast && i < data.cast.length; i++) {
+		const career = i === 0 ? bot.careerPlayer.career : bot.rivals[i - 1].career;
+		if (career) {
+			bot.careerApplyCharacter(career, data.cast[i],
+				i === 0 ? GravityBot.PLAYER_INDEX : i - 1);
+		}
+	}
 	refreshMapsUi();
 	syncSeedUrl(true);
 	careerActionReplay.active = true;

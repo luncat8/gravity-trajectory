@@ -378,6 +378,7 @@
 	GravityBot.CAREER_BOOK_ENOUGH = CAREER_BOOK_ENOUGH;
 
 	Object.assign(inner, {
-		careerAimOffer, advancesCareerLeg, careerCargoSpeed
+		careerAimOffer, advancesCareerLeg, careerCargoSpeed,
+		CAREER_ANGLES, CAREER_HORIZON, CAREER_SPEED_FRACTIONS
 	});
 });

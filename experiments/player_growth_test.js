@@ -62,7 +62,9 @@ for (let i = 0; i < palette.length; i++) {
 for (let i = 1; i <= 16; i++) {
 	const row = page.elements.get('scoreRival' + i);
 	assert.strictEqual(row.style.getPropertyValue('--rival-colour'), colours[i - 1]);
-	assert.strictEqual(page.elements.get('rivalScoreName' + i).textContent, 'R' + i);
+	/* 0.8.2: the row names the seat's character after the seat number */
+	assert.match(page.elements.get('rivalScoreName' + i).textContent,
+		new RegExp('^R' + i + ' · (builder|emissary|rocketeer|racer)$'));
 	assert.strictEqual(page.elements.get('rivalBot' + i).attributes['aria-label'], 'bot controls R' + i);
 	const rgb = colours[i - 1].slice(1).match(/../g).map(hex => parseInt(hex, 16));
 	assert.ok(trails[i - 1].startsWith('rgba(' + rgb.join(', ') + ','));

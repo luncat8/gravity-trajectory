@@ -29,6 +29,7 @@
 		'bot_route.js',         // the route prefix planner
 		'bot_rivals.js',        // tour/money candidate job, lookahead, stepping, summaries
 		'bot_career_assets.js', // career: exit probe, reach, research, site values
+		'bot_career_persona.js', // career: rival character table, cast draw/override, race scratch
 		'bot_career_shop.js',   // career: contracts, upgrades, repair, recovery, bribes
 		'bot_career_score.js',  // career: shot score facts, radar, flight scoring
 		'bot_career_plan.js',   // career: target, book lookup, fan and refine, careerPlan
@@ -113,7 +114,9 @@
 	 * estimate of what a pad will earn later, so a small modeled gain is noise
 	 * (measured: a 0.75 bar nudged every flight and lost money on the hostile
 	 * scaled world, a 2.0 bar was never worse than coasting). Rescues need no
-	 * margin — any landing beats a lost ship. */
+	 * margin — any landing beats a lost ship. A persona scales this hurdle
+	 * (0.8.2): the rocketeer nudges earlier, the racer earlier still on paper
+	 * but with a sport-shaped budget — see bot_career_persona.js. */
 	const CAREER_BURN_MIN_GAIN = 2;
 	const CAREER_BURN_AT = 24;
 	/* Launch pricing re-flies the fan's best few shots with the same one-burn
@@ -314,7 +317,8 @@
 			taskPay: 0, cashNet: 0, padValue: 0, builds: false, energy: 0, wait: 0,
 			fee: 0, exitCost: Infinity, exitSource: '', reject: '',
 			cash: 0, credit: 0, leg: GravityGame.LEG_NONE, bribe: 0,
-			legPlan: -Infinity, leg2Feasible: true
+			legPlan: -Infinity, leg2Feasible: true,
+			questCash: 0, sportCredit: 0, persona: 0
 		};
 		this.careerLeg = GravityGame.createLegPlan();
 		this.careerLegInput = {
@@ -349,7 +353,8 @@
 			kind: '', item: null, mate: null, label: ''
 		};
 		this.careerUseResearch = false;
-		/* a nudge must beat coasting by this much; rescues need no margin */
+		/* a nudge must beat coasting by this much; rescues need no margin.
+		 * Per company the persona scales it — careerBurnGainOf. */
 		this.careerBurnGain = CAREER_BURN_MIN_GAIN;
 		this.careerBurnPriceMargin = CAREER_BURN_PRICE_MARGIN;
 		this.careerPlans = 0;
@@ -369,6 +374,9 @@
 		this.radarHotTime = new Float64Array(PLANETS);
 		this.radarHotStep = -1;
 		this.radarHotCareer = null;
+		/* rival characters (0.8.2): the page's cast override, one known ID per
+		 * rival slot or null (absent = seeded draw); the persona part owns it */
+		this.careerCast = null;
 		/* bounded decision trace and the last line per actor */
 		this.trace = [];
 		this.traceRevision = 0;
@@ -410,7 +418,8 @@
 		CAREER_MEDIC_VALUE, CAREER_BRIBE_ROT, CAREER_BRIBE_PAY, CAREER_RIVAL_GAP,
 		CAREER_PURSE_RESERVE, careerRefundEscrow, CAREER_BURN_ANGLES, CAREER_BURN_FRACTIONS,
 		CAREER_BURN_REFINE, CAREER_BURN_AT, CAREER_BURN_PRICE_TOP, CAREER_BURN_PRICE_MARGIN,
-		CAREER_RESCUE_ANGLES, CAREER_MIN_SCORE, CAREER_SIT_TRIES, PRED_LOG_MAX, createRival
+		CAREER_BURN_MIN_GAIN, CAREER_RESCUE_ANGLES, CAREER_MIN_SCORE, CAREER_SIT_TRIES,
+		PRED_LOG_MAX, createRival
 	};
 
 	let attached = 0;
@@ -428,5 +437,4 @@
 	} else {
 		Object.defineProperty(GravityBot, 'part', { value: part, configurable: true });
 		root.GravityBot = GravityBot;
-	}
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+	}})(typeof globalThis !== 'undefined' ? globalThis : this);

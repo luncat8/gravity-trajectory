@@ -273,12 +273,14 @@ const scoreBotLabelEls = [$('scoreBotLabel0')];
 const rivalScoreRows = [];
 const rivalScoreEls = [];
 const rivalMetaEls = [];
+const rivalNameEls = [];
 for (let i = 1; i < MAX_PLAYERS; i++) {
 	scoreBotEls.push($('rivalBot' + i));
 	scoreBotLabelEls.push($('scoreBotLabel' + i));
 	rivalScoreRows.push($('scoreRival' + i));
 	rivalScoreEls.push($('rivalScore' + i));
 	rivalMetaEls.push($('rivalMeta' + i));
+	rivalNameEls.push($('rivalScoreName' + i));
 }
 const rivalTagEl = $('rivalTag');
 const playerBotEl = scoreBotEls[0];
@@ -429,6 +431,7 @@ let hudPlayerMetaText = '';
 const hudRivalScoreTexts = ['', ''];
 const hudRivalMetaTexts = ['', ''];
 const hudRivalStateTexts = ['', ''];
+const hudRivalNameTexts = ['', ''];
 let hudPurseText = '';
 let hudRuleText = '';
 let hudRivalTagText = '';
@@ -481,7 +484,7 @@ function makeAimSlot() {
  * market = per-planet visit clock shared with rivals, money = player purse ledger
  */
 const game = { on: false, seed: 0, fixedRate: false, rule: RULE_TOUR, bot: BOT_NORMAL,
-	player: PLAYER_USER, cheat: null, playerCount: 0, planetUniverse: 0,
+	player: PLAYER_USER, cheat: null, chars: null, playerCount: 0, planetUniverse: 0,
 	startMode: GravityGame.START_PLANET,
 	gravityScale: 1, forceScale: 1, spaceWearScale: 1, padScale: 1, rotScale: 1, payScale: 1, harvestTick: false,
 	giftAll: 0, giftBot: 0, giftHuman: 0,

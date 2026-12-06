@@ -290,6 +290,9 @@
 		career.buildSpent += price(career, item.buildCost);
 		if (fresh) {
 			fitPad(career, planet, item, OrbitTech.PANELS[0], OrbitTech.BATTERIES[0]);
+			/* per-company activity (0.8.2 §4): a fresh own site, HQ and start
+			 * gifts excluded (they fit pads without buildGear) */
+			career.padsBuilt += 1;
 		} else {
 			pad[kind] = item;
 			if (kind === OrbitTech.KIND_BATTERY) chargeAfterBattery(pad, item);

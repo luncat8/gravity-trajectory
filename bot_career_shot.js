@@ -11,9 +11,11 @@
 )(function (GravityBot, inner) {
 	'use strict';
 	const {
-		GravitySim, GravityGame, OrbitTech, END_TIME, TAU, CAREER_RIVAL_GAP, CAREER_PURSE_RESERVE,
-		CAREER_SIT_TRIES, signed, careerTraceIndex, careerNextItem, careerPrice, advancesCareerLeg,
-		careerCargoSpeed, copyCareerPlan
+		GravitySim, GravityGame, OrbitTech, END_IMPACT, END_TIME, TAU, CAREER_RIVAL_GAP,
+		CAREER_PURSE_RESERVE, CAREER_SIT_TRIES, CAREER_ANGLES, CAREER_HORIZON,
+		CAREER_SPEED_FRACTIONS, CAREER_ENERGY_WAIT_COST, CAREER_RACE_UTILITY, signed,
+		careerTraceIndex, careerNextItem, careerPrice, advancesCareerLeg, careerCargoSpeed,
+		copyCareerPlan
 	} = inner;
 
 	/* no shot and no affordable departure for this many tries = a dead end */
@@ -70,12 +72,154 @@
 		if (afterStake + (plan.cashNet || 0) - escrow < (plan.exitCost || 0) - 1e-9) return false;
 		let entered = 0;
 		for (let mask = sport.enteredMask & ~(1 << career.index); mask; mask &= mask - 1) entered += 1;
-		if (sport.pool / (1 + entered) - GravityGame.COMPETE_ENTRY <= 0) return false;
+		/* persona gate (0.8.2): the share must clear the stake by the
+		 * persona's race appetite — sport 1 keeps the control's break-even
+		 * rule, above 1 buys in at a loss, below 1 wants a surplus on top */
+		if (sport.pool / (1 + entered) - GravityGame.COMPETE_ENTRY <=
+			(1 - this.careerPersona(career).sport) * GravityGame.COMPETE_ENTRY) return false;
 		if (!GravityGame.acceptTask(career, GravityGame.COMPETE_SLOT)) return false;
 		this.traceAdd(careerTraceIndex(career), 'sport', 'entered at P' + sport.planet +
 			' · −' + GravityGame.COMPETE_ENTRY.toFixed(2) + ' stake · pool +' +
 			sport.pool.toFixed(2), runStep);
 		return true;
+	};
+
+	/*
+	 * Score one race-fan candidate, or -Infinity when it is not an attempt:
+	 */
+	GravityBot.prototype.careerRaceAttempt = function (career, sim, market, runStep,
+		sport, angleU, speedU, horizon, share, condition) {
+		const race = this.careerRace;
+		const origin = career.at;
+		if (this.careerShotBusy(career, origin, angleU, speedU)) return -Infinity;
+		const speed = GravityGame.speedOf(speedU);
+		const probe = this.probe;
+		probe.visited.set(sim.visited);
+		probe.visitedCount = sim.visitedCount;
+		probe.predictFast(origin, GravityGame.angleOf(angleU), speed, horizon);
+		if (probe.predReason !== END_IMPACT || probe.predBody < 0) return -Infinity;
+		if (!GravityGame.sportFlightMeets(sport, origin, probe.predBody,
+			probe.predLength, probe.predFarthest, false)) return -Infinity;
+		/* the queue holds an entered company to the gun, so the attempt fires
+		 * at the barrel angle it will actually find then */
+		const holdStep = runStep < sport.startsAt ? sport.startsAt : runStep;
+		const period = GravityGame.turretPeriod(career.galaxy, origin);
+		const gun = GravityGame.turretAngle(career.galaxy, origin, holdStep * GravitySim.DT);
+		let delta = GravityGame.angleOf(angleU) - gun;
+		delta -= Math.floor(delta / TAU) * TAU;
+		const wait = delta < 0.02 ? 0 : delta / TAU * period;
+		const fireAt = holdStep + Math.ceil(wait / GravitySim.DT);
+		if (fireAt + probe.predSteps > sport.deadline) return -Infinity;
+		const fee = GravityGame.launchFee(career, origin, speed);
+		if (career.ledger.purse + 1e-9 < fee) return -Infinity;
+		race.fee = fee;
+		const reportUntil = GravityGame.forecastReportUntil(career, condition, speed, 0);
+		const landing = this.careerLanding;
+		landing.body = probe.predBody;
+		landing.value = 0;
+		const visitPay = GravityGame.estimateProfit(market, runStep, probe, career.ledger,
+			reportUntil, landing);
+		GravityGame.careerLandingFacts(race, career, origin, probe.predBody, 0,
+			probe.predLength, probe.predSteps, runStep, visitPay, speed, probe.predFarthest, false);
+		const wear = GravityGame.forecastWearCost(career, condition, probe.predSteps, speed, 0, true);
+		const energy = sim.launchEnergy(origin, speed);
+		const energyWait = GravityGame.padOwner(career, origin) === career.index
+			? this.careerEnergyWait(career, origin, energy) : 0;
+		return race.cash + race.credit + share -
+			energy * energyWait * CAREER_ENERGY_WAIT_COST - fee - wear;
+	};
+
+	/*
+	 * The persona's race fan (0.8.2 §2): one pass at the shared search size
+	 * over the live rail, every landing priced as the qualifying attempt it
+	 * is. Leaves the winner plan-shaped in `careerRace` — the queued shot
+	 * commits it like any plan.
+	 */
+	GravityBot.prototype.careerRaceFan = function (career, sim, market, runStep, sport, angles) {
+		this.careerRaceReset();
+		const race = this.careerRace;
+		const origin = career.at;
+		race.origin = origin;
+		if (!sim.canLaunchFrom(origin)) return;
+		const limit = careerCargoSpeed(career, sim.speedLimit(origin));
+		const capU = Math.floor(limit * GravityGame.SPEED_STEPS + 1e-9);
+		const minU = GravityGame.speedUnits(GravitySim.SPEED_MIN);
+		if (capU < minU) return;
+		this.probe.fieldT = sim.fieldT;
+		this.probe.fieldRate = sim.fieldRate;
+		/* the shared probe plans with the acting ship's device */
+		this.probe.setObsReach(OrbitTech.obsReach(career.ship));
+		let entered = 0;
+		for (let mask = sport.enteredMask & ~(1 << career.index); mask; mask &= mask - 1) entered += 1;
+		const share = (sport.pool + GravityGame.COMPETE_ENTRY) / (entered + 1);
+		const count = angles > 0 ? angles : CAREER_ANGLES;
+		const condition = career.ship.condition;
+		let bestScore = -Infinity;
+		for (let s = 0; s < CAREER_SPEED_FRACTIONS.length; s++) {
+			let speedU = Math.round(limit * CAREER_SPEED_FRACTIONS[s] * GravityGame.SPEED_STEPS);
+			if (speedU > capU) speedU = capU;
+			if (speedU < minU) continue;
+			for (let a = 0; a < count; a++) {
+				const angleU = GravityGame.angleUnits((a + 0.5) / count * TAU);
+				const score = this.careerRaceAttempt(career, sim, market, runStep,
+					sport, angleU, speedU, CAREER_HORIZON, share, condition);
+				if (!(score > bestScore + 1e-12)) continue;
+				bestScore = score;
+				const probe = this.probe;
+				race.angleU = angleU;
+				race.speedU = speedU;
+				race.angle = GravityGame.angleOf(angleU);
+				race.speed = GravityGame.speedOf(speedU);
+				race.body = probe.predBody;
+				race.length = probe.predLength;
+				race.steps = probe.predSteps;
+				race.farthest = probe.predFarthest;
+				race.taskPay = race.cash + race.credit;
+				race.cashNet = race.cash - race.fee;
+				race.qualifies = true;
+			}
+		}
+		if (!race.qualifies) return;
+		race.score = bestScore;
+		race.landAt = this.careerRaceLandAt(career, origin, race.angle, race.steps, runStep);
+		race.energy = sim.launchEnergy(origin, race.speed);
+		race.wait = GravityGame.padOwner(career, origin) === career.index
+			? this.careerEnergyWait(career, origin, race.energy) : 0;
+		/* the winner must not strand the company on its landing: the shared
+		 * exit floor applies to an attempt like to any plan */
+		const exit = this.careerDeparture(career, race.body,
+			career.ledger.purse - race.fee - GravityGame.COMPETE_ENTRY, career.ship.mass,
+			sim, career.ship.condition, true, true, GravitySim.gameSeconds(race.steps));
+		race.exitCost = exit.ok ? exit.cost : Infinity;
+		race.exitSource = exit.source;
+		if (!exit.ok) race.qualifies = false;
+	};
+
+	/*
+	 * The persona reads the gun (0.8.2 §2): with a live qualifying attempt
+	 * from this pad, the shared controller prices it against the ordinary
+	 * plan — the persona discounts the work it forgoes, so the plan's own
+	 * surplus (a losing plan is hurdle zero) divides by the sport weight, and
+	 * the attempt keeps its slack CAREER_RACE_UTILITY. A winner overrides the
+	 * plan. Uniform (sport 1) reproduces the control: the race wins only
+	 * where it beats the plan's surplus minus the slack.
+	 */
+	GravityBot.prototype.careerRaceIntent = function (career, sim, plan, market, runStep, angles) {
+		const sport = this.careerRaceLive(career, plan.origin, runStep);
+		if (!sport) return plan;
+		this.careerRaceFan(career, sim, market, runStep, sport, angles);
+		const race = this.careerRace;
+		if (!race.qualifies) return plan;
+		const persona = this.careerPersona(career);
+		race.ordinary = plan.score;
+		const hurdle = plan.score > 0 ? plan.score / persona.sport : 0;
+		if (race.score + CAREER_RACE_UTILITY <= hurdle + 1e-9) return plan;
+		copyCareerPlan(race, plan);
+		plan.intent = true;
+		this.traceAdd(careerTraceIndex(career), 'sport', 'race intent · attempt ' +
+			race.score.toFixed(2) + ' · pool ' + sport.pool.toFixed(2) + ' over plan ' +
+			race.ordinary.toFixed(2), runStep);
+		return plan;
 	};
 
 	GravityBot.prototype.careerOpenFan = function (r, market, runStep, angles) {
@@ -118,6 +262,11 @@
 			const wider = this.careerPlan(career, sim, market, runStep, true, angles);
 			if (wider && wider.score > first.score) plan = wider;
 			else copyCareerPlan(first, plan);
+		}
+		/* the persona reads the gun (0.8.2 §2): a live qualifying attempt is
+		 * priced against the ordinary plan and may override it */
+		if (plan && !career.fleetShip) {
+			plan = this.careerRaceIntent(career, sim, plan, market, runStep, angles);
 		}
 		if (plan) return this.careerReadyShot(r, plan, market, runStep, true);
 		if (career.contract >= 0) {

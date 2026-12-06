@@ -392,4 +392,39 @@ console.log('6. copy current shareable URL & fallback ok');
 	}
 }
 console.log('7. queued details toggles & user persistence ok');
+
+/* 8. Rival characters: ?chars= pins a new run, shares, and resets */
+{
+	/* a cast override pins the rival slots of the run it starts */
+	const page = loadPage({ search: '?seed=12&mode=career&chars=builder,emissary' });
+	const scene = page.context.GravityScene;
+	assert.strictEqual(scene.bot.rivals[0].career.character, 'builder', 'R1 pinned');
+	assert.strictEqual(scene.bot.rivals[1].career.character, 'emissary', 'R2 pinned');
+	assert.strictEqual(scene.bot.rivals[0].career.bribeProne, false, 'builder never bribes');
+	assert.strictEqual(scene.bot.careerCast.join(','), 'builder,emissary',
+		'the controller keeps the canonical override');
+	const outParams = new URL(scene.shareUrl()).searchParams;
+	assert.strictEqual(outParams.get('chars'), 'builder,emissary',
+		'the override rides the share URL');
+
+	/* a preset application clears the session override it does not supply */
+	pickPreset(page, 'career');
+	assert.strictEqual(scene.game.chars, null, 'preset clears the cast override');
+	assert.strictEqual(new URL(scene.shareUrl()).searchParams.has('chars'), false);
+
+	/* a malformed override rejects the whole link with a visible note */
+	const bad = loadPage({ search: '?seed=12&mode=career&chars=builder,nope' });
+	assert.strictEqual(bad.context.GravityScene.game.on, false,
+		'a bad cast never starts a run');
+	assert.notStrictEqual(bad.context.linkNote, '', 'the rejection is visible');
+
+	/* reset clears it too, and an absent override means the seeded draw */
+	const plain = loadPage({ search: '?seed=12&mode=career' });
+	const drawn = plain.context.GravityScene.bot.rivals[0].career.character;
+	assert.ok(['builder', 'emissary', 'rocketeer', 'racer'].includes(drawn),
+		'no override draws a persona');
+	pickPreset(plain, 'reset');
+	assert.strictEqual(plain.context.GravityScene.game.chars, null, 'reset clears chars');
+}
+console.log('8. rival character cast override ok');
 console.log('SETTINGS & PRESETS TEST OK');

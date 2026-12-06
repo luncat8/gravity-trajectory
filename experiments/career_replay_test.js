@@ -519,4 +519,51 @@ assert.match(stranded.elements.get('commsAnswer').textContent, /purse/i,
 		'CareerReplay.valid rejects out-of-range start.gravity');
 }
 
+/* Rival characters (0.8.2): the scoreboard names the persona, a ?chars= run
+ * saves its cast through a full-save round trip, and a tampered identity is
+ * refused on import. */
+{
+	const castPage = loadPage({ search: '?seed=12&mode=career&chars=builder,emissary' });
+	assert.strictEqual(get(castPage, 'bot.rivals[0].career.character'), 'builder');
+	assert.strictEqual(get(castPage, 'bot.rivals[1].career.character'), 'emissary');
+	/* the scoreboard row names the persona next to the seat tag */
+	for (let i = 0; i < 200 && get(castPage, 'bot.rivals[0].career.flights') === 0 &&
+			get(castPage, 'bot.rivals[1].career.flights') === 0; i++) {
+		castPage.runFrames(4, 16);
+	}
+	assert.strictEqual(castPage.elements.get('rivalScoreName1').textContent,
+		'R1 · builder', 'the scoreboard shows the persona');
+	castPage.click('careerSaveCopy');
+	const saved = decodeCopy(castPage);
+	assert.deepStrictEqual(
+		Array.from(saved.start.state.careers, career => career.character),
+		['uniform', 'builder', 'emissary'], 'the full save carries the cast');
+	assert.strictEqual(saved.start.chars, 'builder,emissary',
+		'the full save carries the override');
+	/* a restored run re-pins its own cast; the page URL must not rewrite it */
+	const restored = openCopy(castPage.clipboardText);
+	assert.strictEqual(get(restored, 'bot.rivals[0].career.character'), 'builder',
+		'the restore re-pins the saved cast');
+	/* tampered identity: unknown ID, or a bribe flag that contradicts the row */
+	const bad = JSON.parse(JSON.stringify(saved));
+	bad.start.state.careers[1].character = 'nope';
+	assert.strictEqual(restored.context.CareerReplay.valid(bad), false,
+		'unknown persona rejected');
+	const bribing = JSON.parse(JSON.stringify(saved));
+	bribing.start.state.careers[1].character = 'builder';
+	bribing.start.state.careers[1].bribeProne = true;
+	assert.strictEqual(restored.context.CareerReplay.valid(bribing), false,
+		'a bribe flag contradicting the row rejected');
+	/* the compact actions replay carries the same cast contract */
+	castPage.click('gameCopy');
+	const actionsData = castPage.context.CareerActions.decode(castPage.clipboardText);
+	assert.strictEqual(actionsData.chars, 'builder,emissary',
+		'the actions payload carries the override');
+	assert.deepStrictEqual(Array.from(actionsData.cast),
+		['uniform', 'builder', 'emissary'],
+		'the actions payload carries the opening cast');
+	assert.strictEqual(castPage.context.CareerActions.FORMAT, 4,
+		'FORMAT 4 carries the cast');
+}
+
 console.log('CAREER REPLAY OK · shared timeline, long import, selected bot logs, Helper calls');

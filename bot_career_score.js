@@ -68,6 +68,7 @@
 		flownLen, fee, body, visitPay, length, steps, speed, wearCost, arrivalCondition,
 		landingValue, farthest, burned) {
 		this.careerEval.reject = '';
+		this.careerEval.persona = 0;
 		if (GravityGame.emptyWorld(career, body) && !career.ship.colonyKit) {
 			this.careerEval.reject = 'uninhabited';
 			return -Infinity;
@@ -182,6 +183,10 @@
 		}
 		if (twoLegChecked && twoLegVerified) {
 			this.careerEval.credit = this.careerLeg.leg2.net + departure.cost;
+			this.careerEval.sportCredit = 0;
+			/* the verified continuation's quest value is its remaining reward:
+			 * the visit cash and costs inside leg2.net stay raw (0.8.2 §2) */
+			this.careerEval.questCash = Math.max(0, this.careerLeg.leg2.reward);
 		}
 		let taskPay = this.careerEval.cash + this.careerEval.credit;
 		if (this.careerEval.leg === GravityGame.LEG_MEDICS && body === career.capitalPlanet) {
@@ -189,6 +194,16 @@
 		}
 		const own = career.pads[body];
 		const claim = !contested && !own.catapult && departure.builds;
+		const persona = this.careerPersona(career);
+		/* the raw positive ownership/network/founding benefit: what the
+		 * persona's property weight scales. Exit cost, wear, the gravity
+		 * penalty and the contest penalty stay raw (0.8.2 §2). */
+		let ownRaw = 0;
+		if (body !== origin) {
+			if (foundsColony) ownRaw += CAREER_FOUND_BONUS;
+			if (claim) ownRaw += this.careerClaimRaw(career, body, -1, departure, arrivalMass);
+			else if (own.catapult) ownRaw += CAREER_BUILT_PAD_VALUE + (own.catapult.tier - 1) * 0.1;
+		}
 		let padValue;
 		if (body === origin) padValue = -departure.cost;
 		else if (foundsColony) {
@@ -215,7 +230,16 @@
 		this.careerEval.exitSource = departure.source;
 		this.careerEval.taskPay = taskPay;
 		this.careerEval.padValue = padValue;
-		return taskPay + padValue -
+		/* persona delta over the raw terms, kept separate so a trace reconciles
+		 * raw score + persona delta; unit weights leave the control score */
+		const questPart = this.careerEval.questCash +
+			(this.careerEval.credit - this.careerEval.sportCredit) +
+			(this.careerEval.leg === GravityGame.LEG_MEDICS && body === career.capitalPlanet
+				? CAREER_MEDIC_VALUE : 0);
+		const personaDelta = (persona.quest - 1) * questPart +
+			(persona.property - 1) * ownRaw;
+		this.careerEval.persona = personaDelta;
+		return taskPay + padValue + personaDelta -
 			this.careerRadarAvoid(career, body, runStep, taskPay + padValue,
 				GravitySim.gameSeconds(steps));
 	};

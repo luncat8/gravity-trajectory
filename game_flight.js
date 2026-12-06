@@ -126,16 +126,17 @@
 	 * launch must not mark the flagship's attempt (0.7.45) */
 	const sport = sportStateOf(career);
 	career.sportShot = false;
-	if (!career.fleetShip && sport.kind === TASK_COMPETE && planet === sport.planet &&
-		(sport.enteredMask & (1 << career.index)) !== 0 && runStep >= sport.startsAt) {
-		/* a max-distance entry consumes its one attempt here; a length race
-		 * keeps stamping every post-gun launch (0.8.1 §7) */
-		if (sport.discipline !== SPORT_MAXDIST ||
-			(sport.attemptedMask & (1 << career.index)) === 0) {
-			sport.attemptedMask |= 1 << career.index;
-			career.sportShot = sport.discipline === SPORT_MAXDIST;
+		if (!career.fleetShip && sport.kind === TASK_COMPETE && planet === sport.planet &&
+			(sport.enteredMask & (1 << career.index)) !== 0 && runStep >= sport.startsAt) {
+			/* a max-distance entry consumes its one attempt here; a length race
+			 * keeps stamping every post-gun launch (0.8.1 §7) */
+			if (sport.discipline !== SPORT_MAXDIST ||
+				(sport.attemptedMask & (1 << career.index)) === 0) {
+				sport.attemptedMask |= 1 << career.index;
+				career.sportShot = sport.discipline === SPORT_MAXDIST;
+				career.sportAttempts += 1;
+			}
 		}
-	}
 		if (!freeRail && owner !== career.index) {
 			const host = career.galaxy.actors[owner];
 			host.ledger.purse += fee;

@@ -241,6 +241,9 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	cargoSim.fieldRate = scene.trade.speed;
 	bot.reset(seed, game.rule, game.bot, game.player, rivalTypesArg,
 		game.playerCount > 0 ? game.playerCount - 1 : undefined);
+	/* rival characters (0.8.2): the session override pins the rival slots of
+	 * the run this starts; saved runs and recordings re-pin their own cast */
+	bot.careerCast = game.chars ? GravityBot.parseCharacterCast(game.chars) : null;
 	applyPlanetUniverse();
 	ensureValidActiveSlot(-1);
 	turret = slotTurrets[activeSlotIndex()];

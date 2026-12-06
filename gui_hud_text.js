@@ -43,6 +43,13 @@ function updateGameHud() {
 	}
 	for (let i = 0; i < bot.count; i++) {
 		const summary = bot.actorSummary(i);
+		/* rival characters (0.8.2): the career scoreboard names the persona */
+		const rivalName = careerRule() && bot.rivals[i] && bot.rivals[i].career
+			? RIVAL_TAGS[i] + ' · ' + bot.rivals[i].career.character : RIVAL_TAGS[i];
+		if (rivalName !== hudRivalNameTexts[i]) {
+			hudRivalNameTexts[i] = rivalName;
+			if (rivalNameEls[i]) rivalNameEls[i].textContent = rivalName;
+		}
 		const rivalScore = scoreValue(summary);
 		if (rivalScore !== hudRivalScoreTexts[i]) {
 			hudRivalScoreTexts[i] = rivalScore;

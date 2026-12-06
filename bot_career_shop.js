@@ -735,6 +735,9 @@
 		if (career.ended === GravityGame.CAREER_OPEN && this.careerPadGear(career, runStep)) {
 			actions += 1;
 		}
+		/* persona drive block (0.8.2): the engine + tank a rocketeer fits, or a
+		 * racer fits for a live IMP event — the shared safety floor leaves it */
+		if (this.careerEngineShop(career, sim, runStep)) actions += 1;
 		if (career.ended === GravityGame.CAREER_OPEN && career.at >= 0 &&
 			this.careerObsShop(career, sim, runStep)) actions += 1;
 		actions += this.careerColonyKitShop(career, sim, runStep);
@@ -789,6 +792,7 @@
 		return OrbitWorld.hash01(GravityGame.rivalSeed(this.seed >>> 0, index), 7, 0x39) <
 			CAREER_BRIBE_PRONE;
 	};
+	GravityBot.CAREER_BRIBE_PRONE = CAREER_BRIBE_PRONE;
 
 	/* another company's queued launch is leaving from this planet: the rulers
 	 * have a reason to pay before that visitor collects instead */

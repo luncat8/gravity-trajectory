@@ -155,7 +155,7 @@ const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'fft', 'bt',
-	'ga', 'gb', 'gh', 'pg'
+	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
@@ -367,6 +367,9 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('bot');
 	if (game.on && game.cheat) params.set('cheat', game.cheat);
 	else params.delete('cheat');
+	/* rival characters (0.8.2): the canonical override rides the share URL */
+	if (game.on && game.chars) params.set('chars', game.chars);
+	else params.delete('chars');
 	if (!cleanParams && liteParam !== null) params.set('lite', liteParam);
 	else params.delete('lite');
 	if (cleanParams) params.delete('view');
@@ -477,6 +480,10 @@ function applyGameplaySettings(values, options = {}) {
 		syncStartRadios();
 		game.bot = target.bot in GravityGame.BOTS ? target.bot : BOT_NORMAL;
 		syncBotRadios();
+		/* rival characters (0.8.2): presets and remembered gameplay configure a
+		 * fresh run and clear the session cast override — a URL load re-pins
+		 * its own before startGame, a saved run or recording re-pins theirs */
+		game.chars = typeof target.chars === 'string' ? target.chars : null;
 		const pType = target.player === PLAYER_BOT ? PLAYER_BOT : PLAYER_USER;
 		slotTypes[0] = pType;
 		game.player = pType;

@@ -25,10 +25,14 @@ require(path.join(root, 'career_actions.js'));
 const CareerActions = globalThis.CareerActions;
 const { loadPage, mapSearch } = require('./dom_stub.js');
 
-/* Full default-state snapshot at base 5235aea. This guards current behavior;
- * it is not evidence of identity with the historical pre-0.7.42 game. */
+/* Full default-state snapshot at base 5235aea, refreshed for 0.8.2 rival
+ * characters (see archive/0.8.2-worklog.md): careers carry `character` and the
+ * sport/pad counters, and a persona re-weights the launch book's score. The
+ * 600-step diff against the previous hash is exactly those fields — no purse,
+ * pad, task or position drift. This guards current behavior; it is not
+ * evidence of identity with the historical pre-0.7.42 game. */
 const DEFAULT_STEP600_SHA256 =
-	'341caa16cf015459e5f8250d9f9339b0a8d4f97cc52baf623b780e7db5dacd0d';
+	'f3ab24ffaede44e4f7b557792d04df5859c0a60efb43fed632caac750e10688c';
 
 let failures = 0;
 

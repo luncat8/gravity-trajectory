@@ -217,6 +217,7 @@
 				!career.ledger || !Number.isFinite(career.ledger.purse) ||
 				!Object.prototype.hasOwnProperty.call(GravityGame.PLAYER_TYPES, state.run.slots[i]) ||
 				typeof state.slotPaused[i] !== 'boolean' ||
+				!validCareerIdentity(career, snapshot, i) ||
 				!ship || !Number.isInteger(ship.status) || !ship.cargo ||
 				!Number.isFinite(ship.cargo.x) || !Number.isFinite(ship.cargo.y) ||
 				!Number.isFinite(ship.cargo.vx) || !Number.isFinite(ship.cargo.vy) ||
@@ -227,6 +228,20 @@
 			homes.add(seat);
 		}
 		return true;
+	}
+
+	/* Rival characters (0.8.2): the saved identity must be a known persona and
+	 * its resolved bribe flag must match the table; the uniform control's
+	 * seeded roll is re-derived from the seat's roll index. */
+	function validCareerIdentity(career, snapshot, seat) {
+		const row = GravityBot.CAREER_CHARACTERS &&
+			GravityBot.CAREER_CHARACTERS[career.character];
+		if (!row || typeof career.bribeProne !== 'boolean') return false;
+		if (row.bribes !== null) return career.bribeProne === row.bribes;
+		const rollIndex = seat === 0 ? GravityBot.PLAYER_INDEX : seat - 1;
+		return career.bribeProne === (OrbitWorld.hash01(
+			GravityGame.rivalSeed(snapshot.seed >>> 0, rollIndex), 7, 0x39) <
+			GravityBot.CAREER_BRIBE_PRONE);
 	}
 
 	function valid(record) {

@@ -16,7 +16,7 @@
 		CAREER_RIVAL_GAP, CAREER_PURSE_RESERVE, careerRefundEscrow, CAREER_BURN_ANGLES,
 		CAREER_BURN_FRACTIONS, CAREER_BURN_REFINE, CAREER_BURN_AT, CAREER_BURN_PRICE_TOP,
 		CAREER_BURN_PRICE_MARGIN, CAREER_RESCUE_ANGLES, CAREER_MIN_SCORE, PRED_LOG_MAX, signed,
-		careerTraceIndex, careerAimOffer, advancesCareerLeg, careerCargoSpeed
+		careerTraceIndex, careerAimOffer, advancesCareerLeg, careerCargoSpeed, CAREER_BURN_MIN_GAIN
 	} = inner;
 
 	const CAREER_BURN_EVERY = 120;
@@ -53,9 +53,17 @@
 	/*
 	 * Score of one burn candidate, or -Infinity when it is not worth flying:
 	 * it must still land an active contract, land at all, and beat coasting by
-	 * `careerBurnGain` after the fuel it burns. Leaves the winner's landing in
+	 * `careerBurnGainOf` after the fuel it burns. Leaves the winner's landing in
 	 * `probe`.
 	 */
+	/* the nudge hurdle the acting persona scales (0.8.2): the uniform control
+	 * keeps the measured default; a debug override of `careerBurnGain` still
+	 * wins over any persona */
+	GravityBot.prototype.careerBurnGainOf = function (career) {
+		if (this.careerBurnGain !== CAREER_BURN_MIN_GAIN) return this.careerBurnGain;
+		return CAREER_BURN_MIN_GAIN * this.careerPersona(career).burn;
+	};
+
 	GravityBot.prototype.careerBurnScore = function (career, sim, market, runStep,
 		angleU, dvU, requiredBody, coastScore, fee, priorWear, prefixSim) {
 		const dv = GravityGame.speedOf(dvU);
@@ -69,7 +77,7 @@
 		const fuelCost = fuelKg * GravityGame.fuelPrice(career);
 		if (this.probe.predBody === sim.origin && this.careerEval.cashNet <= fuelCost + 1e-9) return -Infinity;
 		const score = raw - fuelCost;
-		if (Number.isFinite(coastScore) && score <= coastScore + this.careerBurnGain) return -Infinity;
+		if (Number.isFinite(coastScore) && score <= coastScore + this.careerBurnGainOf(career)) return -Infinity;
 		return score;
 	};
 

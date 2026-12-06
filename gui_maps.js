@@ -211,6 +211,7 @@ function mapRunInfo() {
 		bot: game.bot,
 		player: game.player,
 		cheat: game.cheat,
+		chars: game.chars || null,
 		fft: periodicMode,
 		pg: cargoSim.precalc,
 		startMode: game.startMode,
@@ -598,6 +599,9 @@ function startMapRecord(record) {
 	/* a record owns its seats, so a saved map always starts on a planet HQ
 	 * (WS5): the selector is hidden and the mode forced */
 	game.startMode = GravityGame.START_PLANET;
+	/* a record owns its cast (0.8.2): its override replaces the page URL's */
+	game.chars = rule === RULE_CAREER && typeof record.chars === 'string' &&
+		GravityBot.parseCharacterCast(record.chars) ? record.chars : null;
 	startGame(record.seed, true, rule, botLevel, player, cheat);
 	if (record.kind !== 'run') {
 		refreshMapsUi();

@@ -164,10 +164,11 @@
 		for (let i = 0; i < count; i++) {
 			const actor = galaxy ? galaxy.actors[i] : career;
 			const task = actor.tasks[COMPETE_SLOT];
-			if (actor === winner) {
-				pay(actor, sport.pool);
-				actor.competitions += 1;
-				task.capitalRefund = 0;
+		if (actor === winner) {
+			pay(actor, sport.pool);
+			actor.competitions += 1;
+			actor.sportEarned += sport.pool;
+			task.capitalRefund = 0;
 			} else if ((sport.attemptedMask & (1 << actor.index)) === 0) {
 				inner.clawbackTaskRefund(actor, task);
 			} else {
