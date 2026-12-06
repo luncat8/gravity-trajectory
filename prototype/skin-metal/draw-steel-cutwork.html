@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Brushed Steel — Cutwork Studio</title>
+<style>
+:root{
+  --bg:#0b0c0d; --panel:rgba(17,18,20,.92); --line:rgba(255,255,255,.09);
+  --tx:#d6d9dc; --dim:#8a8f94; --dim2:#5e6267;
+  --mono: ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg);
+  font-family:"Helvetica Neue",Helvetica,"Inter",Arial,"PingFang SC","Microsoft YaHei",sans-serif;}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:none;touch-action:none;}
+#gl.orbiting{cursor:grabbing}
+
+#ring{position:fixed;border:1px solid rgba(255,255,255,.9);border-radius:50%;
+  pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:difference;display:none;z-index:5}
+#ring::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;
+  transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.95)}
+
+#brand{position:fixed;top:18px;left:20px;color:var(--tx);z-index:6;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.65),0 0 2px rgba(0,0,0,.5)}
+#brand h1{font-size:11px;font-weight:500;letter-spacing:.34em}
+#brand p{font-size:8.5px;letter-spacing:.24em;color:var(--dim2);margin-top:5px}
+
+#count{position:fixed;top:20px;right:22px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.18em;color:#eef0f2;z-index:6;pointer-events:none;text-align:right;
+  text-shadow:0 1px 10px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.6)}
+
+#ui{position:fixed;left:18px;bottom:18px;width:238px;background:var(--panel);
+  border:1px solid var(--line);color:var(--tx);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);user-select:none;z-index:7;
+  max-height:calc(100vh - 36px);overflow-y:auto;overflow-x:hidden}
+.ui-head{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;
+  justify-content:space-between;align-items:center;font-size:9.5px;letter-spacing:.24em;color:var(--dim);cursor:pointer}
+#ui.collapsed .ctl, #ui.collapsed #gizmo, #ui.collapsed .tgls,
+#ui.collapsed .btns, #ui.collapsed .ui-foot{display:none}
+#ui.collapsed .ui-head{border-bottom:0}
+.ui-head b{font-weight:400;color:var(--tx)}
+.ctl{padding:6px 12px 2px}
+.ctl .lr{display:flex;justify-content:space-between;margin-bottom:5px}
+.ctl .lr span:first-child{font-size:9px;letter-spacing:.18em;color:var(--dim)}
+.ctl .lr span:last-child{font-family:var(--mono);font-size:9.5px;color:var(--tx)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;
+  background:transparent;cursor:ew-resize;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;
+  margin-top:-3.5px;background:#e8eaec;border:1px solid rgba(0,0,0,.55)}
+input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:0;background:#e8eaec;
+  border:1px solid rgba(0,0,0,.55)}
+.segs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin:7px 0 2px}
+.segs button{background:none;border:0;color:var(--dim);font-size:8px;letter-spacing:.14em;
+  padding:6px 0;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
+.segs button:first-child{border-right:1px solid var(--line)}
+.segs button.on{background:#e8eaec;color:#101113}
+.segs4{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin:7px 0 8px}
+.segs4 button{background:none;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  color:var(--dim);font-size:8px;letter-spacing:.14em;padding:6px 0;cursor:pointer;font-family:inherit;
+  transition:background .15s,color .15s}
+.segs4 button:nth-child(2n){border-right:0}
+.segs4 button:nth-child(n+3){border-bottom:0}
+.segs4 button.on{background:#e8eaec;color:#101113}
+.segs3{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--line);margin:7px 0 2px}
+.segs3 button{background:none;border:0;border-right:1px solid var(--line);color:var(--dim);font-size:8px;
+  letter-spacing:.14em;padding:6px 0;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
+.segs3 button:last-child{border-right:0}
+.segs3 button.on{background:#e8eaec;color:#101113}
+.segs3 button small{display:block;font-size:6px;letter-spacing:.1em;opacity:.6;margin-top:2px;font-weight:400}
+.zbox{transition:opacity .16s}
+.zbox.off{opacity:.26;pointer-events:none}
+#xsect{display:block;width:100%;height:46px}
+#xsect .lvl{stroke:rgba(255,255,255,.13);stroke-width:1;stroke-dasharray:2 3}
+#xsLine{fill:none;stroke:rgba(255,255,255,.62);stroke-width:1.2}
+#xsFill{fill:rgba(255,255,255,.05)}
+#xsect text{fill:rgba(255,255,255,.34);font-size:6.5px;letter-spacing:.14em;font-family:var(--mono)}
+.cap{font-size:7px;letter-spacing:.12em;color:var(--dim2);font-family:var(--mono);line-height:1.8;margin:0 2px}
+#gizmo{display:block;width:96px;height:96px;margin:6px auto 0}
+#gizmo .ring{fill:none;stroke:rgba(255,255,255,.18)}
+#gizmo .tick{stroke:rgba(255,255,255,.3);stroke-width:1}
+#gizmo text{fill:rgba(255,255,255,.38);font-size:7px;text-anchor:middle;font-family:var(--mono)}
+#gArrow{stroke:#e8eaec;stroke-width:1.4}
+#gHead{fill:#e8eaec}
+#gDot{fill:#fff;stroke:rgba(0,0,0,.55)}
+.tgls{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}
+.tgl{display:flex;align-items:center;gap:9px;padding:8px 10px;font-size:9px;
+  letter-spacing:.18em;color:var(--dim);cursor:pointer}
+.tgl:hover{color:var(--tx)}
+.tgl input{display:none}
+.tgl .box{width:10px;height:10px;border:1px solid rgba(255,255,255,.32);position:relative;flex:none}
+.tgl input:checked + .box::after{content:"";position:absolute;inset:1.5px;background:#e8eaec}
+.btns{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line)}
+.btns button{background:none;border:0;border-right:1px solid var(--line);color:var(--dim);
+  font-size:8.5px;letter-spacing:.13em;padding:11px 0;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
+.btns button:last-child{border-right:0}
+.btns button:hover{background:#e8eaec;color:#101113}
+.ui-foot{padding:8px 12px;border-top:1px solid var(--line);font-size:7.5px;
+  letter-spacing:.16em;color:var(--dim2);font-family:var(--mono)}
+
+#hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font-size:9px;
+  letter-spacing:.2em;color:var(--dim);transition:opacity 1.4s;z-index:6;pointer-events:none;
+  white-space:nowrap}
+#hint b{color:var(--tx);font-weight:500}
+
+#fallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  color:var(--dim);font-size:12px;letter-spacing:.2em;z-index:9;background:var(--bg);text-align:center;padding:40px}
+
+@media (max-width:640px){
+  #ui{width:206px;left:12px;bottom:12px}
+  #hint{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ring"></div>
+
+<div id="brand">
+  <h1>BRUSHED STEEL · CUTWORK</h1>
+  <p>PROCEDURAL RENDER — WEBGL2 · TOP-DOWN</p>
+</div>
+<div id="count">STROKES — 0</div>
+
+<div id="ui">
+  <div class="ui-head"><b>TOOLKIT</b><span id="modeTag">CUT</span></div>
+
+  <div class="ctl"><div class="lr"><span>BRUSH Ø</span><span id="vBrush">110 MM</span></div>
+    <input type="range" id="sBrush" min="0.10" max="1.60" step="0.005" value="0.55">
+    <div class="segs">
+      <button id="shCircle" class="on">ROUND</button>
+      <button id="shRect">RECT</button>
+    </div></div>
+  <div class="ctl"><div class="lr"><span>Z MODE</span><span id="vZmode">SET · ABS LEVEL</span></div>
+    <div class="segs3">
+      <button id="z0" class="on">SET<small>ABS LEVEL</small></button>
+      <button id="z1">ADD ±<small>Δ PER PASS</small></button>
+      <button id="z2">CURRENT<small>LOCK START</small></button>
+    </div>
+    <div class="cap" id="zCap" style="margin-top:6px">SET — SURFACE TAKES THE ABS LEVEL · − CUTS · 0 FILLS FLUSH · + RAISES · LAST STROKE WINS.</div></div>
+  <div class="ctl">
+    <div class="zbox" id="levelBox">
+      <div class="lr"><span id="levelLbl">LEVEL · ABS Z</span><span id="vLevel">−13.5 MM · CUT</span></div>
+      <input type="range" id="sLevel" min="-1" max="1" step="0.005" value="-0.135">
+    </div>
+    <div class="zbox off" id="deltaBox" style="margin-top:7px">
+      <div class="lr"><span>Δ Z · PER PASS</span><span id="vDelta">+5.0 MM · RAISE</span></div>
+      <input type="range" id="sDelta" min="-1" max="1" step="0.005" value="0.05">
+      <div class="cap" style="margin:4px 2px 0">+ RAISES · − DIGS · EVERY NEW PASS OVER AN AREA STEPS AGAIN</div>
+    </div></div>
+  <div class="ctl"><div class="lr"><span>BEVEL / POLISH</span><span id="vBevel">24 %</span></div>
+    <input type="range" id="sBevel" min="8" max="50" step="1" value="24"></div>
+  <div class="ctl"><div class="lr"><span>SLOPE PROFILE</span><span id="vProf">EASE IN·OUT</span></div>
+    <div class="segs4">
+      <button id="p0">LINEAR</button>
+      <button id="p1">EASE IN</button>
+      <button id="p2">EASE OUT</button>
+      <button id="p3" class="on">EASE IN·OUT</button>
+    </div>
+    <svg id="xsect" viewBox="0 0 214 46" aria-hidden="true">
+      <line class="lvl" x1="8" y1="38" x2="206" y2="38"/>
+      <line class="lvl" x1="8" y1="10" x2="206" y2="10"/>
+      <path id="xsFill" d=""/>
+      <path id="xsLine" d=""/>
+      <text x="10" y="44.5">FLOOR</text>
+      <text x="206" y="6.5" text-anchor="end">RIM / SURFACE</text>
+    </svg>
+    <div class="cap">FLAT FLOOR → SLOPE → RIM · IN = SOFT AT FLOOR · OUT = SOFT AT RIM</div></div>
+  <div class="ctl"><div class="lr"><span>GRAIN ANGLE</span><span id="vGrain">0°</span></div>
+    <input type="range" id="sGrain" min="-90" max="90" step="1" value="0"></div>
+  <div class="ctl"><div class="lr"><span>BRUSH FINISH</span><span id="vRough">30</span></div>
+    <input type="range" id="sRough" min="12" max="55" step="1" value="30"></div>
+  <div class="ctl"><div class="lr"><span>LIGHT · DIRECTION</span><span id="vLight">118° ESE</span></div>
+    <input type="range" id="sLightDir" min="0" max="360" step="1" value="118"></div>
+  <div class="ctl"><div class="lr"><span>LIGHT · INCLINATION</span><span id="vIncl">40°</span></div>
+    <input type="range" id="sLightIncl" min="0" max="90" step="1" value="40"></div>
+  <div class="lr" id="lightHelp" style="margin:-4px 2px 8px"><span style="font-size:8.5px;letter-spacing:.14em;color:var(--dim2);line-height:1.7">DIRECTION = WHERE THE SOURCE SITS AROUND THE PLATE (N AT TOP). INCLINATION = ITS HEIGHT (90° = STRAIGHT OVERHEAD). THE LIT INNER RIM OF A CUT SITS OPPOSITE THE SOURCE.</span></div>
+  <svg id="gizmo" viewBox="0 0 132 132" aria-hidden="true">
+    <g id="gRot">
+      <circle class="ring" cx="66" cy="66" r="44"/>
+      <line class="tick" x1="110" y1="66" x2="116" y2="66"/>
+      <line class="tick" x1="66" y1="110" x2="66" y2="116"/>
+      <line class="tick" x1="16" y1="66" x2="22" y2="66"/>
+      <line class="tick" x1="66" y1="16" x2="66" y2="22"/>
+      <text x="126" y="69">E</text><text x="66" y="10">N</text>
+      <text x="6" y="69">W</text><text x="66" y="130">S</text>
+      <line id="gArrow" x1="66" y1="66" x2="100" y2="66"/>
+      <polygon id="gHead" points="106,66 99,63.3 99,68.7"/>
+      <circle id="gDot" cx="86" cy="66" r="4"/>
+      <circle cx="66" cy="66" r="1.3" fill="rgba(255,255,255,.5)"/>
+    </g>
+  </svg>
+
+  <div class="tgls">
+    <label class="tgl"><input type="checkbox" id="cSeam" checked><span class="box"></span>PANEL SEAMS</label>
+    <label class="tgl"><input type="checkbox" id="cNormals"><span class="box"></span>NORMALS VIEW</label>
+  </div>
+
+  <div class="btns">
+    <button id="bSeed">SEED</button>
+    <button id="bTest">TEST</button>
+    <button id="bClear">CLEAR</button>
+    <button id="bUndo">UNDO</button>
+    <button id="bExport">PNG</button>
+  </div>
+  <div class="ui-foot">PLATE 2400 × 1350 · 3.2 MM BRUSHED 304</div>
+</div>
+
+<div id="hint"><b>DRAG</b> CUT&nbsp;&nbsp;·&nbsp;&nbsp;<b>RIGHT-DRAG</b> TILT&nbsp;&nbsp;·&nbsp;&nbsp;<b>WHEEL</b> ZOOM&nbsp;&nbsp;·&nbsp;&nbsp;<b>[ ]</b> BRUSH&nbsp;&nbsp;·&nbsp;&nbsp;<b>CTRL-Z</b> UNDO</div>
+<div id="fallback">WEBGL2 IS NOT AVAILABLE IN THIS BROWSER.<br>PLEASE USE A MODERN DESKTOP BROWSER.</div>
+
+<script>
+"use strict";
+/* ============================================================
+   SHADERS
+============================================================ */
+const VERT = `#version 300 es
+layout(location=0) in vec2 aP;
+out vec2 vN;
+void main(){ vN = aP; gl_Position = vec4(aP, 0.0, 1.0); }`;
+
+const FRAG = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+
+uniform vec2  uRes;
+uniform sampler2D uHeight;
+uniform vec2  uPlate;
+uniform vec3  uCamPos;
+uniform vec3  uCamRight;
+uniform vec3  uCamUp;
+uniform vec3  uCamFwd;
+uniform float uFocal;
+uniform float uAspect;
+uniform float uGrainRot;
+uniform float uRough;
+uniform float uLightRot;   // key azimuth: 0 = +X (screen right at yaw 0), CCW, radians
+uniform float uLightIncl;  // key elevation: 0 = horizon, PI/2 = zenith, radians
+uniform float uDebug;      // 1 = raw surface-normal view
+uniform float uSeamDepth;
+uniform float uSeamCell;
+uniform float uExposure;
+
+in vec2 vN;
+out vec4 fragColor;
+
+#define PI 3.141592653589793
+#define SLAB 0.55
+
+float hash12(vec2 p){
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+// quintic value noise (C2-smooth — streak lines never show cell segmentation)
+float vnoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p);
+  f = f*f*f*(f*(f*6.0 - 15.0) + 10.0);
+  float a = hash12(i);
+  float b = hash12(i + vec2(1.0, 0.0));
+  float c = hash12(i + vec2(0.0, 1.0));
+  float d = hash12(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+// octave LOD weight: one noise cell must stay above ~2 px on screen or the
+// octave is faded out — this is what keeps the grain ANCHORED and STABLE
+// (zero shimmer) at any zoom, canvas rotation or grain angle
+float lodW(float f, float fw){
+  return 1.0 - smoothstep(0.28, 0.52, fw * f);
+}
+
+bool outsidePlate(vec2 p){
+  return abs(p.x) > uPlate.x * 0.5 || abs(p.y) > uPlate.y * 0.5;
+}
+
+float seamDepth(vec2 p){
+  if(uSeamDepth <= 0.0) return 0.0;
+  vec2 f = fract(p / uSeamCell + 0.5);
+  vec2 g = min(f, 1.0 - f) * uSeamCell;
+  float d = min(g.x, g.y);
+  float w = 0.038;
+  if(d >= w) return 0.0;
+  float t = d / w;
+  return uSeamDepth * (0.5 + 0.5 * cos(PI * t));
+}
+
+float sceneDepth(vec2 p){
+  if(outsidePlate(p)) return SLAB;
+  float h = texture(uHeight, p / uPlate + 0.5).r;
+  // seams are grooves in the SHEET — they never cut into raised material (h < 0)
+  return h < 0.0 ? h : max(h, seamDepth(p));
+}
+
+float angDiff(float a, float b){
+  float d = a - b;
+  return mod(d + PI, 2.0 * PI) - PI;
+}
+
+float gauss2(float x, float y, float sx, float sy){
+  float ax = x / sx, ay = y / sy;
+  return exp(-(ax * ax + ay * ay));
+}
+vec3 envCol(vec3 d, vec3 keyL){
+  float el = d.z;
+  float elv = asin(clamp(d.z, -1.0, 1.0));   // TRUE elevation angle (radians) —
+  float az = atan(d.y, d.x);          // standard azimuth: 0 = +X, CCW — matches the slider
+  float ad = angDiff(az, uLightRot);
+  float v = mix(0.05, 0.27, smoothstep(-0.35, 1.0, el));
+  v += exp(-pow((elv - 0.42) * 3.4, 2.0)) * 0.13;               // horizon band
+  v += 0.34 * exp(-pow(ad / 1.3, 2.0)) * (0.25 + 0.75 * smoothstep(-0.15, 0.85, el));
+  // key softbox — exactly on the key-light direction. wide box (so the whole
+  // plate reads the source position at any azimuth) + hot core for sparkle
+  float elc = elv - uLightIncl;
+  v += 1.15 * exp(-pow(ad / 0.95, 2.0)) * exp(-pow(elc / 0.52, 2.0));
+  float a1 = acos(clamp(dot(d, keyL), -1.0, 1.0));
+  v += 1.60 * exp(-pow(a1 / 0.16, 2.0));
+  // faint counter fill opposite the key
+  float adO = angDiff(az, uLightRot + PI);
+  v += 0.10 * exp(-pow(adO / 0.55, 2.0)) * exp(-pow((elv - 0.5) / 0.55, 2.0));
+  return vec3(v);
+}
+
+float kkSpec(vec3 n, vec3 v, vec3 l, vec3 T, float shin){
+  float ndl = dot(n, l);
+  if(ndl <= 0.0) return 0.0;
+  vec3 h = normalize(v + l);
+  float NH = max(dot(n, h), 0.0);
+  float TH = dot(T, h);
+  float sp = sqrt(max(1.0 - TH * TH, 0.0));
+  return pow(sp, shin) * (0.18 + 0.82 * pow(NH, 3.0)) * ndl;
+}
+
+// Ward-style anisotropic key-light lobe: peak sits exactly where the surface
+// normal bisects view & light, so the highlight ROTATES 1:1 with the light
+// direction and never goes dark the way the old pow(sp,shin) term did.
+float keySpec(vec3 n, vec3 v, vec3 l, vec3 T, vec3 B, float ax, float ay, float kz){
+  float ndl = dot(n, l);
+  if(ndl <= 0.0) return 0.0;
+  vec3 h = normalize(v + l);
+  float nh = max(dot(n, h), 0.0);
+  float ht = dot(h, T), hb = dot(h, B);
+  float nl = clamp(ndl, 0.05, 1.0);
+  float nv = max(dot(n, v), 1e-3);
+  float e = -2.0 * ((ht * ht) / (ax * ax) + (hb * hb) / (ay * ay)) / (1.0 + nh);
+  return kz * exp(e) / (4.0 * PI * ax * ay * sqrt(nl * nv));
+}
+
+float softShadow(vec3 p, vec3 L){
+  float pen = 0.0;
+  vec3 q = p + L * 0.10;
+  for(int i = 1; i <= 14; i++){
+    q += L * (0.07 + float(i) * 0.05);
+    if(q.z > 1.05) break;   // above the tallest possible raise (+1)
+    // occlusion = sample BELOW the surface (q.z + depth < 0)
+    pen = max(pen, -(q.z + sceneDepth(q.xy)));
+  }
+  return exp(-24.0 * max(pen, 0.0));
+}
+
+float calcAO(vec2 p, float D0){
+  float occ = 0.0;
+  for(int i = 0; i < 12; i++){
+    float fi = float(i) + 0.5;
+    float ang = fi * 2.3999632;
+    float rr = 0.09 + 0.58 * sqrt(fi / 12.0);
+    vec2 q = p + vec2(cos(ang), sin(ang)) * rr;
+    float dd;
+    if(outsidePlate(q)) dd = -0.2;
+    else { float hq = texture(uHeight, q / uPlate + 0.5).r; dd = hq < 0.0 ? hq : max(hq, seamDepth(q)); }
+    occ += clamp((D0 - dd) * 6.0, 0.0, 1.0) * (1.0 - rr / 0.66);
+  }
+  return clamp(1.0 - occ * 0.14, 0.0, 1.0);
+}
+
+vec3 aces(vec3 x){
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+void main(){
+  vec2 ndc = vN;
+  vec3 rd = normalize(uCamRight * (ndc.x * uAspect * uFocal)
+                    + uCamUp * (ndc.y * uFocal) + uCamFwd);
+  vec3 ro = uCamPos;
+
+  vec3 col = vec3(mix(0.028, 0.062, ndc.y * 0.5 + 0.5)) * (1.0 - 0.30 * dot(ndc, ndc));
+
+  if(rd.z < -0.03){
+    float t = (0.0 - ro.z) / rd.z;
+    float tExit = (-1.30 - ro.z) / rd.z;   // below the deepest possible carve (-1)
+    float tPrev = t;
+    bool hit = false;
+    float tHit = t;
+
+    // raised material (stored height < 0) pokes ABOVE the z=0 sheet plane.
+    // if the ray enters that plane already inside a bump, the true hit lies
+    // above the entry — rewind to above the tallest possible raise (+1.06)
+    // and bisect down. every other ray keeps the original entry untouched
+    {
+      vec3 pE = ro + rd * t;
+      if(pE.z + sceneDepth(pE.xy) < 0.0){
+        float a = (1.06 - ro.z) / rd.z;
+        float b = t;
+        for(int j = 0; j < 12; j++){
+          float m = 0.5 * (a + b);
+          vec3 pm = ro + rd * m;
+          if(pm.z + sceneDepth(pm.xy) < 0.0) b = m; else a = m;
+        }
+        tHit = 0.5 * (a + b);
+        hit = true;
+      }
+    }
+
+    if(!hit)
+    for(int i = 0; i < 80; i++){
+      vec3 p = ro + rd * t;
+      float d = p.z + sceneDepth(p.xy);
+      if(d < 0.0015){
+        float a = tPrev, b = t;
+        for(int j = 0; j < 6; j++){
+          float m = 0.5 * (a + b);
+          vec3 pm = ro + rd * m;
+          if(pm.z + sceneDepth(pm.xy) < 0.0) b = m; else a = m;
+        }
+        tHit = 0.5 * (a + b);
+        hit = true;
+        break;
+      }
+      tPrev = t;
+      float stepMax = mix(0.10, 1.7, smoothstep(0.18, 1.5, d));
+      float dt = min(d / max(0.18, -rd.z), stepMax);
+      t += dt;
+      if(t > tExit) break;
+    }
+
+    if(hit){
+      vec3 p = ro + rd * tHit;
+      bool apron = outsidePlate(p.xy);
+      vec3 v = -rd;
+
+      vec2 e = vec2(uPlate.x / 2048.0 * 1.5, 0.0);
+      float hL = sceneDepth(p.xy - e.xy);
+      float hR = sceneDepth(p.xy + e.xy);
+      float hD = sceneDepth(p.xy - e.yx);
+      float hU = sceneDepth(p.xy + e.yx);
+      float D0 = max(sceneDepth(p.xy), 0.0);
+      // heights store POSITIVE-DOWN depth; surface z = -depth, so the true
+      // normal is +grad(depth) — flip x/y or dents shade as bumps and every
+      // reflection highlight lands on the wrong side of the hole
+      vec3 n = normalize(vec3(hR - hL, hU - hD, 2.0 * e.x));
+      float slope = length(vec2(hR - hL, hU - hD)) / (2.0 * e.x);
+
+      if(uDebug > 0.5 && uDebug < 1.5){ fragColor = vec4(n * 0.5 + 0.5, 1.0); return; }
+
+      vec3 albedo;
+      float rough;
+      float cutFactor = 0.0;
+      float wallness = 0.0;
+
+      // ---- material-space grain coordinates (evaluated for EVERY pixel so the
+      // screen-space derivatives below are always well-defined) ----
+      vec2 gT = vec2(sin(uGrainRot), cos(uGrainRot));   // along the brush lines
+      vec2 gP = vec2(gT.y, -gT.x);                      // across them
+      float sp = dot(p.xy, gP);
+      float al = dot(p.xy, gT);
+      float fwS = max(fwidth(sp), 1e-5);   // pixel footprint across the grain
+
+      // chamfer contour frame: radial (out of the cut) + tangent (around it)
+      vec2 wallR = n.xy / max(length(n.xy), 1e-3);
+      float vr = dot(p.xy, wallR);
+      float ut = dot(p.xy, vec2(-wallR.y, wallR.x));
+      float fwV = max(fwidth(vr), 1e-5);
+
+      float streakS = 0.0;    // resolved brush lines (flat sheet only)
+      float microS  = 0.0;    // close-up sparkle     (flat sheet only)
+      float wallGrain = 0.0;  // contour polish rings (chamfers only)
+      float wallRingW = 0.0;  // debug: ring weight before noise
+
+      if(apron){
+        albedo = vec3(0.070, 0.071, 0.073);
+        rough = 0.9;
+      } else {
+        // scratches live on the FLAT sheet only — the slope mask removes every
+        // linear-grain term from chamfers and seam walls (they are polished)
+        wallness = smoothstep(0.05, 0.17, slope);
+        float flatMask = 1.0 - wallness;
+
+        // ---- brushed grain: one rigid world-anchored field; octaves fade out
+        // when a groove falls under ~2 px, so the pattern never shimmers ----
+        float wB2 = lodW(60.0, fwS), wB3 = lodW(150.0, fwS), wG = lodW(22.0, fwS);
+        float b0 = vnoise(vec2(sp *   9.0, al * 0.45)) - 0.5;  // tonal bands
+        float b1 = vnoise(vec2(sp *  24.0, al * 1.00)) - 0.5;  // main brush lines
+        float b2 = vnoise(vec2(sp *  60.0, al * 2.20)) - 0.5;  // fine lines  (close-up)
+        float b3 = vnoise(vec2(sp * 150.0, al * 5.00)) - 0.5;  // micro lines (close-up)
+        float gouge = (pow(vnoise(vec2(sp * 22.0, al * 0.8)), 3.0) - 0.10) * wG;
+        streakS = (b0 * 0.28 + b1 * 0.50 + b2 * 0.38 * wB2 + b3 * 0.24 * wB3) * 0.85 * flatMask;
+        microS  = (b2 * 0.35 * wB2 + b3 * 0.65 * wB3) * flatMask;
+        float grain = streakS + gouge * 0.65 * flatMask + microS * 0.34;
+
+        cutFactor = smoothstep(0.012, 0.07, D0);
+        albedo = vec3(0.70, 0.705, 0.71);
+        albedo *= 1.0 + grain * 0.21;                 // scratches on flat only
+        albedo *= mix(1.0, 0.68, cutFactor);
+        albedo *= 1.0 + wallness * 0.10;
+
+        rough = clamp(uRough * (1.0 + grain * 0.25), 0.05, 1.0);
+        rough = mix(rough, rough * 0.15, wallness);  // polished chamfer
+        rough = mix(rough, min(rough * 1.7, 1.0), cutFactor * 0.6);
+
+        // ---- what slopes get INSTEAD of scratches: fine polish rings that
+        // follow the cut contour — like a machined / deburred edge.
+        // Ring coordinate = D0/slope ≈ un-rolled distance from the cut's
+        // outer edge (iso-depth), so the rings are CONCENTRIC with ANY cut
+        // shape — plus slow wobble + per-ring amplitude so they read as
+        // tool marks, not as a candy-stripe gradient ----
+        float dEdge = D0 / max(slope, 1e-4);
+        float wR = (1.0 - smoothstep(0.22, 0.42, fwidth(dEdge) * 36.0)) * wallness;
+        wallRingW = wR;
+        float ringPh = dEdge * 36.0 * 6.2831853
+                     + (vnoise(vec2(ut * 0.9, vr * 2.0)) - 0.5) * 1.3;
+        float ringAmp = 0.55 + 0.45 * vnoise(vec2(dEdge * 36.0, ut * 0.5));
+        wallGrain = sin(ringPh) * ringAmp * wR;
+        albedo *= 1.0 + wallGrain * 0.12;
+        rough  = clamp(rough * (1.0 + wallGrain * 0.40), 0.03, 1.0);
+      }
+
+      // debug 3: (R) wallGrain x2 + 0.5, (G) ring LOD weight, (B) wallness
+      if(uDebug > 2.5){
+        fragColor = vec4(clamp(vec3(0.5 + wallGrain * 2.0, wallRingW, wallness), 0.0, 1.0), 1.0);
+        return;
+      }
+
+      float cl = cos(uLightIncl), sl = sin(uLightIncl);
+      vec3 L1 = normalize(vec3(cos(uLightRot) * cl, sin(uLightRot) * cl, sl));
+      // studio fills stay FIXED in the world (they must not rotate with the
+      // key, otherwise every dial move produced three moving highlights)
+      vec3 L2 = normalize(vec3(cos(2.7) * cos(0.85), sin(2.7) * cos(0.85), sin(0.85)));
+      vec3 L3 = normalize(vec3(cos(5.9) * cos(0.55), sin(5.9) * cos(0.55), sin(0.55)));
+
+      float shadow = softShadow(p, L1);
+      float ao = apron ? 1.0 : calcAO(p.xy, D0);
+
+      vec3 T3 = normalize(vec3(gT.x, gT.y, 0.0) - n * dot(vec3(gT.x, gT.y, 0.0), n));
+      // grooves only tilt micro-normals ACROSS the grain, so the reflection
+      // lobe fans along gP (perpendicular to the grain), never along it
+      vec3 gP3 = vec3(gT.y, -gT.x, 0.0);
+      vec3 P3 = normalize(gP3 - n * dot(gP3, n));
+
+      vec3 R = reflect(rd, n);
+      float spread = (0.16 + rough * 1.5) * (1.0 + streakS * 0.9);
+      vec3 env = vec3(0.0);
+      float wsum = 0.0;
+      for(int i = 0; i < 6; i++){
+        float o = (float(i) / 5.0 - 0.5) * 2.0 + microS * 0.18;
+        float w = exp(-o * o * 2.2);
+        env += envCol(normalize(R + P3 * (o * spread)), L1) * w;
+        wsum += w;
+      }
+      env /= wsum;
+      if(uDebug > 1.5){ fragColor = vec4(vec3(env * 0.45), 1.0); return; }   // env-only view
+      float envOcc = mix(1.0, 0.24, smoothstep(0.0, 0.24, D0));
+      env *= 1.0 + microS * 0.45 + streakS * 0.80 + wallGrain * 0.45;
+      if(uDebug > 3.5){ fragColor = vec4(vec3(env * 0.45), 1.0); return; }  // env AFTER ring mod
+      float wallKey = clamp(dot(normalize(n.xy + vec2(1e-5, 0.0)), L1.xy) * 0.5 + 0.5, 0.0, 1.0);
+      env *= mix(1.0, 0.30 + 0.70 * wallKey * wallKey, wallness * 0.6);
+      env *= envOcc;
+      env *= 1.0 + (microS * 0.15 + streakS * 0.26) * cutFactor;
+
+      float NdV = max(dot(n, v), 0.0);
+      vec3 F0 = vec3(0.62, 0.63, 0.645);
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - NdV, 5.0);
+      float shin = mix(650.0, 34.0, clamp(rough * 1.35, 0.0, 1.0));
+
+      if(apron){
+        float ndl1 = max(dot(n, L1), 0.0);
+        col = albedo * (0.10 + 0.90 * shadow) * (0.35 + 1.1 * ndl1);
+      } else {
+        float ndl1 = max(dot(n, L1), 0.0);
+        float ndl2 = max(dot(n, L2), 0.0);
+
+        // groove micro-normal: brushed grooves tilt the surface ACROSS the
+        // grain, and ONLY on the flat sheet — chamfers keep a clean polished
+        // normal with just a whisper of contour-ring tilt
+        vec3 nG = normalize(n + P3 * (streakS * 0.32 + microS * 0.14)
+                             + vec3(wallR, 0.0) * wallGrain * 0.20);
+
+        // key-light specular: lobe widths blend brushed (flat) -> polished (edges)
+        float axC = mix(0.55, 0.105, wallness);
+        float ayC = mix(0.26, 0.090, wallness);
+        float spKey = keySpec(nG, v, L1, T3, P3, axC, ayC, 1.0)
+                    + keySpec(nG, v, L1, T3, P3, axC * 0.34, ayC * 0.34, 0.42);
+
+        vec3 c = F * env * (0.12 + 0.88 * ao);
+        c += F * ( spKey * 1.55 * shadow
+                 + kkSpec(n, v, L2, T3, shin) * 0.10
+                 + kkSpec(n, v, L3, T3, shin * 0.5) * 0.07 );
+        float dif = (0.10 + 0.50 * ndl1 * shadow + 0.14 * ndl2) * mix(1.0, 0.62, cutFactor);
+        c += (1.0 - F) * albedo * dif * ao * 0.5 * (0.40 + 0.60 * envOcc);
+        col = c;
+      }
+    }
+  }
+
+  col *= uExposure;
+  col = aces(col);
+  col = pow(col, vec3(1.0 / 2.2));
+  float vig = 1.0 - 0.16 * smoothstep(0.55, 1.45, length(ndc * vec2(uAspect, 1.0)));
+  col *= vig;
+  col += (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
+  fragColor = vec4(col, 1.0);
+}
+`;
+/* ============================================================
+   GL SETUP
+============================================================ */
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', { antialias:false, preserveDrawingBuffer:true, powerPreference:'high-performance' });
+if(!gl){
+  document.getElementById('fallback').style.display = 'flex';
+  throw new Error('no webgl2');
+}
+
+function compile(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+const U = {};
+for(const n of ['uRes','uHeight','uPlate','uCamPos','uCamRight','uCamUp','uCamFwd',
+  'uFocal','uAspect','uGrainRot','uRough','uLightRot','uLightIncl','uDebug','uSeamDepth','uSeamCell','uExposure'])
+  U[n] = gl.getUniformLocation(prog, n);
+
+const vao = gl.createVertexArray();
+gl.bindVertexArray(vao);
+const vbo = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+/* ============================================================
+   HEIGHT FIELD — CPU carved, GPU sampled
+============================================================ */
+const PW = 24.0, PH = 13.5;          // plate size, world units (1u = 100mm)
+const RES = 2048;
+const heights = new Float32Array(RES * RES);
+
+const _f32 = new Float32Array(1);
+const _u32 = new Uint32Array(_f32.buffer);
+function f2h(v){
+  _f32[0] = v;
+  const x = _u32[0];
+  const s = (x >>> 16) & 0x8000;
+  let e = (x >>> 23) & 0xff;
+  let m = x & 0x7fffff;
+  if(e < 103) return s;
+  if(e > 142) return s | 0x7bff;
+  if(e < 113){ m |= 0x800000; return s | (m >> (126 - e)); }
+  return s | ((e - 112) << 10) | (m >>> 13);
+}
+
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, RES, RES, 0, gl.RED, gl.HALF_FLOAT, null);
+
+const halfScratch = new Uint16Array(RES * RES);
+let dirty = null;   // {x0,y0,x1,y1}
+
+function expandDirty(x0,y0,x1,y1){
+  if(!dirty){ dirty = {x0,y0,x1,y1}; return; }
+  dirty.x0 = Math.min(dirty.x0, x0); dirty.y0 = Math.min(dirty.y0, y0);
+  dirty.x1 = Math.max(dirty.x1, x1); dirty.y1 = Math.max(dirty.y1, y1);
+}
+
+function shapeSDF(dx, dy, r, shape){
+  if(shape === 1 || shape === 2){
+    const ry = shape === 1 ? r * 0.63 : r * 0.18;    // rectangle / slot proportions
+    const rr = Math.min(r, ry) * 0.35;               // polished rounded corners
+    const qx = Math.abs(dx) - (r - rr), qy = Math.abs(dy) - (ry - rr);
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+    return Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - rr;
+  }
+  return Math.sqrt(dx * dx + dy * dy) - r;
+}
+
+// slope easing: f(0)=0 at the cut edge (floor level), f(1)=1 at the rim
+//   0 LINEAR       f = t                — constant slope, crease at floor AND rim
+//   1 EASE IN      f = t^2              — tangent at the floor, crease at the rim
+//   2 EASE OUT     f = 1-(1-t)^2        — crease at the floor, tangent at the rim
+//   3 EASE IN·OUT  f = (1-cos(pi t))/2  — tangent at both ends (classic smooth bevel)
+function profF(t, p){
+  if(p === 1) return t * t;
+  if(p === 2) return 1.0 - (1.0 - t) * (1.0 - t);
+  if(p === 3) return 0.5 - 0.5 * Math.cos(Math.PI * t);
+  return t;
+}
+
+// bilinear height sample at world coords — used by CURRENT mode to lock the
+// level under the stroke start
+function sampleHeightBilinear(x, y){
+  const u = Math.min(Math.max((x / PW + 0.5) * RES - 0.5, 0), RES - 1.001);
+  const v = Math.min(Math.max((y / PH + 0.5) * RES - 0.5, 0), RES - 1.001);
+  const i0 = u | 0, j0 = v | 0, fx = u - i0, fy = v - j0;
+  const a = heights[j0 * RES + i0],         b = heights[j0 * RES + i0 + 1];
+  const c = heights[(j0 + 1) * RES + i0],   d = heights[(j0 + 1) * RES + i0 + 1];
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+}
+
+// z-draw modes — how a stroke writes the height field (Z points UP, the
+// sheet surface is Z = 0; the field stores POSITIVE-DOWN depth, so a RAISED
+// bump is stored as a negative value):
+//   0 SET      the surface TAKES the absolute level from the LEVEL slider —
+//              − cuts · 0 fills flush · + raises. Each pixel blends from its
+//              first-touch height into the brush profile, so the bevel meets
+//              whatever surface surrounds the stroke — no flush "mesa rings"
+//              inside existing pockets. Last stroke wins (default)
+//   1 ADD      signed ΔZ per PASS (not per stamp): + raises · − digs;
+//              re-painting an area applies the step again
+//   2 CURRENT  target = level sampled under the stroke start (falls back to
+//              the LEVEL slider on the flat sheet); cuts only — deeper
+//              floors are never filled: "subtract with limit"
+const DMAX = 1.0;               // hard Z ceiling, both directions (±100 mm)
+let stTag = null, stWapp = null; // SET/ADD: per-pixel stroke tag + applied profile weight
+function stamp(x, y, r, lip, depth, shape, prof, mode, delta, level, seq){
+  if(mode !== 2 && !stTag){
+    stTag = new Uint32Array(RES * RES);
+    stWapp = new Float32Array(RES * RES);
+  }
+  const ex = (r + lip) / PW * RES, ey = (r + lip) / PH * RES;
+  const px = (x / PW + 0.5) * RES, py = (y / PH + 0.5) * RES;
+  const x0 = Math.max(0, Math.floor(px - ex)), x1 = Math.min(RES - 1, Math.ceil(px + ex));
+  const y0 = Math.max(0, Math.floor(py - ey)), y1 = Math.min(RES - 1, Math.ceil(py + ey));
+  if(x1 < x0 || y1 < y0) return;
+  const iw = PW / RES, ih = PH / RES;
+  for(let j = y0; j <= y1; j++){
+    const dy = (j + 0.5) * ih - PH * 0.5 - y;
+    const dy2 = dy * dy;
+    const row = j * RES;
+    for(let i = x0; i <= x1; i++){
+      const dx = (i + 0.5) * iw - PW * 0.5 - x;
+      const d = shapeSDF(dx, dy, r, shape);
+      if(d >= lip) continue;
+      let wgt;   // brush profile weight: 1 on the flat floor -> 0 at the rim
+      if(d >= 0){
+        // slope band: t = 0 at the cut edge (floor level) -> 1 at the rim
+        wgt = 1.0 - profF(d / lip, prof);
+      } else {
+        wgt = 1.0;   // flat horizontal pocket floor
+      }
+      const idx = row + i;
+      if(mode === 0){
+        // SET: every pixel blends from its FIRST-TOUCH height toward the
+        // profile of the absolute target level (floor = target, bevel eases
+        // back into the SURROUNDING surface — flush on the sheet, pocket
+        // floor inside a pocket). A pixel only accepts a RISING weight
+        // (capsule envelope); the first-touch height is reconstructed
+        // exactly from the running blend, so overlapping dabs stay
+        // order-independent without an extra buffer
+        if(stTag[idx] !== seq){ stTag[idx] = seq; stWapp[idx] = 0; }
+        if(wgt > stWapp[idx]){
+          const wa = stWapp[idx];
+          const hPre = wa <= 0.0 ? heights[idx]
+                              : (heights[idx] - depth * wa) / (1.0 - wa);
+          heights[idx] = hPre + (depth - hPre) * wgt;
+          stWapp[idx] = wgt;
+        }
+      } else if(mode === 1){
+        // ADD: signed ΔZ per PASS, + = raise (fill up) · − = dig. The step is
+        // fed in only on the RISING profile, so one pass over a pixel applies
+        // step × (max weight) exactly once no matter how many overlapping
+        // stamps covered it — and re-passing applies it again
+        if(stTag[idx] !== seq){ stTag[idx] = seq; stWapp[idx] = 0; }
+        const wa = stWapp[idx];
+        if(wgt > wa){
+          let nv = heights[idx] - delta * (wgt - wa);
+          heights[idx] = nv < -DMAX ? -DMAX : (nv > DMAX ? DMAX : nv);
+          stWapp[idx] = wgt;
+        }
+      } else {
+        // CURRENT: cut toward the locked start level — deeper floors keep
+        // their depth (subtract with limit)
+        const dv = level * wgt;
+        if(dv > heights[idx]) heights[idx] = dv;
+      }
+    }
+  }
+  expandDirty(x0, y0, x1, y1);
+}
+
+function flushUpload(){
+  if(!dirty) return;
+  const x0 = Math.max(0, dirty.x0), y0 = Math.max(0, dirty.y0);
+  const x1 = Math.min(RES - 1, dirty.x1), y1 = Math.min(RES - 1, dirty.y1);
+  dirty = null;
+  if(x1 < x0 || y1 < y0) return;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  for(let j = 0; j < h; j++){
+    const src = (y0 + j) * RES + x0;
+    const dst = j * w;
+    for(let i = 0; i < w; i++) halfScratch[dst + i] = f2h(heights[src + i]);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RED, gl.HALF_FLOAT, halfScratch.subarray(0, w * h));
+}
+
+function fullUpload(){
+  for(let i = 0; i < heights.length; i++) halfScratch[i] = f2h(heights[i]);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RES, RES, gl.RED, gl.HALF_FLOAT, halfScratch);
+  dirty = null;
+}
+
+/* ============================================================
+   STROKES / HISTORY
+============================================================ */
+let strokes = [];       // { n, data:Float32Array [x,y,r,lip,depth,shape,profile,mode,delta,level]*n }
+let strokeSeq = 0;      // monotonic stroke id — ADD mode once-per-pass tag
+let curLevel = 0;       // CURRENT mode: level sampled under the stroke start
+const countEl = document.getElementById('count');
+
+function updateCount(){ countEl.textContent = 'STROKES — ' + strokes.length; }
+
+function rebuild(){
+  heights.fill(0);
+  for(const s of strokes){
+    const d = s.data;
+    strokeSeq++;   // fresh tag per replayed stroke keeps ADD once-per-pass exact
+    for(let k = 0; k < s.n; k++){
+      const o = k * 10;
+      stamp(d[o], d[o+1], d[o+2], d[o+3], d[o+4], d[o+5], d[o+6], d[o+7], d[o+8], d[o+9], strokeSeq);
+    }
+  }
+  fullUpload();
+}
+
+/* ============================================================
+   CAMERA
+============================================================ */
+const cam = {
+  yaw: 0, pitch: 84 * Math.PI / 180, dist: 30,
+  yawT: 0, pitchT: 84 * Math.PI / 180, distT: 30,
+  px: 0, py: 0, pxT: 0, pyT: 0,       // parallax (eased)
+  fov: 22 * Math.PI / 180
+};
+const ro = [0,0,30], right = [1,0,0], up = [0,1,0], fwd = [0,0,-1];
+
+function camUpdate(){
+  const k = 0.09;
+  cam.yaw += (cam.yawT - cam.yaw) * k;
+  cam.pitch += (cam.pitchT - cam.pitch) * k;
+  cam.dist += (cam.distT - cam.dist) * k;
+  cam.px += (cam.pxT - cam.px) * k;
+  cam.py += (cam.pyT - cam.py) * k;
+
+  const yaw = cam.yaw + cam.px * 0.05;
+  let pitch = cam.pitch + cam.py * 0.022;
+  pitch = Math.min(Math.max(pitch, 55 * Math.PI / 180), 89.5 * Math.PI / 180);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  ro[0] = cam.dist * cp * sy;
+  ro[1] = -cam.dist * cp * cy;
+  ro[2] = cam.dist * sp;
+  // fwd = normalize(-ro)
+  const fl = Math.hypot(ro[0], ro[1], ro[2]);
+  fwd[0] = -ro[0] / fl; fwd[1] = -ro[1] / fl; fwd[2] = -ro[2] / fl;
+  // right = normalize(cross(fwd, zUp))
+  let rx = fwd[1] * 1 - fwd[2] * 0, ry = fwd[2] * 0 - fwd[0] * 1, rz = 0;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  right[0] = rx / rl; right[1] = ry / rl; right[2] = 0;
+  // up = cross(right, fwd)
+  up[0] = right[1] * fwd[2] - right[2] * fwd[1];
+  up[1] = right[2] * fwd[0] - right[0] * fwd[2];
+  up[2] = right[0] * fwd[1] - right[1] * fwd[0];
+}
+
+function screenToWorld(cx, cy, rect){
+  const nx = ((cx - rect.left) / rect.width) * 2 - 1;
+  const ny = 1 - ((cy - rect.top) / rect.height) * 2;
+  const tf = Math.tan(cam.fov / 2);
+  const aspect = rect.width / rect.height;
+  const dx = right[0] * nx * tf * aspect + up[0] * ny * tf + fwd[0];
+  const dy = right[1] * nx * tf * aspect + up[1] * ny * tf + fwd[1];
+  const dz = right[2] * nx * tf * aspect + up[2] * ny * tf + fwd[2];
+  const t = -ro[2] / dz;
+  return [ro[0] + dx * t, ro[1] + dy * t];
+}
+
+function projectPoint(q){
+  const dx = q[0] - ro[0], dy = q[1] - ro[1], dz = q[2] - ro[2];
+  const x = dx * right[0] + dy * right[1] + dz * right[2];
+  const y = dx * up[0] + dy * up[1] + dz * up[2];
+  const z = dx * fwd[0] + dy * fwd[1] + dz * fwd[2];
+  if(z <= 0.01) return null;
+  const tf = Math.tan(cam.fov / 2);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const aspect = cw / ch;
+  return [ (x / (z * tf * aspect) * 0.5 + 0.5) * cw,
+           (0.5 - y / (z * tf) * 0.5) * ch ];
+}
+
+/* ============================================================
+   RENDER LOOP
+============================================================ */
+const params = {
+  brushR: 0.55, bevel: 0.24, profile: 3,
+  zmode: 0, level: -0.135, delta: 0.05,
+  grain: 0, rough: 0.30, lightDir: 118, lightIncl: 40,
+  shape: 0, seams: true, debug: false, envView: false
+};
+
+let renderScale = Math.min(window.devicePixelRatio || 1, 1.5);
+let renderScaleFrozen = false;   // set by debug API — for automated hi-res captures
+
+function sizeCanvas(){
+  canvas.width = Math.max(2, Math.round(canvas.clientWidth * renderScale));
+  canvas.height = Math.max(2, Math.round(canvas.clientHeight * renderScale));
+}
+window.addEventListener('resize', sizeCanvas);
+sizeCanvas();
+
+function render(){
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(U.uHeight, 0);
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform2f(U.uPlate, PW, PH);
+  gl.uniform3f(U.uCamPos, ro[0], ro[1], ro[2]);
+  gl.uniform3f(U.uCamRight, right[0], right[1], right[2]);
+  gl.uniform3f(U.uCamUp, up[0], up[1], up[2]);
+  gl.uniform3f(U.uCamFwd, fwd[0], fwd[1], fwd[2]);
+  gl.uniform1f(U.uFocal, Math.tan(cam.fov / 2));
+  gl.uniform1f(U.uAspect, canvas.width / canvas.height);
+  gl.uniform1f(U.uGrainRot, params.grain * Math.PI / 180);
+  gl.uniform1f(U.uRough, params.rough);
+  // slider is COMPASS (0=N top of screen, 90=E, 180=S, 270=W, clockwise);
+  // the shader works in math azimuth (0=+X east, CCW) -> convert here
+  gl.uniform1f(U.uLightRot, Math.PI / 2 - params.lightDir * Math.PI / 180);
+  gl.uniform1f(U.uLightIncl, params.lightIncl * Math.PI / 180);
+  gl.uniform1f(U.uDebug, params.debugRaw !== undefined ? params.debugRaw : (params.envView ? 2.0 : (params.debug ? 1.0 : 0.0)));
+  gl.uniform1f(U.uSeamDepth, params.seams ? 0.014 : 0.0);
+  gl.uniform1f(U.uSeamCell, 6.4);
+  gl.uniform1f(U.uExposure, 1.25);
+  gl.bindVertexArray(vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+let ema = 16, frames = 0, degraded = 0;
+let lastT = performance.now();
+function loop(now){
+  const dt = now - lastT; lastT = now;
+  ema = ema * 0.95 + Math.min(dt, 100) * 0.05;
+  frames++;
+  if(frames > 120 && frames % 90 === 0){
+    if(ema > 30 && renderScale > 0.75 && !renderScaleFrozen){ renderScale *= 0.78; sizeCanvas(); }
+  }
+  camUpdate();
+  gRot.setAttribute('transform', 'rotate(' + (cam.yaw * 180 / Math.PI).toFixed(2) + ' 66 66)');
+  flushUpload();
+  render();
+  requestAnimationFrame(loop);
+}
+/* ============================================================
+   INPUT — PAINT / ORBIT / ZOOM
+============================================================ */
+const ring = document.getElementById('ring');
+let painting = false, orbiting = false;
+let strokeData = null, strokeLen = 0;
+let lastPt = null, lastStampPt = null;
+let hoverCX = -1, hoverCY = -1, hoverOn = false;
+
+function compassName(deg){
+  const names = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return names[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+}
+function refreshLabels(){
+  document.getElementById('vBrush').textContent = Math.round(params.brushR * 200) + ' MM';
+  document.getElementById('vBevel').textContent = Math.round(params.bevel * 100) + ' %';
+  document.getElementById('vGrain').textContent = params.grain + '°';
+  document.getElementById('vRough').textContent = Math.round(params.rough * 100);
+  document.getElementById('vLight').textContent = params.lightDir + '° ' + compassName(params.lightDir);
+  document.getElementById('vIncl').textContent = params.lightIncl + '°';
+  const lv = params.level;   // signed Z level: − cut · 0 flush · + raise
+  document.getElementById('vLevel').textContent =
+    lv < -0.0005 ? ('−' + Math.abs(lv * 100).toFixed(1) + ' MM · CUT') :
+    lv >  0.0005 ? ('+' + (lv * 100).toFixed(1) + ' MM · RAISE') : '0.0 MM · FLUSH';
+  const dd = params.delta;
+  document.getElementById('vDelta').textContent =
+    (dd >= 0 ? '+' : '−') + Math.abs(dd * 100).toFixed(1) + ' MM · ' + (dd >= 0 ? 'RAISE' : 'DIG');
+}
+
+function addStampAt(pt){
+  const r = params.brushR, lip = r * params.bevel;
+  // SET target depth = −level (level is signed Z: − cut · 0 flush · + raise).
+  // CURRENT carves toward the locked level below; ADD uses delta — the
+  // depth slot is stored anyway so undo/rebuild replays exactly
+  const D = -params.level;
+  stamp(pt[0], pt[1], r, lip, D, params.shape, params.profile,
+        params.zmode, params.delta, curLevel, strokeSeq);
+  strokeData.push(pt[0], pt[1], r, lip, D, params.shape, params.profile,
+        params.zmode, params.delta, curLevel);
+  strokeLen++;
+}
+
+function startStroke(pt){
+  strokeData = []; strokeLen = 0;
+  lastPt = pt.slice(); lastStampPt = pt.slice();
+  strokeSeq++;
+  if(params.zmode === 2){
+    // CURRENT: lock the level under the pointer (raised starts lock negative
+    // too). On the flat sheet (or off the plate) fall back to the LEVEL
+    // slider — clamped to cut-only, because this mode never raises
+    curLevel = sampleHeightBilinear(pt[0], pt[1]);
+    if(Math.abs(curLevel) < 0.002) curLevel = Math.max(0.0, -params.level);
+    const z = -curLevel;
+    document.getElementById('zCap').textContent =
+      'CURRENT — LOCKED ' + (z < -0.0005 ? '−' + Math.abs(z * 100).toFixed(1)
+                                          : '+' + (z * 100).toFixed(1)) +
+      ' MM AT THE STROKE START · ONLY CUTS (SUBTRACT WITH LIMIT).';
+  }
+  addStampAt(pt);
+  hideHint();
+}
+
+function moveStroke(pt){
+  // dense stamping: overlap kills the union scalloping between stamps
+  const spacing = Math.max(0.025, params.brushR * 0.12);
+  let dx = pt[0] - lastStampPt[0], dy = pt[1] - lastStampPt[1];
+  let dist = Math.hypot(dx, dy);
+  while(dist >= spacing){
+    const t = spacing / dist;
+    const nx = lastStampPt[0] + dx * t, ny = lastStampPt[1] + dy * t;
+    addStampAt([nx, ny]);
+    lastStampPt = [nx, ny];
+    dx = pt[0] - nx; dy = pt[1] - ny;
+    dist = Math.hypot(dx, dy);
+  }
+  lastPt = pt;
+}
+
+function endStroke(){
+  if(strokeData && strokeLen > 0){
+    strokes.push({ n: strokeLen, data: Float32Array.from(strokeData) });
+    updateCount();
+  }
+  strokeData = null; strokeLen = 0;
+  if(params.zmode === 2) document.getElementById('zCap').textContent = zCaps[2];
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('pointerdown', e => {
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){ /* synthetic/untrusted events */ }
+  if(e.button === 2 || e.button === 1){
+    orbiting = true;
+    orbitLast = [e.clientX, e.clientY];
+    canvas.classList.add('orbiting');
+    ring.style.display = 'none';
+    return;
+  }
+  if(e.button !== 0) return;
+  painting = true;
+  const rect = canvas.getBoundingClientRect();
+  startStroke(screenToWorld(e.clientX, e.clientY, rect));
+});
+
+let orbitLast = null;
+canvas.addEventListener('pointermove', e => {
+  hoverCX = e.clientX; hoverCY = e.clientY;
+  if(orbiting && orbitLast){
+    const dx = e.clientX - orbitLast[0], dy = e.clientY - orbitLast[1];
+    orbitLast = [e.clientX, e.clientY];
+    cam.yawT = Math.min(Math.max(cam.yawT - dx * 0.0035, -0.5), 0.5);
+    cam.pitchT = Math.min(Math.max(cam.pitchT + dy * 0.005, 55 * Math.PI / 180), 89.5 * Math.PI / 180);
+    return;
+  }
+  if(painting){
+    const rect = canvas.getBoundingClientRect();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for(const ev of evs) moveStroke(screenToWorld(ev.clientX, ev.clientY, rect));
+  } else {
+    const rect = canvas.getBoundingClientRect();
+    cam.pxT = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    cam.pyT = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    hoverOn = true;
+  }
+});
+
+function pointerEnd(e){
+  if(painting){ painting = false; endStroke(); }
+  if(orbiting){ orbiting = false; orbitLast = null; canvas.classList.remove('orbiting'); }
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
+canvas.addEventListener('pointerleave', e => {
+  if(!painting && !orbiting){ hoverOn = false; ring.style.display = 'none'; }
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const k = Math.pow(1.0015, e.deltaY);
+  cam.distT = Math.min(Math.max(cam.distT * k, 12), 46);
+}, { passive: false });
+
+window.addEventListener('keydown', e => {
+  const c = e.code || '';
+  if((e.key === 'z' || e.key === 'Z' || c === 'KeyZ') && (e.ctrlKey || e.metaKey)){ e.preventDefault(); undo(); }
+  else if(e.key === '[' || c === 'BracketLeft'){ setBrush(params.brushR - 0.06); }
+  else if(e.key === ']' || c === 'BracketRight'){ setBrush(params.brushR + 0.06); }
+});
+
+function setBrush(v){
+  params.brushR = Math.min(Math.max(v, 0.10), 1.60);
+  document.getElementById('sBrush').value = params.brushR;
+  refreshLabels();
+}
+
+function updateRing(){
+  if(!hoverOn || painting || orbiting){ ring.style.display = 'none'; return; }
+  const rect = canvas.getBoundingClientRect();
+  if(hoverCX < rect.left || hoverCX > rect.right || hoverCY < rect.top || hoverCY > rect.bottom){
+    ring.style.display = 'none'; return;
+  }
+  const p = screenToWorld(hoverCX, hoverCY, rect);
+  const c = projectPoint([p[0], p[1], 0.0]);
+  if(!c){ ring.style.display = 'none'; return; }
+  // world-space direction perpendicular to view, within plate plane
+  const pl = Math.hypot(fwd[0], fwd[1]) || 1;
+  const gvx = -fwd[1] / pl, gvy = fwd[0] / pl;
+  const e = projectPoint([p[0] + gvx * params.brushR, p[1] + gvy * params.brushR, 0.0]);
+  if(!e){ ring.style.display = 'none'; return; }
+  const rad = Math.hypot(e[0] - c[0], e[1] - c[1]);
+  if(rad < 3){ ring.style.display = 'none'; return; }
+  ring.style.display = 'block';
+  ring.style.left = c[0] + 'px';
+  ring.style.top = c[1] + 'px';
+  ring.style.width = rad * 2 + 'px';
+  ring.style.height = rad * 2 + 'px';
+}
+
+/* ============================================================
+   UI WIRING
+============================================================ */
+function bind(id, valId, fn){
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { fn(parseFloat(el.value)); refreshLabels(); });
+}
+bind('sBrush', 'vBrush', v => { params.brushR = v; });
+bind('sLevel', 'vLevel', v => { params.level = v; });
+bind('sDelta', 'vDelta', v => { params.delta = v; });
+bind('sBevel', 'vBevel', v => { params.bevel = v / 100; });
+bind('sGrain', 'vGrain', v => { params.grain = v; });
+bind('sRough', 'vRough', v => { params.rough = v / 100; });
+bind('sLightDir', 'vLight', v => { params.lightDir = v; updateGizmo(); });
+bind('sLightIncl', 'vIncl', v => { params.lightIncl = v; updateGizmo(); });
+document.getElementById('cSeam').addEventListener('change', e => { params.seams = e.target.checked; });
+document.getElementById('cNormals').addEventListener('change', e => { params.debug = e.target.checked; });
+
+const shC = document.getElementById('shCircle'), shR = document.getElementById('shRect');
+function setShape(s){
+  params.shape = s;
+  shC.classList.toggle('on', s === 0);
+  shR.classList.toggle('on', s === 1);
+}
+shC.addEventListener('click', () => setShape(0));
+shR.addEventListener('click', () => setShape(1));
+
+/* ---------- z-draw modes: SET (abs level) / ADD (± per pass) / CURRENT (start level) ---------- */
+const zBtns = [0, 1, 2].map(m => document.getElementById('z' + m));
+const zNames = ['SET · ABS LEVEL', 'ADD · ± PER PASS', 'CURRENT · LOCK START'];
+const zTags = ['SET', 'ADD', 'CURRENT'];
+const zCaps = [
+  'SET — SURFACE TAKES THE ABS LEVEL · − CUTS · 0 FILLS FLUSH · + RAISES · LAST STROKE WINS.',
+  'ADD — ±Δ APPLIED PER PASS · + RAISES · − DIGS · RE-PAINTING AN AREA STEPS AGAIN.',
+  'CURRENT — LEVEL LOCKED UNDER THE STROKE START · CUTS TOWARD IT ONLY (SUBTRACT WITH LIMIT) · FLAT START = FALLBACK LEVEL.'
+];
+function setZMode(m){
+  params.zmode = m;
+  zBtns.forEach((b, i) => b.classList.toggle('on', i === m));
+  document.getElementById('vZmode').textContent = zNames[m];
+  document.getElementById('zCap').textContent = zCaps[m];
+  // both sliders stay visible; the inactive one is dimmed + locked, so it
+  // is always obvious WHICH value the next stroke will actually use
+  document.getElementById('levelBox').classList.toggle('off', m === 1);
+  document.getElementById('deltaBox').classList.toggle('off', m !== 1);
+  document.getElementById('levelLbl').textContent = (m === 2) ? 'LEVEL · FALLBACK' : 'LEVEL · ABS Z';
+  document.getElementById('modeTag').textContent = zTags[m];
+  refreshLabels();
+}
+zBtns.forEach((b, i) => b.addEventListener('click', () => setZMode(i)));
+
+/* ---------- slope profile: flat floor -> eased slope -> rim ---------- */
+const profNames = ['LINEAR', 'EASE IN', 'EASE OUT', 'EASE IN·OUT'];
+const profBtns = [0, 1, 2, 3].map(p => document.getElementById('p' + p));
+const xsLine = document.getElementById('xsLine');
+const xsFill = document.getElementById('xsFill');
+function drawXsect(){
+  // cross-section preview: flat floor | eased slope | rim, levels dashed
+  const x0 = 8, xs = 66, w = 78, x1 = 206, yF = 38, yS = 10, N = 28;
+  let d = 'M ' + x0 + ' ' + yF + ' L ' + xs + ' ' + yF;
+  for(let i = 1; i <= N; i++){
+    const t = i / N;
+    d += ' L ' + (xs + w * t).toFixed(2) + ' ' + (yF + (yS - yF) * profF(t, params.profile)).toFixed(2);
+  }
+  d += ' L ' + x1 + ' ' + yS;
+  xsLine.setAttribute('d', d);
+  xsFill.setAttribute('d', d + ' L ' + x1 + ' 46 L ' + x0 + ' 46 Z');
+}
+function setProfile(p){
+  params.profile = p;
+  profBtns.forEach((b, i) => b.classList.toggle('on', i === p));
+  document.getElementById('vProf').textContent = profNames[p];
+  drawXsect();
+}
+profBtns.forEach((b, i) => b.addEventListener('click', () => setProfile(i)));
+
+document.querySelector('.ui-head').addEventListener('click', () => {
+  document.getElementById('ui').classList.toggle('collapsed');
+});
+
+/* ---------- light gizmo (arrow = azimuth, dot = inclination) ---------- */
+const gRot = document.getElementById('gRot');
+const gArrow = document.getElementById('gArrow');
+const gHead = document.getElementById('gHead');
+const gDot = document.getElementById('gDot');
+function updateGizmo(){
+  // compass bearing: 0 = N (up on screen), clockwise toward E (right)
+  const a = params.lightDir * Math.PI / 180;
+  const ux = Math.sin(a), uy = -Math.cos(a);            // svg y is down
+  gArrow.setAttribute('x2', 66 + ux * 33);
+  gArrow.setAttribute('y2', 66 + uy * 33);
+  const tx = 66 + ux * 40, ty = 66 + uy * 40;
+  const bx = 66 + ux * 32, by = 66 + uy * 32;
+  gHead.setAttribute('points', tx + ',' + ty + ' ' + (bx - uy * 3) + ',' + (by + ux * 3) + ' ' + (bx + uy * 3) + ',' + (by - ux * 3));
+  const rr = (1 - params.lightIncl / 90) * 41;
+  gDot.setAttribute('cx', 66 + ux * rr);
+  gDot.setAttribute('cy', 66 + uy * rr);
+}
+
+function undo(){
+  if(strokes.length){ strokes.pop(); rebuild(); updateCount(); }
+}
+document.getElementById('bUndo').addEventListener('click', undo);
+
+function clearAll(){
+  strokes = []; rebuild(); updateCount();
+}
+document.getElementById('bClear').addEventListener('click', clearAll);
+
+function seed(){
+  strokes = [];
+  const nc = 2 + Math.floor(Math.random() * 2);
+  for(let c = 0; c < nc; c++){
+    const n = 4 + Math.floor(Math.random() * 4);
+    let cx = (Math.random() * 2 - 1) * PW * 0.32;
+    let cy = (Math.random() * 2 - 1) * PH * 0.28;
+    let ang = Math.random() * Math.PI * 2;
+    const baseR = 0.34 + Math.random() * 0.5;
+    const depth = 0.10 + Math.random() * 0.09;
+    const lipP = 0.18 + Math.random() * 0.08;
+    const data = [];
+    for(let i = 0; i < n; i++){
+      const r = baseR * (0.55 + Math.random() * 0.75);
+      data.push(cx, cy, r, r * lipP, depth, 0, Math.floor(Math.random() * 4), 0, 0, 0);
+      const step = (r * 0.9 + baseR * 0.8) * (0.45 + Math.random() * 0.55);
+      ang += (Math.random() - 0.5) * 1.7;
+      cx += Math.cos(ang) * step;
+      cy += Math.sin(ang) * step;
+    }
+    strokes.push({ n, data: Float32Array.from(data) });
+  }
+  rebuild();
+  updateCount();
+}
+document.getElementById('bSeed').addEventListener('click', seed);
+
+function testPlate(){
+  const P = params.profile;
+  const LV = 0.150;                     // main demo floor level (depth form)
+  // CURRENT-mode keyway: locks the circle's floor level under its start
+  // point and extends it to the north-east — same floor, no step
+  const kw = [];
+  { const ax = -2.6, ay = 3.1, bx = 1.4, by = 4.8, r = 0.85, lip = 0.26;
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) / (r * 0.12));
+    for(let i = 0; i <= n; i++){
+      const t = i / n;
+      kw.push(ax + (bx - ax) * t, ay + (by - ay) * t, r, lip, 0, 0, P, 2, 0, LV);
+    } }
+  strokes = [
+    // test layout kept clear of the UI panel (bottom-left of the view)
+    { n: 1, data: Float32Array.from([-2.6,  3.1, 2.2,  0.30, LV,     0, P, 0, 0,     0]) },  // circle · SET 15 MM CUT
+    { n: kw.length / 10, data: Float32Array.from(kw) },                                        // keyway · CURRENT (locked floor)
+    { n: 1, data: Float32Array.from([-4.7,  1.3, 1.15, 0.34, 0.060,  0, P, 0, 0,     0]) },  // re-level · SET 6 MM over the circle's rim (bevel blends, no mesa ring)
+    { n: 1, data: Float32Array.from([ 5.6,  2.6, 2.0,  0.28, LV,     1, P, 0, 0,     0]) },  // rectangle · SET 15 MM CUT
+    { n: 1, data: Float32Array.from([ 5.6,  2.6, 1.00, 0.38, 0,      0, P, 1, 0.070, 0]) },  // island · ADD +7 MM (raise)
+    { n: 1, data: Float32Array.from([ 8.9, -2.9, 0.65, 0.30, -0.055, 0, P, 0, 0,     0]) },  // puck · SET +5.5 MM RAISE
+    { n: 1, data: Float32Array.from([ 1.2, -3.1, 4.6,  0.32, 0.120,  2, P, 0, 0,     0]) }   // slot · SET 12 MM CUT
+  ];
+  rebuild();
+  updateCount();
+}
+document.getElementById('bTest').addEventListener('click', testPlate);
+
+document.getElementById('bExport').addEventListener('click', () => {
+  const ow = canvas.width, oh = canvas.height;
+  const w = 2560, h = Math.round(2560 * canvas.clientHeight / canvas.clientWidth);
+  canvas.width = w; canvas.height = h;
+  render();
+  const c2 = document.createElement('canvas');
+  c2.width = w; c2.height = h;
+  c2.getContext('2d').drawImage(canvas, 0, 0);   // sync copy while buffer is fresh
+  canvas.width = ow; canvas.height = oh;
+  render();
+  c2.toBlob(b => {
+    if(!b) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'brushed-steel-cutwork.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }, 'image/png');
+});
+
+/* ============================================================
+   HINT / BOOT
+============================================================ */
+const hintEl = document.getElementById('hint');
+let hintHidden = false;
+function hideHint(){
+  if(hintHidden) return;
+  hintHidden = true;
+  hintEl.style.opacity = '0';
+}
+setTimeout(hideHint, 9000);
+
+refreshLabels();
+setProfile(params.profile);
+setZMode(params.zmode);
+testPlate();
+camUpdate();
+updateGizmo();
+requestAnimationFrame(loop);
+
+/* small debug API — handy for automated testing */
+window.__steel = { params, testPlate, seed, undo, projectPoint, setProfile, setZMode,
+  setDelta(v){ params.delta = Math.min(1, Math.max(-1, v));
+    document.getElementById('sDelta').value = params.delta; refreshLabels(); },
+  setLevel(v){ params.level = Math.min(1, Math.max(-1, v));
+    document.getElementById('sLevel').value = params.level; refreshLabels(); },
+  paintLine(x0, y0, x1, y1){   // run the LIVE stroke pipeline (automated QA)
+    startStroke([x0, y0]);
+    moveStroke([x1, y1]);
+    endStroke();
+  },
+  sampleHeight(x, y){   // raw carved depth at world coords (negative = raised; automated QA)
+    const i = Math.min(RES - 1, Math.max(0, Math.round((x / PW + 0.5) * RES - 0.5)));
+    const j = Math.min(RES - 1, Math.max(0, Math.round((y / PH + 0.5) * RES - 0.5)));
+    return heights[j * RES + i];
+  },
+  setEnvView(v){ params.envView = v; }, setDebugMode(v){ params.debugRaw = v; }, setCam(yawDeg, pitchDeg, dist){
+  cam.yawT = (yawDeg || 0) * Math.PI / 180;
+  if(pitchDeg !== undefined) cam.pitchT = pitchDeg * Math.PI / 180;
+  if(dist !== undefined) cam.distT = dist;
+}, camState(){ return { y: cam.yaw * 180 / Math.PI, p: cam.pitch * 180 / Math.PI, d: cam.dist }; }, setRenderScale(s){
+  renderScaleFrozen = true;
+  renderScale = Math.max(0.3, Math.min(2, s));
+  sizeCanvas();
+}, setLight(d, i){
+  params.lightDir = ((d % 360) + 360) % 360;
+  params.lightIncl = Math.min(90, Math.max(0, i));
+  document.getElementById('sLightDir').value = params.lightDir;
+  document.getElementById('sLightIncl').value = params.lightIncl;
+  refreshLabels(); updateGizmo();
+} };
+/* ring follows camera easing */
+(function ringLoop(){ updateRing(); requestAnimationFrame(ringLoop); })();
+</script>
+</body>
+</html>
