@@ -160,13 +160,18 @@ base revision, not just a count.
   one (the fixture skips uninhabited worlds) and the file fails later at
   `restored departure rule should recover the green aim state`: the profit
   helper's earlier armed contract shot back onto the HQ prices neutral (−0.36).
-- `colony_bench.js` — pre-existing balance inversion, not the 0.8.17/0.8.18
-  work: the `rock sites beat ice giants` check measures higher settlement
-  rates on ice giants than on rock sites for every drawn seed (1, 7, 42,
-  99, 1234 — e.g. 0.18 vs 0.25), 11577/11582 checks. Reproduced on base
-  `e6f8ec1` (2026-11-29) with byte-identical failure lines. The fix is a
-  site-quality law change, not a bench edit, so it waits for a balancing
-  plan. Note for runners: `gravity_bench.js` pins a prediction wall-time
+- `colony_bench.js` — cleared (2026-12-06): the `rock sites beat ice giants`
+  red was never a balance inversion. The bench looped `World.PLANETS` (the
+  192-slot array capacity, since 0.8.0) while `World.create` fills only
+  `planetCount` classic planets (48); the 144 zero-trait slots default to
+  `planetType = 0` (rock, habitat 0, metal 0) and dragged the rock mean to
+  0.18–0.28 while ice counted only real giants (0.25–0.35). On the world's
+  own `planetCount` the law holds on every drawn seed (rock 0.434–0.527 vs
+  ice 0.252–0.355), and on the periodic 192-planet world too (rock
+  0.402–0.478 vs ice 0.240–0.309). The bench now iterates `planetCount`
+  everywhere and its whole-world tick metric follows the world it builds
+  (43 µs for 48 colonies, under the 500 µs guard). Note for runners:
+  `gravity_bench.js` pins a prediction wall-time
   budget and fails under machine contention (it passed standalone in the
   same session); give the bench tier an idle box.
 - `two_leg_test.js` — was a pre-existing GC-timing flaky retained-heap

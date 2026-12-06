@@ -1276,3 +1276,23 @@ Three traps when one IIFE becomes a core plus parts (`GravityGame`, `GravityBot`
   from the real module cache. Run the core and its `PARTS` as page scripts in a fresh
   `vm.createContext` with the core's dependencies as globals
   (`experiments/seat_search_test.js` `fixture()`); that also exercises the page path.
+
+## array capacity is not population — per-type statistics over `World.PLANETS` read phantom planets
+
+`World.PLANETS` (192) is the array capacity every world shares; `world.planetCount`
+is how many planets the world actually filled (48 classic, 192 periodic). Capacity
+slots beyond `planetCount` are zero-filled typed-array defaults, and for traits that
+means `planetType = 0` — rock — with habitat 0 and metal 0. Any per-type statistic
+that loops `World.PLANETS` therefore drags the rock mean toward rock-zero while
+every other type counts only its real members: `colony_bench`'s `rock sites beat
+ice giants` failed for months on exactly this (rock 0.18 vs ice 0.25 "on every
+drawn seed"), was misdiagnosed in the 0.8.18 worklog as a balance law, and passed
+the moment the loop bound became `w.planetCount` (rock 0.434–0.527 vs ice
+0.252–0.355; the law holds on the periodic world too). The economy itself always
+iterates `world.planetCount` (`Econ.systemFractions`), so a bench that loops the
+capacity is not measuring the economy's domain. Same shape as `career_evacuation_test`'s
+old 48-char mask vs 192-planet `PLANETS` red: fixtures and loops pinned to the
+capacity break or go blind when the world size changes. When a per-type or
+per-planet check inverts on *every* seed at once, first print the per-type counts —
+a 158/9/4/4/5/9/3 split instead of a healthy roster is the phantom-planet
+signature, not an economy inversion.

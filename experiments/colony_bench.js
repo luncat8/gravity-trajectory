@@ -11,7 +11,7 @@
  *      two-year export guard, shortfall/distance destination choice, migrants
  *      flow (moves people and not tons, gated at 0.6 comfort), town/city
  *      expansion gate, heap route re-arm survival
- * - §12 cost per colony-year and per 26-colony tick, 5 000 y NaN-free sweep
+ * - §12 cost per colony-year and per whole-world tick, 5 000 y NaN-free sweep
  *
  * Run: node experiments/colony_bench.js
  */
@@ -31,6 +31,9 @@ function ok(condition, label, detail) {
 	console.log('  FAIL ' + label + (detail === undefined ? '' : ' — ' + detail));
 }
 
+/* `world(seed)` builds the classic world; the economy's domain is its own
+ * `planetCount`, never the PLANETS array capacity — capacity slots beyond it
+ * carry zero traits and would drag every per-type mean toward rock-zero. */
 function world(seed) {
 	return World.create(seed, World.seedRandom(seed));
 }
@@ -57,7 +60,7 @@ const mapC = Econ.createMap();
 
 for (const seed of SEEDS) {
 	const w = world(seed);
-	for (let planet = 0; planet < World.PLANETS; planet++) {
+	for (let planet = 0; planet < w.planetCount; planet++) {
 		Econ.resourceMapFor(w, planet, seed, mapA);
 		Econ.resourceMapFor(w, planet, seed, mapB);
 		let identical = true;
@@ -90,7 +93,7 @@ for (const seed of SEEDS) {
 	const a = world(seed);
 	const b = world(seed);
 	let same = a.metal === b.metal && a.lum === b.lum && a.beltCount === b.beltCount;
-	for (let i = 0; i < World.PLANETS; i++) {
+	for (let i = 0; i < a.planetCount; i++) {
 		if (a.planetType[i] !== b.planetType[i]) same = false;
 		if (a.planetHabitat[i] !== b.planetHabitat[i]) same = false;
 	}
@@ -102,7 +105,7 @@ for (const seed of SEEDS) {
 let jitterMax = 0;
 for (const seed of SEEDS) {
 	const w = world(seed);
-	for (let planet = 0; planet < World.PLANETS; planet++) {
+	for (let planet = 0; planet < w.planetCount; planet++) {
 		Econ.resourceMapFor(w, planet, seed, mapA, false);
 		Econ.resourceMapFor(w, planet, seed, mapB, true);
 		for (let r = 0; r < Econ.ALL; r++) {
@@ -120,7 +123,7 @@ function meanScoreByType(seed) {
 	const w = world(seed);
 	const sum = new Float64Array(World.TYPE_COUNT);
 	const count = new Float64Array(World.TYPE_COUNT);
-	for (let planet = 0; planet < World.PLANETS; planet++) {
+	for (let planet = 0; planet < w.planetCount; planet++) {
 		Econ.resourceMapFor(w, planet, seed, mapA);
 		sum[w.planetType[planet]] += mapA.score;
 		count[w.planetType[planet]]++;
@@ -159,7 +162,7 @@ ok(dim[Econ.ANTIMATTER] < bright[Econ.ANTIMATTER] * 0.5, 'a dim star cannot make
 for (const seed of SEEDS) {
 	const w = world(seed);
 	let best = -1, worst = -1;
-	for (let planet = 0; planet < World.PLANETS; planet++) {
+	for (let planet = 0; planet < w.planetCount; planet++) {
 		if (w.planetType[planet] === World.TYPE_TERRAN) best = planet;
 		if (w.planetType[planet] === World.TYPE_ICE) worst = planet;
 	}
@@ -508,30 +511,30 @@ ok(Econ.NEED[Econ.FOOD] > 1.5 * nonFoodNeedSum,
 const w = world(7);
 const mapRuns = 20000;
 const tMap0 = process.hrtime.bigint();
-for (let i = 0; i < mapRuns; i++) Econ.resourceMapFor(w, i % World.PLANETS, 7, mapA);
+for (let i = 0; i < mapRuns; i++) Econ.resourceMapFor(w, i % w.planetCount, 7, mapA);
 const perMapMs = Number(process.hrtime.bigint() - tMap0) / 1e6 / mapRuns;
 ok(perMapMs < 0.05, 'map cost under 50 µs', perMapMs.toFixed(4) + ' ms');
 
 const benchColonies = [];
-for (let p = 0; p < World.PLANETS; p++) {
+for (let p = 0; p < w.planetCount; p++) {
 	const m = Econ.resourceMapFor(w, p, 7, Econ.createMap());
 	benchColonies.push(Econ.createColony(p, 'P' + p, 0, m));
 }
-/* 5 000 colony years across all 26 planets in 3-year ticks (1 667 ticks). */
+/* 5 000 colony years across the whole world in 3-year ticks. */
 const ticks = 1667;
 const tAdv0 = process.hrtime.bigint();
 for (let t = 1; t <= ticks; t++) {
 	const toY = t * 3;
-	for (let p = 0; p < World.PLANETS; p++) {
+	for (let p = 0; p < w.planetCount; p++) {
 		Econ.advanceColony(benchColonies[p], toY);
 	}
 }
 const advTotalMs = Number(process.hrtime.bigint() - tAdv0) / 1e6;
 const perTickUs = (advTotalMs * 1000) / ticks;
-const perColonyYearUs = (advTotalMs * 1000) / (ticks * 3 * World.PLANETS);
+const perColonyYearUs = (advTotalMs * 1000) / (ticks * 3 * w.planetCount);
 
 let finiteClean = true;
-for (let p = 0; p < World.PLANETS; p++) {
+for (let p = 0; p < w.planetCount; p++) {
 	const c = benchColonies[p];
 	if (!Number.isFinite(c.pop) || !Number.isFinite(c.capital) ||
 		!Number.isFinite(c.comfort) || c.pop < Econ.POP_FLOOR) {
@@ -541,13 +544,13 @@ for (let p = 0; p < World.PLANETS; p++) {
 		if (!Number.isFinite(c.stock[r]) || c.stock[r] < 0) finiteClean = false;
 	}
 }
-ok(finiteClean, 'no NaN or negative stock over 5 000 y across 26 colonies');
-ok(perTickUs < 500, '26-colony tick advance under 500 µs', perTickUs.toFixed(1) + ' µs');
+ok(finiteClean, 'no NaN or negative stock over 5 000 y across the world');
+ok(perTickUs < 500, 'whole-world tick advance under 500 µs', perTickUs.toFixed(1) + ' µs');
 
 console.log('colony bench: ' + (checks - failed) + '/' + checks + ' checks');
 console.log('  jitter max ' + jitterMax.toFixed(4) +
 	' · map ' + (perMapMs * 1000).toFixed(1) + ' µs' +
 	' · advance ' + perColonyYearUs.toFixed(2) + ' µs/colony-y' +
-	' (' + perTickUs.toFixed(1) + ' µs/tick for 26 colonies)');
+	' (' + perTickUs.toFixed(1) + ' µs/tick for ' + w.planetCount + ' colonies)');
 if (failed > 0) process.exitCode = 1;
 else console.log('COLONY BENCH OK');
