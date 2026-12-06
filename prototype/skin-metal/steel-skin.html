@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>steel skin — cutwork console (prototype)</title>
+<link rel="stylesheet" href="steel-skin.css">
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+	<defs>
+		<symbol id="rosette" viewBox="0 0 40 40">
+			<circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1.2"/>
+			<circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="0.8"/>
+			<g fill="currentColor">
+				<ellipse cx="20" cy="9" rx="2.4" ry="4.4"/>
+				<ellipse cx="20" cy="31" rx="2.4" ry="4.4"/>
+				<ellipse cx="9" cy="20" rx="4.4" ry="2.4"/>
+				<ellipse cx="31" cy="20" rx="4.4" ry="2.4"/>
+				<ellipse cx="12.2" cy="12.2" rx="2.2" ry="3.6" transform="rotate(-45 12.2 12.2)"/>
+				<ellipse cx="27.8" cy="12.2" rx="2.2" ry="3.6" transform="rotate(45 27.8 12.2)"/>
+				<ellipse cx="12.2" cy="27.8" rx="2.2" ry="3.6" transform="rotate(45 12.2 27.8)"/>
+				<ellipse cx="27.8" cy="27.8" rx="2.2" ry="3.6" transform="rotate(-45 27.8 27.8)"/>
+			</g>
+			<circle cx="20" cy="20" r="3" fill="currentColor"/>
+		</symbol>
+		<symbol id="medallion" viewBox="0 0 64 64">
+			<circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="1.2"/>
+			<circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="0.7"/>
+			<g stroke="currentColor" stroke-width="1.4">
+				<line x1="32" y1="3" x2="32" y2="10"/>
+				<line x1="32" y1="54" x2="32" y2="61"/>
+				<line x1="3" y1="32" x2="10" y2="32"/>
+				<line x1="54" y1="32" x2="61" y2="32"/>
+				<line x1="11.5" y1="11.5" x2="16.5" y2="16.5"/>
+				<line x1="47.5" y1="47.5" x2="52.5" y2="52.5"/>
+				<line x1="52.5" y1="11.5" x2="47.5" y2="16.5"/>
+				<line x1="16.5" y1="47.5" x2="11.5" y2="52.5"/>
+			</g>
+			<ellipse cx="32" cy="32" rx="17" ry="6.5" fill="none" stroke="currentColor" stroke-width="1" transform="rotate(-25 32 32)"/>
+			<circle cx="32" cy="32" r="7" fill="none" stroke="currentColor" stroke-width="1.2"/>
+			<circle cx="32" cy="32" r="2.6" fill="currentColor"/>
+		</symbol>
+	</defs>
+</svg>
+
+<!-- top bar: solid dark plate, lamp strip, medallion -->
+<header class="panel panel-solid topbar">
+	<i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+	<div class="brand">gravity cargo<small>bridge console · steel cutwork</small></div>
+	<svg class="medallion" aria-hidden="true"><use href="#medallion"/></svg>
+	<div class="clock">T+ 00:42:17<span class="phase"> · predda ring</span></div>
+	<div class="lamps" aria-label="systems">
+		<span class="lamp" title="sys ok"></span>
+		<span class="lamp ice" title="obs 3/3"></span>
+		<span class="lamp" title="sig -48 dB"></span>
+		<span class="lamp off" title="spare"></span>
+	</div>
+</header>
+
+<!-- left: career drawer, solid fill -->
+<aside class="panel panel-solid career" data-skin="both">
+	<i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+	<div class="panelHead">
+		<svg class="rosette" aria-hidden="true"><use href="#rosette"/></svg>
+		<span class="panelTitle">career · upgrades</span>
+		<span class="panelTag">seat 04</span>
+		<button class="foldBtn" data-fold="careerHud" title="minimize panel" aria-expanded="true">−</button>
+	</div>
+	<div class="panelBody" id="careerHud">
+		<div class="cutwork" aria-hidden="true"></div>
+		<div class="careerTabs">
+			<button class="careerTab on">upgrades</button>
+			<button class="careerTab">shots</button>
+			<button class="careerTab">science</button>
+		</div>
+		<div class="careerRow"><span class="name">rail launcher</span><span class="lvl">lv 3</span><span class="cost">240 cr</span></div>
+		<div class="careerRow"><span class="name">fuel scoop</span><span class="lvl">lv 2</span><span class="cost">180 cr</span></div>
+		<div class="careerRow"><span class="name">EMC hull</span><span class="lvl">lv 1</span><span class="cost">320 cr</span></div>
+		<div class="careerRow"><span class="name">observation kit</span><span class="lvl">lv 4</span><span class="cost">560 cr</span></div>
+		<div class="careerRow"><span class="name">reinforced pad</span><span class="lvl">lv 2</span><span class="cost">210 cr</span></div>
+	</div>
+</aside>
+
+<!-- right: scoreboard, solid fill -->
+<aside class="panel panel-solid score" data-skin="both">
+	<i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+	<div class="panelHead">
+		<svg class="rosette" aria-hidden="true"><use href="#rosette"/></svg>
+		<span class="panelTitle">scoreboard</span>
+		<span class="panelTag">yr 07</span>
+		<button class="foldBtn" data-fold="scoreHud" title="minimize panel" aria-expanded="true">−</button>
+	</div>
+	<div class="panelBody" id="scoreHud">
+		<div class="cutwork" aria-hidden="true"></div>
+		<div class="scoreEntry isUser"><span class="who">you</span><span class="pts">+ 12 480</span></div>
+		<div class="scoreEntry"><span class="who">rival · vagabond</span><span class="pts">+ 9 960</span></div>
+		<div class="scoreEntry"><span class="who">rival · cartographer</span><span class="pts">+ 7 310</span></div>
+	</div>
+</aside>
+
+<!-- right: cargo, glass panel -->
+<aside class="panel panel-glass cargo" data-skin="both">
+	<i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+	<div class="panelHead">
+		<svg class="rosette" aria-hidden="true"><use href="#rosette"/></svg>
+		<span class="panelTitle">cargo</span>
+		<span class="panelTag">21 / 40 t</span>
+		<button class="foldBtn" data-fold="cargoHud" title="minimize panel" aria-expanded="true">−</button>
+	</div>
+	<div class="panelBody" id="cargoHud">
+		<div class="cutwork" aria-hidden="true"></div>
+		<div class="cargoRow"><span class="item">ore · ferrum</span><span class="qty">8 t</span></div>
+		<div class="cargoRow"><span class="item">gas · volatiles</span><span class="qty">6 t</span></div>
+		<div class="cargoRow"><span class="item">crystals · cyan</span><span class="qty">4 t</span></div>
+		<div class="cargoRow"><span class="item">mail · capital</span><span class="qty">3 t</span></div>
+	</div>
+</aside>
+
+<!-- the bridge view: framed display window over the space backdrop -->
+<section class="bridge" aria-label="bridge view">
+	<span class="corner tl"></span><span class="corner tr"></span>
+	<span class="corner bl"></span><span class="corner br"></span>
+	<div class="aimTag">trajectory · locked</div>
+	<div class="scanlines" aria-hidden="true"></div>
+</section>
+
+<!-- bottom: flight status, glass panel -->
+<aside class="panel panel-glass flight" data-skin="both">
+	<i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+	<div class="panelHead">
+		<svg class="rosette" aria-hidden="true"><use href="#rosette"/></svg>
+		<span class="panelTitle">flight</span>
+		<span class="panelTag">burn 02:14</span>
+		<button class="foldBtn" data-fold="flightHud" title="minimize panel" aria-expanded="true">−</button>
+	</div>
+	<div class="panelBody" id="flightHud">
+		<div class="cutwork" aria-hidden="true"></div>
+		<div class="gauges">
+			<div class="gauge"><div class="label">vel</div><div class="val">3.8 km/s</div></div>
+			<div class="gauge"><div class="label">alt</div><div class="val">1 240 km</div></div>
+			<div class="gauge"><div class="label">dv</div><div class="val">410 m/s</div></div>
+		</div>
+		<div class="flightRow">
+			<span class="st">● orbit stable</span>
+			<span class="well"><i></i></span>
+			<span>fuel 62%</span>
+			<button class="btn btnPrimary" id="launchBtn">launch</button>
+		</div>
+	</div>
+</aside>
+
+<!-- bake lab: live tiles, material controls, export -->
+<footer class="panel panel-solid lab" id="lab">
+	<div class="labHead" id="labToggle">
+		<svg class="rosette" aria-hidden="true"><use href="#rosette"/></svg>
+		<span class="panelTitle">bake lab · live canvas tiles</span>
+		<span class="note">tiles render once into CSS variables — bake exports the same bytes as PNGs (see steel-skin.md)</span>
+	</div>
+	<div class="labBody">
+		<div class="tiles">
+			<div class="tile"><canvas class="tileCv" width="256" height="256" data-tile="dark"></canvas><div class="tlabel">dark</div></div>
+			<div class="tile"><canvas class="tileCv" width="256" height="256" data-tile="light"></canvas><div class="tlabel">light</div></div>
+			<div class="tile"><canvas class="tileCv" width="256" height="256" data-tile="brass"></canvas><div class="tlabel">brass</div></div>
+			<div class="tile"><canvas class="tileCv" width="256" height="256" data-tile="cutwork"></canvas><div class="tlabel">cutwork</div></div>
+			<div class="tile"><canvas class="tileCv" width="256" height="256" data-tile="glass"></canvas><div class="tlabel">glass</div></div>
+		</div>
+		<div class="controls">
+			<label>grain angle <span id="vGrain">-8°</span></label>
+			<input type="range" id="sGrain" min="-45" max="45" step="1" value="-8">
+			<label>light azimuth <span id="vLight">225°</span></label>
+			<input type="range" id="sLight" min="0" max="360" step="5" value="225">
+			<label>roughness <span id="vRough">×1.00</span></label>
+			<input type="range" id="sRough" min="0.4" max="1.8" step="0.05" value="1">
+			<label>seam depth <span id="vSeam">×1.00</span></label>
+			<input type="range" id="sSeam" min="0" max="2" step="0.05" value="1">
+			<label>cutwork density <span id="vCut">×1.00</span></label>
+			<input type="range" id="sCut" min="0.6" max="1.4" step="0.05" value="1">
+			<label>tile size</label>
+			<select id="sSize">
+				<option value="256" selected>256 px</option>
+				<option value="512">512 px</option>
+			</select>
+			<label>livery</label>
+			<select id="sTint">
+				<option value="imperial" selected>imperial blue</option>
+				<option value="graphite">graphite</option>
+				<option value="patina">patina green</option>
+			</select>
+		</div>
+		<div class="labActions">
+			<button class="btn" id="switchBtn">switch: glass</button>
+			<button class="btn" id="ornBtn">ornament: on</button>
+			<button class="btn" id="regenBtn">regenerate</button>
+			<button class="btn btnPrimary" id="bakeBtn">bake PNGs</button>
+			<button class="btn" id="copyBtn">copy CSS</button>
+		</div>
+		<pre id="cssOut" tabindex="0"></pre>
+	</div>
+</footer>
+
+<script src="steel-skin.js"></script>
+</body>
+</html>
