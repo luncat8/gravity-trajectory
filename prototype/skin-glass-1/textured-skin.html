@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>textured skin — solid fill + glass panels (prototype)</title>
+<link rel="stylesheet" href="textured-skin.css">
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<!-- top bar: solid metal fill, hazard accent strip -->
+<header class="panel panel-solid topbar">
+	<div class="hazard" aria-hidden="true"></div>
+	<div class="clock">T+ 00:42:17<span class="phase">· PREDDA RING</span></div>
+	<div class="sys">
+		<span><b>SYS</b> OK</span>
+		<span><b>OBS</b> 3/3</span>
+		<span><b>SIG</b> -48 dB</span>
+	</div>
+</header>
+
+<!-- left: career drawer, solid fill -->
+<aside class="panel panel-solid career" data-skin="both">
+	<div class="panelHead">
+		<span class="panelTitle">career · upgrades</span>
+		<span class="panelTag">seat 04</span>
+	</div>
+	<div class="careerTabs">
+		<button class="careerTab on">upgrades</button>
+		<button class="careerTab">shots</button>
+		<button class="careerTab">science</button>
+	</div>
+	<div class="careerRows">
+		<div class="careerRow"><span class="name">rail launcher</span><span class="lvl">lv 3</span><span class="cost">240 cr</span></div>
+		<div class="careerRow"><span class="name">fuel scoop</span><span class="lvl">lv 2</span><span class="cost">180 cr</span></div>
+		<div class="careerRow"><span class="name">EMC hull</span><span class="lvl">lv 1</span><span class="cost">320 cr</span></div>
+		<div class="careerRow"><span class="name">observation kit</span><span class="lvl">lv 4</span><span class="cost">560 cr</span></div>
+		<div class="careerRow"><span class="name">reinforced pad</span><span class="lvl">lv 2</span><span class="cost">210 cr</span></div>
+	</div>
+</aside>
+
+<!-- right: scoreboard, solid fill -->
+<aside class="panel panel-solid score" data-skin="both">
+	<div class="panelHead">
+		<span class="panelTitle">scoreboard</span>
+		<span class="panelTag">yr 07</span>
+	</div>
+	<div class="scoreEntry isUser"><span class="who">you</span><span class="pts">+ 12 480</span></div>
+	<div class="scoreEntry"><span class="who">rival · vagabond</span><span class="pts">+ 9 960</span></div>
+	<div class="scoreEntry"><span class="who">rival · cartographer</span><span class="pts">+ 7 310</span></div>
+</aside>
+
+<!-- right: cargo, glass panel -->
+<aside class="panel panel-glass cargo" data-skin="both">
+	<div class="panelHead">
+		<span class="panelTitle">cargo</span>
+		<span class="panelTag">21 / 40 t</span>
+	</div>
+	<div class="cargoRows">
+		<div class="cargoRow"><span class="item">ore · ferrum</span><span class="qty">8 t</span></div>
+		<div class="cargoRow"><span class="item">gas · volatiles</span><span class="qty">6 t</span></div>
+		<div class="cargoRow"><span class="item">crystals · cyan</span><span class="qty">4 t</span></div>
+		<div class="cargoRow"><span class="item">mail · capital</span><span class="qty">3 t</span></div>
+	</div>
+</aside>
+
+<!-- the bridge view: glass display window over the space backdrop -->
+<section class="bridge" aria-label="bridge view">
+	<div class="bridgeGlass">
+		<div class="horizon" aria-hidden="true"></div>
+		<div class="planet" aria-hidden="true"></div>
+		<div class="crosshair" aria-hidden="true"></div>
+		<div class="aimTag">TRAJECTORY · LOCKED</div>
+		<div class="scanlines" aria-hidden="true"></div>
+	</div>
+</section>
+
+<!-- bottom: flight status, glass panel -->
+<aside class="panel panel-glass flight" data-skin="both">
+	<div class="panelHead">
+		<span class="panelTitle">flight</span>
+		<span class="panelTag">burn 02:14</span>
+	</div>
+	<div class="gauges">
+		<div class="gauge"><div class="label">vel</div><div class="val">3.8 km/s</div></div>
+		<div class="gauge"><div class="label">alt</div><div class="val">1 240 km</div></div>
+		<div class="gauge"><div class="label">dv</div><div class="val">410 m/s</div></div>
+	</div>
+	<div class="flightRow">
+		<span class="st">● orbit stable</span>
+		<span class="fuel"><i></i></span>
+		<span>fuel 62%</span>
+	</div>
+</aside>
+
+<!-- legend: texture sheet + skin switch -->
+<footer class="legend">
+	<div class="sheet" aria-label="texture sheet">
+		<div class="tile metal" title="panel-metal — solid fill"></div>
+		<div class="tile steel" title="panel-steel — solid fill light"></div>
+		<div class="tile glass" title="panel-glass — glass panels"></div>
+		<div class="tile hazard" title="panel-hazard — accent strip"></div>
+	</div>
+	<div class="note">
+		<b>solid fill</b> — dark metal texture over a flat base, beveled edges ·
+		<b>glass</b> — frosted texture + blur + cyan rim · amber hazard strip marks critical bars
+	</div>
+	<div class="actions">
+		<button class="btn" id="switchBtn">switch: glass</button>
+		<button class="btn btnPrimary" id="launchBtn">launch</button>
+	</div>
+</footer>
+
+<script src="textured-skin.js"></script>
+</body>
+</html>

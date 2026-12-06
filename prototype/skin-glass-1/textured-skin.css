@@ -1,0 +1,615 @@
+/* textured-skin.css — space-sim console skin: solid fill + glass panels
+   solid fill: dark metal texture over a flat base colour, beveled edges
+   glass:      frosted glass texture over translucent fill, cyan rim
+   self-contained, no internet, file:// friendly */
+
+:root {
+	color-scheme: dark;
+	--bg: #02060c;
+	--panel: #0b1420;
+	--panel-steel: #141c24;
+	--line: rgba(126, 180, 230, 0.22);
+	--line-glass: rgba(103, 224, 255, 0.34);
+	--text: #d6e7f5;
+	--dim: #7e93ad;
+	--accent: #ffcf6e;
+	--ice: #67e0ff;
+	--mint: #8ef0c0;
+	--warn: #ff9478;
+	--bevel-hi: rgba(255, 255, 255, 0.07);
+	--bevel-lo: rgba(0, 0, 0, 0.5);
+	--texel-metal: url("textures/panel-metal.webp");
+	--texel-steel: url("textures/panel-steel.webp");
+	--texel-glass: url("textures/panel-glass.webp");
+	--texel-hazard: url("textures/panel-hazard.webp");
+}
+
+* {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	background: var(--bg);
+	color: var(--text);
+	font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	user-select: none;
+}
+
+#bg {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	display: block;
+}
+
+/* ── panels ─────────────────────────────────────────────────────────── */
+
+.panel {
+	position: fixed;
+	z-index: 4;
+	padding: 12px 15px 11px;
+	border-radius: 10px;
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* ── solid fill: flat base colour + metal texture, beveled ─────────── */
+
+.panel-solid {
+	background-color: var(--panel);
+	/* bevel gradient on top; metal texture blended soft-light under it */
+	background-image: linear-gradient(180deg, var(--bevel-hi) 0%, transparent 14%, transparent 86%, var(--bevel-lo) 100%),
+		var(--texel-metal);
+	background-blend-mode: normal, soft-light;
+	background-size: 100% 100%, 340px 340px;
+	background-position: center, 0 0;
+	border: 1px solid var(--line);
+	box-shadow: inset 0 1px 0 var(--bevel-hi),
+		inset 0 0 22px rgba(0, 0, 0, 0.4),
+		0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* lighter brushed-steel solid fill for contrast panels */
+.panel-steel {
+	background-color: var(--panel-steel);
+	background-image: linear-gradient(180deg, var(--bevel-hi) 0%, transparent 14%, transparent 86%, var(--bevel-lo) 100%),
+		var(--texel-steel);
+	background-blend-mode: normal, soft-light;
+	background-size: 100% 100%, 340px 340px;
+	background-position: center, 0 0;
+	border: 1px solid rgba(150, 180, 210, 0.2);
+	box-shadow: inset 0 1px 0 var(--bevel-hi),
+		inset 0 0 22px rgba(0, 0, 0, 0.35),
+		0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* ── glass: translucent fill + frosted texture + cyan rim ──────────── */
+
+.panel-glass {
+	background-color: rgba(7, 14, 24, 0.55);
+	background-image: var(--texel-glass);
+	background-blend-mode: overlay;
+	background-size: 340px 340px;
+	background-position: 0 0;
+	backdrop-filter: blur(10px) saturate(1.15);
+	border: 1px solid var(--line-glass);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 0 26px rgba(103, 224, 255, 0.1),
+		0 0 0 1px rgba(103, 224, 255, 0.18),
+		0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+/* ── shared panel anatomy ───────────────────────────────────────────── */
+
+.panelHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex: none;
+	padding-bottom: 8px;
+	margin-bottom: 8px;
+	border-bottom: 1px solid rgba(126, 180, 230, 0.18);
+}
+
+.panelTitle {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--dim);
+}
+
+.panelTag {
+	font-size: 10px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ice);
+	opacity: 0.85;
+}
+
+/* ── screen mock layout ─────────────────────────────────────────────── */
+
+.topbar {
+	top: 12px;
+	left: 12px;
+	right: 12px;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.topbar .hazard {
+	width: 5px;
+	align-self: stretch;
+	border-radius: 3px;
+	background-image: var(--texel-hazard);
+	background-size: 50% 100%;
+	box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6);
+}
+
+.clock {
+	font-size: 20px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	font-variant-numeric: tabular-nums;
+	color: var(--text);
+}
+
+.clock .phase {
+	font-size: 11px;
+	font-weight: 400;
+	letter-spacing: 0.08em;
+	color: var(--dim);
+	margin-left: 8px;
+}
+
+.topbar .sys {
+	margin-left: auto;
+	display: flex;
+	gap: 10px;
+	font-size: 11px;
+	color: var(--dim);
+}
+
+.topbar .sys b {
+	color: var(--ice);
+	font-weight: 600;
+}
+
+.career {
+	top: 86px;
+	left: 12px;
+	width: 268px;
+	max-height: calc(100vh - 260px);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.careerTabs {
+	display: flex;
+	gap: 4px;
+	flex: none;
+	margin-bottom: 8px;
+}
+
+.careerTab {
+	flex: 1;
+	padding: 5px 8px;
+	border: 1px solid rgba(126, 180, 230, 0.18);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.25);
+	color: var(--dim);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+
+.careerTab.on {
+	color: var(--text);
+	border-color: rgba(103, 224, 255, 0.4);
+	background: rgba(103, 224, 255, 0.1);
+	box-shadow: inset 0 0 10px rgba(103, 224, 255, 0.12);
+}
+
+.careerRows {
+	overflow: auto;
+	flex: 1;
+}
+
+.careerRow {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 4px;
+	border-bottom: 1px dotted rgba(126, 180, 230, 0.14);
+	font-size: 12px;
+}
+
+.careerRow .name {
+	color: var(--text);
+}
+
+.careerRow .lvl {
+	margin-left: auto;
+	font-size: 11px;
+	color: var(--accent);
+	font-variant-numeric: tabular-nums;
+}
+
+.careerRow .cost {
+	font-size: 10px;
+	color: var(--dim);
+}
+
+.score {
+	top: 86px;
+	right: 12px;
+	width: 220px;
+}
+
+.scoreEntry {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 4px;
+	border-bottom: 1px dotted rgba(126, 180, 230, 0.14);
+	font-size: 12px;
+}
+
+.scoreEntry .who {
+	color: var(--text);
+}
+
+.scoreEntry .pts {
+	margin-left: auto;
+	color: var(--mint);
+	font-variant-numeric: tabular-nums;
+}
+
+.scoreEntry.isUser .who {
+	color: var(--accent);
+}
+
+/* ── the bridge view: glass display window over the space backdrop ──── */
+
+.bridge {
+	position: fixed;
+	z-index: 1;
+	inset: 86px 260px 130px 296px;
+	border-radius: 12px;
+	overflow: hidden;
+	background:
+		radial-gradient(120% 90% at 72% 8%, #16263d 0%, #050a14 62%, #02050a 100%);
+	box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.6),
+		inset 0 0 0 1px rgba(126, 180, 230, 0.12);
+}
+
+.bridgeGlass {
+	position: absolute;
+	inset: 10px;
+	border-radius: 8px;
+	background-color: rgba(6, 13, 24, 0.4);
+	background-image: var(--texel-glass);
+	background-blend-mode: overlay;
+	background-size: 340px 340px;
+	backdrop-filter: blur(6px);
+	box-shadow: inset 0 0 40px rgba(103, 224, 255, 0.1),
+		inset 0 1px 0 rgba(255, 255, 255, 0.07),
+		0 0 0 1px rgba(103, 224, 255, 0.25);
+	overflow: hidden;
+}
+
+/* horizon + planet for the bridge view */
+.horizon {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 22%;
+	height: 160px;
+	background: linear-gradient(180deg, transparent, rgba(103, 224, 255, 0.14) 55%, rgba(103, 224, 255, 0.28));
+	-webkit-mask-image: linear-gradient(180deg, transparent, #000 40%, #000 75%, transparent);
+	mask-image: linear-gradient(180deg, transparent, #000 40%, #000 75%, transparent);
+}
+
+.planet {
+	position: absolute;
+	left: 58%;
+	bottom: 14%;
+	width: 90px;
+	height: 90px;
+	border-radius: 50%;
+	background: radial-gradient(circle at 34% 30%, #dff8ff 0%, #7fb9cc 40%, #2b5666 78%, #0c1e26 100%);
+	box-shadow: 0 0 46px rgba(103, 224, 255, 0.22), inset -16px -12px 28px rgba(0, 0, 0, 0.5);
+}
+
+.crosshair {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 150px;
+	height: 150px;
+	transform: translate(-50%, -50%);
+	border: 1px solid rgba(142, 240, 192, 0.4);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px rgba(142, 240, 192, 0.14);
+}
+
+.crosshair::before,
+.crosshair::after {
+	content: "";
+	position: absolute;
+	background: rgba(142, 240, 192, 0.5);
+}
+
+.crosshair::before {
+	left: 50%;
+	top: -12px;
+	bottom: -12px;
+	width: 1px;
+	margin-left: -0.5px;
+}
+
+.crosshair::after {
+	top: 50%;
+	left: -12px;
+	right: -12px;
+	height: 1px;
+	margin-top: -0.5px;
+}
+
+.aimTag {
+	position: absolute;
+	top: 50%;
+	left: calc(50% + 104px);
+	transform: translateY(-50%);
+	font-size: 10px;
+	letter-spacing: 0.1em;
+	color: var(--mint);
+	text-shadow: 0 0 8px rgba(142, 240, 192, 0.4);
+}
+
+/* glass scan-line overlay on the display window */
+.scanlines {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: repeating-linear-gradient(0deg, rgba(103, 224, 255, 0.05) 0 1px, transparent 1px 4px);
+	animation: scan 9s linear infinite;
+}
+
+/* launch burn: brief warm flash + slight scale on the bridge view */
+.bridge.burn {
+	animation: burn 0.9s ease-out;
+}
+
+@keyframes burn {
+	0% {
+		box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(126, 180, 230, 0.12), 0 0 120px rgba(255, 207, 110, 0.5);
+	}
+	100% {
+		box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(126, 180, 230, 0.12);
+	}
+}
+
+@keyframes scan {
+	from {
+		background-position-y: 0;
+	}
+	to {
+		background-position-y: 120px;
+	}
+}
+
+/* ── cargo (glass) + flight (glass) panels ─────────────────────────── */
+
+.cargo {
+	top: 86px;
+	right: 248px;
+	width: 236px;
+	max-height: calc(100vh - 260px);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.cargoRows {
+	overflow: auto;
+	flex: 1;
+}
+
+.cargoRow {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 4px;
+	border-bottom: 1px dotted rgba(103, 224, 255, 0.16);
+	font-size: 12px;
+}
+
+.cargoRow .item {
+	color: var(--text);
+}
+
+.cargoRow .qty {
+	margin-left: auto;
+	color: var(--ice);
+	font-variant-numeric: tabular-nums;
+}
+
+.flight {
+	left: 12px;
+	bottom: 12px;
+	width: 268px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.gauges {
+	display: flex;
+	gap: 12px;
+}
+
+.gauge {
+	flex: 1;
+	padding: 8px;
+	border: 1px solid rgba(103, 224, 255, 0.2);
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.3);
+}
+
+.gauge .label {
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--dim);
+}
+
+.gauge .val {
+	font-size: 16px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--ice);
+}
+
+.flightRow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.flightRow .st {
+	color: var(--mint);
+}
+
+.fuel {
+	margin-left: auto;
+	width: 90px;
+	height: 8px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.45);
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+	overflow: hidden;
+}
+
+.fuel i {
+	display: block;
+	height: 100%;
+	width: 62%;
+	background: linear-gradient(90deg, var(--mint), var(--ice));
+	box-shadow: 0 0 10px rgba(103, 224, 255, 0.5);
+}
+
+/* ── buttons ────────────────────────────────────────────────────────── */
+
+.btn {
+	padding: 5px 12px;
+	border-radius: 6px;
+	border: 1px solid rgba(126, 180, 230, 0.28);
+	background-color: #0d1622;
+	background-image: linear-gradient(180deg, var(--bevel-hi), transparent 30%),
+		var(--texel-steel);
+	background-blend-mode: normal, soft-light;
+	background-size: 100% 100%, 200px 200px;
+	color: var(--text);
+	font-size: 12px;
+	letter-spacing: 0.03em;
+	cursor: pointer;
+	box-shadow: inset 0 1px 0 var(--bevel-hi), inset 0 -1px 0 var(--bevel-lo);
+}
+
+.btn:hover {
+	border-color: rgba(103, 224, 255, 0.5);
+}
+
+.btnPrimary {
+	border-color: rgba(255, 207, 110, 0.55);
+	background-color: #2a1f0c;
+	background-image: linear-gradient(180deg, rgba(255, 220, 150, 0.12), transparent 40%),
+		var(--texel-metal);
+	background-blend-mode: normal, soft-light;
+	color: var(--accent);
+	box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.15),
+		0 0 16px rgba(255, 207, 110, 0.22);
+}
+
+/* ── legend / texture sheet ─────────────────────────────────────────── */
+
+.legend {
+	position: fixed;
+	z-index: 5;
+	left: 12px;
+	right: 12px;
+	bottom: 12px;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 9px 14px;
+	border-radius: 10px;
+	background-color: rgba(4, 9, 16, 0.72);
+	border: 1px solid rgba(126, 180, 230, 0.18);
+	box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.legend .sheet {
+	display: flex;
+	gap: 8px;
+}
+
+.tile {
+	width: 46px;
+	height: 30px;
+	border-radius: 5px;
+	border: 1px solid rgba(126, 180, 230, 0.25);
+	box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.tile.metal {
+	background-image: var(--texel-metal);
+	background-size: 160px 160px;
+	background-color: #0b1420;
+}
+
+.tile.steel {
+	background-image: var(--texel-steel);
+	background-size: 160px 160px;
+	background-color: #141c24;
+}
+
+.tile.glass {
+	background-image: var(--texel-glass);
+	background-size: 160px 160px;
+	background-color: rgba(7, 14, 24, 0.7);
+}
+
+.tile.hazard {
+	background-image: var(--texel-hazard);
+	background-size: 160px 160px;
+	background-color: #0b0a07;
+}
+
+.legend .note {
+	font-size: 11px;
+	color: var(--dim);
+	line-height: 1.4;
+}
+
+.legend .note b {
+	color: var(--text);
+}
+
+.legend .actions {
+	margin-left: auto;
+	display: flex;
+	gap: 8px;
+}
