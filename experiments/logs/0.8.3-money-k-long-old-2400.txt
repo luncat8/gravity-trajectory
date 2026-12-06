@@ -1,0 +1,8 @@
+K_MULT 0.6666666666666666 · base k 0.009375 → 0.0062499999999999995 (career universe scales it ×2) · seeds 1-6 · 2400 s
+seed 1 · planets ≥½cap mid 3 end 1 ≥80% 1 · mean value mid 2.05 end 1.71 · rot 22.6 · rebel 2 seized 2 · visit 267.5/496.3 · spread ×1.9 · purse 103.9/327.5
+seed 2 · planets ≥½cap mid 5 end 6 ≥80% 5 · mean value mid 1.75 end 6.25 · rot 45.0 · rebel 5 seized 5 · visit 155.2/586.9 · spread ×3.8 · purse 9.3/393.6
+seed 3 · planets ≥½cap mid 2 end 5 ≥80% 4 · mean value mid 1.61 end 2.93 · rot 40.1 · rebel 6 seized 6 · visit 623.4/139.6 · spread ×4.5 · purse 428.4/50.3
+seed 4 · planets ≥½cap mid 5 end 6 ≥80% 6 · mean value mid 3.67 end 7.00 · rot 39.8 · rebel 5 seized 5 · visit 411.1/194.7 · spread ×2.1 · purse 225.9/49.9
+seed 5 · planets ≥½cap mid 4 end 7 ≥80% 7 · mean value mid 2.55 end 9.56 · rot 44.4 · rebel 7 seized 7 · visit 475.7/255.7 · spread ×1.9 · purse 247.9/84.8
+seed 6 · planets ≥½cap mid 6 end 6 ≥80% 6 · mean value mid 2.12 end 6.55 · rot 40.3 · rebel 5 seized 5 · visit 344.5/512.3 · spread ×1.5 · purse 205.1/313.2
+TOTAL kmult 0.6666666666666666 · rebel 5.0/seed · seized 5.0 · rot 38.7 · planets ≥½cap mid 4.2 end 5.2 · ≥80% end 4.8 · mean value mid 2.29 end 5.67 · visit income/company 371.91 · contracts/company 6.52 · purse/company 203.31 · spread ×2.6

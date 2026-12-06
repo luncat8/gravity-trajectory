@@ -261,6 +261,9 @@ smaller question in seconds), `career_start_affordability.js`,
 `sci_merit_probe.js`, `build_cost_probe.js`, `layout_check.js`,
 `money_k_probe.js` (career world at `KMULT × MONEY.k`: high-value planet
 count, rot, rebellions, income spread — the 0.8.3 regeneration lever),
+`income_cast_ab.js` (pairs the `INCOME=1` rows of `career_gravity_bench` into
+per-seed deltas against the control cast — where a persona's purse actually
+came from),
 `balance_lab_smoke.js`, `sound_generator_test.py` and the `debug_*.js` scratch
 files.
 

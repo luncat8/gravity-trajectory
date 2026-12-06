@@ -206,6 +206,11 @@ const PAIRED = process.env.PAIRED === '1';
  * to experiments/logs/0.6.10-map-statistics.txt; without it the bench output
  * is byte-identical to before */
 const STATS = process.env.STATS === '1';
+/* INCOME=1 prints one cr line per company — where the purse came from and what
+ * the run spent (0.8.3 follow-up: the paired A/B could only read income as
+ * cast-level shares, which mix R1 with the seeded R2). Off by default, so the
+ * default output stays byte-identical. */
+const INCOME = process.env.INCOME === '1';
 const totals = { flights: 0, earned: 0, pads: 0, dead: 0, reach: 0, stuck: 0,
 	actors: 0, purse: 0, burns: 0, priced: 0, rescues: 0, noShots: 0, sits: 0,
 	drops: 0, evacs: 0, fuelBought: 0, fuelProduced: 0, fuelSpent: 0, fuelTopUps: 0,
@@ -213,6 +218,7 @@ const totals = { flights: 0, earned: 0, pads: 0, dead: 0, reach: 0, stuck: 0,
 	medicTrips: 0, delivered: 0 };
 const purses = [];
 const statsLines = [];
+const incomeLines = [];
 /* ship wear (0.7.2): what service cost the companies, and how many ended the run worn out */
 const wearLines = [];
 let totRepairs = 0, totMaintenance = 0, totWornOut = 0, totCondition = 0;
@@ -259,6 +265,27 @@ for (const seed of SEEDS) {
 				' · property ' + out.property.toFixed(2) +
 				' · science ' + out.science.toFixed(2) +
 				' · flown ' + (out.flown / SECONDS).toFixed(1) + ' px/s');
+		}
+		if (INCOME) {
+			const out = {};
+			GravityGame.careerStats(out, r.career);
+			incomeLines.push('INCOME seed ' + seed + ' R' + (i + 1) + ' ' + r.career.character +
+				' · visit ' + r.career.visitIncome.toFixed(2) +
+				' · quest ' + r.career.earned.toFixed(2) +
+				' · bribe ' + r.career.bribeIncome.toFixed(2) +
+				' · tax +' + r.career.taxEarned.toFixed(2) + '/−' + r.career.taxPaid.toFixed(2) +
+				' · fees ' + r.career.feesPaid.toFixed(2) +
+				' · fuel ' + r.career.fuelSpent.toFixed(2) +
+				' · maint ' + r.career.maintenanceSpent.toFixed(2) +
+				' · evac ' + r.career.evacuationSpent.toFixed(2) +
+				' · stake ' + r.career.stakeSpent.toFixed(2) +
+				' · build ' + r.career.buildSpent.toFixed(2) +
+				' · fleet ' + r.career.fleetSpent.toFixed(2) +
+				' · sci ' + r.career.sciSpent.toFixed(2) +
+				' · gift ' + out.gift.toFixed(2) +
+				' · profit ' + out.profit.toFixed(2) +
+				' · delivered ' + r.career.delivered +
+				' · purse ' + r.career.ledger.purse.toFixed(2));
 		}
 		totals.evacs += r.career.evacuations;
 		totals.fuelBought += r.career.fuelBoughtKg;
@@ -377,6 +404,7 @@ if (STATS) {
 	if (process.env.LOG !== '0') fs.writeFileSync(path.join(root, 'experiments/logs/0.7.2-ship-wear.txt'),
 		wearLines.join('\n') + '\n');
 }
+if (INCOME) console.log(incomeLines.join('\n'));
 console.log('TOTAL rivals ' + totals.actors + ' · flights ' + totals.flights +
 	' · earned ' + totals.earned.toFixed(2) + ' · purse ' + totals.purse.toFixed(2) +
 	' · pads ' + totals.pads +

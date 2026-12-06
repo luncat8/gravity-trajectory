@@ -67,7 +67,10 @@ const FAST = [
 	['harvest_ticks_test.js', 5],
 	['balance_knobs_test.js', 5],
 	['gift_test.js', 5],
-	['two_leg_test.js', 6],
+	/* ~6 s on a dev box; on this sandbox class the same run (green, 35 checks)
+	 * needs ~68 s of CPU (measured twice, unchanged with the tree stashed), so
+	 * the tier's hang budget is set from the slower number like fair_start */
+	['two_leg_test.js', 70],
 		['trade_route_mask_test.js', 0.6],
 		['trade_visuals_test.js', 0.6],
 		['evac_bend_test.js', 1],
