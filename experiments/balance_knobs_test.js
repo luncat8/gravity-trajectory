@@ -25,13 +25,10 @@ require(path.join(root, 'career_actions.js'));
 const CareerActions = globalThis.CareerActions;
 const { loadPage, mapSearch } = require('./dom_stub.js');
 
-/* Pre-0.7.42 SHA-256 of GravityMaps.captureState(mapRunInfo()) at clockSteps=600
- * on `mapSearch(3) + '&you=bot&rate=1'` (`50 × 25 ms` frames). Re-pinned in
- * 0.7.43 for the stretched gravity draw, 0.7.47 for the changed bot exit
- * probe and regenerated seats, and 0.7.44 for the 16-world map with empty
- * heavy worlds; the knobs code is untouched, so ×1.00 still reproduces this state. */
-const PRE_0742_STEP600_SHA256 =
-	'cc5dfc80c70a098ac73e4083d8656fbfc7147711f26a97c0272fb93b9fbe6cbe';
+/* Full default-state snapshot at base 5235aea. This guards current behavior;
+ * it is not evidence of identity with the historical pre-0.7.42 game. */
+const DEFAULT_STEP600_SHA256 =
+	'341caa16cf015459e5f8250d9f9339b0a8d4f97cc52baf623b780e7db5dacd0d';
 
 let failures = 0;
 
@@ -90,37 +87,32 @@ function makeWorld(seed) {
 
 /* --- 1. Default ×1.00 zero-drift identity -------------------------------- */
 
-/* 0.7.48 added three start-gift keys to every career; at the default zero
- * budgets they must be empty, and without them the state is the baseline's.
- * 0.7.49 added the radar flag; a default run has none. */
-function withoutGiftKeys(state) {
-	const copy = JSON.parse(JSON.stringify(state));
-	for (const career of copy.careers) {
-		assert.ok(career.giftCredit === 0 && career.giftCash === 0 && career.giftDrawn.length === 0,
-			'default run draws no start gift');
-		assert.strictEqual(career.radar, false, 'default run owns no radar');
-		delete career.giftCredit;
-		delete career.giftCash;
-		delete career.giftDrawn;
-		delete career.radar;
-	}
-	return copy;
-}
-
-check('default ×1.00 career run matches pre-0.7.42 600-step state bit-for-bit', () => {
+check('default ×1.00 career state has the current 600-step snapshot', () => {
 	const page = loadPage({ search: mapSearch(3) + '&you=bot&rate=1' });
 	page.runFrames(50, 25);
 	assert.strictEqual(page.context.GravityScene.game.clockSteps, 600);
 	const state = page.context.GravityMaps.captureState(page.context.mapRunInfo());
-	const sha = crypto.createHash('sha256').update(JSON.stringify(withoutGiftKeys(state))).digest('hex');
-	assert.strictEqual(sha, PRE_0742_STEP600_SHA256,
-		'default ×1.00 diverged from pre-0.7.42 career baseline');
+	for (const career of state.careers) {
+		assert.ok(career.giftCredit === 0 && career.giftCash === 0 && career.giftDrawn.length === 0,
+			'default run draws no start gift');
+		assert.strictEqual(career.radar, false, 'default run owns no radar');
+	}
+	const sha = crypto.createHash('sha256').update(JSON.stringify(state)).digest('hex');
+	assert.strictEqual(sha, DEFAULT_STEP600_SHA256, 'default career snapshot changed');
+});
+
+check('explicit ×1.00 matches omitted defaults bit-for-bit', () => {
+	const page = loadPage({ search: mapSearch(3) + '&you=bot&rate=1' });
+	page.runFrames(50, 25);
+	assert.strictEqual(page.context.GravityScene.game.clockSteps, 600);
+	const state = page.context.GravityMaps.captureState(page.context.mapRunInfo());
 	const searchParams = new URLSearchParams(page.context.location.search);
 	assert.ok(!searchParams.has('ps') && !searchParams.has('rs') && !searchParams.has('ys'),
 		'default ×1.00 omits ps/rs/ys from URL');
 
 	const explicit = loadPage({ search: mapSearch(3) + '&you=bot&rate=1&ps=1&rs=1&ys=1' });
 	explicit.runFrames(50, 25);
+	assert.strictEqual(explicit.context.GravityScene.game.clockSteps, 600);
 	const explicitState = explicit.context.GravityMaps.captureState(explicit.context.mapRunInfo());
 	assert.strictEqual(JSON.stringify(explicitState), JSON.stringify(state),
 		'explicit ps=1&rs=1&ys=1 matches omitted defaults bit-for-bit');

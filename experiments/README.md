@@ -147,7 +147,7 @@ checks.
 
 ## red on a clean main
 
-Four files are exempt in `run_fast.js` `KNOWN_RED`; each carries the named
+Three files are exempt in `run_fast.js` `KNOWN_RED`; each carries the named
 failure it was reproduced with on a base revision, and a green result means
 the note is stale. A new exemption needs a named failure reproduced on the
 base revision, not just a count.
@@ -160,9 +160,6 @@ base revision, not just a count.
   one (the fixture skips uninhabited worlds) and the file fails later at
   `restored departure rule should recover the green aim state`: the profit
   helper's earlier armed contract shot back onto the HQ prices neutral (−0.36).
-- `balance_knobs_test.js` — pre-existing, not the 0.8.0 periodic-FFT work:
-  the pinned pre-0.7.42 600-step career state hash diverges at base `8d6abdc`
-  (reproduced with the step-2 `gravity_sim.js` changes stashed aside).
 - `colony_bench.js` — pre-existing balance inversion, not the 0.8.17/0.8.18
   work: the `rock sites beat ice giants` check measures higher settlement
   rates on ice giants than on rock sites for every drawn seed (1, 7, 42,
@@ -177,6 +174,13 @@ base revision, not just a count.
   passes in the fast tier, so it is no longer exempt.
 
 Previously fixed:
+
+- `balance_knobs_test.js` (2026-12-06): the old pre-0.7.42 snapshot had
+  already been re-pinned for later game changes and differed on current main.
+  Its precise drift has not been traced. Replaced it with a full 600-step
+  current-state snapshot at `5235aea`, retained gift/radar checks, and ran the
+  independent omitted-vs-explicit ×1 comparison. This protects current behavior,
+  not identity with the historical game; exemption removed.
 
 - `career_evacuation_test.js` (2026-12-05): pad the 13-world replay mask to
   `OrbitWorld.PLANETS`, refresh the four changed event balances, and explicitly

@@ -26,9 +26,6 @@ const path = require('path');
 const KNOWN_RED = {
 	'bot_gravity_test.js': 'score(6) finite, no build (exit/claim on a saved field)',
 	'career_guidance_test.js': 'restored departure rule: HQ contract aim prices neutral, not green',
-	/* pre-existing, not 0.8.0 periodic-FFT work: reproduced on the pristine
-	 * base with the step-2 sim changes stashed aside. */
-	'balance_knobs_test.js': 'pinned pre-0.7.42 600-step state hash diverges at base 8d6abdc',
 	/* pre-existing balance inversion, not 0.8.17/0.8.18 work: reproduced on
 	 * base e6f8ec1 with identical counts. */
 	'colony_bench.js': 'rock sites beat ice giants: ice rates higher on every drawn seed'
