@@ -152,9 +152,10 @@ failure it was reproduced with on a base revision, and a green result means
 the note is stale. A new exemption needs a named failure reproduced on the
 base revision, not just a count.
 
-- `bot_gravity_test.js` — `score(6) finite, no build`: the exit/claim decision
-  on a saved field scores a finite value without the build the assertion
-  expects (`Number.isFinite(score(6)) && !bot.careerEval.builds`).
+- `bot_gravity_test.js` — `P9 insufficient kit budget` (reproduced at
+  `ef34246`): the P9 block leaves EMC-2 + BAT-2 as the only buildable site
+  and asserts `careerNextPad` refuses the pair when the purse is 0.01 cr
+  short of the cost; the bot buys it anyway (`9 !== -1`).
 - `career_guidance_test.js` — `seed 1 has no starter-blocked landing for the
   aim-state fixture` on the base. Since 0.7.44 the 16-planet saved seed 1 has
   one (the fixture skips uninhabited worlds) and the file fails later at

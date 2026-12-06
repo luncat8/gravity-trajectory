@@ -1,0 +1,440 @@
+=== CAST uniform,uniform ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 uniform · P3 · purse 6.96 · earned 0.00 · 17 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.2 | R2 uniform · P4 · purse 10.93 · earned 0.00 · 14 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.3
+seed 2 · HQ P0 g1.0 P9 g1.0 P5 g1.0 · R1 uniform · P4 · purse 7.63 · earned 0.00 · 20 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 uniform · P5 · purse 8.23 · earned 3.64 · 27 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 6.0 · dead 6(g 1.6)
+seed 3 · HQ P8 g1.0 P4 g1.0 P0 g1.0 · R1 uniform · P5 · purse 19.94 · earned 0.00 · 16 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.5 | R2 uniform · P0 · purse 11.83 · earned 0.00 · 13 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 3.5
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 uniform · P6 · purse 4.08 · earned 0.00 · 16 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.4 | R2 uniform · P2 · purse 31.65 · earned 0.00 · 18 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.3
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 uniform · P6 · purse 8.87 · earned 0.00 · 22 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.8 | R2 uniform · P2 · purse 12.50 · earned 0.00 · 17 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0
+seed 6 · HQ P8 g1.0 P0 g1.0 P2 g1.0 · R1 uniform · P0 · purse 4.72 · earned 0.00 · 26 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 3.0 | R2 uniform · P-1 · purse 0.00 · earned 0.00 · 16 flights · 9 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 5.6
+seed 7 · HQ P9 g1.0 P2 g1.0 P0 g1.0 · R1 uniform · P2 · purse 2.39 · earned 0.00 · 14 flights · 1 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 2.0 | R2 uniform · P4 · purse 7.08 · earned 0.00 · 33 flights · 6 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 5.5
+seed 8 · HQ P7 g1.0 P5 g1.0 P3 g1.0 · R1 uniform · P0 · purse 5.67 · earned 0.00 · 12 flights · 2 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 8.5 | R2 uniform · P4 · purse 0.52 · earned 1.39 · 15 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 6.8
+seed 9 · HQ P9 g1.0 P10 g1.0 P6 g1.0 · R1 uniform · P7 · purse 18.85 · earned 0.00 · 29 flights · 9 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 5.3 | R2 uniform · P11 · purse 11.37 · earned 2.92 · 22 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 5.5
+seed 10 · HQ P4 g1.0 P1 g1.0 P6 g1.0 · R1 uniform · P-1 · purse 0.00 · earned 0.00 · 17 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.8 | R2 uniform · P7 · purse 1.70 · earned 0.00 · 16 flights · 2 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 11 · HQ P2 g1.0 P9 g1.0 P5 g1.0 · R1 uniform · P9 · purse 19.26 · earned 7.23 · 23 flights · 7 pads · built 7 · entries 1 · attempts 1 · wins 1 · reach 6.7 | R2 uniform · P8 · purse 6.44 · earned 0.00 · 16 flights · 3 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 3.0
+seed 12 · HQ P8 g1.0 P1 g1.0 P5 g1.0 · R1 uniform · P5 · purse 32.90 · earned 0.00 · 26 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 6.8 | R2 uniform · P4 · purse 0.10 · earned 3.09 · 21 flights · 5 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 4.8
+STATS seed 1 R1 · profit 0.022/s · property 25.87 · science 0.00 · flown 53.4 px/s
+STATS seed 1 R2 · profit 0.028/s · property 28.50 · science 0.00 · flown 37.4 px/s
+STATS seed 1 all · profit 0.025/s · property 54.37 · science 0.00 · flown 45.4 px/s · rot 337 · standing 7.83
+STATS seed 2 R1 · profit 0.015/s · property 16.82 · science 0.00 · flown 25.2 px/s
+STATS seed 2 R2 · profit 0.019/s · property 20.47 · science 0.00 · flown 28.1 px/s
+STATS seed 2 all · profit 0.017/s · property 37.29 · science 0.00 · flown 26.7 px/s · rot 462 · standing 19.25
+STATS seed 3 R1 · profit 0.036/s · property 34.34 · science 0.00 · flown 50.0 px/s
+STATS seed 3 R2 · profit 0.012/s · property 20.47 · science 0.00 · flown 19.6 px/s
+STATS seed 3 all · profit 0.024/s · property 54.81 · science 0.00 · flown 34.8 px/s · rot 272 · standing 2.17
+STATS seed 4 R1 · profit 0.020/s · property 26.27 · science 0.00 · flown 36.6 px/s
+STATS seed 4 R2 · profit 0.035/s · property 25.05 · science 0.00 · flown 41.9 px/s
+STATS seed 4 all · profit 0.028/s · property 51.32 · science 0.00 · flown 39.2 px/s · rot 233 · standing 18.59
+STATS seed 5 R1 · profit 0.026/s · property 28.70 · science 0.00 · flown 47.5 px/s
+STATS seed 5 R2 · profit 0.013/s · property 12.03 · science 0.00 · flown 32.5 px/s
+STATS seed 5 all · profit 0.019/s · property 40.73 · science 0.00 · flown 40.0 px/s · rot 422 · standing 49.05
+STATS seed 6 R1 · profit 0.003/s · property 5.19 · science 0.00 · flown 45.1 px/s
+STATS seed 6 R2 · profit 0.024/s · property 34.92 · science 0.00 · flown 42.8 px/s
+STATS seed 6 all · profit 0.014/s · property 40.11 · science 0.00 · flown 44.0 px/s · rot 415 · standing 27.80
+STATS seed 7 R1 · profit -0.000/s · property 3.04 · science 0.00 · flown 4.7 px/s
+STATS seed 7 R2 · profit 0.029/s · property 33.20 · science 0.00 · flown 31.4 px/s
+STATS seed 7 all · profit 0.014/s · property 36.24 · science 0.00 · flown 18.0 px/s · rot 448 · standing 35.60
+STATS seed 8 R1 · profit 0.006/s · property 7.45 · science 0.00 · flown 18.8 px/s
+STATS seed 8 R2 · profit 0.033/s · property 44.74 · science 0.00 · flown 34.0 px/s
+STATS seed 8 all · profit 0.019/s · property 52.19 · science 0.00 · flown 26.4 px/s · rot 277 · standing 29.97
+STATS seed 9 R1 · profit 0.050/s · property 47.40 · science 0.00 · flown 35.1 px/s
+STATS seed 9 R2 · profit 0.009/s · property 5.95 · science 0.00 · flown 19.4 px/s
+STATS seed 9 all · profit 0.030/s · property 53.35 · science 0.00 · flown 27.2 px/s · rot 173 · standing 8.96
+STATS seed 10 R1 · profit 0.019/s · property 28.50 · science 0.00 · flown 32.8 px/s
+STATS seed 10 R2 · profit 0.009/s · property 14.63 · science 0.00 · flown 31.1 px/s
+STATS seed 10 all · profit 0.014/s · property 43.13 · science 0.00 · flown 31.9 px/s · rot 469 · standing 43.99
+STATS seed 11 R1 · profit 0.055/s · property 55.15 · science 0.00 · flown 57.5 px/s
+STATS seed 11 R2 · profit 0.007/s · property 8.99 · science 0.00 · flown 42.2 px/s
+STATS seed 11 all · profit 0.031/s · property 64.14 · science 0.00 · flown 49.8 px/s · rot 253 · standing 11.72
+STATS seed 12 R1 · profit 0.051/s · property 34.82 · science 0.00 · flown 41.1 px/s
+STATS seed 12 R2 · profit 0.006/s · property 12.92 · science 0.00 · flown 18.9 px/s
+STATS seed 12 all · profit 0.029/s · property 47.74 · science 0.00 · flown 30.0 px/s · rot 430 · standing 5.86
+STATS TOTAL · profit 0.022/s · property 23.98 · science 0.00 · flown 34.5 px/s · rot 349 · standing 21.73 · visits 93% · contracts 2% · bribes 3% · tax 2%
+WEAR seed 1 · repaired 25 · maintenance 32.47 · mean cond 89 % · worn out 0
+WEAR seed 2 · repaired 34 · maintenance 38.40 · mean cond 89 % · worn out 0
+WEAR seed 3 · repaired 20 · maintenance 28.49 · mean cond 48 % · worn out 0
+WEAR seed 4 · repaired 30 · maintenance 42.66 · mean cond 58 % · worn out 0
+WEAR seed 5 · repaired 31 · maintenance 45.96 · mean cond 45 % · worn out 0
+WEAR seed 6 · repaired 32 · maintenance 42.57 · mean cond 42 % · worn out 0
+WEAR seed 7 · repaired 29 · maintenance 32.21 · mean cond 89 % · worn out 0
+WEAR seed 8 · repaired 24 · maintenance 27.26 · mean cond 64 % · worn out 0
+WEAR seed 9 · repaired 39 · maintenance 38.68 · mean cond 95 % · worn out 0
+WEAR seed 10 · repaired 27 · maintenance 28.67 · mean cond 53 % · worn out 0
+WEAR seed 11 · repaired 36 · maintenance 45.73 · mean cond 58 % · worn out 0
+WEAR seed 12 · repaired 26 · maintenance 34.53 · mean cond 100 % · worn out 0
+WEAR TOTAL · repaired 14.7 · maintenance 18.23 · share of income 38% · mean cond 69 % · worn out 0 / 24
+TOTAL rivals 24 · flights 466 · earned 18.27 · purse 233.63 · pads 108 · dead pads 1 · mean reach 5.03 · stuck 0 · rebel 18 · seized 18 · patients 144 · mean rot 26.9 · bribes 11 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 uniform 6.9563
+PURSE seed 1 R2 uniform 10.9289
+PURSE seed 2 R1 uniform 7.6270
+PURSE seed 2 R2 uniform 8.2334
+PURSE seed 3 R1 uniform 19.9355
+PURSE seed 3 R2 uniform 11.8328
+PURSE seed 4 R1 uniform 4.0827
+PURSE seed 4 R2 uniform 31.6532
+PURSE seed 5 R1 uniform 8.8737
+PURSE seed 5 R2 uniform 12.5038
+PURSE seed 6 R1 uniform 4.7223
+PURSE seed 6 R2 uniform 0.0000
+PURSE seed 7 R1 uniform 2.3877
+PURSE seed 7 R2 uniform 7.0751
+PURSE seed 8 R1 uniform 5.6745
+PURSE seed 8 R2 uniform 0.5218
+PURSE seed 9 R1 uniform 18.8530
+PURSE seed 9 R2 uniform 11.3727
+PURSE seed 10 R1 uniform 0.0000
+PURSE seed 10 R2 uniform 1.6991
+PURSE seed 11 R1 uniform 19.2632
+PURSE seed 11 R2 uniform 6.4354
+PURSE seed 12 R1 uniform 32.8993
+PURSE seed 12 R2 uniform 0.1016
+=== CAST builder,builder ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 builder · P12 · purse 8.30 · earned 0.00 · 22 flights · 2 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 5.5 | R2 builder · P0 · purse 13.08 · earned 0.00 · 18 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 2 · HQ P0 g1.0 P9 g1.0 P5 g1.0 · R1 builder · P9 · purse 1.24 · earned 0.00 · 11 flights · 3 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 4.7 | R2 builder · P2 · purse 7.46 · earned 5.10 · 20 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 6.2 · dead 6(g 1.6)
+seed 3 · HQ P8 g1.0 P4 g1.0 P0 g1.0 · R1 builder · P9 · purse 21.40 · earned 0.00 · 17 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.2 | R2 builder · P3 · purse 4.18 · earned 0.00 · 12 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.0
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 builder · P9 · purse 5.77 · earned 0.00 · 19 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 builder · P4 · purse 9.57 · earned 0.00 · 18 flights · 5 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 6.0
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 builder · P6 · purse 5.12 · earned 0.00 · 22 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.8 | R2 builder · P2 · purse 1.40 · earned 0.00 · 11 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0
+seed 6 · HQ P8 g1.0 P0 g1.0 P2 g1.0 · R1 builder · P6 · purse 2.31 · earned 0.00 · 20 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 builder · P7 · purse 1.48 · earned 0.00 · 15 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.6
+seed 7 · HQ P9 g1.0 P2 g1.0 P0 g1.0 · R1 builder · P2 · purse 2.39 · earned 0.00 · 14 flights · 1 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 2.0 | R2 builder · P4 · purse 7.49 · earned 0.00 · 34 flights · 6 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 5.5
+seed 8 · HQ P7 g1.0 P5 g1.0 P3 g1.0 · R1 builder · P-1 · purse 0.00 · earned 0.00 · 15 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 8.3 | R2 builder · P0 · purse 2.18 · earned 0.00 · 14 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 · dead 8(g 1.9)
+seed 9 · HQ P9 g1.0 P10 g1.0 P6 g1.0 · R1 builder · P7 · purse 8.81 · earned 0.00 · 16 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 builder · P-1 · purse 0.00 · earned 1.41 · 17 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 10 · HQ P4 g1.0 P1 g1.0 P6 g1.0 · R1 builder · P5 · purse 4.91 · earned 0.00 · 11 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.8 | R2 builder · P5 · purse 5.22 · earned 0.00 · 22 flights · 3 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 5.3
+seed 11 · HQ P2 g1.0 P9 g1.0 P5 g1.0 · R1 builder · P9 · purse 21.77 · earned 7.21 · 28 flights · 9 pads · built 8 · entries 1 · attempts 1 · wins 1 · reach 7.2 | R2 builder · P8 · purse 8.77 · earned 0.00 · 15 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 2.5
+seed 12 · HQ P8 g1.0 P1 g1.0 P5 g1.0 · R1 builder · P12 · purse 1.54 · earned 0.00 · 3 flights · 0 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 0.0 | R2 builder · P4 · purse 4.33 · earned 3.09 · 32 flights · 5 pads · built 6 · entries 1 · attempts 1 · wins 1 · reach 4.0
+STATS seed 1 R1 · profit 0.009/s · property 8.99 · science 0.00 · flown 39.1 px/s
+STATS seed 1 R2 · profit 0.025/s · property 26.76 · science 0.00 · flown 44.1 px/s
+STATS seed 1 all · profit 0.017/s · property 35.75 · science 0.00 · flown 41.6 px/s · rot 448 · standing 20.41
+STATS seed 2 R1 · profit 0.002/s · property 6.84 · science 0.00 · flown 7.1 px/s
+STATS seed 2 R2 · profit 0.034/s · property 37.35 · science 0.00 · flown 30.3 px/s
+STATS seed 2 all · profit 0.018/s · property 44.19 · science 0.00 · flown 18.7 px/s · rot 486 · standing 20.44
+STATS seed 3 R1 · profit 0.039/s · property 31.06 · science 0.00 · flown 43.7 px/s
+STATS seed 3 R2 · profit 0.015/s · property 19.86 · science 0.00 · flown 20.8 px/s
+STATS seed 3 all · profit 0.027/s · property 50.92 · science 0.00 · flown 32.2 px/s · rot 326 · standing 16.24
+STATS seed 4 R1 · profit 0.016/s · property 19.58 · science 0.00 · flown 33.8 px/s
+STATS seed 4 R2 · profit 0.026/s · property 27.44 · science 0.00 · flown 32.1 px/s
+STATS seed 4 all · profit 0.021/s · property 47.02 · science 0.00 · flown 32.9 px/s · rot 326 · standing 28.36
+STATS seed 5 R1 · profit 0.024/s · property 30.41 · science 0.00 · flown 41.7 px/s
+STATS seed 5 R2 · profit 0.004/s · property 9.88 · science 0.00 · flown 28.3 px/s
+STATS seed 5 all · profit 0.014/s · property 40.29 · science 0.00 · flown 35.0 px/s · rot 467 · standing 51.42
+STATS seed 6 R1 · profit 0.007/s · property 12.49 · science 0.00 · flown 40.2 px/s
+STATS seed 6 R2 · profit 0.015/s · property 22.09 · science 0.00 · flown 26.6 px/s
+STATS seed 6 all · profit 0.011/s · property 34.58 · science 0.00 · flown 33.4 px/s · rot 556 · standing 30.30
+STATS seed 7 R1 · profit -0.000/s · property 3.04 · science 0.00 · flown 4.7 px/s
+STATS seed 7 R2 · profit 0.029/s · property 33.20 · science 0.00 · flown 30.6 px/s
+STATS seed 7 all · profit 0.014/s · property 36.24 · science 0.00 · flown 17.6 px/s · rot 448 · standing 35.73
+STATS seed 8 R1 · profit 0.010/s · property 18.04 · science 0.00 · flown 23.0 px/s
+STATS seed 8 R2 · profit 0.011/s · property 17.43 · science 0.00 · flown 19.5 px/s
+STATS seed 8 all · profit 0.011/s · property 35.47 · science 0.00 · flown 21.3 px/s · rot 343 · standing 34.77
+STATS seed 9 R1 · profit 0.013/s · property 15.07 · science 0.00 · flown 35.5 px/s
+STATS seed 9 R2 · profit 0.019/s · property 28.30 · science 0.00 · flown 19.3 px/s
+STATS seed 9 all · profit 0.016/s · property 43.37 · science 0.00 · flown 27.4 px/s · rot 349 · standing 32.56
+STATS seed 10 R1 · profit 0.016/s · property 22.21 · science 0.00 · flown 33.3 px/s
+STATS seed 10 R2 · profit 0.007/s · property 8.99 · science 0.00 · flown 57.7 px/s
+STATS seed 10 all · profit 0.011/s · property 31.20 · science 0.00 · flown 45.5 px/s · rot 420 · standing 33.20
+STATS seed 11 R1 · profit 0.061/s · property 59.73 · science 0.00 · flown 55.2 px/s
+STATS seed 11 R2 · profit 0.007/s · property 5.95 · science 0.00 · flown 57.9 px/s
+STATS seed 11 all · profit 0.034/s · property 65.68 · science 0.00 · flown 56.5 px/s · rot 192 · standing 8.96
+STATS seed 12 R1 · profit 0.004/s · property 9.12 · science 0.00 · flown 6.4 px/s
+STATS seed 12 R2 · profit 0.019/s · property 23.91 · science 0.00 · flown 37.0 px/s
+STATS seed 12 all · profit 0.011/s · property 33.03 · science 0.00 · flown 21.7 px/s · rot 593 · standing 50.43
+STATS TOTAL · profit 0.017/s · property 20.74 · science 0.00 · flown 32.0 px/s · rot 413 · standing 30.23 · visits 96% · contracts 2% · bribes 0% · tax 2%
+WEAR seed 1 · repaired 29 · maintenance 34.46 · mean cond 51 % · worn out 0
+WEAR seed 2 · repaired 20 · maintenance 23.32 · mean cond 30 % · worn out 0
+WEAR seed 3 · repaired 23 · maintenance 29.57 · mean cond 100 % · worn out 0
+WEAR seed 4 · repaired 34 · maintenance 40.72 · mean cond 98 % · worn out 0
+WEAR seed 5 · repaired 27 · maintenance 39.57 · mean cond 39 % · worn out 1
+WEAR seed 6 · repaired 24 · maintenance 32.56 · mean cond 81 % · worn out 0
+WEAR seed 7 · repaired 28 · maintenance 31.67 · mean cond 81 % · worn out 0
+WEAR seed 8 · repaired 21 · maintenance 24.19 · mean cond 81 % · worn out 0
+WEAR seed 9 · repaired 25 · maintenance 31.90 · mean cond 56 % · worn out 0
+WEAR seed 10 · repaired 23 · maintenance 35.18 · mean cond 50 % · worn out 1
+WEAR seed 11 · repaired 38 · maintenance 50.02 · mean cond 81 % · worn out 0
+WEAR seed 12 · repaired 26 · maintenance 25.95 · mean cond 50 % · worn out 1
+WEAR TOTAL · repaired 13.3 · maintenance 16.63 · share of income 41% · mean cond 67 % · worn out 3 / 24
+TOTAL rivals 24 · flights 426 · earned 16.81 · purse 148.71 · pads 97 · dead pads 2 · mean reach 4.63 · stuck 0 · rebel 22 · seized 22 · patients 176 · mean rot 31.7 · bribes 0 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 builder 8.2963
+PURSE seed 1 R2 builder 13.0756
+PURSE seed 2 R1 builder 1.2421
+PURSE seed 2 R2 builder 7.4647
+PURSE seed 3 R1 builder 21.4011
+PURSE seed 3 R2 builder 4.1796
+PURSE seed 4 R1 builder 5.7683
+PURSE seed 4 R2 builder 9.5670
+PURSE seed 5 R1 builder 5.1249
+PURSE seed 5 R2 builder 1.3967
+PURSE seed 6 R1 builder 2.3055
+PURSE seed 6 R2 builder 1.4835
+PURSE seed 7 R1 builder 2.3877
+PURSE seed 7 R2 builder 7.4946
+PURSE seed 8 R1 builder 0.0000
+PURSE seed 8 R2 builder 2.1773
+PURSE seed 9 R1 builder 8.8141
+PURSE seed 9 R2 builder 0.0000
+PURSE seed 10 R1 builder 4.9086
+PURSE seed 10 R2 builder 5.2164
+PURSE seed 11 R1 builder 21.7726
+PURSE seed 11 R2 builder 8.7685
+PURSE seed 12 R1 builder 1.5378
+PURSE seed 12 R2 builder 4.3278
+=== CAST emissary,emissary ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 emissary · P-1 · purse 0.00 · earned 0.00 · 17 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 emissary · P3 · purse 1.91 · earned 0.00 · 18 flights · 2 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 2 · HQ P0 g1.0 P9 g1.0 P5 g1.0 · R1 emissary · P0 · purse 4.08 · earned 0.00 · 11 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 emissary · P5 · purse 8.67 · earned 3.64 · 27 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 6.0 · dead 6(g 1.6)
+seed 3 · HQ P8 g1.0 P4 g1.0 P0 g1.0 · R1 emissary · P6 · purse 8.94 · earned 0.00 · 19 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.2 | R2 emissary · P3 · purse 8.56 · earned 1.27 · 14 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.7
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 emissary · P6 · purse 1.85 · earned 0.00 · 16 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 emissary · P9 · purse 21.65 · earned 0.00 · 17 flights · 5 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 emissary · P1 · purse 7.03 · earned 0.00 · 23 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 emissary · P6 · purse 2.00 · earned 0.00 · 17 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.7
+seed 6 · HQ P8 g1.0 P0 g1.0 P2 g1.0 · R1 emissary · P0 · purse 2.36 · earned 0.00 · 17 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.8 | R2 emissary · P6 · purse 2.68 · earned 2.88 · 12 flights · 5 pads · built 6 · entries 1 · attempts 1 · wins 1 · reach 4.6
+seed 7 · HQ P9 g1.0 P2 g1.0 P0 g1.0 · R1 emissary · P2 · purse 2.39 · earned 0.00 · 14 flights · 1 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 2.0 | R2 emissary · P4 · purse 2.83 · earned 0.00 · 29 flights · 7 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 4.9
+seed 8 · HQ P7 g1.0 P5 g1.0 P3 g1.0 · R1 emissary · P9 · purse 2.66 · earned 0.00 · 19 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.8 | R2 emissary · P2 · purse 4.33 · earned 0.00 · 10 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.0 · dead 8(g 1.9)
+seed 9 · HQ P9 g1.0 P10 g1.0 P6 g1.0 · R1 emissary · P1 · purse 27.44 · earned 0.00 · 29 flights · 8 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 4.9 | R2 emissary · P0 · purse 4.11 · earned 1.41 · 20 flights · 3 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 6.7
+seed 10 · HQ P4 g1.0 P1 g1.0 P6 g1.0 · R1 emissary · P1 · purse 0.00 · earned 0.00 · 14 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 6.0 | R2 emissary · P7 · purse 2.46 · earned 0.00 · 14 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 1.5
+seed 11 · HQ P2 g1.0 P9 g1.0 P5 g1.0 · R1 emissary · P1 · purse 8.36 · earned 7.23 · 26 flights · 8 pads · built 7 · entries 1 · attempts 1 · wins 1 · reach 6.4 | R2 emissary · P8 · purse 10.25 · earned 0.00 · 18 flights · 2 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 2.5
+seed 12 · HQ P8 g1.0 P1 g1.0 P5 g1.0 · R1 emissary · P4 · purse 2.48 · earned 0.00 · 22 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 3.7 | R2 emissary · P3 · purse 1.76 · earned 3.09 · 17 flights · 4 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 6.3
+STATS seed 1 R1 · profit 0.017/s · property 25.87 · science 0.00 · flown 22.7 px/s
+STATS seed 1 R2 · profit 0.012/s · property 18.32 · science 0.00 · flown 39.1 px/s
+STATS seed 1 all · profit 0.014/s · property 44.19 · science 0.00 · flown 30.9 px/s · rot 457 · standing 48.87
+STATS seed 2 R1 · profit 0.011/s · property 14.67 · science 0.00 · flown 13.2 px/s
+STATS seed 2 R2 · profit 0.019/s · property 20.47 · science 0.00 · flown 28.1 px/s
+STATS seed 2 all · profit 0.015/s · property 35.14 · science 0.00 · flown 20.6 px/s · rot 495 · standing 29.06
+STATS seed 3 R1 · profit 0.016/s · property 20.47 · science 0.00 · flown 53.7 px/s
+STATS seed 3 R2 · profit 0.034/s · property 38.28 · science 0.00 · flown 20.4 px/s
+STATS seed 3 all · profit 0.025/s · property 58.75 · science 0.00 · flown 37.1 px/s · rot 322 · standing 14.17
+STATS seed 4 R1 · profit 0.007/s · property 12.64 · science 0.00 · flown 33.6 px/s
+STATS seed 4 R2 · profit 0.042/s · property 34.99 · science 0.00 · flown 45.4 px/s
+STATS seed 4 all · profit 0.025/s · property 47.63 · science 0.00 · flown 39.5 px/s · rot 227 · standing 29.15
+STATS seed 5 R1 · profit 0.023/s · property 27.16 · science 0.00 · flown 44.2 px/s
+STATS seed 5 R2 · profit 0.005/s · property 9.88 · science 0.00 · flown 20.8 px/s
+STATS seed 5 all · profit 0.014/s · property 37.04 · science 0.00 · flown 32.5 px/s · rot 430 · standing 51.01
+STATS seed 6 R1 · profit 0.007/s · property 12.49 · science 0.00 · flown 39.4 px/s
+STATS seed 6 R2 · profit 0.026/s · property 34.30 · science 0.00 · flown 21.5 px/s
+STATS seed 6 all · profit 0.017/s · property 46.79 · science 0.00 · flown 30.4 px/s · rot 514 · standing 25.44
+STATS seed 7 R1 · profit -0.000/s · property 3.04 · science 0.00 · flown 4.7 px/s
+STATS seed 7 R2 · profit 0.030/s · property 39.49 · science 0.00 · flown 30.1 px/s
+STATS seed 7 all · profit 0.015/s · property 42.53 · science 0.00 · flown 17.4 px/s · rot 443 · standing 35.65
+STATS seed 8 R1 · profit 0.018/s · property 25.26 · science 0.00 · flown 27.9 px/s
+STATS seed 8 R2 · profit 0.021/s · property 27.09 · science 0.00 · flown 25.6 px/s
+STATS seed 8 all · profit 0.020/s · property 52.35 · science 0.00 · flown 26.8 px/s · rot 375 · standing 22.48
+STATS seed 9 R1 · profit 0.049/s · property 38.96 · science 0.00 · flown 39.5 px/s
+STATS seed 9 R2 · profit 0.017/s · property 22.18 · science 0.00 · flown 16.8 px/s
+STATS seed 9 all · profit 0.033/s · property 61.14 · science 0.00 · flown 28.1 px/s · rot 138 · standing 7.55
+STATS seed 10 R1 · profit 0.008/s · property 15.28 · science 0.00 · flown 33.8 px/s
+STATS seed 10 R2 · profit 0.012/s · property 18.28 · science 0.00 · flown 32.9 px/s
+STATS seed 10 all · profit 0.010/s · property 33.56 · science 0.00 · flown 33.4 px/s · rot 366 · standing 42.04
+STATS seed 11 R1 · profit 0.049/s · property 56.65 · science 0.00 · flown 50.3 px/s
+STATS seed 11 R2 · profit 0.010/s · property 8.99 · science 0.00 · flown 62.2 px/s
+STATS seed 11 all · profit 0.030/s · property 65.64 · science 0.00 · flown 56.2 px/s · rot 244 · standing 17.60
+STATS seed 12 R1 · profit 0.009/s · property 14.92 · science 0.00 · flown 18.7 px/s
+STATS seed 12 R2 · profit 0.007/s · property 12.16 · science 0.00 · flown 17.6 px/s
+STATS seed 12 all · profit 0.008/s · property 27.08 · science 0.00 · flown 18.2 px/s · rot 621 · standing 53.13
+STATS TOTAL · profit 0.019/s · property 22.99 · science 0.00 · flown 30.9 px/s · rot 386 · standing 31.35 · visits 95% · contracts 2% · bribes 0% · tax 3%
+WEAR seed 1 · repaired 28 · maintenance 28.52 · mean cond 100 % · worn out 0
+WEAR seed 2 · repaired 28 · maintenance 29.33 · mean cond 100 % · worn out 0
+WEAR seed 3 · repaired 27 · maintenance 33.06 · mean cond 36 % · worn out 1
+WEAR seed 4 · repaired 31 · maintenance 43.96 · mean cond 100 % · worn out 0
+WEAR seed 5 · repaired 34 · maintenance 40.44 · mean cond 97 % · worn out 0
+WEAR seed 6 · repaired 21 · maintenance 27.39 · mean cond 12 % · worn out 0
+WEAR seed 7 · repaired 28 · maintenance 29.40 · mean cond 82 % · worn out 0
+WEAR seed 8 · repaired 20 · maintenance 26.87 · mean cond 90 % · worn out 0
+WEAR seed 9 · repaired 39 · maintenance 37.96 · mean cond 95 % · worn out 0
+WEAR seed 10 · repaired 23 · maintenance 26.89 · mean cond 64 % · worn out 0
+WEAR seed 11 · repaired 39 · maintenance 49.77 · mean cond 79 % · worn out 0
+WEAR seed 12 · repaired 21 · maintenance 23.62 · mean cond 62 % · worn out 0
+WEAR TOTAL · repaired 14.1 · maintenance 16.55 · share of income 39% · mean cond 76 % · worn out 1 / 24
+TOTAL rivals 24 · flights 440 · earned 19.52 · purse 138.79 · pads 101 · dead pads 2 · mean reach 4.73 · stuck 0 · rebel 26 · seized 26 · patients 208 · mean rot 29.7 · bribes 0 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 emissary 0.0000
+PURSE seed 1 R2 emissary 1.9056
+PURSE seed 2 R1 emissary 4.0849
+PURSE seed 2 R2 emissary 8.6716
+PURSE seed 3 R1 emissary 8.9403
+PURSE seed 3 R2 emissary 8.5649
+PURSE seed 4 R1 emissary 1.8516
+PURSE seed 4 R2 emissary 21.6476
+PURSE seed 5 R1 emissary 7.0288
+PURSE seed 5 R2 emissary 1.9961
+PURSE seed 6 R1 emissary 2.3598
+PURSE seed 6 R2 emissary 2.6782
+PURSE seed 7 R1 emissary 2.3877
+PURSE seed 7 R2 emissary 2.8315
+PURSE seed 8 R1 emissary 2.6629
+PURSE seed 8 R2 emissary 4.3264
+PURSE seed 9 R1 emissary 27.4381
+PURSE seed 9 R2 emissary 4.1085
+PURSE seed 10 R1 emissary 0.0000
+PURSE seed 10 R2 emissary 2.4579
+PURSE seed 11 R1 emissary 8.3556
+PURSE seed 11 R2 emissary 10.2522
+PURSE seed 12 R1 emissary 2.4783
+PURSE seed 12 R2 emissary 1.7612
+=== CAST rocketeer,rocketeer ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 rocketeer · P12 · purse 6.19 · earned 0.00 · 17 flights · 3 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 6.7 | R2 rocketeer · P-1 · purse 0.00 · earned 0.00 · 15 flights · 7 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 3.1 · dead 6(g 3.8),8(g 4.4)
+seed 2 · HQ P0 g1.0 P9 g1.0 P5 g1.0 · R1 rocketeer · P7 · purse 8.10 · earned 0.00 · 25 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 rocketeer · P11 · purse 6.68 · earned 0.00 · 22 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.4 · dead 6(g 1.6)
+seed 3 · HQ P8 g1.0 P4 g1.0 P0 g1.0 · R1 rocketeer · P4 · purse 1.02 · earned 1.14 · 14 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.6 | R2 rocketeer · P6 · purse 24.76 · earned 0.00 · 13 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 rocketeer · P11 · purse 15.75 · earned 0.00 · 17 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.0 · dead 8(g 2.8) | R2 rocketeer · P0 · purse 7.14 · earned 0.00 · 18 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.6
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 rocketeer · P2 · purse 3.67 · earned 0.00 · 24 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.8 | R2 rocketeer · P10 · purse 5.23 · earned 0.00 · 19 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.7
+seed 6 · HQ P8 g1.0 P0 g1.0 P2 g1.0 · R1 rocketeer · P0 · purse 4.20 · earned 0.00 · 23 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 3.0 | R2 rocketeer · P6 · purse 1.25 · earned 0.00 · 17 flights · 6 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 5.8
+seed 7 · HQ P9 g1.0 P2 g1.0 P0 g1.0 · R1 rocketeer · P10 · purse 8.79 · earned 0.00 · 12 flights · 1 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 2.0 | R2 rocketeer · P4 · purse 5.84 · earned 0.00 · 22 flights · 6 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 5.3 · dead 10(g 4.0)
+seed 8 · HQ P7 g1.0 P5 g1.0 P3 g1.0 · R1 rocketeer · P9 · purse 4.61 · earned 0.00 · 15 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 5.0 · dead 8(g 1.9) | R2 rocketeer · P4 · purse 11.51 · earned 1.39 · 21 flights · 7 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 6.1
+seed 9 · HQ P9 g1.0 P10 g1.0 P6 g1.0 · R1 rocketeer · P3 · purse 14.00 · earned 22.00 · 26 flights · 8 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 3.4 · dead 0(g 2.4),7(g 1.8),12(g 2.1) | R2 rocketeer · P6 · purse 3.42 · earned 9.50 · 18 flights · 1 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 4.0
+seed 10 · HQ P4 g1.0 P1 g1.0 P6 g1.0 · R1 rocketeer · P7 · purse 3.30 · earned 0.00 · 20 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.7 | R2 rocketeer · P5 · purse 3.04 · earned 0.00 · 18 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 3.5
+seed 11 · HQ P2 g1.0 P9 g1.0 P5 g1.0 · R1 rocketeer · P8 · purse 1.97 · earned 2.50 · 8 flights · 3 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 5.7 | R2 rocketeer · P8 · purse 1.78 · earned 0.00 · 15 flights · 1 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 1.0
+seed 12 · HQ P8 g1.0 P1 g1.0 P5 g1.0 · R1 rocketeer · P3 · purse 1.41 · earned 0.00 · 19 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.0 | R2 rocketeer · P4 · purse 2.26 · earned 3.09 · 21 flights · 5 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 4.8
+STATS seed 1 R1 · profit 0.012/s · property 13.76 · science 0.00 · flown 52.9 px/s
+STATS seed 1 R2 · profit 0.037/s · property 49.95 · science 0.00 · flown 35.8 px/s
+STATS seed 1 all · profit 0.024/s · property 63.71 · science 0.00 · flown 44.3 px/s · rot 302 · standing 27.00
+STATS seed 2 R1 · profit 0.016/s · property 16.82 · science 0.00 · flown 29.6 px/s
+STATS seed 2 R2 · profit 0.020/s · property 23.23 · science 0.00 · flown 27.1 px/s
+STATS seed 2 all · profit 0.018/s · property 40.05 · science 0.00 · flown 28.3 px/s · rot 452 · standing 18.03
+STATS seed 3 R1 · profit 0.021/s · property 31.55 · science 0.00 · flown 33.6 px/s
+STATS seed 3 R2 · profit 0.037/s · property 25.48 · science 0.00 · flown 29.6 px/s
+STATS seed 3 all · profit 0.029/s · property 57.03 · science 0.00 · flown 31.6 px/s · rot 449 · standing 7.12
+STATS seed 4 R1 · profit 0.035/s · property 36.07 · science 0.00 · flown 38.9 px/s
+STATS seed 4 R2 · profit 0.022/s · property 25.66 · science 0.00 · flown 38.4 px/s
+STATS seed 4 all · profit 0.029/s · property 61.73 · science 0.00 · flown 38.7 px/s · rot 245 · standing 23.12
+STATS seed 5 R1 · profit 0.031/s · property 41.87 · science 0.00 · flown 39.0 px/s
+STATS seed 5 R2 · profit 0.008/s · property 10.49 · science 0.00 · flown 19.7 px/s
+STATS seed 5 all · profit 0.020/s · property 52.36 · science 0.00 · flown 29.3 px/s · rot 413 · standing 50.07
+STATS seed 6 R1 · profit 0.005/s · property 8.10 · science 0.00 · flown 48.4 px/s
+STATS seed 6 R2 · profit 0.020/s · property 28.63 · science 0.00 · flown 42.1 px/s
+STATS seed 6 all · profit 0.013/s · property 36.73 · science 0.00 · flown 45.3 px/s · rot 534 · standing 30.50
+STATS seed 7 R1 · profit 0.005/s · property 3.04 · science 0.00 · flown 4.3 px/s
+STATS seed 7 R2 · profit 0.045/s · property 54.24 · science 0.00 · flown 31.0 px/s
+STATS seed 7 all · profit 0.025/s · property 57.28 · science 0.00 · flown 17.7 px/s · rot 417 · standing 37.66
+STATS seed 8 R1 · profit 0.016/s · property 20.80 · science 0.00 · flown 20.8 px/s
+STATS seed 8 R2 · profit 0.051/s · property 55.31 · science 0.00 · flown 43.8 px/s
+STATS seed 8 all · profit 0.033/s · property 76.11 · science 0.00 · flown 32.3 px/s · rot 252 · standing 22.26
+STATS seed 9 R1 · profit 0.056/s · property 58.66 · science 0.00 · flown 37.4 px/s
+STATS seed 9 R2 · profit 0.009/s · property 13.76 · science 0.00 · flown 16.7 px/s
+STATS seed 9 all · profit 0.032/s · property 72.42 · science 0.00 · flown 27.0 px/s · rot 249 · standing 8.44
+STATS seed 10 R1 · profit 0.007/s · property 11.27 · science 0.00 · flown 46.5 px/s
+STATS seed 10 R2 · profit 0.013/s · property 18.04 · science 0.00 · flown 46.8 px/s
+STATS seed 10 all · profit 0.010/s · property 29.31 · science 0.00 · flown 46.6 px/s · rot 481 · standing 42.53
+STATS seed 11 R1 · profit 0.010/s · property 15.96 · science 0.00 · flown 19.4 px/s
+STATS seed 11 R2 · profit 0.008/s · property 13.76 · science 0.00 · flown 67.9 px/s
+STATS seed 11 all · profit 0.009/s · property 29.72 · science 0.00 · flown 43.7 px/s · rot 646 · standing 65.24
+STATS seed 12 R1 · profit 0.006/s · property 12.16 · science 0.00 · flown 21.6 px/s
+STATS seed 12 R2 · profit 0.008/s · property 13.53 · science 0.00 · flown 21.2 px/s
+STATS seed 12 all · profit 0.007/s · property 25.69 · science 0.00 · flown 21.4 px/s · rot 638 · standing 46.94
+STATS TOTAL · profit 0.021/s · property 25.09 · science 0.00 · flown 33.9 px/s · rot 423 · standing 31.58 · visits 81% · contracts 3% · bribes 13% · tax 3%
+WEAR seed 1 · repaired 25 · maintenance 32.71 · mean cond 84 % · worn out 0
+WEAR seed 2 · repaired 35 · maintenance 44.71 · mean cond 100 % · worn out 0
+WEAR seed 3 · repaired 19 · maintenance 25.32 · mean cond 61 % · worn out 0
+WEAR seed 4 · repaired 29 · maintenance 42.12 · mean cond 68 % · worn out 0
+WEAR seed 5 · repaired 34 · maintenance 37.86 · mean cond 70 % · worn out 0
+WEAR seed 6 · repaired 30 · maintenance 40.25 · mean cond 40 % · worn out 1
+WEAR seed 7 · repaired 21 · maintenance 24.41 · mean cond 76 % · worn out 0
+WEAR seed 8 · repaired 29 · maintenance 34.55 · mean cond 92 % · worn out 0
+WEAR seed 9 · repaired 32 · maintenance 37.24 · mean cond 96 % · worn out 0
+WEAR seed 10 · repaired 34 · maintenance 41.55 · mean cond 83 % · worn out 0
+WEAR seed 11 · repaired 19 · maintenance 29.61 · mean cond 41 % · worn out 1
+WEAR seed 12 · repaired 24 · maintenance 26.84 · mean cond 98 % · worn out 0
+WEAR TOTAL · repaired 13.8 · maintenance 17.38 · share of income 36% · mean cond 76 % · worn out 2 / 24
+TOTAL rivals 24 · flights 439 · earned 39.62 · purse 145.88 · pads 95 · dead pads 9 · mean reach 4.49 · stuck 0 · rebel 30 · seized 31 · patients 236 · mean rot 32.6 · bribes 42 · arrests 0 · medic trips 3 · patients home 12
+PURSE seed 1 R1 rocketeer 6.1872
+PURSE seed 1 R2 rocketeer 0.0000
+PURSE seed 2 R1 rocketeer 8.0966
+PURSE seed 2 R2 rocketeer 6.6796
+PURSE seed 3 R1 rocketeer 1.0199
+PURSE seed 3 R2 rocketeer 24.7571
+PURSE seed 4 R1 rocketeer 15.7466
+PURSE seed 4 R2 rocketeer 7.1356
+PURSE seed 5 R1 rocketeer 3.6697
+PURSE seed 5 R2 rocketeer 5.2312
+PURSE seed 6 R1 rocketeer 4.1977
+PURSE seed 6 R2 rocketeer 1.2504
+PURSE seed 7 R1 rocketeer 8.7879
+PURSE seed 7 R2 rocketeer 5.8384
+PURSE seed 8 R1 rocketeer 4.6078
+PURSE seed 8 R2 rocketeer 11.5060
+PURSE seed 9 R1 rocketeer 13.9964
+PURSE seed 9 R2 rocketeer 3.4168
+PURSE seed 10 R1 rocketeer 3.2998
+PURSE seed 10 R2 rocketeer 3.0443
+PURSE seed 11 R1 rocketeer 1.9655
+PURSE seed 11 R2 rocketeer 1.7774
+PURSE seed 12 R1 rocketeer 1.4053
+PURSE seed 12 R2 rocketeer 2.2578
+=== CAST racer,racer ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 racer · P4 · purse 6.13 · earned 0.00 · 15 flights · 3 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 6.7 | R2 racer · P3 · purse 4.35 · earned 0.00 · 16 flights · 7 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 3.1 · dead 6(g 3.8),8(g 4.4)
+seed 2 · HQ P0 g1.0 P9 g1.0 P5 g1.0 · R1 racer · P7 · purse 8.10 · earned 0.00 · 25 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 racer · P11 · purse 6.68 · earned 0.00 · 22 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.4 · dead 6(g 1.6)
+seed 3 · HQ P8 g1.0 P4 g1.0 P0 g1.0 · R1 racer · P12 · purse 2.26 · earned 0.00 · 21 flights · 4 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 3.5 | R2 racer · P4 · purse 7.78 · earned 5.13 · 15 flights · 3 pads · built 2 · entries 1 · attempts 1 · wins 1 · reach 5.3
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 racer · P9 · purse 10.65 · earned 0.00 · 18 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 racer · P0 · purse 13.65 · earned 0.00 · 15 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.2
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 racer · P2 · purse 3.67 · earned 0.00 · 24 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.8 | R2 racer · P10 · purse 5.23 · earned 0.00 · 19 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.7
+seed 6 · HQ P8 g1.0 P0 g1.0 P2 g1.0 · R1 racer · P0 · purse 3.80 · earned 0.00 · 26 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 3.0 | R2 racer · P-1 · purse 0.00 · earned 0.00 · 15 flights · 9 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 3.9 · dead 10(g 1.7)
+seed 7 · HQ P9 g1.0 P2 g1.0 P0 g1.0 · R1 racer · P2 · purse 2.70 · earned 0.00 · 11 flights · 1 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 2.0 | R2 racer · P-1 · purse 0.00 · earned 0.00 · 19 flights · 6 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 4.5
+seed 8 · HQ P7 g1.0 P5 g1.0 P3 g1.0 · R1 racer · P9 · purse 4.61 · earned 0.00 · 15 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 5.0 · dead 8(g 1.9) | R2 racer · P4 · purse 11.51 · earned 1.39 · 21 flights · 7 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 6.1
+seed 9 · HQ P9 g1.0 P10 g1.0 P6 g1.0 · R1 racer · P0 · purse 4.93 · earned 0.00 · 23 flights · 7 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.1 | R2 racer · P11 · purse 17.54 · earned 3.02 · 19 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 6.0
+seed 10 · HQ P4 g1.0 P1 g1.0 P6 g1.0 · R1 racer · P7 · purse 3.30 · earned 0.00 · 20 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.7 | R2 racer · P5 · purse 3.04 · earned 0.00 · 18 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 3.5
+seed 11 · HQ P2 g1.0 P9 g1.0 P5 g1.0 · R1 racer · P8 · purse 1.97 · earned 2.50 · 8 flights · 3 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 5.7 | R2 racer · P8 · purse 1.78 · earned 0.00 · 15 flights · 1 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 1.0
+seed 12 · HQ P8 g1.0 P1 g1.0 P5 g1.0 · R1 racer · P11 · purse 3.03 · earned 0.00 · 20 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.3 | R2 racer · P3 · purse 4.40 · earned 3.09 · 30 flights · 5 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 5.0
+STATS seed 1 R1 · profit 0.010/s · property 11.61 · science 0.00 · flown 48.9 px/s
+STATS seed 1 R2 · profit 0.040/s · property 52.10 · science 0.00 · flown 35.8 px/s
+STATS seed 1 all · profit 0.025/s · property 63.71 · science 0.00 · flown 42.3 px/s · rot 305 · standing 26.55
+STATS seed 2 R1 · profit 0.016/s · property 16.82 · science 0.00 · flown 29.6 px/s
+STATS seed 2 R2 · profit 0.020/s · property 23.23 · science 0.00 · flown 27.1 px/s
+STATS seed 2 all · profit 0.018/s · property 40.05 · science 0.00 · flown 28.3 px/s · rot 452 · standing 18.03
+STATS seed 3 R1 · profit 0.051/s · property 65.19 · science 0.00 · flown 61.1 px/s
+STATS seed 3 R2 · profit 0.008/s · property 9.60 · science 0.00 · flown 24.6 px/s
+STATS seed 3 all · profit 0.030/s · property 74.79 · science 0.00 · flown 42.8 px/s · rot 543 · standing 12.16
+STATS seed 4 R1 · profit 0.017/s · property 20.87 · science 0.00 · flown 33.5 px/s
+STATS seed 4 R2 · profit 0.032/s · property 34.81 · science 0.00 · flown 33.0 px/s
+STATS seed 4 all · profit 0.025/s · property 55.68 · science 0.00 · flown 33.3 px/s · rot 322 · standing 23.88
+STATS seed 5 R1 · profit 0.031/s · property 41.87 · science 0.00 · flown 39.0 px/s
+STATS seed 5 R2 · profit 0.008/s · property 10.49 · science 0.00 · flown 19.7 px/s
+STATS seed 5 all · profit 0.020/s · property 52.36 · science 0.00 · flown 29.3 px/s · rot 413 · standing 50.07
+STATS seed 6 R1 · profit 0.004/s · property 7.34 · science 0.00 · flown 50.1 px/s
+STATS seed 6 R2 · profit 0.023/s · property 33.53 · science 0.00 · flown 35.5 px/s
+STATS seed 6 all · profit 0.014/s · property 40.87 · science 0.00 · flown 42.8 px/s · rot 438 · standing 27.97
+STATS seed 7 R1 · profit -0.000/s · property 3.80 · science 0.00 · flown 3.8 px/s
+STATS seed 7 R2 · profit 0.027/s · property 38.62 · science 0.00 · flown 29.4 px/s
+STATS seed 7 all · profit 0.014/s · property 42.42 · science 0.00 · flown 16.6 px/s · rot 448 · standing 45.71
+STATS seed 8 R1 · profit 0.016/s · property 20.80 · science 0.00 · flown 20.8 px/s
+STATS seed 8 R2 · profit 0.051/s · property 55.31 · science 0.00 · flown 43.8 px/s
+STATS seed 8 all · profit 0.033/s · property 76.11 · science 0.00 · flown 32.3 px/s · rot 252 · standing 22.26
+STATS seed 9 R1 · profit 0.038/s · property 46.90 · science 0.00 · flown 28.9 px/s
+STATS seed 9 R2 · profit 0.028/s · property 22.20 · science 0.00 · flown 20.5 px/s
+STATS seed 9 all · profit 0.033/s · property 69.10 · science 0.00 · flown 24.7 px/s · rot 269 · standing 12.93
+STATS seed 10 R1 · profit 0.007/s · property 11.27 · science 0.00 · flown 46.5 px/s
+STATS seed 10 R2 · profit 0.013/s · property 18.04 · science 0.00 · flown 46.8 px/s
+STATS seed 10 all · profit 0.010/s · property 29.31 · science 0.00 · flown 46.6 px/s · rot 481 · standing 42.53
+STATS seed 11 R1 · profit 0.010/s · property 15.96 · science 0.00 · flown 19.4 px/s
+STATS seed 11 R2 · profit 0.008/s · property 13.76 · science 0.00 · flown 67.9 px/s
+STATS seed 11 all · profit 0.009/s · property 29.72 · science 0.00 · flown 43.7 px/s · rot 646 · standing 65.24
+STATS seed 12 R1 · profit 0.008/s · property 12.77 · science 0.00 · flown 27.2 px/s
+STATS seed 12 R2 · profit 0.013/s · property 17.22 · science 0.00 · flown 29.9 px/s
+STATS seed 12 all · profit 0.011/s · property 29.99 · science 0.00 · flown 28.5 px/s · rot 561 · standing 38.59
+STATS TOTAL · profit 0.020/s · property 25.17 · science 0.00 · flown 34.3 px/s · rot 428 · standing 32.16 · visits 82% · contracts 1% · bribes 13% · tax 4%
+WEAR seed 1 · repaired 24 · maintenance 31.62 · mean cond 84 % · worn out 0
+WEAR seed 2 · repaired 35 · maintenance 44.71 · mean cond 100 % · worn out 0
+WEAR seed 3 · repaired 30 · maintenance 37.96 · mean cond 89 % · worn out 0
+WEAR seed 4 · repaired 25 · maintenance 38.05 · mean cond 32 % · worn out 0
+WEAR seed 5 · repaired 34 · maintenance 37.86 · mean cond 70 % · worn out 0
+WEAR seed 6 · repaired 33 · maintenance 41.32 · mean cond 52 % · worn out 0
+WEAR seed 7 · repaired 18 · maintenance 22.10 · mean cond 64 % · worn out 0
+WEAR seed 8 · repaired 29 · maintenance 34.55 · mean cond 92 % · worn out 0
+WEAR seed 9 · repaired 30 · maintenance 31.98 · mean cond 78 % · worn out 0
+WEAR seed 10 · repaired 34 · maintenance 41.55 · mean cond 83 % · worn out 0
+WEAR seed 11 · repaired 19 · maintenance 29.61 · mean cond 41 % · worn out 1
+WEAR seed 12 · repaired 33 · maintenance 33.99 · mean cond 51 % · worn out 0
+WEAR TOTAL · repaired 14.3 · maintenance 17.72 · share of income 38% · mean cond 70 % · worn out 1 / 24
+TOTAL rivals 24 · flights 450 · earned 15.13 · purse 131.11 · pads 99 · dead pads 5 · mean reach 4.60 · stuck 0 · rebel 28 · seized 28 · patients 224 · mean rot 32.9 · bribes 44 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 racer 6.1311
+PURSE seed 1 R2 racer 4.3501
+PURSE seed 2 R1 racer 8.0966
+PURSE seed 2 R2 racer 6.6796
+PURSE seed 3 R1 racer 2.2644
+PURSE seed 3 R2 racer 7.7784
+PURSE seed 4 R1 racer 10.6518
+PURSE seed 4 R2 racer 13.6534
+PURSE seed 5 R1 racer 3.6697
+PURSE seed 5 R2 racer 5.2312
+PURSE seed 6 R1 racer 3.8026
+PURSE seed 6 R2 racer 0.0000
+PURSE seed 7 R1 racer 2.7034
+PURSE seed 7 R2 racer 0.0000
+PURSE seed 8 R1 racer 4.6078
+PURSE seed 8 R2 racer 11.5060
+PURSE seed 9 R1 racer 4.9294
+PURSE seed 9 R2 racer 17.5367
+PURSE seed 10 R1 racer 3.2998
+PURSE seed 10 R2 racer 3.0443
+PURSE seed 11 R1 racer 1.9655
+PURSE seed 11 R2 racer 1.7774
+PURSE seed 12 R1 racer 3.0301
+PURSE seed 12 R2 racer 4.3964

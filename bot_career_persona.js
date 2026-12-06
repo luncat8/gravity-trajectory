@@ -5,7 +5,7 @@
  * safety floor leaves eligible (the engine + tank pair a rocketeer or racer
  * fits).
  * not here: where a weight applies → bot_career_{score,shop,burn,shot}.js;
- * the fan that feeds the race scratch → bot_career_plan.js;
+ * the fan that fills the race scratch → bot_career_shot.js;
  * assignment and persistence → bot_career_loop.js, saved_map.js
  *
  * Part of GravityBot (load order: PARTS in gravity_bot.js).

@@ -24,7 +24,7 @@ const path = require('path');
  * Each note carries the failure it was reproduced with and the base revision;
  * see experiments/README.md. */
 const KNOWN_RED = {
-	'bot_gravity_test.js': 'score(6) finite, no build (exit/claim on a saved field)',
+	'bot_gravity_test.js': 'P9 insufficient kit budget: careerNextPad buys EMC-2+BAT-2 at cost − 0.01',
 	'career_guidance_test.js': 'restored departure rule: HQ contract aim prices neutral, not green'
 };
 
