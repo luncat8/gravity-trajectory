@@ -259,6 +259,8 @@ smaller question in seconds), `career_start_affordability.js`,
 `career_level_probe.js`, `career_rival_probe.js`, `career_gui_bot_probe.js`,
 `career_gui_repro.js`, `hq_gravity_probe.js`, `medic_offer_probe.js`,
 `sci_merit_probe.js`, `build_cost_probe.js`, `layout_check.js`,
+`money_k_probe.js` (career world at `KMULT × MONEY.k`: high-value planet
+count, rot, rebellions, income spread — the 0.8.3 regeneration lever),
 `balance_lab_smoke.js`, `sound_generator_test.py` and the `debug_*.js` scratch
 files.
 

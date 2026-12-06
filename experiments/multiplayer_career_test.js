@@ -40,9 +40,19 @@ const hq = rivalCareer.hq;
 const pad = rivalCareer.pads[hq];
 const padKwh = pad.chargeKwh;
 const speed = 60;
-/* 0.7 rad lands R1 on settled P12; since 0.7.44 the old 0.9 rad aim hits
- * uninhabited P13, where a kitless ship is stranded and evacuates instead */
-env.dragAim(hq, 0.7, speed);
+/* Solve the live field for a shot that lands R1 on settled P12: the 0.8.3
+ * regeneration re-seated the seed-1 record, so R1 opens at P5 and the old
+ * fixed 0.7 rad aim no longer crosses inhabited space (0.9 rad hits
+ * uninhabited P13, where a kitless ship is stranded and evacuates). */
+let aimAngle = NaN;
+for (let a = 0; a < 144 && !Number.isFinite(aimAngle); a++) {
+	const angle = a / 144 * Math.PI * 2;
+	rival.sim.predict(hq, angle, speed, env.context.GravityGame.CAP_SECONDS);
+	if (rival.sim.predReason === rival.sim.constructor.END_IMPACT &&
+		rival.sim.predBody === 12) aimAngle = angle;
+}
+assert.ok(Number.isFinite(aimAngle), 'no P12 landing aim from the R1 rail');
+env.dragAim(hq, aimAngle, speed);
 env.runFrames(3, 16);
 const aim = scene.aimState();
 assert.ok(Math.abs(aim.speed - speed) < 1, 'the drag did not keep its speed');

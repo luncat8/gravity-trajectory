@@ -15,7 +15,10 @@ const { loadPage } = require('./dom_stub.js');
  * the career's own landing shop spends the difference on a P9 rail: the
  * recorded tier-1 panel build no longer fits under that purse and was dropped
  * (the recorded launches ride the catapult's own charge), and the balances and
- * the event list are re-pinned to what this opening now produces. */
+ * the event list are re-pinned to what this opening now produces. The 0.8.3
+ * regeneration ×1.5 raised only the purse strings (8.55→8.89, 1.07→1.41,
+ * 1.94→2.43, 1.33→1.82, 1.76→2.54); every flight input and landing step is
+ * unchanged. */
 const data = {
 	v: 3, seed: 999064, rate: 0.5, bot: 'normal', players: ['user', 'bot', 'bot'],
 	mask: '1'.repeat(13).padEnd(OrbitWorld.PLANETS, '0'), seats: [1, 3, 12], targetPay: 1.4672744835753886,
@@ -42,13 +45,13 @@ const data = {
 	],
 	events: [
 		[11, 0, 'fire', 'P1 · v53.7 · purse 6.00', 1, 5.692968222703228, 53.74609375],
-		[3167, 0, 'land', 'P8 · purse 8.55 · 1 pads', 8, 1, 3156],
+		[3167, 0, 'land', 'P8 · purse 8.89 · 1 pads', 8, 1, 3156],
 		[3167, 0, 'gear', 'P9 EMC-1 · expand network · −3.04'],
 		[3167, 0, 'ready', 'shop done · next try in 8.0 s'],
-		[3756, 0, 'fire', 'P8 · v65.0 · purse 1.07', 8, 2.136673450488476, 64.9814453125],
-		[8629, 0, 'land', 'P8 · purse 1.94 · 3 pads', 8, 1, 4873],
-		[8717, 0, 'fire', 'P8 · v61.6 · purse 1.33', 8, 1.6832083564071412, 61.6279296875],
-		[11145, 0, 'land', 'P8 · purse 1.76 · 3 pads', 8, 1, 2428]
+		[3756, 0, 'fire', 'P8 · v65.0 · purse 1.41', 8, 2.136673450488476, 64.9814453125],
+		[8629, 0, 'land', 'P8 · purse 2.43 · 3 pads', 8, 1, 4873],
+		[8717, 0, 'fire', 'P8 · v61.6 · purse 1.82', 8, 1.6832083564071412, 61.6279296875],
+		[11145, 0, 'land', 'P8 · purse 2.54 · 3 pads', 8, 1, 2428]
 	]
 };
 

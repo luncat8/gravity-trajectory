@@ -1,0 +1,40 @@
+=== CAST builder ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 builder · P12 · purse 6.89 · earned 0.00 · 27 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 emissary · P4 · purse 6.18 · earned 0.00 · 14 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 2 · HQ P7 g1.0 P9 g1.0 P8 g1.0 · R1 builder · P12 · purse 1.75 · earned 3.10 · 23 flights · 7 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0 | R2 rocketeer · P7 · purse 32.17 · earned 2.10 · 17 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 3.3
+seed 3 · HQ P9 g1.0 P7 g1.0 P1 g1.0 · R1 builder · P8 · purse 14.17 · earned 0.00 · 28 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 emissary · P3 · purse 2.00 · earned 0.00 · 18 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.7
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 builder · P6 · purse 20.85 · earned 0.00 · 14 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 rocketeer · P6 · purse 7.09 · earned 1.83 · 14 flights · 5 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0 · dead 8(g 2.8)
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 builder · P1 · purse 21.40 · earned 0.00 · 20 flights · 2 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 rocketeer · P10 · purse 10.87 · earned 0.00 · 17 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.8
+seed 6 · HQ P8 g1.0 P1 g1.0 P2 g1.0 · R1 builder · P-1 · purse 0.00 · earned 0.00 · 8 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 2.7 | R2 rocketeer · P11 · purse 29.93 · earned 0.00 · 12 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 3.3 · dead 0(g 3.6)
+TOTAL rivals 12 · flights 212 · earned 7.03 · purse 153.30 · pads 48 · dead pads 2 · mean reach 4.04 · stuck 0 · rebel 18 · seized 18 · patients 144 · mean rot 35.5 · bribes 11 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 builder 6.8950
+PURSE seed 1 R2 emissary 6.1810
+PURSE seed 2 R1 builder 1.7457
+PURSE seed 2 R2 rocketeer 32.1731
+PURSE seed 3 R1 builder 14.1726
+PURSE seed 3 R2 emissary 1.9996
+PURSE seed 4 R1 builder 20.8521
+PURSE seed 4 R2 rocketeer 7.0856
+PURSE seed 5 R1 builder 21.4027
+PURSE seed 5 R2 rocketeer 10.8660
+PURSE seed 6 R1 builder 0.0000
+PURSE seed 6 R2 rocketeer 29.9266
+=== CAST rocketeer ===
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 rocketeer · P4 · purse 54.15 · earned 3.35 · 16 flights · 5 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 2.8 · dead 8(g 4.4) | R2 emissary · P12 · purse 23.08 · earned 0.00 · 17 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.6
+seed 2 · HQ P7 g1.0 P9 g1.0 P8 g1.0 · R1 rocketeer · P4 · purse 5.97 · earned 0.00 · 20 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.6 | R2 rocketeer · P4 · purse 17.75 · earned 0.00 · 13 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 3.2
+seed 3 · HQ P9 g1.0 P7 g1.0 P1 g1.0 · R1 rocketeer · P5 · purse 8.73 · earned 0.00 · 26 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 2.5 | R2 emissary · P3 · purse 2.00 · earned 0.00 · 18 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.7
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 rocketeer · P6 · purse 2.85 · earned 0.00 · 16 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.0 | R2 rocketeer · P7 · purse 40.89 · earned 1.83 · 15 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.4 · dead 8(g 2.8)
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 rocketeer · P6 · purse 9.23 · earned 0.00 · 15 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 rocketeer · P10 · purse 16.72 · earned 0.00 · 17 flights · 2 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 6 · HQ P8 g1.0 P1 g1.0 P2 g1.0 · R1 rocketeer · P7 · purse 0.79 · earned 0.00 · 6 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 2.7 | R2 rocketeer · P0 · purse 38.35 · earned 0.00 · 11 flights · 5 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.0
+TOTAL rivals 12 · flights 190 · earned 5.18 · purse 220.51 · pads 50 · dead pads 2 · mean reach 3.97 · stuck 0 · rebel 16 · seized 16 · patients 128 · mean rot 31.8 · bribes 39 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 rocketeer 54.1504
+PURSE seed 1 R2 emissary 23.0768
+PURSE seed 2 R1 rocketeer 5.9664
+PURSE seed 2 R2 rocketeer 17.7496
+PURSE seed 3 R1 rocketeer 8.7325
+PURSE seed 3 R2 emissary 1.9996
+PURSE seed 4 R1 rocketeer 2.8543
+PURSE seed 4 R2 rocketeer 40.8859
+PURSE seed 5 R1 rocketeer 9.2313
+PURSE seed 5 R2 rocketeer 16.7214
+PURSE seed 6 R1 rocketeer 0.7935
+PURSE seed 6 R2 rocketeer 38.3454

@@ -73,7 +73,10 @@ verify(first.text, live, 0);
 until(live, 'game.career.flights === 1 && cargoSim.status !== STATUS_FLYING');
 assert(get(live, 'game.career.stranded'));
 assert(get(live, "playIndex = PLAY_SPEEDS.indexOf(1); careerAct({act:'evac'})"));
-until(live, '!game.career.evacuating', 27);
+/* the trip interpolates between evacFull and evacFree by the fare the purse
+ * covers; the re-seated seed-42 record strands the ship with a smaller share
+ * of the fare, so the window must span the whole free-evac length */
+until(live, '!game.career.evacuating', 27, 8000);
 assert.strictEqual(get(live, 'game.career.at'), get(live, 'game.career.hq'));
 const evacuated = capture(live);
 /* The trip's length follows the fare paid (full fare = evacFullSeconds, none =

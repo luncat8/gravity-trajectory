@@ -1,0 +1,128 @@
+ok - starter EMC-1 is rail-limited to a weak 85-95 px/s dry band
+ok - career plan uses only the occupied pad, caps speed, and exposes exact score terms
+ok - idle controller first repairs a pad its loaded ship cannot lift
+ok - a shot that lands back on its own pad with no pay is never a plan
+ok - padless solvency gate counts this flight's launch fee
+ok - idle controller buys a hold and pads, and upgrades a weak loaded pad
+ok - pad gear fits the panel a starving pad needs to keep launching
+ok - pad gear prices a rail with the battery that fills it and refuses a thin purse
+ok - careerBurnPlan: rescues a missed contract or map exit and never breaks a contract
+ok - a flight nudges once, spends tank fuel and logs the burn for the page
+ok - rescueOnly pays one coast trace and leaves a healthy flight alone
+ok - a relaunch gives the flight a fresh nudge budget
+ok - an unreachable contract still permits a profitable open fan
+ok - launch pricing is skipped without a drive
+ok - a fitted drive prices its launch by the one-burn landing
+ok - the burn-priced shot flies and burns in the real flight
+ok - when no burn pays, the launch stays ballistic
+ok - a marginal burn does not buy fuel for an ordinary hop
+ok - a dead end without a drive stays a no-shot turn
+ok - a fitted drive rescues a dead end with a bounded one-burn ring
+ok - the rescued shot flies, burns and lands on the priced body
+ok - a viable ballistic plan skips the rescue ring
+  grind s7: complete · purse 28.25 · pads 47 · flights 30
+ok - starter grind seed 7: survives the 6.00 start and claims a pad
+  grind s31: complete · purse 3.33 · pads 47 · flights 23
+ok - starter grind seed 31: survives the 6.00 start and claims a pad
+  grind s42: complete · purse 1.88 · pads 47 · flights 29
+ok - starter grind seed 42: survives the 6.00 start and claims a pad
+  grind s913: complete · purse 29.20 · pads 47 · flights 22
+ok - starter grind seed 913: survives the 6.00 start and claims a pad
+  career s7: complete · purse 36.47 · earned 0.00 · pads 47 · flights 26 · deliveries 0 · upgrades 1 · gear 0 · waits 0 · fallbacks 0 · evac 0 · plans 28 · traces 4675 · $/h 0.00
+ok - full career seed 7: all buildable planets from a funded purse
+  career s31: complete · purse 1.93 · earned 0.00 · pads 47 · flights 27 · deliveries 0 · upgrades 0 · gear 0 · waits 0 · fallbacks 0 · evac 0 · plans 31 · traces 5252 · $/h 0.00
+ok - full career seed 31: all buildable planets from a funded purse
+  career s42: complete · purse 36.66 · earned 0.00 · pads 47 · flights 25 · deliveries 0 · upgrades 2 · gear 0 · waits 0 · fallbacks 0 · evac 0 · plans 35 · traces 6660 · $/h 0.00
+ok - full career seed 42: all buildable planets from a funded purse
+  career s913: complete · purse 36.28 · earned 0.00 · pads 47 · flights 25 · deliveries 0 · upgrades 0 · gear 0 · waits 1 · fallbacks 0 · evac 0 · plans 35 · traces 7115 · $/h 0.00
+ok - full career seed 913: all buildable planets from a funded purse
+  scaled s42 g0.8 f1.5: complete · purse 110.02 · earned 1.66 · pads 47 · flights 18 · deliveries 1 · upgrades 0 · waits 10 · fallbacks 0 · evac 0
+ok - scaled career seed 42 (g ×0.8, f ×1.5): all buildable planets
+  scaled s7 g0.8 f1.5: complete · purse 91.35 · earned 0.00 · pads 47 · flights 26 · deliveries 0 · upgrades 0 · waits 0 · fallbacks 0 · evac 0
+ok - scaled career seed 7 (g ×0.8, f ×1.5): all buildable planets
+  scaled s42 g1.4 f0.6: complete · purse 70.91 · earned 0.00 · pads 47 · flights 30 · deliveries 0 · upgrades 7 · waits 0 · fallbacks 1 · evac 0
+ok - scaled career seed 42 (g ×1.4, f ×0.6): all buildable planets
+  research s42 g1.4 f0.6: complete · purse 33.93 · earned 0.00 · pads 47 · flights 34 · deliveries 0 · researches 3 · upgrades 3 · burns 3
+ok - research career seed 42 (hostile bridge-rail R&D): all buildable planets and R&D used
+  research s42 g0.8 f1.5: complete · purse 66.63 · earned 0.00 · pads 47 · flights 22 · deliveries 0 · researches 2 · upgrades 0 · burns 4
+ok - research career seed 42 (friendly-rail R&D): all buildable planets and R&D used
+ok - career rivals queue on the EMC barrel: the shot fires only once it lines up
+ok - career plan saves its winner and reuses it without tracing again
+ok - patient company: a losing plan that cannot claim a pad is sat out, never forever
+ok - flat fees are priced as fees: a lost or stranded ship evacuates
+ok - an unreachable contract is dropped instead of parking a company forever
+ok - a finished career gives its queued pad charge back
+ok - the decision log shows live state, reasons and stays bounded
+ok - the no-shot reason uses the rail facts the page list prints
+CAREER BOT BENCH OK
+max-distance start link: maxdist-emc · 4800×1000 · 78 planets
+max-distance start link: maxdist-imp · 4800×1000 · 78 planets
+trade start t+ 07:00 ports 15 / 26 colonies 7 / 18
+world traits: rock 10, terran 6, super 9, dwarf 9, mini 7, gas 2, ice giant 5 | Z 0.0122 L 0.77 belts 1
+photo deck: rock world, terran world, super-Earth, dwarf world, mini world, gas giant, ice giant · candidates photos/space/terran-2.jpg photos/space/terran-2.png photos/space/terran.jpg photos/space/terran.png
+saved maps: 16 · first seed 1 · 16 planets · 3 seats · file 7753 bytes
+colonies at t+07:00: 15 stages outpost 0, settlement 0, town 7, city 8 log entries 40
+after drag: status armed · P0 aim 320 px/s · 16.7° · 7.4 s · +5 (5 sys) path 7.4 s · left field calc 886 steps · 0.00 ms launch disabled false
+trajectory length 1930 px time to end 7.4 s · left field
+after click (no drag): status armed · P0 path 7.4 s · left field launch disabled false
+after launch: status in flight flight 0.08 s · 26 px
+fine aim: — -> 173 px/s · 0.0° · fine · 9.1 s · +4 (6 sys)
+gravity edit: P0 · g -1.50 repel slider -1.50
+trim +5% / -5%: 237 px/s · 9.5° · 1.9 s · +2 (4 sys) -> 249 px/s · 9.5° · 1.9 s · +2 (4 sys) -> 224 px/s · 9.5° · 3.8 s · +4 (6 sys) target aim speed thumb after release 0
+experimental panel: g ×0.50 · force ×1.50
+paused trade: t+ 07:00 -> t+ 07:00 | exp: exp + 00:00.4 -> exp + 00:01.2
+after clear: ready
+gravity source ports · moving
+ports drag: status armed · P21 selected port 0 · g +1.40 launch disabled false
+ports trajectory while centres move: 2.0 s · left field|586 px -> 2.0 s · left field|584 px
+gravity source back to planets
+after resize scale 0.710 offX 72.0 canvas 1280x800 · photo compact fold OK
+moons & belts: 597 points, 69 tracks · Kepler OK
+help: lab by default; hovered/held mode radios preview their own goal + score
+adaptive trajectory updates: 60fps 30/30, 33fps 11/24 (interval 4)
+photo cards: space P14 -> landed P14 · gas giant
+grand tour verified: 5.0 s · time cap -> 17.9 s · impact P14 | visited 10 / 26 | next base P14
+game idle: trade t+ 07:00 · clock game + 00:00.0 · seed in URL 7 · rival EVEN
+money after flight: purse 3.56 · toast 5 visits +1.56 · cost −1.00 · purse 3.56
+game flight: finished at step 1340 · trade t+ 22.333 min · clock game + 00:11.1
+game score: 6 / 26 · R1 7 / 26 · impact P4 · clock paused · watched at ×4 then reset
+replay link: #game=1&seed=7&rate=2&bot=normal&shots=p0.mh3.4e0w_p0.0.4e0w&end=6.1603
+replay verdict: verified ✓ · purse 2.77 · cargo end identical, trade t identical
+broke run: launch refused, purse 0.40 · need 1.00
+route best: 4617 px restored after 120 px/s weaker adjustment
+route planner: 4617 px · rival 12580 px · leader · R1 · 12580 px · traced 42.2 s in 5069 points · occupied P2 refused
+route replay: verified ✓ · 4617 px · 80 char link · world stayed at t+07:00
+YOU=bot: route planned 450 px · tour auto-launched from P2
+money & rivals UI: money · 10 shots · hard R1/R2 + solo verified
+challenge link: seed 42 ×1 locked · fallback field =1#game=1&seed=42&rate=1 · invalid link noted
+solo money: 3 shots · broke flight landed · purse 0.87
+visit pills: 17 frames lit · 0 left lit after landing
+experimental replay: 186024 characters -> g ×0.80 · force ×1.50 · wear ×1.00
+stay-pay replay: 37005 characters
+career drawer: built P5 · bulk EMC-2 · hold HOLD-24 · wait contract dropped
+career gate: stranded P4 -> built EMC-1 · relaunched from P4 · pads 2
+career: HQ P5 · limit 92 px/s · stranded P9 → evacuated · shop · wait · endgame cheat link ok
+0.4.7 verified: field view 1/4 (63898 lit px), panel +0.74 kWh · ready in 83 s, wait settlement & armed clamp ok
+0.4.8 verified: 8 t<span class="capDelta"> +16 t</span> · 111 px/s<span class="capDelta"> −10 px/s</span> · free back refit · engine strip (data-tier -1) · cargo-blocked down-refit
+0.4.9 verified: stepped engine refit · WebGL auto-restore · helper pad cap · fly-time impulse burn (step 67, fuel 35.9/90 kg) & burn replay (verified ✓ · purse 3.51)
+career bot burn: step 24 · Δv 9.1 px/s · bot burn Δv 9.1 px/s → P0 · fuel 44.9 kg
+0.4.10 verified: 6 copy-spec rows (clipboard + file:// fallback) · hull research (seed 3/5, fee 1.28, R1/R2 accept, slider, family switch, HQ gate, endgame max-tier copy, communism free)
+0.4.11 verified: research unlocks R1 engine / R2 catapult prototypes · fit free at HQ · build on pad · prototype copy
+0.4.12 verified: researched-range outline · frontier rates + copy knobs · light-vs-heavy fee · live surcharge readout · efficiency direction · range expands on research
+0.4.13 verified: 4 collapsible HUD panels · tank science family & frontier · R1 tank prototype refit & same-rung back-refit
+0.4.14 verified: battery science family & frontier · R1 pad battery prototype · network-wide bulk build · no ship mass
+0.4.15 verified: 36x24 directional cost surface · hard-edge SVG lines · bot R&D · grouped shop prototype stats
+0.4.16 verified: wait + flight playback in the bottom game bar · 2 s eased fast-forward · cost-blocked prices red
+0.4.17 verified: separate #flightHud panel · inline rail actions and evacuation menu · career ×4..×32 playback (game seconds per real second) · net outcome / rate / TOF route prediction (commercial exit)
+0.4.19 verified: commercial rail + EMC claims · flying rival careers · the commercial fee / 6.00 evacuation
+0.4.20 verified: commercial EMC-1 button on every planet · asymptotic visit profit → the commercial fee · continuous career clock with pause on landing
+0.4.21 verified: queued barrel launch · wait credits 20 ms/frame so slow machines stretch the 2 s · landed flights leave no trail
+0.4.22 verified: launch label shows pad energy or fallback price · career turret and scene pulse run on in-game time and hold still when paused
+0.4.23 verified: launch list saves found shots (loops and other-owner EMC landings), best profit / profit + EMC helpers, kWh launch label
+0.4.24 verified: copy bot log (clipboard + manual copy fallback), live rival state in the scoreboard, reasons for queues and waits
+0.4.25 verified: upgrades / shots / science tabs · rail line and row reasons (cap, fee) · stale book with a clear button · book-seeded money helper
+0.7.2 verified: repair & launch · menu repair / launch · atomic repair · worn-out gates · cond 93 % → 81 %
+0.8.0 verified: periodic checkbox · full area hidden · max 48→192 · route lock · &fft=1 tour wrap
+paint calls { fillText: 26258, stroke: 642570, fill: 252459 }
+SMOKE OK
+DONE

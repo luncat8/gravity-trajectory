@@ -138,14 +138,17 @@ const STATS_SAMPLES = 256;
 	/*
 	 * Per-planet growing visit profit: each launch costs 1.00 from a tight
 	 * starting purse of 3.00; every planet starts with 40 s of accrued age
-	 * (≈ +0.24) and grows toward the 4.00 cap along a saturation curve whose
-	 * slope starts at +0.00625 per flight-second (+0.25 per 40 s) and eases
+	 * (≈ +0.36) and grows toward the 4.00 cap along a saturation curve whose
+	 * slope starts at +0.009375 per flight-second (+0.375 per 40 s) and eases
 	 * off as the value nears the cap, reaching it only at infinite age.
+	 * 0.8.3 fast balance: ×1.5 of the old 0.00625 — the seeded sample showed
+	 * ×1.5 lifts the high-value planet count with no extra rebellions, while
+	 * ×2.5 quadrupled rebellions and flooded purses.
 	 * Entering a planet's port orbit collects its value and resets it to 0.00.
 	 */
 	const MONEY = {
 		cost: 1,
-		k: 0.00625,
+		k: 0.009375,
 		initSec: 40,
 		cap: 4,
 		purse0: 3

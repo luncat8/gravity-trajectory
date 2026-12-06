@@ -1,0 +1,8 @@
+ok   career_start_seat_test.js (10.1 s)
+ok   career_start_fairness.js (44.8 s)
+ok   player_growth_test.js (41.5 s)
+ok   make_saved_maps.js --check (45 s)
+
+known red, not this tier's failure: bot_gravity_test.js, career_guidance_test.js
+
+all checks passed · 732 s

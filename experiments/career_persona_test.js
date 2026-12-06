@@ -231,7 +231,7 @@ check('raw money terms are identical across personas, only the delta moves', () 
 
 check('quest weighting prices a delivery reward, once and on the same basis', () => {
 	/* a loaded delivery whose landing completes it: reward 10 → emissary
-	 * (quest 1.8) adds 0.8 × 10, racer (quest 0.7) subtracts 0.3 × 10 */
+	 * (quest 1.4) adds 0.4 × 10, racer (quest 0.85) subtracts 0.15 × 10 */
 	const fix = scoreFixture('uniform');
 	fix.career.contract = 0;
 	fix.career.tasks[0] = {
@@ -242,10 +242,10 @@ check('quest weighting prices a delivery reward, once and on the same basis', ()
 	const control = scoreLanding(fix, 'uniform');
 	assert.strictEqual(fix.bot.careerEval.questCash, 10);
 	const emissary = scoreLanding(fix, 'emissary');
-	assert.ok(Math.abs(emissary.score - control.score - 8) < 1e-9,
-		'emissary adds (1.8 − 1) × reward, got ' + (emissary.score - control.score));
+	assert.ok(Math.abs(emissary.score - control.score - 4) < 1e-9,
+		'emissary adds (1.4 − 1) × reward, got ' + (emissary.score - control.score));
 	const racer = scoreLanding(fix, 'racer');
-	assert.ok(Math.abs(racer.score - control.score + 3) < 1e-9, 'racer discounts it');
+	assert.ok(Math.abs(racer.score - control.score + 1.5) < 1e-9, 'racer discounts it');
 });
 
 check('a sport prize is utility for the sport weight, never quest utility', () => {
@@ -290,10 +290,10 @@ check('property weighting scales the raw ownership benefit, not the costs', () =
 		fix.bot.careerDeparture(), fix.career.ship.mass);
 	assert.ok(claimRaw > 0, 'the stubbed claim has positive raw worth');
 	const builder = scoreLanding(fix, 'builder');
-	assert.ok(Math.abs(builder.score - control.score - 0.6 * claimRaw) < 1e-9,
-		'builder adds (1.6 − 1) × claimRaw, got ' + (builder.score - control.score));
+	assert.ok(Math.abs(builder.score - control.score - 0.3 * claimRaw) < 1e-9,
+		'builder adds (1.3 − 1) × claimRaw, got ' + (builder.score - control.score));
 	const emissary = scoreLanding(fix, 'emissary');
-	assert.ok(Math.abs(emissary.score - control.score + 0.3 * claimRaw) < 1e-9,
+	assert.ok(Math.abs(emissary.score - control.score + 0.15 * claimRaw) < 1e-9,
 		'emissary discounts it');
 	/* an own rail re-landed keeps its positive worth in ownRaw too */
 	const home = scoreFixture('uniform');
@@ -302,7 +302,7 @@ check('property weighting scales the raw ownership benefit, not the costs', () =
 	const homeBuilder = scoreLanding(home, 'builder');
 	const ownRaw = BUILT_PAD_VALUE +
 		(OrbitTech.CATAPULTS[1].tier - 1) * 0.1;
-	assert.ok(Math.abs(homeBuilder.score - homeControl.score - 0.6 * ownRaw) < 1e-9,
+	assert.ok(Math.abs(homeBuilder.score - homeControl.score - 0.3 * ownRaw) < 1e-9,
 		'an own rail is property the same way');
 });
 
@@ -348,9 +348,9 @@ check('the burn hurdle scales with the persona, a debug override wins', () => {
 		assert.strictEqual(bot.careerBurnGainOf(career), base, id + ' keeps the default');
 	}
 	bot.careerApplyCharacter(career, 'rocketeer', 0);
-	assert.ok(Math.abs(bot.careerBurnGainOf(career) - base * 0.4) < 1e-9);
-	bot.careerApplyCharacter(career, 'racer', 0);
 	assert.ok(Math.abs(bot.careerBurnGainOf(career) - base * 0.7) < 1e-9);
+	bot.careerApplyCharacter(career, 'racer', 0);
+	assert.ok(Math.abs(bot.careerBurnGainOf(career) - base * 0.85) < 1e-9);
 	bot.careerBurnGain = 99;
 	assert.strictEqual(bot.careerBurnGainOf(career), 99, 'the bench knob still wins');
 	bot.careerBurnGain = base;
@@ -505,10 +505,10 @@ check('a live run assigns the cast, traces the persona, and never crashes', () =
 	assert.strictEqual(w.bot.rivals[0].career.character, 'racer');
 	assert.strictEqual(w.bot.rivals[1].career.character, 'builder');
 	const first = w.bot.traceByActor[0][0].line;
-	assert.ok(first.includes('racer · prop 0.7 · quest 0.7 · burn 0.7 · sport 2'),
+	assert.ok(first.includes('racer · prop 0.85 · quest 0.85 · burn 0.85 · sport 1.5'),
 		'the first trace line names the persona: ' + first);
 	const second = w.bot.traceByActor[1][0].line;
-	assert.ok(second.includes('builder · prop 1.6'), 'builder traced too');
+	assert.ok(second.includes('builder · prop 1.3'), 'builder traced too');
 	/* the run's money stayed lawful: purses and the fuel invariant */
 	for (const r of w.bot.rivals) {
 		assert.ok(r.career.ledger.purse >= -1e-9);

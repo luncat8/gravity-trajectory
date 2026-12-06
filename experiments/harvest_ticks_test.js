@@ -538,20 +538,37 @@ console.log('   stay-pay earned more on ' + dwellWins + '/4 probe flights');
 	GravityGame.setHarvestMode(GravityGame.HARVEST_TICK);
 	const seatsTick = GravityGame.prepareCareerStarts(GravityGame.createGalaxy(), trade38.world,
 		trade38, maskA, 13, 3, buildStaticWorld(38));
-	const trade39 = new Sim(39);
+	let trade39 = new Sim(39);
 	trade39.advanceTo(420);
 	GravityGame.setHarvestMode(GravityGame.HARVEST_TICK);
-	const seats39Tick = GravityGame.prepareCareerStarts(GravityGame.createGalaxy(), trade39.world,
-		trade39, maskA, 13, 3, buildStaticWorld(39));
-	/* Compare openingGroupStats directly against a fresh non-cached seed under HARVEST_ENTRY */
-	GravityGame.setHarvestMode(GravityGame.HARVEST_ENTRY);
-	const forced39 = new Uint8Array(PLANETS);
-	for (let i = 0; i < seats39Tick.length; i++) forced39[seats39Tick[i]] = 1;
-	const statsEntry = GravityGame.openingGroupStats(trade39.world, trade39,
-		maskA, 13, forced39, seats39Tick, buildStaticWorld(39));
-	GravityGame.setHarvestMode(GravityGame.HARVEST_TICK);
+	/* the source seats must seat validly on the fresh seed-40 comparison world
+	 * too, under the current pay law — the 0.8.3 regeneration change shifted
+	 * which sites win a search, so the source seed is picked, not pinned */
 	const trade40 = new Sim(40);
 	trade40.advanceTo(420);
+	let seats39Tick = null, forced39 = null;
+	for (const src of [39, 38, 41, 37]) {
+		const trade = new Sim(src);
+		trade.advanceTo(420);
+		const seats = GravityGame.prepareCareerStarts(GravityGame.createGalaxy(), trade.world,
+			trade, maskA, 13, 3, buildStaticWorld(src));
+		const forced = new Uint8Array(PLANETS);
+		for (let i = 0; i < seats.length; i++) forced[seats[i]] = 1;
+		const probe = GravityGame.openingGroupStats(trade40.world, trade40,
+			maskA, 13, forced, seats, buildStaticWorld(40));
+		if (Number.isFinite(probe.minPay) && probe.missing === 0) {
+			trade39 = trade;
+			seats39Tick = seats;
+			forced39 = forced;
+			break;
+		}
+	}
+	check(seats39Tick !== null, 'no source seed seats the seed-40 world validly');
+	/* Compare openingGroupStats directly against a fresh non-cached seed under HARVEST_ENTRY */
+	GravityGame.setHarvestMode(GravityGame.HARVEST_ENTRY);
+	const statsEntry = GravityGame.openingGroupStats(trade39.world, trade39,
+		maskA, 13, forced39, seats39Tick, buildStaticWorld(trade39.seed));
+	GravityGame.setHarvestMode(GravityGame.HARVEST_TICK);
 	const stats40Tick = Object.assign({}, GravityGame.openingGroupStats(trade40.world, trade40,
 		maskA, 13, forced39, seats39Tick, buildStaticWorld(40)));
 	GravityGame.setHarvestMode(GravityGame.HARVEST_ENTRY);

@@ -168,9 +168,10 @@ env.calls.texts.length = 0;
 env.calls.textColors.length = 0;
 env.calls.gStrokeStyles.length = 0;
 vm.runInContext('drawPlanetProfits()', env.context);
-/* 16-planet career (saved maps since 0.7.44): k = 0.01015625, cap 4 (since
- * 0.7.7), 40 s of accrual -> 4·(1 − e^(−0.406/4)) = +0.39 */
-assert.ok(env.calls.texts.includes('+0.39'), 'visit profit line drawn');
+/* 16-planet career (saved maps since 0.7.44): k = 0.009375 × 26/16 =
+ * 0.015234375, cap 4 (since 0.7.7), 40 s of accrual ->
+ * 4·(1 − e^(−0.609/4)) = +0.57 */
+assert.ok(env.calls.texts.includes('+0.57'), 'visit profit line drawn');
 assert.ok(env.calls.texts.some(t => /^g [+-]/.test(t)), 'gravity line drawn after profit');
 const hq = scene.career.hq;
 assert.strictEqual(env.context.GravityGame.claimOwner(scene.game.galaxy, hq), 0);

@@ -401,12 +401,14 @@ for (const mode of ['entry', 'tick']) {
 	const sim = scene.sim;
 	const market = scene.game.market;
 	assert.ok(Game.installPart(career, 'hold', Tech.HOLDS[1]));
-	/* Place on Capital (zero solar-recharge wait penalty) with purse = 2.95
-	 * (< EMC-1 buildCost 3.04) and fresh visit stamps so `claim` is false:
-	 * both bot and helper evaluate pure two-leg trajectory net with zero
-	 * pad-building bonus or solar-wait offset. */
+	/* Place on Capital (zero solar-recharge wait penalty) with purse = 2.5.
+	 * The purse sits far enough below EMC-1 buildCost 3.04 that even the
+	 * flight's re-accrual income (k-linear, stamps cannot zero it) cannot
+	 * fund a claim, so `claim` stays false: both bot and helper evaluate
+	 * pure two-leg trajectory net with zero pad-building bonus or
+	 * solar-wait offset. */
 	Game.placeShip(career, sim, career.capitalPlanet);
-	market.lastVisitStep.fill(70000);
+	market.lastVisitStep.fill(1e7);
 	scene.game.clockSteps = 50000;
 
 	/* Pick an unowned commercial world where `purse < EMC-1.buildCost (3.04)`
@@ -417,7 +419,7 @@ for (const mode of ['entry', 'tick']) {
 	for (const t of career.tasks) t.kind = Game.TASK_NONE;
 	const initialPurse = career.ledger.purse;
 	career.contract = 0;
-	career.ledger.purse = 2.95;
+	career.ledger.purse = 2.5;
 	let pickup = -1;
 	let dropoff = -1;
 	let candShot = null;
@@ -465,7 +467,7 @@ for (const mode of ['entry', 'tick']) {
 	});
 	assert.ok(Game.acceptTask(career, 0));
 	career.tasks[0].capitalRefund = 0;
-	career.ledger.purse = 2.95;
+	career.ledger.purse = 2.5;
 
 	/* Score through GravityBot */
 	scene.bot.probe.predict(career.at, candShot.angle, candShot.speed, Game.CAP_SECONDS);

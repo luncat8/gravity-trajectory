@@ -649,8 +649,8 @@ env.calls.texts.length = 0;
 env.runFrames(1, 16.0);
 check(ui.get('rivalTag').textContent.startsWith('thinking '),
 	'rival did not show sliced thinking tag: ' + ui.get('rivalTag').textContent);
-check(env.calls.texts.includes('+0.24') && env.calls.texts.includes('R1'),
-	'canvas did not draw +0.24 planet profit pills and R1 tag: ' + env.calls.texts.join(' '));
+check(env.calls.texts.includes('+0.36') && env.calls.texts.includes('R1'),
+	'canvas did not draw +0.36 planet profit pills and R1 tag: ' + env.calls.texts.join(' '));
 env.runFrames(8, 16.0);
 check(ui.get('modeTag').textContent === 'run · clock runs in flight', 'game mode tag: ' + ui.get('modeTag').textContent);
 check(!ui.get('runBox').hidden && game.on && game.seed === 7, 'game box / seed');

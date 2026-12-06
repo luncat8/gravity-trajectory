@@ -25,13 +25,21 @@
 	 * actions; it never alters cash flow, legality or the candidate search.
 	 * `bribes: null` keeps the seeded `careerBribeProne` roll (the uniform
 	 * control and YOU); the four characters take the table's answer.
-	 * Example starting values, not calibrated promises — 0.8.3 calibrates. */
+	 * 0.8.3 fast pass: the 0.8.2 paired A/B measured every starting row
+	 * 3.5–4.3 cr behind the uniform control over 1200 s, so the deviations
+	 * from unit weight were halved — flavor order kept. The re-run (see
+	 * archive/0.8.3-worklog.md) left racer near parity and emissary above
+	 * the control; builder and rocketeer still trail it in final *purse*,
+	 * and a second halving probe changed nothing beyond seed noise — the
+	 * residue is mechanism-level (pad property and burns/bribes, which the
+	 * purse metric does not value), so it waits for the precision pass's
+	 * asset-valued comparison, not more weight shaving. */
 	const CAREER_CHARACTER_IDS = ['builder', 'emissary', 'rocketeer', 'racer'];
 	const CAREER_CHARACTERS = {
-		builder:   { id: 'builder',   property: 1.6, quest: 0.8, burn: 1.0, sport: 0.5, bribes: false },
-		emissary:  { id: 'emissary',  property: 0.7, quest: 1.8, burn: 1.0, sport: 0.5, bribes: false },
-		rocketeer: { id: 'rocketeer', property: 0.8, quest: 0.9, burn: 0.4, sport: 0.8, bribes: true },
-		racer:     { id: 'racer',     property: 0.7, quest: 0.7, burn: 0.7, sport: 2.0, bribes: true },
+		builder:   { id: 'builder',   property: 1.3, quest: 0.9, burn: 1.0, sport: 0.75, bribes: false },
+		emissary:  { id: 'emissary',  property: 0.85, quest: 1.4, burn: 1.0, sport: 0.75, bribes: false },
+		rocketeer: { id: 'rocketeer', property: 0.9, quest: 0.95, burn: 0.7, sport: 0.9, bribes: true },
+		racer:     { id: 'racer',     property: 0.85, quest: 0.85, burn: 0.85, sport: 1.5, bribes: true },
 		/* benchmark/debug control, not a fifth advertised character */
 		uniform:   { id: 'uniform',   property: 1.0, quest: 1.0, burn: 1.0, sport: 1.0, bribes: null }
 	};

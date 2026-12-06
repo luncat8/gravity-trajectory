@@ -26,13 +26,13 @@ const CareerActions = globalThis.CareerActions;
 const { loadPage, mapSearch } = require('./dom_stub.js');
 
 /* Full default-state snapshot at base 5235aea, refreshed for 0.8.2 rival
- * characters (see archive/0.8.2-worklog.md): careers carry `character` and the
- * sport/pad counters, and a persona re-weights the launch book's score. The
- * 600-step diff against the previous hash is exactly those fields — no purse,
- * pad, task or position drift. This guards current behavior; it is not
- * evidence of identity with the historical pre-0.7.42 game. */
+ * characters (see archive/0.8.2-worklog.md) and for the 0.8.3 fast balance
+ * pass (see archive/0.8.3-worklog.md): visit-profit regeneration ×1.5
+ * re-priced the opening pays and re-seated the seed-3 record (HQ 10 → 8), and
+ * the halved persona deviations moved the rivals' flight plans. This guards
+ * current behavior; it is not evidence of identity with the historical game. */
 const DEFAULT_STEP600_SHA256 =
-	'f3ab24ffaede44e4f7b557792d04df5859c0a60efb43fed632caac750e10688c';
+	'e70e68b0d85802c335461e86e4c807bb2e5823d4253e61d0cd2ce81360eaf4af';
 
 let failures = 0;
 

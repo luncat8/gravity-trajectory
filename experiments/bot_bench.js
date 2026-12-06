@@ -68,16 +68,17 @@ function buildStaticWorld(seed) {
 /* 1. economy curve, estimateProfit parity, and 4-archetype balance */
 function benchEconomy() {
 	const m = GravityGame.createMarket();
+	const k = GravityGame.MONEY.k;
 	const p0 = GravityGame.planetProfit(m, 0, 0);
-	check(Math.abs(p0 - (-4 * Math.expm1(-40 * 0.00625 / 4))) < 1e-12, 'initial planet profit expected ≈0.24, got ' + p0);
+	check(Math.abs(p0 - (-4 * Math.expm1(-40 * k / 4))) < 1e-12, 'initial planet profit expected the initSec accrual, got ' + p0);
 	m.lastVisitStep[0] = 600;
 	check(GravityGame.planetProfit(m, 0, 600) === 0, 'freshly visited planet must pay 0');
 	const after8s = GravityGame.planetProfit(m, 0, 600 + 8 * 120);
 	const after80s = GravityGame.planetProfit(m, 0, 600 + 80 * 120);
 	const after200s = GravityGame.planetProfit(m, 0, 600 + 200 * 120);
 	const after2000s = GravityGame.planetProfit(m, 0, 600 + 2000 * 120);
-	check(Math.abs(after8s - (-4 * Math.expm1(-8 * 0.00625 / 4))) < 1e-12, '8s unvisited profit expected ≈0.0497, got ' + after8s);
-	check(Math.abs(after80s - (-4 * Math.expm1(-80 * 0.00625 / 4))) < 1e-12, '80s unvisited profit expected ≈0.4700, got ' + after80s);
+	check(Math.abs(after8s - (-4 * Math.expm1(-8 * k / 4))) < 1e-12, '8s unvisited profit off the saturation curve, got ' + after8s);
+	check(Math.abs(after80s - (-4 * Math.expm1(-80 * k / 4))) < 1e-12, '80s unvisited profit off the saturation curve, got ' + after80s);
 	/* asymptotic: keeps growing past the old 0.75 cap, easing toward 4.00
 	 * without reaching it at any finite age that still resolves in float */
 	check(after200s > 1 && after2000s > after200s && after2000s < GravityGame.MONEY.cap &&
