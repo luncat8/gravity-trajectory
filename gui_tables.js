@@ -37,6 +37,7 @@ const RULE_TOUR = GravityGame.RULE_TOUR;
 const RULE_ROUTE = GravityGame.RULE_ROUTE;
 const RULE_MONEY = GravityGame.RULE_MONEY;
 const RULE_CAREER = GravityGame.RULE_CAREER;
+const RULE_CAREER_ADV = GravityGame.RULE_CAREER_ADV;
 const RULE_MAXDIST_EMC = GravityGame.RULE_MAXDIST_EMC;
 const RULE_MAXDIST_IMP = GravityGame.RULE_MAXDIST_IMP;
 const MAXDIST_W = GravityGame.MAXDIST_W;
@@ -189,6 +190,7 @@ const CAPITAL_PROFIT_TEXT = GravityGame.CAPITAL_VISIT_PAY.toFixed(2);
 const EMPTY_PROFIT_TEXT = 'empty';
 const CAPITAL_TAG = 'CAPITAL';
 const ARF_TAG = 'A.R.F.';
+const STAR_TAG = 'STAR';
 /* political pills (0.5.12): a rebellion and the rot that feeds it. Both are
  * cached per integer so draw() stays 0-alloc. */
 const REBEL_TAG = 'REBELLION';
@@ -389,5 +391,15 @@ const RULE_HELP = {
 			'holds until the gun, and landing a flight of at least the shown length from that planet ' +
 			'before the deadline takes the whole pool — a drop or an expired race forfeits the stake.',
 		controls: 'Wait charges pads. Quest scan prices two-leg pickups through their real second leg; plan quest verifies a full two-leg route, writes both legs to the launch list and arms leg 1. Fuel is bought or converted from your own pad battery; tanks never refill for free. With an impulse engine and fuel, pause time with Space / P or the game-bar time button, then drag the ship to aim a burn; a bot flying your company burns on its own.'
+	},
+	careerAdv: {
+		name: 'careerAdv · explorer career',
+		goal: 'Explore a 32-body wrapped frontier, claim planets, and build a catapult on every buildable world.',
+		score: 'Purse. Lone stars are 5g hazards; empty worlds require a colonization kit.',
+		detailLabel: 'Explorer',
+		detail: 'Starts on a 32-body periodic FFT torus with ~10% lone stars (5g, unbuildable), ~50% of remaining planets uninhabited, and ~10% gas-atmosphere worlds. ' +
+			'Companies begin landed at the Capital with ' + GravityGame.AUCTION_START_PURSE.toFixed(2) +
+			' cr (3 × EMC-1) plus any start gifts, ready to bid on settled planets at natural gravity.',
+		controls: 'Same flight, shop, contract and impulse controls as career; explore carefully around 5g lone stars.'
 	}
 };

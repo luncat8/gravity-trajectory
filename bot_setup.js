@@ -505,7 +505,7 @@
 	};
 
 	GravityBot.prototype.rivalDone = function (rival) {
-		if (this.rule === GravityGame.RULE_CAREER) return true;
+		if (GravityGame.ruleIsCareer(this.rule)) return true;
 		if (this.rule === GravityGame.RULE_ROUTE) return rival.routeDone;
 		const rSpec = this.ruleSpec();
 		if (rSpec.stopOnTour && rival.doneSteps >= 0) return true;

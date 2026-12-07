@@ -49,7 +49,8 @@
 	/* the debris field (0.8.8) is captured explicitly as its own compact pool
 	 * (captureState → GravityGame.captureDebris), not by the generic walk:
 	 * the blob pool and RNG stream ride the run, the step stamp is live */
-	const MARKET_SKIP = ['galaxy', 'planetMask', 'planetCount', 'debris', 'debrisStep'];
+	const MARKET_SKIP = ['galaxy', 'planetMask', 'planetCount', 'debris', 'debrisStep',
+		'star', 'gas', 'nonTrade'];
 	const GALAXY_SKIP = ['actors', 'market', 'period', 'phase'];
 	/* a bought fleet ship (0.7.45) is saved like a rival record: the career
 	 * back-reference, the sim, the shared task board and the queued turret
@@ -208,6 +209,9 @@
 		};
 		if (info.fft === true || info.periodic === true || (info.trade && info.trade.periodic === true)) {
 			fields.fft = true;
+		}
+		if (info.rule === GravityGame.RULE_CAREER && info.er === true) {
+			fields.er = true;
 		}
 		if (!fields.fft && (info.pg === true || info.precalc === true ||
 			(info.cargo && info.cargo.precalc))) fields.pg = true;
@@ -376,7 +380,21 @@
 			if (colony.map && colony.map.ease) colony.ease = colony.map.ease;
 		}
 		unpackData(info.market, state.market, MARKET_SKIP);
-		trade.setEmptyMask(info.market.empty, info.market.heavy);
+		if (record.rule === GravityGame.RULE_CAREER_ADV || record.er === true) {
+			const maskArr = new Uint8Array(OrbitWorld.PLANETS);
+			for (let i = 0; i < OrbitWorld.PLANETS; i++) maskArr[i] = state.mask[i] === '1' ? 1 : 0;
+			const savedEmpty = info.market.empty.slice();
+			GravityGame.deriveExplorerWorlds(info.market, maskArr, trade.world);
+			/* preserve any empty worlds that were colonized mid-run */
+			info.market.empty.set(savedEmpty);
+			GravityGame.syncNonTradeMask(info.market);
+			trade.setEmptyMask(info.market.nonTrade, info.market.nonTrade);
+		} else {
+			info.market.star.fill(0);
+			info.market.gas.fill(0);
+			GravityGame.syncNonTradeMask(info.market);
+			trade.setEmptyMask(info.market.empty, info.market.heavy);
+		}
 		const galaxy = info.galaxy;
 		unpackData(galaxy, state.galaxy, GALAXY_SKIP);
 		for (let i = 0; i < state.careers.length && i < galaxy.actors.length; i++) {

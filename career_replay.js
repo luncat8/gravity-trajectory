@@ -141,8 +141,9 @@
 	}
 
 	function validSnapshot(snapshot) {
-		if (!snapshot || snapshot.kind !== 'run' || snapshot.rule !== 'career' ||
+		if (!snapshot || snapshot.kind !== 'run' || !GravityGame.ruleIsCareer(snapshot.rule) ||
 			(snapshot.fft !== undefined && typeof snapshot.fft !== 'boolean') ||
+			(snapshot.er !== undefined && typeof snapshot.er !== 'boolean') ||
 			(snapshot.pg !== undefined && typeof snapshot.pg !== 'boolean') ||
 			(snapshot.fft && snapshot.pg)) return false;
 		const periodic = snapshot.fft === true;
@@ -193,9 +194,11 @@
 			const needed = Math.max(snapshot.universe, maxActive + 1);
 			if (!Array.isArray(snapshot.gravity) || snapshot.gravity.length < needed ||
 				snapshot.gravity.length > cap) return false;
+			const maxG = Math.max(PlanetGravity.MAX,
+				root.ExplorerRoster ? root.ExplorerRoster.STAR_GRAVITY : 5);
 			for (let i = 0; i < snapshot.gravity.length; i++) {
 				const g = snapshot.gravity[i];
-				if (!Number.isFinite(g) || g < PlanetGravity.MIN || g > PlanetGravity.MAX) return false;
+				if (!Number.isFinite(g) || g < PlanetGravity.MIN || g > maxG) return false;
 			}
 		}
 		const shapes = GravityMaps.runStateShapes();
@@ -204,12 +207,19 @@
 			!Array.isArray(state.colonies) ||
 			!state.colonies.every(colony => matchesShape(colony, shapes.colony))) return false;
 		const homes = new Set();
+		const allowNoHq = snapshot.rule === GravityGame.RULE_CAREER_ADV ||
+			snapshot.startMode === GravityGame.START_SPACE ||
+			snapshot.startMode === GravityGame.START_CAPITAL ||
+			snapshot.startMode === GravityGame.START_AUCTION;
 		for (let i = 0; i < snapshot.seats.length; i++) {
 			const seat = snapshot.seats[i];
 			const ship = state.ships[i];
 			const career = state.careers[i];
-			if (!Number.isInteger(seat) || seat < 0 || seat >= cap ||
-				state.mask[seat] !== '1' || homes.has(seat) || !matchesShape(career, shapes.career) || career.hq !== seat ||
+			const validSeat = allowNoHq && seat === -1
+				? true
+				: (Number.isInteger(seat) && seat >= 0 && seat < cap &&
+					state.mask[seat] === '1' && !homes.has(seat));
+			if (!validSeat || !matchesShape(career, shapes.career) || career.hq !== seat ||
 				!Number.isInteger(career.at) || career.at < -1 || career.at >= cap ||
 				!Array.isArray(career.pads) || career.pads.length !== OrbitWorld.PLANETS ||
 				!career.pads.every(pad => pad && typeof pad === 'object' && 'catapult' in pad) ||
@@ -225,7 +235,7 @@
 				!Number.isInteger(ship.trailCount) || ship.trailCount < 0 ||
 				ship.trailCount > ship.trailX.length || ship.trailCount > ship.trailY.length ||
 				(i > 0 && (!state.rivals[i - 1] || !Array.isArray(state.rivals[i - 1].shots)))) return false;
-			homes.add(seat);
+			if (seat >= 0) homes.add(seat);
 		}
 		return true;
 	}

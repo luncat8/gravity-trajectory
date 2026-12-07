@@ -14,19 +14,23 @@
 	const {
 		GravitySim, OrbitWorld, OrbitTech, OrbitScience, STATS_SAMPLES, RULES, CHEAT_ENDGAME, CAREER,
 		BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, SALT_HQ, COMMERCIAL_PAD, specialPlanetsOn,
-		price, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
+		price, round2, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
 		openFlight, planetInPlay, createLaunchBook, resetLaunchBook, createSportRecord,
 		setCommercial, refreshNetwork, syncCareerNetwork, returnLandingVisits, hqMask, pickHq,
 		syncSportSlot, refreshBoard, clearPad, fitPad, ownPart, newPrototypes, seedScience,
-		giftBudget, grantStartGifts, emptyWorld, refreshCareerMedic
+		giftBudget, grantStartGifts, emptyWorld, starWorld, refreshCareerMedic
 	} = inner;
 
 	const START_PLANET = 'planet';
 	const START_SPACE = 'space';
 	const START_CAPITAL = 'capital';
+	const START_AUCTION = 'auction';
 	const SPACE_START_FUEL_KG = OrbitTech.TANKS[1].fuelCap;
 	const SPACE_START_BONUS = 15;
 	const CAPITAL_START_BONUS = 10;
+	/* auction start (`0.8.21` §3): 3 × EMC-1 build cost (9.12 cr) total purse
+	 * before gifts, giving margin for contested bids or up to 3 floor lots */
+	const AUCTION_START_PURSE = round2(3 * OrbitTech.CATAPULTS[0].buildCost);
 	const SPACE_START_OFFSET_PX = 22;
 	const CAREER_BROKE = 1;
 	const CAREER_COMPLETE = 2;
@@ -508,7 +512,7 @@
 		for (var p = 0; p < OrbitWorld.PLANETS; p++) {
 			if (market.planetMask && market.planetMask[p] !== 1) continue;
 			if (market.empty[p]) continue;
-			rot += market.corruption[p];
+			if (!market.star[p]) rot += market.corruption[p];
 			var pay = planetProfit(market, p, step);
 			if (pay > 0) standing += pay;
 		}
@@ -699,7 +703,7 @@
 	function fitEndgame(career) {
 		for (let i = 0; i < career.pads.length; i++) {
 			if (career.planetMask && career.planetMask[i] === 0) continue;
-			if (emptyWorld(career, i)) continue;
+			if (emptyWorld(career, i) || starWorld(career, i)) continue;
 			if (i === career.capitalPlanet) continue;
 			if (rebelRail(career, i)) continue;
 			fitPad(career, i, topTier(OrbitTech.CATAPULTS), topTier(OrbitTech.PANELS),
@@ -853,8 +857,8 @@
 	 * every career in one run joins the same galaxy, so pads are shared ground */
 	/* `isBot` picks the company's start-gift budget (bot or human) */
 	function startCareer(career, sim, seed, trade, cheat, galaxy, homePlanet, startMode, isBot) {
-		const mode = startMode === START_SPACE || startMode === START_CAPITAL
-			? startMode : START_PLANET;
+		const mode = startMode === START_SPACE || startMode === START_CAPITAL ||
+			startMode === START_AUCTION ? startMode : START_PLANET;
 		career.galaxy = galaxy || null;
 		career.market = galaxy && galaxy.market ? galaxy.market : null;
 		let plannedHome = mode === START_PLANET ? homePlanet : -1;
@@ -863,6 +867,9 @@
 			plannedHome = galaxy.mapSeats[galaxy.actors.length];
 		}
 		resetCareer(career, seed, trade, cheat, plannedHome, sim);
+		if (mode === START_AUCTION && career.cheat !== CHEAT_ENDGAME) {
+			career.ledger.purse = price(career, AUCTION_START_PURSE);
+		}
 		if (career.cheat !== CHEAT_ENDGAME) grantStartGifts(career, giftBudget(isBot === true));
 		career.forceScale = sim.forceScale;
 		if (galaxy) joinGalaxy(career, galaxy);
@@ -886,8 +893,8 @@
 				spaceSpawnAt(trade.world, career.planetMask, spawnSeed, spawnIndex));
 			return;
 		}
-		if (mode === START_CAPITAL) {
-			if (career.cheat !== CHEAT_ENDGAME) {
+		if (mode === START_CAPITAL || mode === START_AUCTION) {
+			if (mode === START_CAPITAL && career.cheat !== CHEAT_ENDGAME) {
 				career.ledger.purse += CAPITAL_START_BONUS;
 			}
 			const cap = career.capitalPlanet >= 0 ? career.capitalPlanet
@@ -907,14 +914,16 @@
 		return career.capitalPlanet >= 0 && planetInPlay(career, career.capitalPlanet) ? 1 : 0;
 	}
 
-	/* a seized planet is covered by the rebel rail for good: nobody may build
-	 * there, so the completion count must not ask for a catapult on it */
+	/* a seized planet is covered by the rebel rail for good, and lone stars
+	 * never accept pads: the completion count asks only for buildable worlds */
 	function coveredPlanets(career) {
 		let covered = capitalCovered(career);
 		const market = career.market;
 		if (!market) return covered;
 		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
-			if (market.seized[p] && planetInPlay(career, p)) covered += 1;
+			if (!planetInPlay(career, p)) continue;
+			if (p === career.capitalPlanet) continue;
+			if (market.seized[p] || market.star[p]) covered += 1;
 		}
 		return covered;
 	}
@@ -964,8 +973,8 @@
 	}
 
 	Object.assign(GravityGame, {
-		coveredPlanets, careerStats, mapStats, sampleStats, START_PLANET, START_SPACE, START_CAPITAL,
-		SPACE_START_FUEL_KG, SPACE_START_BONUS, CAPITAL_START_BONUS, spaceSpawnAt, CAREER_BROKE,
+		coveredPlanets, careerStats, mapStats, sampleStats, START_PLANET, START_SPACE, START_CAPITAL, START_AUCTION,
+		SPACE_START_FUEL_KG, SPACE_START_BONUS, CAPITAL_START_BONUS, AUCTION_START_PURSE, spaceSpawnAt, CAREER_BROKE,
 		CAREER_COMPLETE, createCareer, resetCareer, startCareer, checkEnded, placeShip,
 		ENDGAME_WARNING_STEPS, capitalCovered, joinGalaxy, installStockUpgrades,
 		FLEET_COST, FLEET_RESERVE, FLEET_GAP, createFlightBlock, saveCareerContext,

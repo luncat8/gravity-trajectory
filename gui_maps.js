@@ -213,6 +213,7 @@ function mapRunInfo() {
 		cheat: game.cheat,
 		chars: game.chars || null,
 		fft: periodicMode,
+		er: Boolean(game.explorerRoster),
 		pg: cargoSim.precalc,
 		startMode: game.startMode,
 		rate: scene.trade.speed,
@@ -571,11 +572,12 @@ function startMapRecord(record) {
 		const prevMap = activeFieldMap;
 		GravityMaps.applyField(record);
 		const defaultPlayers = botLevel === BOT_OFF ? 1 : botLevel === BOT_EASY ? 2 : 3;
-		const wanted = rule === RULE_CAREER
+		const isCareerRecord = GravityGame.ruleIsCareer(rule);
+		const wanted = isCareerRecord
 			? (Number.isInteger(record.players) && record.players >= 1 && record.players <= MAX_PLAYERS
 				? record.players : defaultPlayers)
 			: 1;
-		const homes = rule === RULE_CAREER ? planFieldOpening(record, wanted, gs, fs, ps, ys) : [0];
+		const homes = isCareerRecord ? planFieldOpening(record, wanted, gs, fs, ps, ys) : [0];
 		if (!homes) {
 			if (prevField) PlanetGravity.arm(prevField.values, prevField.seed);
 			else PlanetGravity.disarm();
@@ -584,7 +586,7 @@ function startMapRecord(record) {
 			return false;
 		}
 		plannedCount = homes.length;
-		plannedLive = rule === RULE_CAREER;
+		plannedLive = isCareerRecord;
 	} else {
 		GravityMaps.applyField(record);
 		GravityMaps.arm(record);
@@ -596,11 +598,12 @@ function startMapRecord(record) {
 	applyRecordGifts(record);
 	game.playerCount = plannedCount;
 	game.planetUniverse = record.universe;
-	/* a record owns its seats, so a saved map always starts on a planet HQ
-	 * (WS5): the selector is hidden and the mode forced */
-	game.startMode = GravityGame.START_PLANET;
+	/* a start/field record owns its seats, so it forces a planet start; a saved
+	 * `run` record preserves its own `startMode` (e.g. `careerAdv` auction) */
+	game.startMode = record.kind === 'run' && record.startMode
+		? record.startMode : GravityGame.START_PLANET;
 	/* a record owns its cast (0.8.2): its override replaces the page URL's */
-	game.chars = rule === RULE_CAREER && typeof record.chars === 'string' &&
+	game.chars = GravityGame.ruleIsCareer(rule) && typeof record.chars === 'string' &&
 		GravityBot.parseCharacterCast(record.chars) ? record.chars : null;
 	startGame(record.seed, true, rule, botLevel, player, cheat);
 	if (record.kind !== 'run') {

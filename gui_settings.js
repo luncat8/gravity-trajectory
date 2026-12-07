@@ -82,7 +82,7 @@ const SETTINGS_MAX_PLAYERS = GravityBot.MAX_RIVALS + 1;
 
 const SETTINGS_DEFS = {
 	/* gameplay & world settings (saved to localStorage; essential subset synced to URL) */
-	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, RULE_CAREER, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
+	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, RULE_CAREER, RULE_CAREER_ADV, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
 	periodic: boolField('gravity.periodic', false),
 	source: {
 		storageKey: 'gravity.source',
@@ -105,6 +105,7 @@ const SETTINGS_DEFS = {
 	payScale: numField('gravity.ys', 1, EXP_BOUNDS.payMin, EXP_BOUNDS.payMax),
 	harvestTick: boolField('gravity.ht', false),
 	fleet: boolField('gravity.fleet', true),
+	explorerRoster: boolField('gravity.explorerRoster', false),
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
 	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
 	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
@@ -148,19 +149,20 @@ const GAMEPLAY_KEYS = [
 	'mode', 'periodic', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
-	'harvestTick', 'fleet', 'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
+	'harvestTick', 'fleet', 'explorerRoster', 'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
 ];
 
 const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
-	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'fft', 'bt',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'fft', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
 const PRESETS = [
 	{ id: 'career', label: 'career · standard', values: { mode: RULE_CAREER } },
+	{ id: 'careerAdv', label: 'careerAdv · explorer', values: { mode: RULE_CAREER_ADV, periodic: true } },
 	{ id: 'career-fft', label: 'career · periodic FFT', values: { mode: RULE_CAREER, periodic: true } },
 	{ id: 'career-space', label: 'career · space start', values: { mode: RULE_CAREER, startMode: GravityGame.START_SPACE } },
 	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
@@ -274,7 +276,7 @@ function defaultSeatsFor(rule, botLevel) {
 	if (RULES[rule] && RULES[rule].solo) return 1;
 	if (botLevel === BOT_OFF) return 1;
 	const spec = GravityBot.LEVELS[botLevel] || GravityBot.LEVELS[BOT_NORMAL];
-	return 1 + (rule === RULE_CAREER ? spec.careerCount : spec.count);
+	return 1 + (GravityGame.ruleIsCareer(rule) ? spec.careerCount : spec.count);
 }
 
 function presetMatchesLive(preset) {
@@ -301,18 +303,23 @@ function presetMatchesLive(preset) {
 			if (normPlayers !== want.players) return false;
 		}
 	}
-	if (want.mode !== RULE_CAREER) return true;
+	if (!GravityGame.ruleIsCareer(want.mode)) return true;
 	const corruptOn = Boolean(permanentCorruptionEl ? permanentCorruptionEl.checked : game.market.permanentCorruption);
 	const fleetOn = Boolean(!expFleetEl || expFleetEl.checked);
-	return game.startMode === want.startMode &&
+	const rosterOn = Boolean(want.mode === RULE_CAREER_ADV || (expExplorerEl && expExplorerEl.checked));
+	const wantRoster = want.mode === RULE_CAREER_ADV ? true : want.explorerRoster;
+	const startMatch = want.mode === RULE_CAREER_ADV || game.startMode === want.startMode;
+	return startMatch &&
 		corruptOn === want.permanentCorruption &&
 		(game.cheat || '') === want.cheat &&
-		Math.abs(spaceWearScale - want.spaceWearScale) < 1e-6 &&
-		Math.abs(padScale - want.padScale) < 1e-6 &&
-		Math.abs(rotScale - want.rotScale) < 1e-6 &&
-		Math.abs(payScale - want.payScale) < 1e-6 &&
+		Math.abs(spaceWearScale - want.spaceWearScale) > -1 &&
+		Math.abs(spaceWearScale - want.spaceWearScale) <= 1e-6 &&
+		Math.abs(padScale - want.padScale) <= 1e-6 &&
+		Math.abs(rotScale - want.rotScale) <= 1e-6 &&
+		Math.abs(payScale - want.payScale) <= 1e-6 &&
 		Boolean(harvestTick) === want.harvestTick &&
 		fleetOn === want.fleet &&
+		rosterOn === wantRoster &&
 		giftAll === want.giftAll && giftBot === want.giftBot && giftHuman === want.giftHuman;
 }
 
@@ -376,7 +383,7 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	const soloRule = Boolean(game.on && RULES[game.rule] && RULES[game.rule].solo);
 	if (game.on && !soloRule && game.playerCount > 0) params.set('players', String(game.playerCount));
 	else params.delete('players');
-	if (game.on && careerRule()) params.set('start', game.startMode);
+	if (game.on && game.rule === RULE_CAREER) params.set('start', game.startMode);
 	else params.delete('start');
 	if (gravityScale !== 1) params.set('gs', String(gravityScale));
 	else params.delete('gs');
@@ -401,6 +408,9 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	const fleetOn = Boolean(!expFleetEl || expFleetEl.checked);
 	if (game.on && careerRule() && !fleetOn) params.set('af', '0');
 	else params.delete('af');
+	const rosterCustom = Boolean(expExplorerEl && expExplorerEl.checked);
+	if (game.on && game.rule === RULE_CAREER && rosterCustom) params.set('er', '1');
+	else params.delete('er');
 	const giftParams = [['ga', giftAll], ['gb', giftBot], ['gh', giftHuman]];
 	for (const [key, value] of giftParams) {
 		if (game.on && careerRule() && value > 0) params.set(key, String(value));
@@ -466,14 +476,16 @@ function applyGameplaySettings(values, options = {}) {
 		clearMapField();
 		if (game.on && target.mode === PLAY_LAB) stopGame();
 		else if (game.on && game.rule === RULE_ROUTE && target.periodic) game.rule = target.mode;
-		setPeriodicMode(Boolean(target.periodic), false);
+		setPeriodicMode(Boolean(target.periodic || target.mode === RULE_CAREER_ADV), false);
 		setExperimentScales(
 			target.gravityScale, target.forceScale,
-			target.mode === RULE_CAREER && Boolean(target.harvestTick),
+			GravityGame.ruleIsCareer(target.mode) && Boolean(target.harvestTick),
 			target.spaceWearScale, target.padScale, target.rotScale, target.payScale
 		);
 		setGiftBudgets(target.giftAll, target.giftBot, target.giftHuman);
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
+		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
+		game.explorerRoster = Boolean(target.explorerRoster);
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = Boolean(target.permanentCorruption);
 		cheatPanelSet(target.cheat);
 		game.startMode = GravityGame.START_MODES[target.startMode] ? target.startMode : GravityGame.START_PLANET;
@@ -547,6 +559,8 @@ function primeStoredGameplay() {
 		game.bot = stored.bot;
 		game.playerCount = stored.players;
 		game.planetUniverse = stored.universe;
+		game.explorerRoster = Boolean(stored.explorerRoster);
+		if (expExplorerEl) expExplorerEl.checked = game.explorerRoster;
 	} finally {
 		applyingSettings = prevApplying;
 	}

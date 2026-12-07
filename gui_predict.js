@@ -580,7 +580,11 @@ function moneyRule() {
 }
 
 function careerRule() {
-	return game.on && game.rule === RULE_CAREER;
+	return game.on && GravityGame.ruleIsCareer(game.rule);
+}
+
+function careerAdvRule() {
+	return game.on && game.rule === RULE_CAREER_ADV;
 }
 
 function maxDistRule() {

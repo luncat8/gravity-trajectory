@@ -66,6 +66,9 @@
 	const OrbitWeather = typeof module !== 'undefined' && module.exports
 		? require('./orbit_weather.js')
 		: root.OrbitWeather;
+	const ExplorerRoster = typeof module !== 'undefined' && module.exports
+		? require('./explorer_roster.js')
+		: root.ExplorerRoster;
 
 	const FORMAT = 1;
 	const ANGLE_STEPS = 1048576;
@@ -87,6 +90,7 @@ const STATS_SAMPLES = 256;
 	const RULE_ROUTE = 'route';
 	const RULE_MONEY = 'money';
 	const RULE_CAREER = 'career';
+	const RULE_CAREER_ADV = 'careerAdv';
 	const RULE_MAXDIST_EMC = 'maxdist-emc';
 	const RULE_MAXDIST_IMP = 'maxdist-imp';
 	/* the two max-distance time trials (0.8.1): a 4800 px strip (or torus),
@@ -110,7 +114,8 @@ const STATS_SAMPLES = 256;
 		tour: { name: RULE_TOUR, capSteps: CAP_STEPS, horizon: null, maxShots: 0, stopOnTour: true, planner: false, solo: false, pause: false },
 		route: { name: RULE_ROUTE, capSteps: ROUTE_STEPS, horizon: ROUTE_SECONDS, maxShots: 1, stopOnTour: false, planner: true, solo: false, pause: false },
 		money: { name: RULE_MONEY, capSteps: CAP_STEPS, horizon: null, maxShots: MONEY_SHOTS, stopOnTour: false, planner: false, solo: false, pause: false },
-		career: { name: RULE_CAREER, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true },
+		career: { name: RULE_CAREER, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true, career: true },
+		careerAdv: { name: RULE_CAREER_ADV, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true, career: true },
 		'maxdist-emc': { name: RULE_MAXDIST_EMC, capSteps: MAXDIST_STEPS, horizon: null, maxShots: 1, stopOnTour: false, planner: false, solo: false, pause: false, maxDist: true, returnToStart: true, allowImpulse: false },
 		'maxdist-imp': { name: RULE_MAXDIST_IMP, capSteps: MAXDIST_STEPS, horizon: null, maxShots: 1, stopOnTour: false, planner: false, solo: false, pause: false, maxDist: true, returnToStart: false, allowImpulse: true }
 	};
@@ -234,26 +239,27 @@ const STATS_SAMPLES = 256;
 	 * career (seed, rate, cheat, scales) — its builds and contracts are not
 	 * replayed, so it never carries shots. */
 	function encodeLink(game) {
+		const isCareer = ruleIsCareer(game.rule);
 		const rulePart = game.rule && game.rule !== RULE_TOUR ? '&rule=' + game.rule : '';
-		const fftPart = ruleIsMaxDist(game.rule)
+		const fftPart = ruleIsMaxDist(game.rule) || game.rule === RULE_CAREER_ADV
 			? '&fft=' + (game.periodic ? '1' : '0')
 			: (game.periodic ? '&fft=1' : '');
 		const pgPart = !game.periodic && game.precalc ? '&pg=1' : '';
 		const botPart = game.bot && game.bot !== BOT_OFF ? '&bot=' + game.bot : '';
 		const playerPart = game.player === PLAYER_BOT ? '&you=' + PLAYER_BOT : '';
-		const cheatPart = game.rule === RULE_CAREER && game.cheat ? '&cheat=' + game.cheat : '';
+		const cheatPart = isCareer && game.cheat ? '&cheat=' + game.cheat : '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
 			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
-			(game.rule === RULE_CAREER
+			(isCareer
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
 					scalePart('rs', game.rotScale) + scalePart('ys', game.payScale)
 				: '') +
-			(game.rule === RULE_CAREER && game.harvestTick ? '&ht=1' : '') +
-			(game.rule === RULE_CAREER
+			(isCareer && game.harvestTick ? '&ht=1' : '') +
+			(isCareer
 				? giftPart('ga', game.giftAll) + giftPart('gb', game.giftBot) + giftPart('gh', game.giftHuman)
 				: '');
-		if (game.shots.length === 0 || game.rule === RULE_CAREER) return head;
+		if (game.shots.length === 0 || isCareer) return head;
 		const lengthPart = (game.rule === RULE_ROUTE || ruleIsMaxDist(game.rule)) &&
 			Number.isFinite(game.length) ? '&len=' + Math.round(game.length) : '';
 		return head + '&shots=' + game.shots.map(encodeShot).join('_') +
@@ -320,7 +326,9 @@ const STATS_SAMPLES = 256;
 		if (!rule) return null;
 		const fftText = params.get('fft');
 		if (fftText !== null && fftText !== '1' && fftText !== '0') return null;
-		const periodic = fftText === null ? Boolean(rule.maxDist) : fftText === '1';
+		const periodic = fftText === null
+			? Boolean(rule.maxDist || rule.name === RULE_CAREER_ADV)
+			: fftText === '1';
 		const pgText = params.get('pg');
 		if (pgText !== null && pgText !== '1' && pgText !== '0') return null;
 		const precalc = pgText === '1';
@@ -333,7 +341,7 @@ const STATS_SAMPLES = 256;
 		if (!player) return null;
 		const cheatText = params.get('cheat');
 		const cheat = cheatText === null ? null : CHEATS[cheatText];
-		if (cheat === undefined || (cheat !== null && rule.name !== RULE_CAREER)) return null;
+		if (cheat === undefined || (cheat !== null && !rule.career)) return null;
 		const gravityScale = decodeScale(params.get('gs'), EXPERIMENT.gravityMin, EXPERIMENT.gravityMax);
 		const forceScale = decodeScale(params.get('fs'), EXPERIMENT.forceMin, EXPERIMENT.forceMax);
 		const spaceWearScale = decodeScale(params.get('ws'), EXPERIMENT.spaceWearMin, EXPERIMENT.spaceWearMax);
@@ -349,11 +357,11 @@ const STATS_SAMPLES = 256;
 		const giftBot = decodeGift(params.get('gb'));
 		const giftHuman = decodeGift(params.get('gh'));
 		if (giftAll === null || giftBot === null || giftHuman === null) return null;
-		if (rule.name !== RULE_CAREER && giftAll + giftBot + giftHuman > 0) return null;
+		if (!rule.career && giftAll + giftBot + giftHuman > 0) return null;
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
 		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
-		if (rule.name === RULE_CAREER && parts.length > 0) return null;
+		if (rule.career && parts.length > 0) return null;
 		const shots = [];
 		const originCap = rule.maxDist ? MAXDIST_PLANETS
 			: (periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS);
@@ -519,6 +527,9 @@ const STATS_SAMPLES = 256;
 	 * can be built until a colonization kit founds the colony, and a landing
 	 * pays nothing. Escape without founding is the evacuation tow. */
 	const OWNER_EMPTY = -4;
+	/* a lone star (0.8.21): a 5g hazard with no pad, no colony, and no launch */
+	const OWNER_STAR = -5;
+	const STAR_PAD = Object.freeze({ catapult: null, panel: null, battery: null, chargeKwh: 0, reservedKwh: 0 });
 
 	/* specials are a property of the seeded world; the A/B switch turns their
 	 * rules off without touching geometry (SPECIAL=0 reproduces the old economy) */
@@ -594,6 +605,12 @@ const STATS_SAMPLES = 256;
 		return Boolean(rule && rule.maxDist);
 	}
 
+	/* true for both classic `career` and advanced explorer `careerAdv` */
+	function ruleIsCareer(ruleName) {
+		const rule = RULES[ruleName];
+		return Boolean(rule && rule.career);
+	}
+
 	/* > 0 when actor `a` beats `b` under `ruleName` */
 	function compareScores(ruleName, a, b) {
 		if (ruleIsMaxDist(ruleName)) {
@@ -604,7 +621,7 @@ const STATS_SAMPLES = 256;
 		if (ruleName === RULE_ROUTE) {
 			return Math.abs(a.length - b.length) > 0.5 ? a.length - b.length : 0;
 		}
-		if (ruleName === RULE_MONEY || ruleName === RULE_CAREER) {
+		if (ruleName === RULE_MONEY || ruleIsCareer(ruleName)) {
 			if (Math.abs(a.purse - b.purse) > 1e-9) return a.purse - b.purse;
 			if (a.visited !== b.visited) return a.visited - b.visited;
 			if (a.shots !== b.shots) return b.shots - a.shots;
@@ -618,33 +635,34 @@ const STATS_SAMPLES = 256;
 
 	const GravityGame = {
 		FORMAT, ANGLE_STEPS, SPEED_STEPS, CAP_SECONDS, CAP_STEPS, RATE_MIN, RATE_MAX, ROUTE_SECONDS,
-		ROUTE_STEPS, MONEY_SHOTS, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_CAREER,
+		ROUTE_STEPS, MONEY_SHOTS, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_CAREER, RULE_CAREER_ADV,
 		RULE_MAXDIST_EMC, RULE_MAXDIST_IMP, MAXDIST_SCREENS, MAXDIST_W, MAXDIST_H,
 		MAXDIST_PLANETS, MAXDIST_SECONDS, MAXDIST_STEPS, RULES, BOT_OFF,
 		BOT_EASY, BOT_NORMAL, BOT_HARD, BOTS, PLAYER_USER, PLAYER_BOT, PLAYER_TYPES, CHEAT_COMMUNISM,
 		CHEAT_ENDGAME, CHEATS, SRC_PLANETS, SRC_PORTS, NO_ABORT, MONEY, PURSE_PRESETS, EXPERIMENT,
 		PLANET_GRAVITY_MIN, PLANET_GRAVITY_MAX, PLANET_GRAVITY_STEPS, planetGravity, angleUnits,
 		angleOf, speedOf, createBurn, encodeBurn, createShot, encodeShot, encodeLink, decodeShot,
-		decodeLink, isGameLink, compareScores, ruleIsMaxDist, setSpecialPlanets, specialPlanets: specialPlanetsOn,
+		decodeLink, isGameLink, compareScores, ruleIsMaxDist, ruleIsCareer, setSpecialPlanets, specialPlanets: specialPlanetsOn,
 		BOOK_LOG_MAX, CAREER, FUEL_BUY_STEP, START_MODES, CAPITAL_VISIT_PAY, CAPITAL_REFUND,
 		TOURIST_WEIGHT, FRAGILE_ACCEL, FRAGILE_SPEED, BOARD_SIZE, COMPETE_SLOT, MEDIC_SLOT,
 		SPORT_LENGTH, SPORT_MAXDIST, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,
 		TASK_ACCEPTED, TASK_LOADED, LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS,
 		LEG_CREDIT, CAREER_OPEN, COMMERCIAL_PAD, OWNER_COMMERCIAL, CAPITAL_PAD, OWNER_CAPITAL,
-		OWNER_REBEL, OWNER_EMPTY, reserveEnergy, releaseEnergy
+		OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, reserveEnergy, releaseEnergy
 	};
 	const inner = {
 		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, OrbitScience, PlanetGravity,
-		OrbitDebris, OrbitDebrisShapes, OrbitWeather, SPEED_STEPS,
-		CAP_SECONDS, CAP_STEPS, STATS_SAMPLES, RULES, CHEAT_COMMUNISM, CHEAT_ENDGAME, MONEY,
+		OrbitDebris, OrbitDebrisShapes, OrbitWeather, ExplorerRoster, SPEED_STEPS,
+		CAP_SECONDS, CAP_STEPS, STATS_SAMPLES, RULES, RULE_CAREER, RULE_CAREER_ADV,
+		CHEAT_COMMUNISM, CHEAT_ENDGAME, MONEY,
 		EXPERIMENT, planetGravity, estScratch, BOOK_LOG_MAX, angleUnits, angleOf, speedOf,
 		BRIBE_OPEN, FRAGILE_SPEED, CAREER, COMPETE_SLOT, MEDIC_SLOT, BOARD_SIZE, SPORT_LENGTH,
 		SPORT_MAXDIST,
 		TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED, TASK_ACCEPTED, TASK_LOADED,
 		LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS, LEG_CREDIT, CAREER_OPEN, SALT_HQ,
 		SALT_TASK, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD, CAPITAL_VISIT_PAY,
-		CAPITAL_REFUND, OWNER_REBEL, OWNER_EMPTY, specialPlanetsOn, releaseEnergy, clearTask, price, canPay,
-		draw01, round2, pay
+		CAPITAL_REFUND, OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, specialPlanetsOn, releaseEnergy, clearTask, price, canPay,
+		draw01, round2, pay, ruleIsCareer
 	};
 
 	let attached = 0;

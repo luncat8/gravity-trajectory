@@ -341,7 +341,7 @@
 		const rule = opts.rule || 'lab';
 		const clockSteps = opts.clockSteps || 0;
 		const second = opts.gameOn ? Math.floor(clockSteps * GravitySim.DT) : 0;
-		const career = rule === GravityGame.RULE_CAREER ? opts.career || null : null;
+		const career = GravityGame.ruleIsCareer(rule) ? opts.career || null : null;
 		const sim = opts.sim || null;
 		const flying = Boolean(sim && sim.status === GravitySim.STATUS_FLYING);
 		const waitLocked = Boolean(opts.waitLocked);

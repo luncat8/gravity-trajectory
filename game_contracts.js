@@ -17,7 +17,7 @@
 		LEG_CREDIT, CAREER_OPEN, SALT_TASK, CAPITAL_REFUND, specialPlanetsOn, clearTask, price,
 		draw01, round2, careerShipUsable, refitShip, repairCost, planetInPlay, colonyInPlay,
 		commercialPadAt, padAt, padOwner, commercialFee, fragileBreaks, sportStateOf, sportAttemptLive,
-		syncSportSlot, syncSportMirrors, announceSport, expireSport, emptyWorld, careerGravity
+		syncSportSlot, syncSportMirrors, announceSport, expireSport, emptyWorld, starWorld, careerGravity
 	} = inner;
 
 	/* offered only from planets this light and for loads this heavy at most
@@ -55,17 +55,19 @@
 	}
 
 	/* a uniform in-play SETTLED planet other than `exclude` (the tourist's free
-	 * endpoint): nobody visits an uninhabited world */
+	 * endpoint): nobody visits an uninhabited world or a lone star */
 	function otherActivePlanet(career, exclude) {
 		let span = 0;
 		for (let i = 0; i < OrbitWorld.PLANETS; i++) {
-			if (!planetInPlay(career, i) || i === exclude || emptyWorld(career, i)) continue;
+			if (!planetInPlay(career, i) || i === exclude ||
+				emptyWorld(career, i) || starWorld(career, i)) continue;
 			span += 1;
 		}
 		if (span < 1) return -1;
 		let pick = Math.floor(draw01(career, SALT_TASK) * span);
 		for (let i = 0; i < OrbitWorld.PLANETS; i++) {
-			if (!planetInPlay(career, i) || i === exclude || emptyWorld(career, i)) continue;
+			if (!planetInPlay(career, i) || i === exclude ||
+				emptyWorld(career, i) || starWorld(career, i)) continue;
 			if (pick === 0) return i;
 			pick -= 1;
 		}

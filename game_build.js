@@ -13,7 +13,7 @@
 	const {
 		GravitySim, OrbitEcon, OrbitTech, CHEAT_COMMUNISM, CAREER_OPEN, OWNER_COMMERCIAL,
 		price, canPay, refitShip, rebelRail, claimOwner, syncCareerNetwork, refreshCareerMedic,
-		uninstallRefusal, emptyWorld, emptyInPlay
+		uninstallRefusal, emptyWorld, starWorld, syncNonTradeMask, emptyInPlay
 	} = inner;
 
 	function fitPad(career, planet, catapult, panel, battery) {
@@ -202,8 +202,10 @@
 		const market = career.market;
 		const runStep = Number.isFinite(step) ? step : Math.max(0, market.politicsStep);
 		market.empty[at] = 0;
+		syncNonTradeMask(market);
 		if (!trade.seedColony(at)) {
 			market.empty[at] = 1;
+			syncNonTradeMask(market);
 			return false;
 		}
 		career.ship.colonyKit = false;
@@ -224,6 +226,7 @@
 	function foundRefusal(career) {
 		if (!career || career.ended !== CAREER_OPEN) return 'career closed';
 		if (career.at < 0) return 'land on the world first';
+		if (starWorld(career, career.at)) return 'not a colonizable world';
 		if (!emptyWorld(career, career.at) || career.at === career.capitalPlanet ||
 			career.at === career.arfPlanet) return 'not an uninhabited world';
 		if (!career.ship.colonyKit) return 'no colonization kit aboard';
@@ -258,8 +261,8 @@
 
 	function planetBuildable(career, planet) {
 		if (planet === career.capitalPlanet) return false;
-		/* an uninhabited world is nobody's ground until a kit founds the colony */
-		if (emptyWorld(career, planet)) return false;
+		/* lone stars and uninhabited worlds carry no buildable ground */
+		if (starWorld(career, planet) || emptyWorld(career, planet)) return false;
 		/* a seized planet is the rebels' ground, quelled or not */
 		if (rebelRail(career, planet)) return false;
 		if (!career.galaxy) return true;

@@ -15,11 +15,12 @@ function planetUniverseCap() {
 function planetUniverseDefault(rule) {
 	if (maxDistMode) return MAXDIST_PLANETS;
 	if (periodicMode) {
+		if (rule === RULE_CAREER_ADV) return root.ExplorerRoster.BODY_COUNT;
 		return rule === RULE_CAREER
 			? OrbitWorld.PERIODIC_CAREER_PLANETS
 			: OrbitWorld.PERIODIC_DEFAULT_PLANETS;
 	}
-	return rule === RULE_CAREER ? PLANET_CAREER_DEFAULT : PLANET_DEFAULT;
+	return GravityGame.ruleIsCareer(rule) ? PLANET_CAREER_DEFAULT : PLANET_DEFAULT;
 }
 
 /* the max-distance start planet (0.8.1 §3): the left-edge band, one planet for
@@ -205,6 +206,24 @@ function setTradeView(next) {
 	applyTradeView();
 }
 
+function onExplorerRosterChange() {
+	if (careerInputLocked() || replay.on) {
+		if (expExplorerEl) expExplorerEl.checked = game.explorerRoster;
+		return;
+	}
+	const want = Boolean(expExplorerEl && expExplorerEl.checked);
+	if (want === game.explorerRoster) return;
+	game.explorerRoster = want;
+	saveSetting('explorerRoster', want);
+	if (game.on && game.rule === RULE_CAREER) {
+		cancelCareerPlanning();
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	} else {
+		syncSeedUrl();
+	}
+	refreshPresetUi();
+}
+
 function onPeriodicChange() {
 	if (careerInputLocked() || replay.on) {
 		if (expPeriodicEl) expPeriodicEl.checked = periodicMode;
@@ -233,6 +252,7 @@ function onPeriodicChange() {
 	cargoSim.setPlanetMask(planetMask);
 	helperProbe.setPlanetMask(planetMask);
 	if (scene.setPlanetMask) scene.setPlanetMask(planetMask);
+	if (scene.setStarMask) scene.setStarMask(careerRule() ? game.market.star : null);
 	if (bot.setPlanetMask) bot.setPlanetMask(planetMask, planetCount);
 	syncPlanetStrengths();
 	applyMode();
@@ -378,10 +398,12 @@ function attachWorld() {
 			portPlanetStrength[p] = 0;
 			continue;
 		}
-		/* empty heavy worlds draw from the band's own salt; founded colonies
-		 * keep the well they were colonized under (career runs only — other
-		 * rules carry no empty flags and read the plain law) */
-		planetBaseStrength[p] = careerRule() && game.market.heavy[p] === 1
+		/* lone stars pin `STAR_GRAVITY` (5g); empty heavy worlds draw from the
+		 * band's own salt; founded colonies keep the well they were colonized
+		 * under (career runs only — other rules carry no empty/star flags) */
+		planetBaseStrength[p] = careerRule() && game.market.star[p] === 1
+			? root.ExplorerRoster.STAR_GRAVITY
+			: careerRule() && game.market.heavy[p] === 1
 			? PlanetGravity.emptyGravity(tradeSim.seed, p)
 			: GravityGame.planetGravity(tradeSim.seed, p);
 		portPlanetStrength[p] = planetBaseStrength[p];
@@ -426,8 +448,10 @@ function syncBotRadios() {
  * A change mid-run restarts the career, because the spawn, grants and HQ
  * seating are all defined by the mode. */
 function syncStartRadios() {
-	const career = careerRule();
-	if (startRowEl) startRowEl.hidden = !career;
+	/* `careerAdv` fixes its opening to the Capital auction start, so the classic
+	 * planet/space/capital start selector is shown only in classic `career` */
+	const show = game.on && game.rule === RULE_CAREER;
+	if (startRowEl) startRowEl.hidden = !show;
 	for (let i = 0; i < startEls.length; i++) {
 		const el = startEls[i][1];
 		if (el) el.checked = startEls[i][0] === game.startMode;

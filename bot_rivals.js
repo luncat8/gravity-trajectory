@@ -287,7 +287,7 @@
 
 	GravityBot.prototype.tickPlayer = function (runStep, market, budgetMs) {
 		if (this.playerType !== GravityGame.PLAYER_BOT ||
-			this.rule === GravityGame.RULE_ROUTE || this.rule === GravityGame.RULE_CAREER) return true;
+			this.rule === GravityGame.RULE_ROUTE || GravityGame.ruleIsCareer(this.rule)) return true;
 		const actor = this.player;
 		if (!this.needsLaunch(actor, runStep)) return true;
 		if (this.planValid(actor, runStep, market)) return true;
@@ -307,7 +307,7 @@
 	GravityBot.prototype.tickIdle = function (runStep, market, budgetMs) {
 		this.worldStep = runStep;
 		if (this.rule === GravityGame.RULE_ROUTE) return this.tickRoute(budgetMs);
-		if (this.rule === GravityGame.RULE_CAREER) return true;
+		if (GravityGame.ruleIsCareer(this.rule)) return true;
 		if (this.count === 0) return true;
 		if (this.jobActive) {
 			const r = this.actorAt(this.jobRival);
@@ -354,7 +354,7 @@
 	 */
 	GravityBot.prototype.prepareStep = function (runStep, market, capSteps, budgetMs, sync) {
 		this.worldStep = runStep;
-		if (this.rule === GravityGame.RULE_ROUTE || this.rule === GravityGame.RULE_CAREER ||
+		if (this.rule === GravityGame.RULE_ROUTE || GravityGame.ruleIsCareer(this.rule) ||
 			this.count === 0) return true;
 		for (let i = 0; i < this.count; i++) {
 			if (!this.isRivalBot(i)) continue;
@@ -376,7 +376,7 @@
 	/* advances all flying rivals by one exact DT step at `runStep` */
 	GravityBot.prototype.stepOne = function (runStep, market) {
 		this.worldStep = runStep;
-		if (this.rule === GravityGame.RULE_ROUTE || this.rule === GravityGame.RULE_CAREER ||
+		if (this.rule === GravityGame.RULE_ROUTE || GravityGame.ruleIsCareer(this.rule) ||
 			this.count === 0) return;
 		const stage = this.spec().stageSteps;
 		const stopOnTour = this.ruleSpec().stopOnTour;
@@ -419,7 +419,7 @@
 	 * reflects where their run actually ends.
 	 */
 	GravityBot.prototype.settle = function (startRunStep, market, capSteps) {
-		if (this.rule === GravityGame.RULE_CAREER) return startRunStep;
+		if (GravityGame.ruleIsCareer(this.rule)) return startRunStep;
 		if (this.rule === GravityGame.RULE_ROUTE) {
 			while (!this.routeDone()) this.tickRoute(1e9);
 			return startRunStep;
@@ -457,7 +457,7 @@
 		const isBot = index === PLAYER_INDEX
 			? this.playerType === GravityGame.PLAYER_BOT
 			: this.isRivalBot(index);
-		if (this.rule === GravityGame.RULE_CAREER) {
+		if (GravityGame.ruleIsCareer(this.rule)) {
 			const career = r.career;
 			return {
 				purse: r.ledger.purse,

@@ -29,7 +29,7 @@ Both originals were removed once their text was placed, and
 | 12 | `map-fair-start-modes.md` | the fair-start contract: composition rule, 75 % exit margin, background search, space & capital starts |
 | 13 | `game-options.md` | the start-gift budget: sliders, a per-company random draw + the rest as cash |
 | 14 | `radar.md` | a global ship-trajectory + landing-time reveal, and bot avoidance |
-| 15 | `adv-explorer-career.md` · `observation-satellite.md` | Explorer preset composed from reusable systems: 32 bodies, current FFT map scale, half-empty worlds, gas atmospheres, auction, fog, stars and a disposable scout |
+| 15 | `adv-explorer-career.md` · `observation-satellite.md` | Explorer mode (`careerAdv`) composed from shared career systems: 32 bodies, current FFT map scale, half-empty worlds, gas atmospheres, auction, fog, stars and a disposable scout |
 | 16 | `fuel-collector.md` | gas-atmosphere fuel collection: heavy endgame ship equipment · planned in `../0.8.21-plan-explorer-career.md` §5 |
 | 17 | `new/battery-on-ship.md` | ship battery: 10× smaller than planetary, solar variant, energy-transfer slider |
 | 18 | `observation-device-OBS-1.md` · `observation-device-OBS-dt-1-careerAdv.md` | OBS-1 visit profit, uninstall on rotten planets, careerAdv time-based observation profit |
@@ -146,7 +146,7 @@ they were first drafted on.
 | `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
 | `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
 | `../0.8.19-plan-start-splash.md` | `0.8` after 0.8.10 browser stage | `start-splash.md` (responsive start: storyline splash over the live page while seats and precalc grids prepare in budgeted slices; story text slots empty until written) |
-| `../0.8.21-plan-explorer-career.md` | `0.8` exploration features | `adv-explorer-career.md`, `observation-device-OBS-dt-1-careerAdv.md`, `observation-satellite.md` (shared systems composed by the Explorer preset; auction on by default; current FFT scale) |
+| `../0.8.21-plan-explorer-career.md` | `0.8` exploration features | `adv-explorer-career.md`, `observation-device-OBS-dt-1-careerAdv.md`, `observation-satellite.md` (`careerAdv` mode + composable career systems; auction on by default; current FFT scale) |
 | `../archive/0.7.44-plan-founding-colony.md` (done) | — | `found-colony-land.md`, `career-economy.md` §2.5 (empty heavy worlds `13 → 16`, single-use colonization kit, founding turns an empty world into a settled colony) |
 | `../archive/0.7.46-plan-fair-start-fallback.md` (superseded) | — | `flight-lab-and-modes.md` §1.4 — **superseded by `../archive/0.7.47-plan-fair-start-modes.md`**; options 2 (repair the map), 4 (`MONEY.initSec`) and 5 (cheaper exact check) stay open, see below |
 | `../archive/0.7.47-plan-fair-start-modes.md` (done) | — | `map-fair-start-modes.md` (composition rule, exit margin, background search, space & capital starts) |

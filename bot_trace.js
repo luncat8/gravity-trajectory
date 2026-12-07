@@ -68,7 +68,7 @@
 			if (bucket.length > TRACE_MAX) bucket.shift();
 		}
 		if (index >= 0 && index < this.lastDecision.length) this.lastDecision[index] = line;
-		if (this.onCareerTrace && this.rule === GravityGame.RULE_CAREER && index >= 0) {
+		if (this.onCareerTrace && GravityGame.ruleIsCareer(this.rule) && index >= 0) {
 			this.onCareerTrace(index, fleet ? 'fleet' : decision, detail, step, fleet ? undefined : move);
 		}
 	};
@@ -87,7 +87,7 @@
 			}
 		}
 		if (selected ? selected.includes(PLAYER_INDEX) : this.playerType === GravityGame.PLAYER_BOT) {
-			if (this.rule === GravityGame.RULE_CAREER) {
+			if (GravityGame.ruleIsCareer(this.rule)) {
 				if (this.careerPlayer.career) actors.push(this.careerPlayerStatus(step));
 			} else {
 				actors.push(this.actorStatus(PLAYER_INDEX, step));
@@ -180,7 +180,7 @@
 
 	GravityBot.prototype.actorStateShort = function (index, runStep) {
 		const r = this.actorAt(index);
-		if (this.rule === GravityGame.RULE_CAREER) {
+		if (GravityGame.ruleIsCareer(this.rule)) {
 			const career = r.career;
 			if (!career) return 'no company';
 			if (career.ended === GravityGame.CAREER_BROKE) {
@@ -225,7 +225,7 @@
 		const r = this.actorAt(index);
 		const short = this.actorStateShort(index, runStep);
 		const lines = [];
-		if (this.rule === GravityGame.RULE_CAREER) {
+		if (GravityGame.ruleIsCareer(this.rule)) {
 			const career = r.career;
 			if (!career) return label + ' · no company';
 			const place = career.at < 0 ? 'in space'

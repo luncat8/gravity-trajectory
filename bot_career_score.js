@@ -86,6 +86,10 @@
 		 * CAREER_COVER_VALUE; 0 leaves the control score) */
 		this.careerEval.harvests = harvests > 0 ? harvests : 0;
 		this.careerEval.cover = this.careerCoverValue * this.careerEval.harvests;
+		if (GravityGame.starWorld(career, body)) {
+			this.careerEval.reject = 'star';
+			return -Infinity;
+		}
 		if (GravityGame.emptyWorld(career, body) && !career.ship.colonyKit) {
 			this.careerEval.reject = 'uninhabited';
 			return -Infinity;

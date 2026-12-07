@@ -13,8 +13,8 @@
 	const {
 		GravitySim, OrbitWorld, OrbitTech, STATS_SAMPLES, FRAGILE_SPEED, CAREER, SPORT_LENGTH,
 		TASK_NONE, TASK_LOADED, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD,
-		OWNER_REBEL, OWNER_EMPTY, price, careerShipUsable, repairCost, evacuationCost,
-		evacuationSeconds, rebelRail, emptyWorld
+		OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, price, careerShipUsable, repairCost,
+		evacuationCost, evacuationSeconds, rebelRail, emptyWorld, starWorld
 	} = inner;
 
 const STATS_SEC = 2;
@@ -151,6 +151,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	}
 
 	function padAt(career, planet, useCommercial = true) {
+		if (starWorld(career, planet)) return STAR_PAD;
 		if (planet === career.capitalPlanet) return CAPITAL_PAD;
 		const rebel = rebelRail(career, planet);
 		if (rebel) return rebel;
@@ -163,8 +164,10 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	}
 
 	/* owner index of that pad, -1 for the neutral commercial EMC, -2 for the
-	 * fixed imperial rail on the Capital, -4 for an uninhabited world's no-pad */
+	 * fixed imperial rail on the Capital, -4 for an uninhabited world's no-pad,
+	 * -5 for a lone star hazard */
 	function padOwner(career, planet, useCommercial = true) {
+		if (starWorld(career, planet)) return OWNER_STAR;
 		if (planet === career.capitalPlanet) return OWNER_CAPITAL;
 		const market = career.market;
 		if (market && market.rebel[planet]) return OWNER_REBEL;
@@ -181,7 +184,8 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	 * it never claims the planet and never blocks building your own EMC there */
 	function setCommercial(career, planet) {
 		/* the Capital rail is imperial and a rebellious planet runs its own */
-		if (planet >= 0 && (planet === career.capitalPlanet || emptyWorld(career, planet))) return;
+		if (planet >= 0 && (planet === career.capitalPlanet ||
+			emptyWorld(career, planet) || starWorld(career, planet))) return;
 		if (planet >= 0 && rebelRail(career, planet)) return;
 		career.commercialPlanet = planet;
 		syncCareerNetwork(career);
@@ -191,6 +195,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	 * Capital is always the Empire's, never a player claim */
 	function claimOwner(galaxy, planet) {
 		const market = galaxy.market || (galaxy.actors.length > 0 ? galaxy.actors[0].market : null);
+		if (market && market.star[planet]) return OWNER_STAR;
 		if (market && market.empty[planet]) return OWNER_EMPTY;
 		if (galaxy.actors.length > 0 && galaxy.actors[0].capitalPlanet === planet) return OWNER_CAPITAL;
 		if (market && market.rebel[planet]) return OWNER_REBEL;
@@ -256,9 +261,9 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		if (owner === OWNER_COMMERCIAL || owner === OWNER_REBEL) {
 			return commercialFee(career, planet, speed, shipMass);
 		}
-		/* no rail stands on an uninhabited world, so there is no fee — and no
-		 * launch: callers read this as an unusable rail */
-		if (owner === OWNER_EMPTY) return Infinity;
+		/* no rail stands on an uninhabited world or lone star, so there is no
+		 * fee — and no launch: callers read this as an unusable rail */
+		if (owner === OWNER_EMPTY || owner === OWNER_STAR) return Infinity;
 		const pad = padAt(career, planet, comm);
 		return price(career, CAREER.taxPerKwh *
 			OrbitTech.launchEnergy(shipMass, pad.catapult, speed) * pad.catapult.tier);
@@ -273,6 +278,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	 */
 	function exitCostAt(career, planet, mass) {
 		if (planet < 0) return price(career, CAREER.evacFee);
+		if (starWorld(career, planet)) return Infinity;
 		if (planet === career.capitalPlanet) return 0;
 		if (career.pads[planet].catapult !== null) return 0;
 		/* an uninhabited world offers no rail and no build: the tow is it */
@@ -315,6 +321,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		}
 		if (owner === OWNER_COMMERCIAL) return 'commercial EMC-' + tier;
 		if (owner === OWNER_EMPTY) return 'no rail · uninhabited';
+		if (owner === OWNER_STAR) return 'star · hazard';
 		return (owner === 0 ? 'YOU' : 'R' + owner) + ' rail';
 	}
 
@@ -329,6 +336,10 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 			return 'ship in space · evac ' + evacuationCost(career).toFixed(2) +
 			' · ' + Math.round(evacuationSeconds(career)) + ' s · purse ' +
 			career.ledger.purse.toFixed(2);
+		}
+		if (starWorld(career, planet)) {
+			return 'P' + planet + ' · star · hazard · purse ' +
+				career.ledger.purse.toFixed(2);
 		}
 		if (emptyWorld(career, planet)) {
 			return 'P' + planet + ' · uninhabited · no EMC · exit ' +

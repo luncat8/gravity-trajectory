@@ -213,6 +213,8 @@ function loadLink(hash = location.hash) {
 		syncStartRadios();
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
 		if (expFleetEl) expFleetEl.checked = true;
+		if (expExplorerEl) expExplorerEl.checked = false;
+		game.explorerRoster = false;
 		scene.setSpeed(link.rate);
 		setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
 			link.spaceWearScale, link.padScale, link.rotScale, link.payScale);
@@ -253,7 +255,7 @@ function readPlayersParam(params, rule) {
 /* 0.7.47 WS5: a career address may name its start mode; anything else is
  * refused rather than silently falling back to a mode the link did not ask for. */
 function readStartParam(params, rule) {
-	if (!params.has('start') || rule !== RULE_CAREER) {
+	if (!params.has('start') || !GravityGame.ruleIsCareer(rule) || rule === RULE_CAREER_ADV) {
 		game.startMode = GravityGame.START_PLANET;
 		return true;
 	}
@@ -324,14 +326,15 @@ function loadSearchParams() {
 	const htFlag = readUrlBool(params, 'ht', false);
 	const pcFlag = readUrlBool(params, 'pc', false);
 	const afFlag = readUrlBool(params, 'af', true);
-	if (htFlag === null || pcFlag === null || afFlag === null) return false;
+	const erFlag = readUrlBool(params, 'er', false);
+	if (htFlag === null || pcFlag === null || afFlag === null || erFlag === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('af') ||
-		params.has('cheat') || params.has('ws') ||
+		params.has('er') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
 	const shouldGame = modeParam === 'game' || gameParam === '1' || modeRule !== null ||
@@ -345,7 +348,10 @@ function loadSearchParams() {
 	const rateNum = speedStr !== null ? Number(speedStr) : scene.trade.speed;
 	if (speedStr !== null && (!Number.isFinite(rateNum) || rateNum < 0.5 || rateNum > 12)) return false;
 	const sourceStr = params.get('src') || params.get('source');
-	const targetCap = fftFlag ? PLANETS : PLANET_UNIVERSE_MAX;
+	const effectiveFft = fftFlag || (!params.has('fft') && (modeRule === RULE_CAREER_ADV ||
+		(modeRule && RULES[modeRule] && RULES[modeRule].maxDist) ||
+		params.get('rule') === RULE_CAREER_ADV));
+	const targetCap = effectiveFft ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (params.has('universe')) {
 		const uCount = Number(params.get('universe'));
 		if (!Number.isInteger(uCount) || uCount < PLANET_UNIVERSE_MIN || uCount > targetCap) {
@@ -368,6 +374,8 @@ function loadSearchParams() {
 		stopGame();
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
 		if (expFleetEl) expFleetEl.checked = afFlag;
+		if (expExplorerEl) expExplorerEl.checked = false;
+		game.explorerRoster = false;
 		setExperimentScales(gsNum, fsNum, false, wsNum, psNum, rsNum, ysNum);
 		setGiftBudgets(gifts[0], gifts[1], gifts[2]);
 		if (seedNum !== tradeSim.seed || topologyChanged) {
@@ -409,7 +417,7 @@ function loadSearchParams() {
 	if (botStr !== null && !(botStr in GravityGame.BOTS)) return false;
 	if (playerStr !== null && !(playerStr in GravityGame.PLAYER_TYPES)) return false;
 	const cheatStr = params.get('cheat');
-	if (cheatStr !== null && !(ruleStr === RULE_CAREER && GravityGame.CHEATS[cheatStr])) return false;
+	if (cheatStr !== null && !(GravityGame.ruleIsCareer(ruleStr) && GravityGame.CHEATS[cheatStr])) return false;
 	/* rival characters (0.8.2): a malformed override rejects the whole link
 	 * with a visible note — never shifted slots or silent truncation */
 	let charsStr = params.get('chars');
@@ -421,13 +429,9 @@ function loadSearchParams() {
 	game.chars = charsStr;
 	const prevPeriodic = periodicMode;
 	loadingUrl = true;
-	setPeriodicMode(fftFlag, false);
-	/* the max-distance rules default to the wrapped FFT map; only an explicit
-	 * &fft=0 drops to the open strip (0.8.1 §2) */
-	if (RULES[ruleStr] && RULES[ruleStr].maxDist && !params.has('fft') && !periodicMode) {
-		periodicMode = true;
-		if (expPeriodicEl) expPeriodicEl.checked = true;
-	}
+	const wantPeriodic = ((RULES[ruleStr] && RULES[ruleStr].maxDist) || ruleStr === RULE_CAREER_ADV) &&
+		!params.has('fft') ? true : fftFlag;
+	setPeriodicMode(wantPeriodic, false);
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
 	} else if (!readUniverseParam(params)) {
@@ -444,11 +448,14 @@ function loadSearchParams() {
 	}
 	syncStartRadios();
 	clearMapField();
-	if (permanentCorruptionEl) permanentCorruptionEl.checked = ruleStr === RULE_CAREER && pcFlag;
+	const isCareerUrl = GravityGame.ruleIsCareer(ruleStr);
+	if (permanentCorruptionEl) permanentCorruptionEl.checked = isCareerUrl && pcFlag;
 	if (expFleetEl) expFleetEl.checked = afFlag;
+	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
+	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	if (speedStr !== null) scene.setSpeed(rateNum);
 	else scene.setSpeed(scene.trade.speedDefault);
-	setExperimentScales(gsNum, fsNum, ruleStr === RULE_CAREER && htFlag,
+	setExperimentScales(gsNum, fsNum, isCareerUrl && htFlag,
 		wsNum, psNum, rsNum, ysNum);
 	setGiftBudgets(gifts[0], gifts[1], gifts[2]);
 	startGame(seedNum, rateStr !== null, ruleStr, botStr || BOT_NORMAL, playerStr || PLAYER_USER,

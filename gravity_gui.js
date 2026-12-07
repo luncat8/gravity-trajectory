@@ -153,6 +153,7 @@ const expPayEl = $('expPay');
 const expPayLabelEl = $('expPayLabel');
 const expHarvestEl = $('expHarvest');
 const expFleetEl = $('expFleet');
+const expExplorerEl = $('expExplorer');
 const expPeriodicEl = $('expPeriodic');
 const expPeriodicLabelEl = $('expPeriodicLabel');
 const expPeriodicDefaultTitle = expPeriodicLabelEl ? expPeriodicLabelEl.title : '';
@@ -485,7 +486,7 @@ function makeAimSlot() {
  */
 const game = { on: false, seed: 0, fixedRate: false, rule: RULE_TOUR, bot: BOT_NORMAL,
 	player: PLAYER_USER, cheat: null, chars: null, playerCount: 0, planetUniverse: 0,
-	startMode: GravityGame.START_PLANET,
+	startMode: GravityGame.START_PLANET, explorerRoster: false,
 	gravityScale: 1, forceScale: 1, spaceWearScale: 1, padScale: 1, rotScale: 1, payScale: 1, harvestTick: false,
 	giftAll: 0, giftBot: 0, giftHuman: 0,
 	shots: [], steps: 0, clockSteps: 0, doneSteps: -1, length: 0, farthest: 0,
@@ -706,6 +707,7 @@ if (expRotEl) expRotEl.addEventListener('input', onRotInput);
 if (expPayEl) expPayEl.addEventListener('input', onPayInput);
 if (expHarvestEl) expHarvestEl.addEventListener('change', onHarvestChange);
 if (expFleetEl) expFleetEl.addEventListener('change', onFleetChange);
+if (expExplorerEl) expExplorerEl.addEventListener('change', onExplorerRosterChange);
 if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {

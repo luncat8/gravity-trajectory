@@ -1,10 +1,22 @@
-/* Deterministic Explorer roster traits; does not alter the generated world. */
+/*
+ * Deterministic Explorer roster traits (`0.8.21` §1): lone stars, uninhabited
+ * empty worlds, and gas-atmosphere worlds derived from stable body IDs without
+ * mutating `OrbitWorld` geometry or consuming the trade RNG stream.
+ *
+ * Versioned (`VERSION = 1`) so saved runs and replays keep a stable contract.
+ */
 (function (root) {
 	'use strict';
 
 	const OrbitWorld = typeof module !== 'undefined' && module.exports
 		? require('./orbit_world.js') : root.OrbitWorld;
+
+	const VERSION = 1;
 	const BODY_COUNT = 32;
+	const STAR_SHARE = 0.1;
+	const EMPTY_SHARE = 0.5;
+	const GAS_SHARE = 0.1;
+	const STAR_GRAVITY = 5;
 	const STAR_SALT = 0x455301;
 	const EMPTY_SALT = 0x455302;
 	const GAS_SALT = 0x455303;
@@ -13,28 +25,72 @@
 		const ranked = candidates.slice();
 		ranked.sort((a, b) => OrbitWorld.hashBits(seed, a, salt) -
 			OrbitWorld.hashBits(seed, b, salt) || a - b);
-		for (let i = 0; i < count; i++) flags[ranked[i]] = 1;
+		const limit = Math.min(count, ranked.length);
+		for (let i = 0; i < limit; i++) flags[ranked[i]] = 1;
 	}
 
-	/* mask indexes the world's stable body IDs; special worlds remain settled. */
-	function derive(world, mask) {
+	/* Gas atmospheres prefer planets already generated as visual gas giants
+	 * (`OrbitWorld.TYPE_GAS`), then ice giants (`TYPE_ICE`), then remaining
+	 * ordinary planets, ranked within each visual class by `GAS_SALT`. */
+	function pickGas(seed, world, candidates, count, flags) {
+		const types = world.planetType;
+		const tierOf = p => {
+			if (!types) return 2;
+			const t = types[p];
+			return t === OrbitWorld.TYPE_GAS ? 0 : t === OrbitWorld.TYPE_ICE ? 1 : 2;
+		};
+		const ranked = candidates.slice();
+		ranked.sort((a, b) => tierOf(a) - tierOf(b) ||
+			OrbitWorld.hashBits(seed, a, GAS_SALT) - OrbitWorld.hashBits(seed, b, GAS_SALT) ||
+			a - b);
+		const limit = Math.min(count, ranked.length);
+		for (let i = 0; i < limit; i++) flags[ranked[i]] = 1;
+	}
+
+	/* `mask` indexes the world's stable body IDs; special worlds remain settled
+	 * people worlds with none of the hazard/empty/gas traits. Optional `out`
+	 * reuses caller-owned Uint8Arrays (`star`, `empty`, `gas`, `nonTrade`). */
+	function derive(world, mask, opts, outArg) {
+		const out = outArg || (opts && opts.out) || null;
 		const size = world.planetKind.length;
-		const star = new Uint8Array(size);
-		const empty = new Uint8Array(size);
-		const gas = new Uint8Array(size);
+		const star = out && out.star && out.star.length === size ? out.star : new Uint8Array(size);
+		const empty = out && out.empty && out.empty.length === size ? out.empty : new Uint8Array(size);
+		const gas = out && out.gas && out.gas.length === size ? out.gas : new Uint8Array(size);
+		const nonTrade = out && out.nonTrade && out.nonTrade.length === size ? out.nonTrade : new Uint8Array(size);
+		star.fill(0);
+		empty.fill(0);
+		gas.fill(0);
+		nonTrade.fill(0);
+
+		const starsOn = !opts || opts.stars !== false;
+		const emptyOn = !opts || opts.empty !== false;
+		const gasOn = !opts || opts.gas !== false;
 		const normal = [];
 		for (let p = 0; p < size; p++) {
-			if (mask[p] === 1 && world.planetKind[p] === OrbitWorld.KIND_NORMAL) normal.push(p);
+			const inMask = mask ? mask[p] === 1 : p < (world.planetCount || size);
+			if (inMask && world.planetKind[p] === OrbitWorld.KIND_NORMAL) normal.push(p);
 		}
 		const seed = world.seed >>> 0;
-		pick(seed, normal, STAR_SALT, Math.round(normal.length * 0.1), star);
-		const planets = normal.filter(p => !star[p]);
-		pick(seed, planets, EMPTY_SALT, Math.round(planets.length * 0.5), empty);
-		pick(seed, planets, GAS_SALT, Math.round(planets.length * 0.1), gas);
-		return { star, empty, gas };
+		if (starsOn) {
+			pick(seed, normal, STAR_SALT, Math.round(normal.length * STAR_SHARE), star);
+		}
+		const planets = starsOn ? normal.filter(p => !star[p]) : normal;
+		if (emptyOn) {
+			pick(seed, planets, EMPTY_SALT, Math.round(planets.length * EMPTY_SHARE), empty);
+		}
+		if (gasOn) {
+			pickGas(seed, world, planets, Math.round(planets.length * GAS_SHARE), gas);
+		}
+		for (let p = 0; p < size; p++) {
+			if (star[p] || empty[p]) nonTrade[p] = 1;
+		}
+		return { star, empty, gas, nonTrade };
 	}
 
-	const ExplorerRoster = { BODY_COUNT, derive };
+	const ExplorerRoster = {
+		VERSION, BODY_COUNT, STAR_SHARE, EMPTY_SHARE, GAS_SHARE, STAR_GRAVITY,
+		STAR_SALT, EMPTY_SALT, GAS_SALT, derive
+	};
 	if (typeof module !== 'undefined' && module.exports) module.exports = ExplorerRoster;
 	else root.ExplorerRoster = ExplorerRoster;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

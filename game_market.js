@@ -11,8 +11,8 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		GravitySim, OrbitWorld, OrbitEcon, PlanetGravity, MONEY, estScratch, BRIBE_OPEN, COMMERCIAL_PAD,
-		CAPITAL_VISIT_PAY, specialPlanetsOn, payScaleOf, planetGravity, OrbitWeather
+		GravitySim, OrbitWorld, OrbitEcon, PlanetGravity, ExplorerRoster, MONEY, estScratch, BRIBE_OPEN,
+		COMMERCIAL_PAD, CAPITAL_VISIT_PAY, specialPlanetsOn, payScaleOf, planetGravity, OrbitWeather
 	} = inner;
 
 	/*
@@ -73,6 +73,12 @@
 			 * `empty` this survives founding, so the well a colony was built in
 			 * is the one every readout keeps pricing */
 			heavy: new Uint8Array(OrbitWorld.PLANETS),
+			/* explorer roster traits (0.8.21): lone stars (5g hazard, no pads,
+			 * no founding, fly-by profit still grows), gas-atmosphere worlds,
+			 * and the combined non-trade mask (`empty | star`) handed to OrbitSim */
+			star: new Uint8Array(OrbitWorld.PLANETS),
+			gas: new Uint8Array(OrbitWorld.PLANETS),
+			nonTrade: new Uint8Array(OrbitWorld.PLANETS),
 			stamp: 0,
 			k: MONEY.k,
 			arfPlanet: -1,
@@ -116,6 +122,9 @@
 		market.rebelPads.fill(null);
 		market.empty.fill(0);
 		market.heavy.fill(0);
+		market.star.fill(0);
+		market.gas.fill(0);
+		market.nonTrade.fill(0);
 		market.politicsSeed = 1;
 		market.politicsSerial = 0;
 		market.politicsStep = -1;
@@ -181,6 +190,9 @@
 	function deriveEmptyWorlds(market, mask, count, world) {
 		market.empty.fill(0);
 		market.heavy.fill(0);
+		market.star.fill(0);
+		market.gas.fill(0);
+		market.nonTrade.fill(0);
 		if (world) market.politicsSeed = world.seed >>> 0;
 		const armed = PlanetGravity.armed();
 		if (armed && (!world || armed.seed === (world.seed >>> 0))) {
@@ -196,6 +208,7 @@
 			if (skip && (p === world.capitalPlanet || p === world.arfPlanet)) continue;
 			market.empty[p] = 1;
 			market.heavy[p] = 1;
+			market.nonTrade[p] = 1;
 			market.corruption[p] = 0;
 			market.corruptionFloor[p] = 0;
 			want -= 1;
@@ -204,10 +217,58 @@
 		return emptyCountFor(count) - want;
 	}
 
+	/* mark the Explorer roster (`0.8.21` §1): lone stars, uninhabited empty
+	 * worlds, and gas-atmosphere worlds into `market`. Unlike classic career's
+	 * tail-empty rule, Explorer worlds keep natural `planetGravity(seed, p)`
+	 * on planets (`heavy` stays 0) while stars pin `ExplorerRoster.STAR_GRAVITY`. */
+	function deriveExplorerWorlds(market, mask, world, opts) {
+		market.empty.fill(0);
+		market.heavy.fill(0);
+		market.star.fill(0);
+		market.gas.fill(0);
+		market.nonTrade.fill(0);
+		if (world) market.politicsSeed = world.seed >>> 0;
+		if (!world) {
+			market.stamp += 1;
+			return market;
+		}
+		ExplorerRoster.derive(world, mask, opts, market);
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+			if (market.star[p] || market.empty[p]) {
+				market.corruption[p] = 0;
+				market.corruptionFloor[p] = 0;
+			}
+		}
+		market.stamp += 1;
+		return market;
+	}
+
+	/* keep `nonTrade` coherent when a colony is founded (`empty[p] = 0`) or a
+	 * planet joins a live universe */
+	function syncNonTradeMask(market) {
+		if (!market) return null;
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+			market.nonTrade[p] = market.empty[p] === 1 || market.star[p] === 1 ? 1 : 0;
+		}
+		return market.nonTrade;
+	}
+
 	/* an uninhabited world of this company's run */
 	function emptyWorld(career, planet) {
-		return planet >= 0 && career.market != null &&
+		return planet >= 0 && career != null && career.market != null &&
 			career.market.empty[planet] === 1;
+	}
+
+	/* a lone star (`5g` hazard) of this company's run */
+	function starWorld(career, planet) {
+		return planet >= 0 && career != null && career.market != null &&
+			career.market.star[planet] === 1;
+	}
+
+	/* a gas-atmosphere planet of this company's run */
+	function gasWorld(career, planet) {
+		return planet >= 0 && career != null && career.market != null &&
+			career.market.gas[planet] === 1;
 	}
 
 	/* how many of the run's in-play worlds are still uninhabited */
@@ -224,11 +285,15 @@
 
 	/* the well a career planet actually sits in: founded empty worlds keep
 	 * the heavy draw they were colonized under, so deep/fragile tags and
-	 * every gravity readout agree with the live field. The draw keys on the
-	 * WORLD seed (`politicsSeed`, set by bindRun) — gravity is a property of
-	 * the shared world, never of the company reading it. */
+	 * every gravity readout agree with the live field. Lone stars carry the
+	 * fixed `STAR_GRAVITY` (`5g`). The draw keys on the WORLD seed
+	 * (`politicsSeed`, set by bindRun) — gravity is a property of the shared
+	 * world, never of the company reading it. */
 	function careerGravity(career, planet) {
 		const market = career && career.market;
+		if (market && market.star[planet] === 1) {
+			return ExplorerRoster.STAR_GRAVITY;
+		}
 		if (market && market.heavy[planet] === 1) {
 			return PlanetGravity.emptyGravity(market.politicsSeed, planet);
 		}
@@ -627,13 +692,16 @@
 
 	function applyMarketUniverse(market, mask, count) {
 		/* planets that join a live universe are settled ground: a company HQ
-		 * lands there at once, never an uninhabited wild. The opening derive
-		 * runs after this at startGame and re-marks its own tail. */
+		 * lands there at once, never an uninhabited wild or a hazard star.
+		 * The opening derive runs after this at startGame and re-marks its own set. */
 		if (market.planetMask) {
 			for (let p = 0; p < OrbitWorld.PLANETS; p++) {
 				if (mask[p] === 1 && market.planetMask[p] !== 1) {
 					market.empty[p] = 0;
 					market.heavy[p] = 0;
+					market.star[p] = 0;
+					market.gas[p] = 0;
+					market.nonTrade[p] = 0;
 				}
 			}
 		}
@@ -651,7 +719,9 @@
 
 	/* a colony sits on a planet of the run only when that planet is in play */
 	function colonyInPlay(career, colony) {
-		return planetInPlay(career, colony.planet) && !emptyWorld(career, colony.planet);
+		return planetInPlay(career, colony.planet) &&
+			!emptyWorld(career, colony.planet) &&
+			!starWorld(career, colony.planet);
 	}
 
 	Object.assign(GravityGame, {
@@ -661,12 +731,14 @@
 		REPORT_CUT, JAMMER_PEAK, JAMMER_REACH, jammerReach, jammerAt, interferenceAt,
 		advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
-		colonyInPlay, emptyCountFor, deriveEmptyWorlds, emptyWorld, emptyInPlay, careerGravity
+		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
+		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity
 	});
 	Object.assign(inner, {
 		createMarket, resetMarket, applyMarketSpecials, politicsSeconds, rebelRail,
 		planetProfitUnscaledAt, planetProfit, resetLedger, openFlight, visitReports, endFlight,
 		walkProfitLog, estimateProfitLog, applyMarketUniverse, planetInPlay, colonyInPlay,
-		deriveEmptyWorlds, emptyWorld, emptyInPlay, careerGravity
+		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
+		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity
 	});
 });

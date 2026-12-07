@@ -157,7 +157,7 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	game.seed = seed;
 	game.fixedRate = fixedRate;
 	if (rule) game.rule = rule;
-	game.cheat = game.rule === RULE_CAREER && GravityGame.CHEATS[cheat] ? cheat : null;
+	game.cheat = GravityGame.ruleIsCareer(game.rule) && GravityGame.CHEATS[cheat] ? cheat : null;
 	/* both ladders share their rungs, but a rung means a different pace in each:
 	 * a mode switch returns to the pace that mode is balanced at */
 	if (careerRule() !== wasCareer) resetPlayback();
@@ -217,16 +217,23 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 		initPlanetUniverse(game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(game.rule));
 	}
 	tradeSim.setEmptyMask(null);
+	if (scene.setStarMask) scene.setStarMask(null);
 	scene.reset(seed, true);
 	scene.setGameClock(true);
 	if (careerRule()) {
-		/* the empty heavy worlds are an opening fact, and the trade world must
-		 * know before settle() advances t = 0 → 420: the tail of the in-play
-		 * indices starts uninhabited, retired from trade and drawn from their
-		 * own gravity salt. Live universe edits never re-derive — planets that
-		 * join a run mid-way are settled ground (an HQ lands there at once). */
-		GravityGame.deriveEmptyWorlds(game.market, planetMask, planetCount, tradeSim.world);
-		tradeSim.setEmptyMask(game.market.empty, game.market.heavy);
+		/* Explorer roster (`careerAdv` or the `er=1` career toggle) derives
+		 * lone stars, 50% empty worlds, and gas atmospheres before `settle()`
+		 * advances `t = 0 → 420`, retiring both stars and empty worlds from
+		 * `OrbitSim` trade while keeping natural planet gravity. Classic
+		 * `career` derives the historical tail-empty heavy worlds. */
+		if (careerAdvRule() || game.explorerRoster) {
+			GravityGame.deriveExplorerWorlds(game.market, planetMask, tradeSim.world);
+			tradeSim.setEmptyMask(game.market.nonTrade, game.market.nonTrade);
+			if (scene.setStarMask) scene.setStarMask(game.market.star);
+		} else {
+			GravityGame.deriveEmptyWorlds(game.market, planetMask, planetCount, tradeSim.world);
+			tradeSim.setEmptyMask(game.market.empty, game.market.heavy);
+		}
 	}
 	scene.settle();
 	clearCargo();
@@ -267,14 +274,18 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	syncSeedUrl();
 }
 
-/* Special worlds and every starting (or restored) HQ have a standard well: the
- * seat plan traces homes at g 1, so the field has to match what it planned. */
+/* Special worlds and every classic starting (or restored) HQ have a standard
+ * well: the classic seat plan traces homes at g 1, so the field matches what it
+ * planned. In `careerAdv` (and auction starts), auctioned planets keep their
+ * natural seeded gravity (`0.8.21` §1/§3) while specials still pin `g = 1`. */
 function pinCareerStrengths() {
 	const fixed = [game.career.capitalPlanet, game.career.arfPlanet];
-	for (let i = 0; i < game.galaxy.actors.length; i++) fixed.push(game.galaxy.actors[i].hq);
+	if (!careerAdvRule() && game.startMode !== GravityGame.START_AUCTION) {
+		for (let i = 0; i < game.galaxy.actors.length; i++) fixed.push(game.galaxy.actors[i].hq);
+	}
 	for (let i = 0; i < fixed.length; i++) {
 		const planet = fixed[i];
-		if (planet < 0) continue;
+		if (planet < 0 || game.market.star[planet] === 1) continue;
 		planetBaseStrength[planet] = 1;
 		portPlanetStrength[planet] = 1;
 	}
@@ -291,7 +302,7 @@ function startCareerRun(seed) {
 	/* 0.7.47 WS4: the opening seat search is a resumable walk. Run it
 	 * synchronously for the synchronous budget; a roster that cannot be
 	 * seated fairly inside it becomes the planning state instead. */
-	const startMode = game.startMode;
+	const startMode = careerAdvRule() ? GravityGame.START_AUCTION : game.startMode;
 	/* a saved map seats this run from its record and skips the opening search */
 	liteArmOpening(seed);
 	if (startMode === GravityGame.START_PLANET) {
@@ -317,7 +328,12 @@ function startCareerRun(seed) {
 		beginCareerPlanning(search, seed, startMode);
 		return;
 	}
-	/* no-HQ starts seat nothing: the spawn or the Capital is the opening */
+	/* no-HQ starts (space, capital, auction) seat nothing at t = 0; record
+	 * `-1` seats on the galaxy so full-save and replay snapshots stay enabled */
+	if (startMode === GravityGame.START_AUCTION) {
+		game.galaxy.mapSeats = new Array(1 + bot.count).fill(-1);
+		game.galaxy.openingTargetPay = 0;
+	}
 	startCareerWithPlan(null, seed, startMode);
 }
 
@@ -352,8 +368,9 @@ function startCareerWithPlan(plan, seed, startMode, skipSeatSearch) {
 
 /* the common tail after seats and the first career exist */
 function finishCareerStart(seed) {
+	const effStart = careerAdvRule() ? GravityGame.START_AUCTION : game.startMode;
 	bot.onCareerTrace = recordCareerTrace;
-	bot.startCareers(game.galaxy, seed, tradeSim, game.startMode);
+	bot.startCareers(game.galaxy, seed, tradeSim, effStart);
 	pinCareerStrengths();
 	bot.setPlanetMask(planetMask, planetCount);
 	/* YOU as a bot: the page keeps the ship, the bot plans and shops for it */
@@ -619,12 +636,17 @@ function setPlayMode(next) {
 		refreshPresetUi();
 		return;
 	}
-	/* a max-distance rule defaults to the wrapped FFT map; the checkbox stays
-	 * enabled so unchecking it (&fft=0) drops to the open strip (0.8.1 §2) */
-	if (RULES[next].maxDist && !periodicMode) {
+	/* a max-distance rule and careerAdv default to the wrapped FFT map; the
+	 * checkbox stays enabled so unchecking it (&fft=0) drops to the open map */
+	if ((RULES[next].maxDist || next === RULE_CAREER_ADV) && !periodicMode) {
 		periodicMode = true;
 		if (expPeriodicEl) expPeriodicEl.checked = true;
 		saveSetting('periodic', true);
+	}
+	/* switching between career and careerAdv resets an unpinned universe so each
+	 * mode picks its own default (16 vs 32 on periodic) unless explicitly set */
+	if (!hasStoredSetting('universe') || game.planetUniverse === planetUniverseDefault(game.rule)) {
+		game.planetUniverse = 0;
 	}
 	cancelCareerPlanning();
 	saveSetting('mode', next);
@@ -955,6 +977,7 @@ function stopGame() {
 	else refreshPlaybackUi();
 	cargoSim.setLaunchNetwork(null, null);
 	tradeSim.setEmptyMask(null);
+	if (scene.setStarMask) scene.setStarMask(null);
 	resetAllRouteBest();
 	updateRuleHelp(selectedHelpRule());
 	scene.setGameClock(false);

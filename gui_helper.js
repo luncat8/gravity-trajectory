@@ -344,6 +344,7 @@ function helperScore(probe, cand) {
 	let careerMoney = null;
 	if (careerRule()) {
 		if (probe.predReason !== END_IMPACT || probe.predBody < 0) return -Infinity;
+		if (GravityGame.starWorld(activeCareer(), probe.predBody)) return -Infinity;
 		if (!activeCareer().ship.colonyKit && GravityGame.emptyWorld(activeCareer(), probe.predBody)) return -Infinity;
 		if (helperState.goal === 'planQuest') {
 			const career = activeCareer();
@@ -562,7 +563,8 @@ function helperMakeProfit(origin, count, requireEmc) {
 	const near = [];
 	for (let p = 0; p < PLANETS; p++) {
 		if (!planetMask[p]) continue;
-		if (p === origin || career.pads[p].catapult !== null) continue;
+		if (p === origin || career.pads[p].catapult !== null ||
+			!GravityGame.planetBuildable(career, p)) continue;
 		const dx = worldDeltaX(tradeSim.planetX[p] - tradeSim.planetX[origin]);
 		const dy = worldDeltaY(tradeSim.planetY[p] - tradeSim.planetY[origin]);
 		near.push({ planet: p, dist: dx * dx + dy * dy });

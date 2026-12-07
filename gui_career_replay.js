@@ -194,6 +194,23 @@ function validCastPayload(data) {
 	return true;
 }
 
+function validActionSeats(data) {
+	const allowNoHq = data.rule === RULE_CAREER_ADV ||
+		data.startMode === GravityGame.START_SPACE ||
+		data.startMode === GravityGame.START_CAPITAL ||
+		data.startMode === GravityGame.START_AUCTION;
+	const seen = new Set();
+	for (let i = 0; i < data.seats.length; i++) {
+		const p = data.seats[i];
+		if (allowNoHq && p === -1) continue;
+		if (!Number.isInteger(p) || p < 0 || p >= PLANETS || data.mask[p] !== '1' || seen.has(p)) {
+			return false;
+		}
+		seen.add(p);
+	}
+	return true;
+}
+
 function validCareerActions(data) {
 	if (!data || (data.v !== CareerActions.FORMAT && data.v !== CareerActions.LEGACY_FORMAT) ||
 		!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff ||
@@ -551,6 +568,7 @@ function applyCareerReplaySnapshot(snapshot) {
 			snapPs, snapRs, snapYs);
 	}
 	if (!GravityMaps.applyState(mapRunInfo(), snapshot)) throw new Error('invalid career state');
+	if (scene.setStarMask) scene.setStarMask(game.market.star);
 	restoreCareerReplayField(snapshot.state.field);
 	game.bot = snapshot.bot;
 	game.player = slotTypes[0];

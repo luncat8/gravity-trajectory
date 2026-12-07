@@ -89,6 +89,11 @@ function refreshGameUi() {
 	if (expHarvestEl) expHarvestEl.disabled = experimentLock || !career;
 	/* buying ships is a live-career choice: locked mid-flight like the rest */
 	if (expFleetEl) expFleetEl.disabled = experimentLock || !career;
+	if (expExplorerEl) {
+		const forceAdv = game.on && game.rule === RULE_CAREER_ADV;
+		expExplorerEl.disabled = experimentLock || !career || forceAdv;
+		expExplorerEl.checked = forceAdv ? true : Boolean(game.explorerRoster);
+	}
 	if (expPeriodicEl) {
 		expPeriodicEl.disabled = experimentLock || route;
 		const tip = route

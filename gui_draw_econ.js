@@ -215,19 +215,21 @@ function drawPlanetProfits() {
 		const inside = liveHarvestMask[i] === 1;
 		const onRoute = inside || predHarvestMask[i] === 1;
 		const career = careerRule();
-		const empty = career && game.market.empty[i] === 1;
+		const star = career && game.market.star[i] === 1;
+		const empty = career && !star && game.market.empty[i] === 1;
 		const owner = career ? GravityGame.claimOwner(game.galaxy, i) : -1;
-		const rebel = career && !empty && game.market.rebel[i] === 1;
-		const seized = career && !empty && game.market.seized[i] === 1;
-		const quiet = career && !empty && game.market.quiet[i] === 1;
-		const rotCents = career && !empty && !isCapital && !isArf && !rebel
+		const rebel = career && !empty && !star && game.market.rebel[i] === 1;
+		const seized = career && !empty && !star && game.market.seized[i] === 1;
+		const quiet = career && !empty && !star && game.market.quiet[i] === 1;
+		const rotCents = career && !empty && !star && !isCapital && !isArf && !rebel
 			? (GravityGame.rotScaleOf() > 0
 				? Math.round(GravityGame.planetProfitUnscaledAt(game.market, i, step,
 					game.market.lastVisitStep[i]) * 100) : 0)
-			: empty ? 0 : cents;
+			: empty || star ? 0 : cents;
 		const rotHigh = rotCents >= PROFIT_ROT_MID_CENTS;
 		const rotGrowing = rotCents > PROFIT_ROT_START_CENTS;
 		const border = rebel ? REBEL
+			: star ? (inside ? 'rgba(158, 255, 190, 0.95)' : onRoute ? 'rgba(92, 255, 139, 0.6)' : 'rgba(255, 186, 108, 0.72)')
 			: isCapital ? 'rgba(255, 207, 110, 0.85)'
 			: empty ? (onRoute ? 'rgba(92, 255, 139, 0.6)' : 'rgba(128, 156, 184, 0.24)')
 			: seized ? 'rgba(255, 148, 120, 0.45)'
@@ -245,6 +247,7 @@ function drawPlanetProfits() {
 		ctx.fillStyle = isCapital ? GOLD
 			: empty ? (onRoute ? '#9effbe' : 'rgba(148, 172, 196, 0.62)')
 			: inside ? '#ffffff' : onRoute ? '#9effbe'
+			: star ? GOLD
 			: quiet ? QUIET_COLOUR
 			: rotHigh ? WARN
 			: rotGrowing ? GOLD
@@ -255,13 +258,13 @@ function drawPlanetProfits() {
 			: empty ? EMPTY_PROFIT_TEXT : PROFIT_STRINGS[cents], x + width * 0.5, y + 7.5);
 		ctx.fillStyle = g < 0 ? SIGN_NEG : g >= HEAVY_G ? SIGN_POS : 'rgba(210, 230, 246, 0.82)';
 		ctx.fillText(GRAVITY_STRINGS[gi], x + width * 0.5, y + 20.5);
-		if (isCapital || isArf || rebel || seized ||
+		if (star || isCapital || isArf || rebel || seized ||
 			(career && !empty && game.market.corruption[i] >= CORRUPTION_TAG_MIN)) {
 			const topY = tradeSim.planetY[i] * view.scale + view.offY -
 				tradeSim.planetR[i] * view.scale;
 			ctx.fillStyle = rebel ? REBEL : seized ? 'rgba(255, 148, 120, 0.8)'
-				: isCapital ? GOLD : quiet ? QUIET_COLOUR : MINT;
-			ctx.fillText(rebel ? REBEL_TAG : isCapital ? CAPITAL_TAG : isArf ? ARF_TAG
+				: star || isCapital ? GOLD : quiet ? QUIET_COLOUR : MINT;
+			ctx.fillText(rebel ? REBEL_TAG : star ? STAR_TAG : isCapital ? CAPITAL_TAG : isArf ? ARF_TAG
 				: (quiet ? QUIET_STRINGS : CORRUPTION_STRINGS)[Math.round(game.market.corruption[i])],
 				sx, topY - 5);
 		}
@@ -284,7 +287,7 @@ function drawCareerEmc() {
 	 * barrel does not rotate then */
 	const seconds = game.clockSteps * DT;
 	for (let p = 0; p < PLANETS; p++) {
-		if (!planetMask[p] || game.market.empty[p]) continue;
+		if (!planetMask[p] || game.market.nonTrade[p]) continue;
 		const owner = GravityGame.claimOwner(galaxy, p);
 		const x = tradeSim.planetX[p];
 		const y = tradeSim.planetY[p];
@@ -344,7 +347,9 @@ function padPlateInfo(career, planet, plate) {
 		return plate;
 	}
 	if (!charged) {
-		plate.text = planetName(planet) + (owner === GravityGame.OWNER_EMPTY
+		plate.text = planetName(planet) + (owner === GravityGame.OWNER_STAR
+			? ' · lone star · hazard'
+			: owner === GravityGame.OWNER_EMPTY
 			? ' · uninhabited · no EMC' : ' · no catapult');
 		plate.frac = 0;
 		plate.warn = true;

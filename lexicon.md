@@ -42,7 +42,7 @@ disagree; see [problem terms](#problem-terms)).
 - **route** — standalone mode: deterministic longest-trajectory planner, the ship does not launch · 1800 s cap · `gravity_game.js` `RULE_ROUTE`, `ROUTE_SECONDS` · `code`
 - **money** — standalone mode scored by purse with a fixed shot budget · 10 shots, 120 s per shot · `gravity_game.js` `RULE_MONEY`, `MONEY_SHOTS` · `code`
 - **career** — the shared catapult-network mode: companies, ships, science, tasks and a continuous game clock · 120 s flight cap · `gravity_game.js` `RULE_CAREER`, `RULES` · `code`
-- **Explorer career (careerAdv)** — planned career preset combining exploration systems on the periodic map · 32 bodies; opt-in roster trait derivation only, not yet a playable preset · `explorer_roster.js` `derive`, `BODY_COUNT` · `planned` · `0.8.21-plan-explorer-career.md`
+- **Explorer career (careerAdv)** — explorer career mode on a 32-body periodic FFT torus with ~10 % 5g lone stars (`STAR_GRAVITY`), ~50 % uninhabited empty worlds, ~10 % gas-atmosphere worlds, natural planet gravity, and a Capital auction opening (`hq = -1`, `9.12` cr = `3 × EMC-1`) · `&er=1` toggles the explorer roster inside classic `career` · `gravity_game.js` `RULE_CAREER_ADV`, `OWNER_STAR`, `explorer_roster.js` `derive`, `BODY_COUNT` · `code` · `0.8.21-plan-explorer-career.md`
 - **maxdist-emc** — one-shot distance trial that must return to the start planet without impulse help · 4800×1000 px strip, 78 planets, 240 s · `gravity_game.js` `RULE_MAXDIST_EMC`, `MAXDIST_W`, `MAXDIST_H`, `MAXDIST_PLANETS`, `MAXDIST_SECONDS` · `code`
 - **maxdist-imp** — one-shot distance trial with one impulse burn; landing anywhere counts · same strip and 240 s cap · `gravity_game.js` `RULE_MAXDIST_IMP`, `MAXDIST_SECONDS` · `code`
 

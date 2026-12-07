@@ -138,20 +138,30 @@
 	let trackCount = 0;
 	const glows = GOOD_GLOWS.map(makeGlow);
 	const colonyGlow = makeGlow(COLONY_GLOW);
+	const starGlow = makeGlow('rgba(255, 206, 128, 0.85)');
 
 	/* the cargo layer's active planet subset; null = every planet drawn */
 	let planetMask = null;
+	/* lone-star bodies (`careerAdv` / `explorerRoster`): bright stellar disc, no moons/orbits */
+	let starMask = null;
 
 	/* ── universe mask ── planet/port/ship in-play tests */
 
 	function planetInPlay(planet) {
 		return planet < sim.world.planetCount && (!planetMask || planetMask[planet] === 1);
 	}
+	function isStarBody(planet) {
+		return starMask !== null && starMask[planet] === 1;
+	}
 	function setPlanetMask(mask) {
 		planetMask = mask || null;
 		stillDirty = true;
 		/* the trade world must not colonise a planet the run does not play */
 		if (sim.setPlanetMask) sim.setPlanetMask(planetMask);
+	}
+	function setStarMask(mask) {
+		starMask = mask || null;
+		stillDirty = true;
 	}
 
 	/*
@@ -670,7 +680,7 @@
 		ctx.beginPath();
 		for (let i = 0; i < trackCount; i++) {
 			const p = trackPlanet[i];
-			if (!planetInPlay(p)) continue;
+			if (!planetInPlay(p) || isStarBody(p)) continue;
 			const a = trackA[i];
 			const focus = a * trackE[i];
 			forOrbitWrap(sim.planetX[p], sim.planetY[p], a + focus, a + focus, (px, py) => {
@@ -689,7 +699,7 @@
 	function drawMoons(front) {
 		const periodic = sim.periodic;
 		for (let i = 0; i < moonCount; i++) {
-			if (!planetInPlay(moonPlanet[i])) continue;
+			if (!planetInPlay(moonPlanet[i]) || isStarBody(moonPlanet[i])) continue;
 			if ((moonWZ[i] >= 0) !== front) continue;
 			const x = periodic ? wrapX(moonWX[i]) : moonWX[i];
 			const y = periodic ? wrapY(moonWY[i]) : moonWY[i];
@@ -736,7 +746,7 @@
 	function drawOrbits(trails) {
 		ctx.lineWidth = 1;
 		for (let planet = 0; planet < OrbitSim.PLANETS; planet++) {
-			if (!planetInPlay(planet)) continue;
+			if (!planetInPlay(planet) || isStarBody(planet)) continue;
 			const port = sim.planetPort[planet];
 			const active = port !== NO_PORT;
 			const colour = active ? GOOD_COLORS[sim.portSpec[port]] : '#3a5573';
@@ -781,6 +791,28 @@
 			const port = sim.planetPort[planet];
 			const state = sim.planetState[planet];
 			const r = sim.planetR[planet];
+			if (isStarBody(planet)) {
+				const corona = r * 3.4 + 10;
+				forOrbitWrap(sim.planetX[planet], sim.planetY[planet], corona, corona, (x, y) => {
+					ctx.globalAlpha = 0.78 + framePulse * 0.18;
+					ctx.drawImage(starGlow, x - corona, y - corona, corona * 2, corona * 2);
+					ctx.beginPath();
+					ctx.arc(x, y, r, 0, TAU);
+					ctx.fillStyle = '#fff5d6';
+					ctx.globalAlpha = 1;
+					ctx.fill();
+					ctx.strokeStyle = '#ffcf6e';
+					ctx.lineWidth = 1.8;
+					ctx.setLineDash(NO_DASH);
+					ctx.stroke();
+					ctx.beginPath();
+					ctx.arc(x, y, r + 4.5, 0, TAU);
+					ctx.strokeStyle = 'rgba(255, 186, 92, 0.42)';
+					ctx.lineWidth = 2.2;
+					ctx.stroke();
+				});
+				continue;
+			}
 			forOrbitWrap(sim.planetX[planet], sim.planetY[planet], r + 5, r + 5, (x, y) => {
 				ctx.beginPath();
 				ctx.arc(x, y, r, 0, TAU);
@@ -1510,6 +1542,7 @@
 		syncTopology: resize,
 		planetG: planetG,
 		setPlanetMask: setPlanetMask,
+		setStarMask: setStarMask,
 		reset: resetWorld,
 		settle: settleWorld,
 		setStill,
