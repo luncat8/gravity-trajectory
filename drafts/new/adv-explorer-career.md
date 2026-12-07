@@ -1,5 +1,5 @@
 
-# avd explorer career mode
+# avd explorer career mode, for short "careerAdv"
 
 32  planets by default,
 4x size map - scale so planets are far from each other, scale is in start settings
@@ -59,3 +59,7 @@ new gravity body and map item: star without planet and moon. landing on star cau
 shadows from planets from stars
 
 todo in storyline and tooltip on stars told that every planet on map is visual representation of a star+planets but we show best landing location.
+
+## OBS
+
+drafts/observation-device-OBS-dt-1-careerAdv.md
