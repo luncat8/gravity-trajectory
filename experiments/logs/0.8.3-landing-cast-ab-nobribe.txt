@@ -1,0 +1,10 @@
+seeds 1,2,3,4,5,6 · control uniform (BRIBE=0, flag-matched) · R1 rows · identity: Σ flight visits vs INCOME visit
+uniform (uniform) · landings 19.83 · harvests 176.83 · harvest accrued/landing 3.24 · harvest collected/landing 3.15 · flight 61.92 · landing accrued 2.70 · landing collected 0.00 · quest landings 0.67 · visit 61.91 · identity gap 0.012
+emissary (emissary) · landings 15.50 · harvests 181.83 · harvest accrued/landing 5.19 · harvest collected/landing 5.17 · flight 77.52 · landing accrued 0.70 · landing collected 0.00 · quest landings 0.33 · visit 77.32 · identity gap 0.205
+builder (builder) · landings 18.50 · harvests 154.83 · harvest accrued/landing 2.51 · harvest collected/landing 2.47 · flight 45.26 · landing accrued 2.52 · landing collected 0.00 · quest landings 0.17 · visit 45.26 · identity gap 0.000
+
+paired Δ vs uniform (per seed, R1):
+emissary · Δflight 38.2/7.3/39.0/18.0/6.2/-15.0 · Δharvest-accrued 38.2/-0.0/46.0/24.0/4.5/-15.2 · Δharvest-collected 38.2/7.5/46.0/26.2/3.5/-15.0 · Δlandings -12/0/-3/-4/0/-7
+  mean Δ · flight 15.60 · harvest accrued 16.26 · harvest collected 17.73 · landings -4.33 · harvests 5.00 · visit 15.41
+builder · Δflight 0.0/-51.7/0.0/-37.6/0.6/-11.2 · Δharvest-accrued 0.0/-59.2/0.0/-36.3/-1.0/-10.6 · Δharvest-collected 0.0/-51.7/0.0/-36.3/-1.2/-11.2 · Δlandings 0/-2/0/-4/0/-2
+  mean Δ · flight -16.66 · harvest accrued -17.84 · harvest collected -16.72 · landings -1.33 · harvests -22.00 · visit -16.64

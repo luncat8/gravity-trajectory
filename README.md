@@ -361,7 +361,10 @@ Career HQs, A.R.F. and the Capital start at gravity 1. The usual presets remain
   `game_bench.js`, `route_bench.js`, `bot_bench.js`, `career_bench.js`,
   `career_bot_bench.js`, the seeded-gravity career bench
   `career_gravity_bench.js` with its `SPECIAL=0` / `POLITICS=0` A/B switches,
-  `WEAR=0…3`, `LOG=0` to keep prior logs intact and the `STATS=1` economy table),
+  `WEAR=0…3`, `LOG=0` to keep prior logs intact, the `STATS=1` economy table,
+  the `INCOME=1` per-company income split, the `LAND=1` value-at-landing probe
+  (per-harvest and per-landing records) and the `BRIBE=0|1` flag-matched
+  control),
   the balance and forecast regressions (`balance_changes_test.js`, `wear_flight_test.js`,
   `wear_forecast_gui_test.js`), the bribe a bot prices against the money a landing
   really offers (`bribe_score_test.js`), the ship-wear test (`career_wear_test.js` — the wear law per game second, landing,

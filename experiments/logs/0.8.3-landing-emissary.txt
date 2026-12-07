@@ -1,0 +1,2022 @@
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 emissary · P8 · purse 22.23 · earned 0.00 · 15 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.4 | R2 emissary · P4 · purse 9.00 · earned 0.00 · 20 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.2
+seed 2 · HQ P7 g1.0 P9 g1.0 P8 g1.0 · R1 emissary · P7 · purse 54.13 · earned 3.15 · 19 flights · 5 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 5.8 | R2 rocketeer · P6 · purse 14.95 · earned 0.00 · 13 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.5 · dead 12(g 4.0)
+seed 3 · HQ P9 g1.0 P7 g1.0 P1 g1.0 · R1 emissary · P7 · purse 61.38 · earned 1.20 · 27 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.5 | R2 emissary · P3 · purse 1.50 · earned 0.00 · 18 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.7
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 emissary · P0 · purse 75.88 · earned 0.00 · 14 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 rocketeer · P6 · purse 5.02 · earned 0.00 · 16 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 emissary · P6 · purse 17.46 · earned 0.00 · 19 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.7 | R2 rocketeer · P5 · purse 22.75 · earned 0.00 · 20 flights · 3 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.0
+seed 6 · HQ P8 g1.0 P1 g1.0 P2 g1.0 · R1 emissary · P1 · purse 1.36 · earned 0.00 · 3 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 2.7 | R2 rocketeer · P6 · purse 28.67 · earned 0.00 · 14 flights · 7 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 3.9 · dead 0(g 3.6),10(g 1.7)
+INCOME seed 1 R1 emissary · visit 84.48 · quest 0.00 · bribe 0.00 · tax +0.00/−1.18 · fees 1.18 · fuel 0.00 · maint 15.74 · evac 13.54 · stake 0.00 · build 37.79 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 54.02 · delivered 0 · purse 22.23
+INCOME seed 1 R2 emissary · visit 44.84 · quest 0.00 · bribe 0.00 · tax +1.18/−0.31 · fees 0.31 · fuel 0.00 · maint 17.48 · evac 0.00 · stake 0.00 · build 30.00 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 28.24 · delivered 0 · purse 9.00
+INCOME seed 2 R1 emissary · visit 100.41 · quest 3.15 · bribe 0.00 · tax +2.69/−7.86 · fees 12.35 · fuel 0.00 · maint 26.34 · evac 0.00 · stake 0.50 · build 18.93 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 67.06 · delivered 0 · purse 54.13
+INCOME seed 2 R2 rocketeer · visit 65.19 · quest 0.00 · bribe 15.33 · tax +2.03/−2.69 · fees 2.69 · fuel 4.80 · maint 17.64 · evac 2.90 · stake 0.00 · build 46.38 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 54.52 · delivered 0 · purse 14.95
+INCOME seed 3 R1 emissary · visit 103.23 · quest 1.20 · bribe 0.00 · tax +0.00/−0.00 · fees 1.98 · fuel 0.00 · maint 25.56 · evac 0.00 · stake 0.00 · build 26.76 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 76.89 · delivered 1 · purse 61.38
+INCOME seed 3 R2 emissary · visit 29.14 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 12.93 · evac 0.00 · stake 0.00 · build 20.71 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 16.21 · delivered 0 · purse 1.50
+INCOME seed 4 R1 emissary · visit 107.43 · quest 0.00 · bribe 0.00 · tax +1.92/−1.86 · fees 1.86 · fuel 0.00 · maint 23.43 · evac 0.00 · stake 0.00 · build 22.62 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 84.06 · delivered 0 · purse 75.88
+INCOME seed 4 R2 rocketeer · visit 42.83 · quest 0.00 · bribe 4.23 · tax +1.86/−4.45 · fees 4.45 · fuel 3.20 · maint 19.09 · evac 0.00 · stake 0.00 · build 23.49 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 22.18 · delivered 0 · purse 5.02
+INCOME seed 5 R1 emissary · visit 63.66 · quest 0.00 · bribe 0.00 · tax +3.30/−1.62 · fees 1.62 · fuel 0.00 · maint 23.11 · evac 6.00 · stake 0.00 · build 24.77 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 36.23 · delivered 0 · purse 17.46
+INCOME seed 5 R2 rocketeer · visit 84.19 · quest 0.00 · bribe 7.00 · tax +1.62/−3.30 · fees 3.30 · fuel 6.40 · maint 25.10 · evac 0.00 · stake 0.00 · build 41.26 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 58.01 · delivered 0 · purse 22.75
+INCOME seed 6 R1 emissary · visit 4.68 · quest 0.00 · bribe 0.00 · tax +1.36/−0.00 · fees 0.00 · fuel 0.00 · maint 0.93 · evac 0.63 · stake 0.00 · build 9.12 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 4.48 · delivered 0 · purse 1.36
+INCOME seed 6 R2 rocketeer · visit 109.72 · quest 0.00 · bribe 11.58 · tax +0.00/−4.15 · fees 4.15 · fuel 6.40 · maint 19.58 · evac 1.46 · stake 0.00 · build 68.32 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 89.71 · delivered 0 · purse 28.67
+HARVEST seed 1 R1 emissary · step 414 · P2 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 emissary · step 990 · P9 · accrued 0.76 · collected 0.76
+HARVEST seed 1 R2 emissary · step 1142 · P10 · accrued 0.83 · collected 0.83
+HARVEST seed 1 R2 emissary · step 1362 · P3 · accrued 0.86 · collected 0.86
+HARVEST seed 1 R2 emissary · step 1592 · P8 · accrued 0.88 · collected 0.88
+HARVEST seed 1 R1 emissary · step 1683 · P5 · accrued 0.89 · collected 0.89
+HARVEST seed 1 R2 emissary · step 1759 · P12 · accrued 0.90 · collected 0.90
+HARVEST seed 1 R1 emissary · step 2468 · P6 · accrued 0.99 · collected 0.99
+HARVEST seed 1 R2 emissary · step 2473 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 2537 · P4 · accrued 1.00 · collected 1.00
+HARVEST seed 1 R2 emissary · step 2632 · P3 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 emissary · step 2840 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 2967 · P3 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 3176 · P10 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R1 emissary · step 4320 · P10 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 emissary · step 4585 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 emissary · step 4893 · P5 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R2 emissary · step 5044 · P10 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R2 emissary · step 5387 · P3 · accrued 0.36 · collected 0.36
+HARVEST seed 1 R2 emissary · step 5712 · P8 · accrued 0.48 · collected 0.48
+HARVEST seed 1 R2 emissary · step 5929 · P12 · accrued 0.60 · collected 0.60
+HARVEST seed 1 R1 emissary · step 6525 · P6 · accrued 0.59 · collected 0.59
+HARVEST seed 1 R2 emissary · step 6856 · P7 · accrued 1.46 · collected 1.46
+HARVEST seed 1 R1 emissary · step 7495 · P7 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 8027 · P8 · accrued 0.35 · collected 0.35
+HARVEST seed 1 R1 emissary · step 8285 · P12 · accrued 0.35 · collected 0.35
+HARVEST seed 1 R1 emissary · step 8641 · P5 · accrued 0.45 · collected 0.45
+HARVEST seed 1 R1 emissary · step 9083 · P7 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R1 emissary · step 9286 · P0 · accrued 1.23 · collected 1.23
+HARVEST seed 1 R2 emissary · step 9328 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 1 R2 emissary · step 9363 · P4 · accrued 0.68 · collected 0.68
+HARVEST seed 1 R1 emissary · step 9856 · P9 · accrued 1.17 · collected 1.17
+HARVEST seed 1 R1 emissary · step 10051 · P10 · accrued 0.71 · collected 0.71
+HARVEST seed 1 R2 emissary · step 10138 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 10398 · P3 · accrued 0.71 · collected 0.71
+HARVEST seed 1 R2 emissary · step 11205 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R2 emissary · step 11807 · P12 · accrued 0.51 · collected 0.51
+HARVEST seed 1 R2 emissary · step 11941 · P8 · accrued 0.39 · collected 0.39
+HARVEST seed 1 R1 emissary · step 12016 · P3 · accrued 0.24 · collected 0.24
+HARVEST seed 1 R2 emissary · step 12222 · P3 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 emissary · step 12259 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 12624 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 12648 · P10 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R1 emissary · step 13158 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 13504 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 13962 · P4 · accrued 0.41 · collected 0.41
+HARVEST seed 1 R1 emissary · step 14283 · P3 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R2 emissary · step 14466 · P3 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R2 emissary · step 14837 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 1 R1 emissary · step 14990 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R2 emissary · step 15036 · P12 · accrued 0.36 · collected 0.36
+HARVEST seed 1 R1 emissary · step 15857 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 emissary · step 16040 · P3 · accrued 0.24 · collected 0.24
+HARVEST seed 1 R2 emissary · step 16687 · P3 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 16740 · P8 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R1 emissary · step 17083 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R2 emissary · step 17583 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R2 emissary · step 18114 · P8 · accrued 0.21 · collected 0.21
+HARVEST seed 1 R2 emissary · step 18470 · P4 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 18932 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 19005 · P7 · accrued 1.29 · collected 1.29
+HARVEST seed 1 R1 emissary · step 19144 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 19714 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 emissary · step 19918 · P3 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R1 emissary · step 20629 · P8 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 emissary · step 20865 · P12 · accrued 0.46 · collected 0.46
+HARVEST seed 1 R2 emissary · step 21906 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R2 emissary · step 21941 · P4 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 emissary · step 22668 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 22716 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 22976 · P3 · accrued 0.45 · collected 0.45
+HARVEST seed 1 R1 emissary · step 22986 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R2 emissary · step 23783 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R1 emissary · step 23977 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 emissary · step 24359 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 24362 · P12 · accrued 0.43 · collected 0.43
+HARVEST seed 1 R2 emissary · step 24519 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R2 emissary · step 24800 · P3 · accrued 0.27 · collected 0.27
+HARVEST seed 1 R2 emissary · step 25226 · P10 · accrued 1.49 · collected 1.49
+HARVEST seed 1 R2 emissary · step 27792 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R2 emissary · step 27919 · P8 · accrued 0.50 · collected 0.50
+HARVEST seed 1 R2 emissary · step 28378 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 29016 · P6 · accrued 2.34 · collected 2.34
+HARVEST seed 1 R2 emissary · step 29857 · P7 · accrued 1.31 · collected 1.31
+HARVEST seed 1 R2 emissary · step 30642 · P0 · accrued 1.36 · collected 1.36
+HARVEST seed 1 R1 emissary · step 30879 · P9 · accrued 2.24 · collected 2.24
+HARVEST seed 1 R1 emissary · step 31694 · P5 · accrued 2.37 · collected 2.37
+HARVEST seed 1 R1 emissary · step 32236 · P6 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R1 emissary · step 32597 · P4 · accrued 0.66 · collected 0.66
+HARVEST seed 1 R2 emissary · step 32612 · P0 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R1 emissary · step 32797 · P3 · accrued 1.07 · collected 1.07
+HARVEST seed 1 R2 emissary · step 33096 · P7 · accrued 0.48 · collected 0.48
+HARVEST seed 1 R1 emissary · step 33200 · P11 · accrued 3.09 · collected 3.09
+HARVEST seed 1 R2 emissary · step 33473 · P6 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R2 emissary · step 33842 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 34373 · P8 · accrued 0.84 · collected 0.84
+HARVEST seed 1 R2 emissary · step 34728 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 34902 · P3 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R2 emissary · step 35127 · P4 · accrued 0.38 · collected 0.38
+HARVEST seed 1 R1 emissary · step 35142 · P4 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 emissary · step 35168 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 emissary · step 35305 · P12 · accrued 1.39 · collected 1.39
+HARVEST seed 1 R2 emissary · step 35657 · P10 · accrued 1.26 · collected 1.26
+HARVEST seed 1 R1 emissary · step 35863 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 emissary · step 36073 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 36118 · P3 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 emissary · step 36252 · P3 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R2 emissary · step 36451 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 36643 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 emissary · step 37212 · P10 · accrued 0.24 · collected 0.24
+HARVEST seed 1 R2 emissary · step 37552 · P6 · accrued 0.54 · collected 0.54
+HARVEST seed 1 R1 emissary · step 37570 · P4 · accrued 0.36 · collected 0.36
+HARVEST seed 1 R1 emissary · step 37803 · P12 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R2 emissary · step 38059 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R2 emissary · step 38252 · P3 · accrued 0.30 · collected 0.30
+HARVEST seed 1 R1 emissary · step 38477 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 38661 · P3 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 38831 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 38999 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 emissary · step 39153 · P10 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 39666 · P12 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R2 emissary · step 39904 · P8 · accrued 0.50 · collected 0.50
+HARVEST seed 1 R1 emissary · step 40158 · P3 · accrued 0.23 · collected 0.23
+HARVEST seed 1 R2 emissary · step 40269 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 emissary · step 40308 · P4 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R1 emissary · step 40338 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 emissary · step 40469 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 40687 · P6 · accrued 0.46 · collected 0.46
+HARVEST seed 1 R2 emissary · step 41068 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 41728 · P7 · accrued 1.14 · collected 1.14
+HARVEST seed 1 R1 emissary · step 42041 · P8 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 emissary · step 42446 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 42494 · P3 · accrued 0.35 · collected 0.35
+HARVEST seed 1 R1 emissary · step 42860 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 42943 · P3 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 emissary · step 43593 · P3 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 43800 · P7 · accrued 0.31 · collected 0.00
+HARVEST seed 1 R2 emissary · step 44665 · P4 · accrued 0.63 · collected 0.00
+HARVEST seed 1 R2 emissary · step 46433 · P4 · accrued 0.76 · collected 0.76
+HARVEST seed 1 R2 emissary · step 46709 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 47002 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 47112 · P8 · accrued 0.61 · collected 0.61
+HARVEST seed 1 R2 emissary · step 48694 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R2 emissary · step 49307 · P8 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R2 emissary · step 50639 · P4 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 51169 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R2 emissary · step 52203 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R1 emissary · step 52707 · P4 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R1 emissary · step 52723 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R2 emissary · step 52810 · P4 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R2 emissary · step 53298 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 emissary · step 53309 · P4 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 emissary · step 53541 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 53788 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 53849 · P4 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R1 emissary · step 53942 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 emissary · step 54769 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 emissary · step 54903 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 55075 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 55445 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 55595 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 55989 · P3 · accrued 1.10 · collected 1.10
+HARVEST seed 1 R2 emissary · step 64073 · P4 · accrued 0.63 · collected 0.63
+HARVEST seed 1 R2 emissary · step 69774 · P8 · accrued 1.71 · collected 1.71
+HARVEST seed 1 R1 emissary · step 74185 · P9 · accrued 3.26 · collected 3.26
+HARVEST seed 1 R1 emissary · step 74994 · P5 · accrued 3.26 · collected 3.26
+HARVEST seed 1 R1 emissary · step 75485 · P6 · accrued 2.96 · collected 2.96
+HARVEST seed 1 R1 emissary · step 75903 · P4 · accrued 0.88 · collected 0.88
+HARVEST seed 1 R1 emissary · step 76136 · P3 · accrued 2.04 · collected 2.04
+HARVEST seed 1 R2 emissary · step 76422 · P8 · accrued 0.91 · collected 0.91
+HARVEST seed 1 R1 emissary · step 76506 · P11 · accrued 3.25 · collected 3.25
+HARVEST seed 1 R2 emissary · step 76549 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 78443 · P3 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 emissary · step 78654 · P4 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 emissary · step 78680 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 emissary · step 78817 · P12 · accrued 3.09 · collected 3.09
+HARVEST seed 1 R1 emissary · step 79375 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 emissary · step 79585 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 79780 · P3 · accrued 0.20 · collected 0.20
+HARVEST seed 1 R1 emissary · step 80738 · P10 · accrued 3.21 · collected 3.21
+HARVEST seed 1 R1 emissary · step 81082 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 emissary · step 81315 · P12 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R1 emissary · step 81989 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 82343 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 emissary · step 82680 · P10 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 82915 · P8 · accrued 0.49 · collected 0.49
+HARVEST seed 1 R2 emissary · step 83042 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 emissary · step 83658 · P3 · accrued 0.56 · collected 0.56
+HARVEST seed 1 R1 emissary · step 83820 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 emissary · step 83850 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 83981 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 1 R1 emissary · step 86001 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R1 emissary · step 86299 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 86788 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 emissary · step 87053 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 emissary · step 87337 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 87677 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 88024 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 emissary · step 88385 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 88768 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 89310 · P4 · accrued 0.46 · collected 0.46
+HARVEST seed 1 R1 emissary · step 89404 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 89408 · P8 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R2 emissary · step 89535 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 89648 · P4 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 emissary · step 89967 · P4 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 emissary · step 90069 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 90965 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 91239 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 91835 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 95313 · P4 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R2 emissary · step 95556 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 95947 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R2 emissary · step 97517 · P4 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 97992 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 98373 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R2 emissary · step 98440 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 98683 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 98936 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 99369 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 102012 · P8 · accrued 0.27 · collected 0.27
+HARVEST seed 1 R2 emissary · step 102139 · P4 · accrued 0.30 · collected 0.30
+HARVEST seed 1 R2 emissary · step 108505 · P8 · accrued 0.48 · collected 0.48
+HARVEST seed 1 R2 emissary · step 108632 · P4 · accrued 0.55 · collected 0.55
+HARVEST seed 1 R2 emissary · step 114998 · P8 · accrued 0.77 · collected 0.77
+HARVEST seed 1 R2 emissary · step 115125 · P4 · accrued 0.55 · collected 0.55
+HARVEST seed 1 R1 emissary · step 118279 · P9 · accrued 3.29 · collected 3.29
+HARVEST seed 1 R1 emissary · step 119149 · P5 · accrued 3.29 · collected 3.29
+HARVEST seed 1 R1 emissary · step 119565 · P6 · accrued 3.29 · collected 3.29
+HARVEST seed 1 R1 emissary · step 119983 · P4 · accrued 0.37 · collected 0.37
+HARVEST seed 1 R1 emissary · step 120178 · P3 · accrued 3.04 · collected 3.04
+HARVEST seed 1 R1 emissary · step 120651 · P11 · accrued 3.27 · collected 3.27
+HARVEST seed 1 R2 emissary · step 120900 · P8 · accrued 0.82 · collected 0.82
+HARVEST seed 1 R2 emissary · step 121786 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 122348 · P3 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R2 emissary · step 122515 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 emissary · step 122600 · P4 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 emissary · step 122626 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 emissary · step 122763 · P12 · accrued 2.98 · collected 2.98
+HARVEST seed 1 R2 emissary · step 123204 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 emissary · step 123321 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 emissary · step 123531 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R1 emissary · step 123699 · P3 · accrued 0.21 · collected 0.21
+HARVEST seed 1 R1 emissary · step 124669 · P10 · accrued 3.22 · collected 3.22
+HARVEST seed 1 R1 emissary · step 125028 · P4 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R1 emissary · step 125261 · P12 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R1 emissary · step 125935 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 126289 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 emissary · step 126611 · P10 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R1 emissary · step 127572 · P3 · accrued 0.56 · collected 0.56
+HARVEST seed 1 R1 emissary · step 127766 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 emissary · step 127796 · P8 · accrued 0.61 · collected 0.61
+HARVEST seed 1 R1 emissary · step 127927 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 1 R2 emissary · step 128937 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R2 emissary · step 129201 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 129457 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 129591 · P8 · accrued 0.27 · collected 0.27
+HARVEST seed 1 R1 emissary · step 129968 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 emissary · step 130266 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 130289 · P8 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 emissary · step 130755 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 emissary · step 131020 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R2 emissary · step 131162 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 emissary · step 131304 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 131644 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 131660 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 emissary · step 131991 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R2 emissary · step 132091 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 132336 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 132352 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 132580 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 132612 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 132735 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R2 emissary · step 133162 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 emissary · step 133277 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 emissary · step 133371 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 emissary · step 133615 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 133886 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 emissary · step 133934 · P4 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R1 emissary · step 134036 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 134339 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 emissary · step 134932 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R2 emissary · step 134983 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R1 emissary · step 135206 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R2 emissary · step 135348 · P4 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 emissary · step 135802 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 141071 · P4 · accrued 0.45 · collected 0.45
+HARVEST seed 1 R2 emissary · step 141302 · P3 · accrued 1.66 · collected 1.66
+HARVEST seed 1 R2 emissary · step 142056 · P8 · accrued 0.49 · collected 0.49
+HARVEST seed 1 R2 emissary · step 142360 · P12 · accrued 1.37 · collected 1.37
+HARVEST seed 1 R2 emissary · step 142974 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 143253 · P3 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 143995 · P4 · accrued 0.43 · collected 0.43
+HARVEST seed 2 R2 rocketeer · step 897 · P11 · accrued 0.80 · collected 0.80
+HARVEST seed 2 R1 emissary · step 971 · P9 · accrued 0.79 · collected 0.79
+HARVEST seed 2 R1 emissary · step 1751 · P11 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R2 rocketeer · step 2093 · P11 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 emissary · step 2183 · P1 · accrued 0.95 · collected 0.95
+HARVEST seed 2 R2 rocketeer · step 2831 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 3303 · P8 · accrued 1.06 · collected 1.06
+HARVEST seed 2 R1 emissary · step 3584 · P10 · accrued 1.12 · collected 1.12
+HARVEST seed 2 R2 rocketeer · step 3779 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R2 rocketeer · step 4235 · P11 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R1 emissary · step 4591 · P0 · accrued 1.23 · collected 1.23
+HARVEST seed 2 R2 rocketeer · step 4859 · P9 · accrued 0.56 · collected 0.56
+HARVEST seed 2 R1 emissary · step 5659 · P12 · accrued 1.34 · collected 1.34
+HARVEST seed 2 R2 rocketeer · step 6149 · P11 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R1 emissary · step 6507 · P0 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R2 rocketeer · step 6900 · P11 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 7016 · P7 · accrued 1.11 · collected 1.11
+HARVEST seed 2 R2 rocketeer · step 7420 · P1 · accrued 0.67 · collected 0.67
+HARVEST seed 2 R1 emissary · step 7724 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 emissary · step 8098 · P4 · accrued 1.58 · collected 1.58
+HARVEST seed 2 R2 rocketeer · step 8409 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 8469 · P6 · accrued 1.62 · collected 1.62
+HARVEST seed 2 R1 emissary · step 8659 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 8697 · P10 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R2 rocketeer · step 8990 · P5 · accrued 1.67 · collected 1.67
+HARVEST seed 2 R2 rocketeer · step 9199 · P10 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 9381 · P1 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R2 rocketeer · step 9498 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 11324 · P8 · accrued 1.02 · collected 1.02
+HARVEST seed 2 R2 rocketeer · step 11666 · P6 · accrued 0.47 · collected 0.47
+HARVEST seed 2 R1 emissary · step 12123 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 12678 · P1 · accrued 0.40 · collected 0.40
+HARVEST seed 2 R2 rocketeer · step 12729 · P7 · accrued 0.37 · collected 0.37
+HARVEST seed 2 R1 emissary · step 13100 · P10 · accrued 0.57 · collected 0.57
+HARVEST seed 2 R1 emissary · step 13729 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 14094 · P6 · accrued 0.36 · collected 0.36
+HARVEST seed 2 R2 rocketeer · step 14146 · P12 · accrued 1.13 · collected 1.13
+HARVEST seed 2 R2 rocketeer · step 14753 · P0 · accrued 1.10 · collected 1.10
+HARVEST seed 2 R2 rocketeer · step 15212 · P6 · accrued 0.17 · collected 0.17
+HARVEST seed 2 R1 emissary · step 15263 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 15448 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 2 R1 emissary · step 15650 · P0 · accrued 0.14 · collected 0.14
+HARVEST seed 2 R1 emissary · step 15856 · P4 · accrued 1.05 · collected 1.05
+HARVEST seed 2 R2 rocketeer · step 16287 · P8 · accrued 0.60 · collected 0.60
+HARVEST seed 2 R2 rocketeer · step 16647 · P11 · accrued 1.27 · collected 1.27
+HARVEST seed 2 R1 emissary · step 16778 · P7 · accrued 0.30 · collected 0.30
+HARVEST seed 2 R1 emissary · step 18379 · P4 · accrued 0.38 · collected 0.38
+HARVEST seed 2 R1 emissary · step 18817 · P6 · accrued 0.49 · collected 0.49
+HARVEST seed 2 R2 rocketeer · step 19135 · P11 · accrued 0.37 · collected 0.37
+HARVEST seed 2 R2 rocketeer · step 19486 · P8 · accrued 0.47 · collected 0.47
+HARVEST seed 2 R1 emissary · step 19712 · P6 · accrued 0.14 · collected 0.14
+HARVEST seed 2 R1 emissary · step 19955 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 20659 · P10 · accrued 1.02 · collected 1.02
+HARVEST seed 2 R2 rocketeer · step 22160 · P11 · accrued 0.45 · collected 0.45
+HARVEST seed 2 R1 emissary · step 22281 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 23041 · P6 · accrued 0.49 · collected 0.49
+HARVEST seed 2 R1 emissary · step 23687 · P6 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R2 rocketeer · step 23944 · P11 · accrued 0.27 · collected 0.27
+HARVEST seed 2 R1 emissary · step 24156 · P0 · accrued 1.13 · collected 1.13
+HARVEST seed 2 R2 rocketeer · step 24952 · P8 · accrued 0.66 · collected 0.66
+HARVEST seed 2 R2 rocketeer · step 25342 · P11 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R1 emissary · step 25835 · P6 · accrued 0.32 · collected 0.32
+HARVEST seed 2 R1 emissary · step 25954 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 26103 · P9 · accrued 2.26 · collected 2.26
+HARVEST seed 2 R1 emissary · step 26948 · P6 · accrued 0.17 · collected 0.17
+HARVEST seed 2 R1 emissary · step 27485 · P4 · accrued 1.20 · collected 1.20
+HARVEST seed 2 R1 emissary · step 28273 · P7 · accrued 0.80 · collected 0.80
+HARVEST seed 2 R2 rocketeer · step 29678 · P11 · accrued 0.62 · collected 0.62
+HARVEST seed 2 R1 emissary · step 29873 · P7 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R2 rocketeer · step 30375 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 30398 · P4 · accrued 0.43 · collected 0.43
+HARVEST seed 2 R1 emissary · step 30860 · P6 · accrued 0.57 · collected 0.57
+HARVEST seed 2 R1 emissary · step 31000 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 31090 · P8 · accrued 0.85 · collected 0.85
+HARVEST seed 2 R1 emissary · step 31270 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 31773 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R2 rocketeer · step 31863 · P11 · accrued 0.23 · collected 0.23
+HARVEST seed 2 R1 emissary · step 31981 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 32737 · P11 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R1 emissary · step 32923 · P10 · accrued 1.46 · collected 1.46
+HARVEST seed 2 R1 emissary · step 33201 · P5 · accrued 2.45 · collected 2.45
+HARVEST seed 2 R2 rocketeer · step 33270 · P1 · accrued 2.21 · collected 2.21
+HARVEST seed 2 R1 emissary · step 33694 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 34849 · P10 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R2 rocketeer · step 35197 · P10 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 emissary · step 35884 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 36279 · P0 · accrued 1.51 · collected 1.51
+HARVEST seed 2 R1 emissary · step 36813 · P6 · accrued 0.71 · collected 0.71
+HARVEST seed 2 R1 emissary · step 37308 · P4 · accrued 0.95 · collected 0.95
+HARVEST seed 2 R2 rocketeer · step 37333 · P12 · accrued 2.38 · collected 2.38
+HARVEST seed 2 R2 rocketeer · step 38194 · P0 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R2 rocketeer · step 38714 · P7 · accrued 0.63 · collected 0.63
+HARVEST seed 2 R2 rocketeer · step 39397 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R2 rocketeer · step 39788 · P4 · accrued 0.20 · collected 0.20
+HARVEST seed 2 R2 rocketeer · step 40194 · P6 · accrued 0.49 · collected 0.49
+HARVEST seed 2 R2 rocketeer · step 40401 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 42594 · P11 · accrued 1.28 · collected 1.28
+HARVEST seed 2 R2 rocketeer · step 43323 · P8 · accrued 1.52 · collected 1.52
+HARVEST seed 2 R1 emissary · step 43326 · P6 · accrued 0.46 · collected 0.46
+HARVEST seed 2 R1 emissary · step 43521 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 43936 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R2 rocketeer · step 44030 · P1 · accrued 1.29 · collected 1.29
+HARVEST seed 2 R1 emissary · step 44423 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 44701 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 44716 · P5 · accrued 1.45 · collected 1.45
+HARVEST seed 2 R1 emissary · step 44793 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R2 rocketeer · step 44924 · P10 · accrued 1.26 · collected 1.26
+HARVEST seed 2 R2 rocketeer · step 45173 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 45653 · P6 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R1 emissary · step 46450 · P4 · accrued 0.75 · collected 0.75
+HARVEST seed 2 R1 emissary · step 46989 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 47414 · P0 · accrued 1.21 · collected 1.21
+HARVEST seed 2 R1 emissary · step 47821 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R2 rocketeer · step 47877 · P6 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R2 rocketeer · step 48024 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 48420 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 49103 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 49182 · P4 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R1 emissary · step 49699 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 49814 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 50368 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R2 rocketeer · step 51054 · P0 · accrued 0.53 · collected 0.53
+HARVEST seed 2 R2 rocketeer · step 51239 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R1 emissary · step 52248 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 52375 · P4 · accrued 0.02 · collected 0.02
+HARVEST seed 2 R2 rocketeer · step 53426 · P6 · accrued 0.53 · collected 0.53
+HARVEST seed 2 R1 emissary · step 53474 · P7 · accrued 0.96 · collected 0.96
+HARVEST seed 2 R2 rocketeer · step 54517 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 54809 · P6 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R1 emissary · step 54848 · P4 · accrued 0.37 · collected 0.37
+HARVEST seed 2 R1 emissary · step 55510 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 55684 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 56243 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 56691 · P6 · accrued 0.03 · collected 0.03
+HARVEST seed 2 R1 emissary · step 57699 · P4 · accrued 0.42 · collected 0.42
+HARVEST seed 2 R1 emissary · step 58465 · P0 · accrued 1.01 · collected 1.01
+HARVEST seed 2 R1 emissary · step 58880 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 2 R1 emissary · step 59387 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 60821 · P7 · accrued 0.53 · collected 0.53
+HARVEST seed 2 R1 emissary · step 61296 · P7 · accrued 0.04 · collected 0.04
+HARVEST seed 2 R1 emissary · step 61929 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 emissary · step 62382 · P7 · accrued 0.04 · collected 0.04
+HARVEST seed 2 R1 emissary · step 64039 · P7 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R1 emissary · step 64513 · P4 · accrued 0.73 · collected 0.73
+HARVEST seed 2 R1 emissary · step 64924 · P6 · accrued 0.89 · collected 0.89
+HARVEST seed 2 R1 emissary · step 65079 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 65606 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 66020 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 66987 · P10 · accrued 2.31 · collected 2.31
+HARVEST seed 2 R1 emissary · step 67908 · P1 · accrued 2.43 · collected 2.43
+HARVEST seed 2 R1 emissary · step 69295 · P11 · accrued 2.59 · collected 2.59
+HARVEST seed 2 R1 emissary · step 70274 · P8 · accrued 2.60 · collected 2.60
+HARVEST seed 2 R1 emissary · step 71080 · P11 · accrued 0.27 · collected 0.27
+HARVEST seed 2 R1 emissary · step 71643 · P9 · accrued 3.30 · collected 3.30
+HARVEST seed 2 R1 emissary · step 73733 · P11 · accrued 0.39 · collected 0.39
+HARVEST seed 2 R1 emissary · step 74618 · P11 · accrued 0.14 · collected 0.14
+HARVEST seed 2 R2 rocketeer · step 74626 · P11 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 75125 · P1 · accrued 0.98 · collected 0.98
+HARVEST seed 2 R2 rocketeer · step 75945 · P11 · accrued 0.20 · collected 0.20
+HARVEST seed 2 R2 rocketeer · step 76700 · P11 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 77821 · P8 · accrued 0.94 · collected 0.94
+HARVEST seed 2 R2 rocketeer · step 78089 · P11 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R2 rocketeer · step 78456 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R1 emissary · step 78565 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 2 R1 emissary · step 79340 · P1 · accrued 0.46 · collected 0.46
+HARVEST seed 2 R1 emissary · step 79591 · P10 · accrued 1.56 · collected 1.56
+HARVEST seed 2 R2 rocketeer · step 79716 · P11 · accrued 0.25 · collected 0.25
+HARVEST seed 2 R1 emissary · step 79868 · P5 · accrued 2.99 · collected 2.99
+HARVEST seed 2 R1 emissary · step 80299 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 80632 · P11 · accrued 0.14 · collected 0.14
+HARVEST seed 2 R1 emissary · step 80664 · P6 · accrued 1.74 · collected 1.74
+HARVEST seed 2 R2 rocketeer · step 81440 · P11 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 81833 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 82018 · P6 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R1 emissary · step 82181 · P0 · accrued 2.42 · collected 2.42
+HARVEST seed 2 R2 rocketeer · step 82275 · P11 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R1 emissary · step 82418 · P4 · accrued 2.01 · collected 2.01
+HARVEST seed 2 R1 emissary · step 83348 · P7 · accrued 1.26 · collected 1.26
+HARVEST seed 2 R2 rocketeer · step 83368 · P9 · accrued 1.40 · collected 1.40
+HARVEST seed 2 R1 emissary · step 84929 · P7 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 85454 · P4 · accrued 0.45 · collected 0.45
+HARVEST seed 2 R1 emissary · step 85885 · P6 · accrued 0.56 · collected 0.56
+HARVEST seed 2 R2 rocketeer · step 85933 · P11 · accrued 0.53 · collected 0.00
+HARVEST seed 2 R1 emissary · step 86056 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 86231 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R2 rocketeer · step 86552 · P8 · accrued 1.07 · collected 0.00
+HARVEST seed 2 R1 emissary · step 86786 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R1 emissary · step 87037 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 87978 · P10 · accrued 1.12 · collected 1.12
+HARVEST seed 2 R1 emissary · step 88233 · P5 · accrued 1.11 · collected 1.11
+HARVEST seed 2 R2 rocketeer · step 88326 · P11 · accrued 0.84 · collected 0.00
+HARVEST seed 2 R1 emissary · step 88750 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 89634 · P8 · accrued 1.40 · collected 0.00
+HARVEST seed 2 R1 emissary · step 89905 · P10 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R1 emissary · step 90940 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 91777 · P11 · accrued 1.24 · collected 0.00
+HARVEST seed 2 R1 emissary · step 91856 · P6 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R1 emissary · step 92364 · P4 · accrued 0.95 · collected 0.95
+HARVEST seed 2 R2 rocketeer · step 93173 · P1 · accrued 1.67 · collected 0.00
+HARVEST seed 2 R1 emissary · step 94542 · P6 · accrued 0.40 · collected 0.40
+HARVEST seed 2 R1 emissary · step 94743 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 94960 · P10 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R1 emissary · step 95150 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R1 emissary · step 95639 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 95923 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 96003 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R2 rocketeer · step 96032 · P0 · accrued 1.67 · collected 1.67
+HARVEST seed 2 R2 rocketeer · step 97086 · P12 · accrued 3.61 · collected 3.61
+HARVEST seed 2 R1 emissary · step 97672 · P4 · accrued 0.67 · collected 0.67
+HARVEST seed 2 R2 rocketeer · step 97947 · P0 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R1 emissary · step 98211 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R2 rocketeer · step 98467 · P7 · accrued 0.93 · collected 0.93
+HARVEST seed 2 R1 emissary · step 98636 · P0 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 99043 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R2 rocketeer · step 99150 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R2 rocketeer · step 99541 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R2 rocketeer · step 99938 · P6 · accrued 0.57 · collected 0.57
+HARVEST seed 2 R2 rocketeer · step 100154 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 100325 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 100921 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 101036 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 101590 · P4 · accrued 0.31 · collected 0.31
+HARVEST seed 2 R2 rocketeer · step 102347 · P11 · accrued 2.17 · collected 2.17
+HARVEST seed 2 R2 rocketeer · step 102943 · P8 · accrued 2.46 · collected 2.46
+HARVEST seed 2 R1 emissary · step 103470 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 2 R2 rocketeer · step 103794 · P1 · accrued 2.42 · collected 2.42
+HARVEST seed 2 R2 rocketeer · step 104496 · P5 · accrued 1.88 · collected 1.88
+HARVEST seed 2 R1 emissary · step 104696 · P7 · accrued 0.41 · collected 0.41
+HARVEST seed 2 R2 rocketeer · step 104713 · P10 · accrued 1.27 · collected 1.27
+HARVEST seed 2 R2 rocketeer · step 104926 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 105405 · P6 · accrued 0.63 · collected 0.63
+HARVEST seed 2 R1 emissary · step 106070 · P4 · accrued 0.39 · collected 0.39
+HARVEST seed 2 R1 emissary · step 106732 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 106906 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 107465 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 107913 · P6 · accrued 0.03 · collected 0.03
+HARVEST seed 2 R1 emissary · step 108921 · P4 · accrued 0.42 · collected 0.42
+HARVEST seed 2 R1 emissary · step 109687 · P0 · accrued 1.40 · collected 1.40
+HARVEST seed 2 R1 emissary · step 110102 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 2 R1 emissary · step 110609 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 112043 · P7 · accrued 0.53 · collected 0.53
+HARVEST seed 2 R1 emissary · step 112518 · P7 · accrued 0.04 · collected 0.04
+HARVEST seed 2 R1 emissary · step 113151 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 emissary · step 113604 · P7 · accrued 0.04 · collected 0.04
+HARVEST seed 2 R2 rocketeer · step 114923 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 115145 · P7 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R2 rocketeer · step 115310 · P6 · accrued 0.57 · collected 0.57
+HARVEST seed 2 R1 emissary · step 115619 · P4 · accrued 0.71 · collected 0.71
+HARVEST seed 2 R1 emissary · step 116030 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 116185 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 116323 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 emissary · step 116712 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 117126 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R2 rocketeer · step 117280 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 117607 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R1 emissary · step 118105 · P10 · accrued 1.63 · collected 1.63
+HARVEST seed 2 R2 rocketeer · step 118175 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R2 rocketeer · step 118332 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 118703 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 emissary · step 118963 · P1 · accrued 1.79 · collected 1.79
+HARVEST seed 2 R2 rocketeer · step 119563 · P6 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R2 rocketeer · step 120153 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R1 emissary · step 120401 · P11 · accrued 2.02 · collected 2.02
+HARVEST seed 2 R2 rocketeer · step 120871 · P4 · accrued 0.74 · collected 0.74
+HARVEST seed 2 R1 emissary · step 121363 · P8 · accrued 2.05 · collected 2.05
+HARVEST seed 2 R2 rocketeer · step 121677 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 122186 · P11 · accrued 0.27 · collected 0.27
+HARVEST seed 2 R1 emissary · step 122811 · P9 · accrued 3.11 · collected 3.11
+HARVEST seed 2 R1 emissary · step 124639 · P11 · accrued 0.37 · collected 0.37
+HARVEST seed 2 R1 emissary · step 125213 · P8 · accrued 0.56 · collected 0.56
+HARVEST seed 2 R1 emissary · step 126865 · P11 · accrued 0.33 · collected 0.33
+HARVEST seed 2 R1 emissary · step 128079 · P11 · accrued 0.19 · collected 0.19
+HARVEST seed 2 R2 rocketeer · step 128228 · P7 · accrued 0.90 · collected 0.90
+HARVEST seed 2 R1 emissary · step 129264 · P8 · accrued 0.59 · collected 0.59
+HARVEST seed 2 R2 rocketeer · step 129578 · P7 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R1 emissary · step 129700 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R1 emissary · step 130216 · P11 · accrued 0.32 · collected 0.32
+HARVEST seed 2 R2 rocketeer · step 131281 · P4 · accrued 0.93 · collected 0.93
+HARVEST seed 2 R1 emissary · step 132242 · P11 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R2 rocketeer · step 132519 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 2 R1 emissary · step 132661 · P8 · accrued 0.44 · collected 0.44
+HARVEST seed 2 R2 rocketeer · step 133127 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R2 rocketeer · step 133578 · P0 · accrued 2.43 · collected 2.43
+HARVEST seed 2 R2 rocketeer · step 133773 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R1 emissary · step 134245 · P11 · accrued 0.30 · collected 0.30
+HARVEST seed 2 R2 rocketeer · step 135326 · P4 · accrued 0.24 · collected 0.24
+HARVEST seed 2 R1 emissary · step 135379 · P1 · accrued 1.89 · collected 1.89
+HARVEST seed 2 R2 rocketeer · step 136341 · P6 · accrued 1.87 · collected 1.87
+HARVEST seed 2 R2 rocketeer · step 136726 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 137002 · P6 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R1 emissary · step 137172 · P8 · accrued 0.65 · collected 0.65
+HARVEST seed 2 R2 rocketeer · step 137750 · P6 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 emissary · step 137915 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 emissary · step 138600 · P1 · accrued 0.40 · collected 0.40
+HARVEST seed 2 R1 emissary · step 138943 · P10 · accrued 2.23 · collected 2.23
+HARVEST seed 2 R2 rocketeer · step 139472 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 139651 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 140008 · P6 · accrued 0.22 · collected 0.22
+HARVEST seed 2 R1 emissary · step 140016 · P6 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 140872 · P6 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R2 rocketeer · step 141045 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 emissary · step 141185 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 141280 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R1 emissary · step 141370 · P6 · accrued 0.01 · collected 0.01
+HARVEST seed 2 R1 emissary · step 141533 · P0 · accrued 1.07 · collected 1.07
+HARVEST seed 2 R1 emissary · step 141770 · P4 · accrued 0.89 · collected 0.89
+HARVEST seed 2 R2 rocketeer · step 141992 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 142305 · P6 · accrued 0.14 · collected 0.14
+HARVEST seed 2 R1 emissary · step 142700 · P7 · accrued 0.90 · collected 0.90
+HARVEST seed 2 R2 rocketeer · step 142998 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 143242 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 143380 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R2 rocketeer · step 143919 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 343 · P12 · accrued 0.73 · collected 0.73
+HARVEST seed 3 R1 emissary · step 593 · P8 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 emissary · step 1016 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 1139 · P9 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 emissary · step 1209 · P5 · accrued 0.84 · collected 0.84
+HARVEST seed 3 R1 emissary · step 1440 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 1634 · P6 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R1 emissary · step 2101 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 2238 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 2295 · P2 · accrued -3.00 · collected -3.00
+HARVEST seed 3 R2 emissary · step 2370 · P7 · accrued 0.97 · collected 0.97
+HARVEST seed 3 R2 emissary · step 3114 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 3253 · P5 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 3328 · P12 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 3644 · P12 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 3765 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 4087 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 4190 · P0 · accrued 1.18 · collected 1.18
+HARVEST seed 3 R1 emissary · step 4471 · P5 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R2 emissary · step 4634 · P0 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 4855 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 5219 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 5391 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 5904 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 emissary · step 5950 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 6266 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 6444 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 6699 · P7 · accrued 0.62 · collected 0.62
+HARVEST seed 3 R2 emissary · step 6811 · P1 · accrued 1.44 · collected 1.44
+HARVEST seed 3 R2 emissary · step 7460 · P10 · accrued 1.52 · collected 1.52
+HARVEST seed 3 R2 emissary · step 7675 · P11 · accrued 1.54 · collected 1.54
+HARVEST seed 3 R1 emissary · step 8582 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 emissary · step 8833 · P8 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 emissary · step 9255 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 9445 · P5 · accrued 0.59 · collected 0.59
+HARVEST seed 3 R1 emissary · step 9679 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 9868 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 10341 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 10476 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 10831 · P7 · accrued 0.51 · collected 0.51
+HARVEST seed 3 R2 emissary · step 11360 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 11536 · P5 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 12006 · P6 · accrued 1.33 · collected 1.33
+HARVEST seed 3 R2 emissary · step 12177 · P9 · accrued 0.78 · collected 0.78
+HARVEST seed 3 R1 emissary · step 12225 · P12 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 emissary · step 12346 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R2 emissary · step 12391 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R2 emissary · step 12578 · P10 · accrued 0.72 · collected 0.72
+HARVEST seed 3 R1 emissary · step 12668 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 13052 · P5 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R2 emissary · step 13077 · P4 · accrued 2.01 · collected 2.01
+HARVEST seed 3 R1 emissary · step 13436 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 13800 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 13972 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 14273 · P6 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 emissary · step 14485 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 emissary · step 14531 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 14847 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 15025 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R2 emissary · step 15182 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 emissary · step 15280 · P7 · accrued 0.64 · collected 0.64
+HARVEST seed 3 R2 emissary · step 15334 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R2 emissary · step 15389 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R2 emissary · step 16537 · P7 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R2 emissary · step 16669 · P12 · accrued 0.20 · collected 0.20
+HARVEST seed 3 R1 emissary · step 16824 · P12 · accrued 0.02 · collected 0.02
+HARVEST seed 3 R1 emissary · step 17075 · P8 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R2 emissary · step 17232 · P6 · accrued 0.44 · collected 0.44
+HARVEST seed 3 R1 emissary · step 17497 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 17687 · P5 · accrued 0.37 · collected 0.37
+HARVEST seed 3 R2 emissary · step 17910 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 17921 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 18583 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 18718 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 19713 · P10 · accrued 0.97 · collected 0.97
+HARVEST seed 3 R1 emissary · step 20301 · P12 · accrued 0.36 · collected 0.36
+HARVEST seed 3 R2 emissary · step 20383 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 20422 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 20744 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 21128 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 emissary · step 21512 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 21876 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 22048 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 22561 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 emissary · step 22607 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 22923 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 23101 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 23356 · P7 · accrued 0.93 · collected 0.93
+HARVEST seed 3 R1 emissary · step 25174 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 25392 · P8 · accrued 0.37 · collected 0.37
+HARVEST seed 3 R1 emissary · step 25710 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 25844 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 25957 · P5 · accrued 0.57 · collected 0.57
+HARVEST seed 3 R2 emissary · step 26229 · P10 · accrued 0.90 · collected 0.90
+HARVEST seed 3 R1 emissary · step 26318 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 26826 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R2 emissary · step 26956 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 26960 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R1 emissary · step 27087 · P5 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 27516 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 27565 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 27944 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 28103 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 29902 · P12 · accrued 0.35 · collected 0.35
+HARVEST seed 3 R1 emissary · step 30014 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 30460 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 30466 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 30615 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 emissary · step 30895 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 31055 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 31281 · P7 · accrued 1.00 · collected 1.00
+HARVEST seed 3 R1 emissary · step 31655 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 31827 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 32121 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 32715 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 32860 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 33060 · P10 · accrued 0.94 · collected 0.94
+HARVEST seed 3 R1 emissary · step 33175 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 33339 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 33523 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 33860 · P10 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R2 emissary · step 34590 · P10 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R2 emissary · step 35266 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 35476 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 emissary · step 35694 · P8 · accrued 0.37 · collected 0.37
+HARVEST seed 3 R1 emissary · step 36012 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 36146 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 36259 · P5 · accrued 0.66 · collected 0.66
+HARVEST seed 3 R1 emissary · step 36620 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 37128 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 37262 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R1 emissary · step 37389 · P5 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 37818 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 37867 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 38246 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 38405 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 39997 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 emissary · step 40109 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 40555 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 40561 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 40710 · P5 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 emissary · step 40990 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 41150 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 41376 · P7 · accrued 0.98 · collected 0.98
+HARVEST seed 3 R2 emissary · step 41401 · P10 · accrued 0.93 · collected 0.93
+HARVEST seed 3 R1 emissary · step 41750 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 41922 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 42213 · P10 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 emissary · step 42216 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 42810 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R2 emissary · step 42906 · P10 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 42955 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 43270 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 43434 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 43618 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 43638 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 45400 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R1 emissary · step 45605 · P8 · accrued 0.35 · collected 0.35
+HARVEST seed 3 R1 emissary · step 45889 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 3 R1 emissary · step 46048 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 46496 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 46925 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 47126 · P5 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 emissary · step 47295 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 emissary · step 47591 · P7 · accrued 0.50 · collected 0.50
+HARVEST seed 3 R1 emissary · step 47890 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 48296 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 emissary · step 48311 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 48409 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 48778 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 48854 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 49011 · P5 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R2 emissary · step 49749 · P10 · accrued 0.94 · collected 0.94
+HARVEST seed 3 R2 emissary · step 50577 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 50597 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 emissary · step 50709 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 51155 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 51161 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 51310 · P5 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 emissary · step 51590 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 51750 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 51976 · P7 · accrued 0.63 · collected 0.63
+HARVEST seed 3 R2 emissary · step 52011 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 52350 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 52522 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 52816 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 53410 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 53555 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 53870 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 54034 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 54218 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 emissary · step 56114 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 56319 · P8 · accrued 0.36 · collected 0.36
+HARVEST seed 3 R1 emissary · step 56603 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 3 R1 emissary · step 56762 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 57210 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 57639 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 57840 · P5 · accrued 0.77 · collected 0.77
+HARVEST seed 3 R1 emissary · step 58009 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R2 emissary · step 58122 · P10 · accrued 1.02 · collected 1.02
+HARVEST seed 3 R1 emissary · step 58305 · P7 · accrued 0.51 · collected 0.51
+HARVEST seed 3 R1 emissary · step 58604 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R2 emissary · step 58950 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 59010 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 emissary · step 59025 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 59123 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 59492 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 59568 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 59725 · P5 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R2 emissary · step 60384 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 61197 · P12 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 emissary · step 61309 · P8 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 emissary · step 61755 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 61761 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 61910 · P5 · accrued 0.25 · collected 0.25
+HARVEST seed 3 R1 emissary · step 62190 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 62350 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 62576 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 3 R1 emissary · step 62950 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 63122 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 63416 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 64010 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 64155 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 64470 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 64634 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 64818 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 66494 · P10 · accrued 1.02 · collected 1.02
+HARVEST seed 3 R1 emissary · step 66828 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 67033 · P8 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 emissary · step 67317 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 3 R2 emissary · step 67322 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 67476 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 67924 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 68353 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 68554 · P5 · accrued 0.79 · collected 0.79
+HARVEST seed 3 R1 emissary · step 68723 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R2 emissary · step 68756 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 69019 · P7 · accrued 0.52 · collected 0.52
+HARVEST seed 3 R1 emissary · step 69318 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 69724 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 emissary · step 69739 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 69837 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 70206 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 70282 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 70439 · P5 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 72302 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 72414 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 emissary · step 72860 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 72866 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 73015 · P5 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 73295 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 73455 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 73681 · P7 · accrued 0.67 · collected 0.67
+HARVEST seed 3 R1 emissary · step 74055 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 74227 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 74521 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 74668 · P10 · accrued 1.00 · collected 1.00
+HARVEST seed 3 R1 emissary · step 75115 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 75260 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 75308 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 75575 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 75739 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 75923 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 emissary · step 77954 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 78159 · P8 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 emissary · step 78443 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 3 R1 emissary · step 78602 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 79050 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 79479 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 79680 · P5 · accrued 0.79 · collected 0.79
+HARVEST seed 3 R1 emissary · step 79849 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 emissary · step 80145 · P7 · accrued 0.52 · collected 0.52
+HARVEST seed 3 R1 emissary · step 80444 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 80850 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 emissary · step 80865 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 80963 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 81332 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 81408 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 81565 · P5 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 83406 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 83518 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 emissary · step 83964 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 83970 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 84119 · P5 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 84399 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 84559 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 84785 · P7 · accrued 0.66 · collected 0.66
+HARVEST seed 3 R1 emissary · step 85159 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 85201 · P10 · accrued 1.35 · collected 1.35
+HARVEST seed 3 R1 emissary · step 85331 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 85625 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 85841 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 86219 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 86364 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 86679 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 86843 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 87027 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 emissary · step 89080 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 89285 · P8 · accrued 0.39 · collected 0.39
+HARVEST seed 3 R1 emissary · step 89569 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 3 R1 emissary · step 89728 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 90176 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 90605 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 90806 · P5 · accrued 0.79 · collected 0.79
+HARVEST seed 3 R1 emissary · step 90975 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 emissary · step 91271 · P7 · accrued 0.52 · collected 0.52
+HARVEST seed 3 R1 emissary · step 91570 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 91976 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 emissary · step 91991 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 92089 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 emissary · step 92458 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 92534 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 92691 · P5 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 emissary · step 94510 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 94618 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 emissary · step 95047 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 95102 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 95219 · P5 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 95495 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 95651 · P10 · accrued 1.34 · collected 1.34
+HARVEST seed 3 R1 emissary · step 95927 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R2 emissary · step 96471 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 96517 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 97103 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 3 R2 emissary · step 97103 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 97115 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 97520 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 97668 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 97926 · P7 · accrued 0.92 · collected 0.92
+HARVEST seed 3 R1 emissary · step 98269 · P5 · accrued 0.45 · collected 0.45
+HARVEST seed 3 R1 emissary · step 98452 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 98726 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 99302 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 99459 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 99767 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 99933 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 100117 · P7 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 101763 · P12 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 101994 · P8 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 102425 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 102582 · P5 · accrued 0.62 · collected 0.62
+HARVEST seed 3 R1 emissary · step 102846 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 103484 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 103613 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 103960 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 104401 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 104421 · P12 · accrued 0.24 · collected 0.24
+HARVEST seed 3 R1 emissary · step 104559 · P5 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 104899 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 105325 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 105412 · P12 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 105489 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 105812 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 105889 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 106236 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 106401 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 106783 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 106994 · P10 · accrued 1.35 · collected 1.35
+HARVEST seed 3 R1 emissary · step 107030 · P7 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R1 emissary · step 107740 · P5 · accrued 0.20 · collected 0.20
+HARVEST seed 3 R1 emissary · step 107767 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R2 emissary · step 107814 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 108113 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 108196 · P12 · accrued 0.21 · collected 0.21
+HARVEST seed 3 R1 emissary · step 108316 · P5 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R2 emissary · step 108446 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 110158 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R1 emissary · step 110266 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 emissary · step 110695 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 110750 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 110867 · P5 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 111143 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 111575 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 112165 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 112751 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 3 R1 emissary · step 112763 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 113168 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 emissary · step 113316 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 113574 · P7 · accrued 0.90 · collected 0.90
+HARVEST seed 3 R1 emissary · step 113917 · P5 · accrued 0.45 · collected 0.45
+HARVEST seed 3 R1 emissary · step 114100 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 114286 · P10 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R1 emissary · step 114374 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 114950 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R2 emissary · step 115106 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 115107 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 115415 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 115581 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 115738 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 115765 · P7 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 117421 · P12 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 emissary · step 117652 · P8 · accrued 0.33 · collected 0.33
+HARVEST seed 3 R1 emissary · step 118083 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 118240 · P5 · accrued 0.62 · collected 0.62
+HARVEST seed 3 R1 emissary · step 118504 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 119142 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 119271 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 119618 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 120059 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 120079 · P12 · accrued 0.24 · collected 0.24
+HARVEST seed 3 R1 emissary · step 120217 · P5 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 120557 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 120983 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 121070 · P12 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 121147 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 121470 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 121547 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 121894 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 122059 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 122441 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 122688 · P7 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R1 emissary · step 123398 · P5 · accrued 0.20 · collected 0.20
+HARVEST seed 3 R1 emissary · step 123425 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 123771 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 emissary · step 123854 · P12 · accrued 0.21 · collected 0.21
+HARVEST seed 3 R1 emissary · step 123974 · P5 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 125587 · P8 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R2 emissary · step 125630 · P10 · accrued 1.35 · collected 1.35
+HARVEST seed 3 R1 emissary · step 126050 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 126107 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 emissary · step 126203 · P5 · accrued 0.25 · collected 0.25
+HARVEST seed 3 R2 emissary · step 126450 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 emissary · step 126665 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 emissary · step 126718 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 126895 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 3 R2 emissary · step 127082 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 127374 · P2 · accrued -3.00 · collected -3.00
+HARVEST seed 3 R1 emissary · step 128960 · P1 · accrued 3.97 · collected 3.97
+HARVEST seed 3 R1 emissary · step 129847 · P4 · accrued 10.27 · collected 10.27
+HARVEST seed 3 R1 emissary · step 131749 · P10 · accrued 0.75 · collected 0.75
+HARVEST seed 3 R1 emissary · step 131881 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 132166 · P9 · accrued 3.62 · collected 3.62
+HARVEST seed 3 R1 emissary · step 132339 · P6 · accrued 5.03 · collected 5.03
+HARVEST seed 3 R1 emissary · step 133159 · P8 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R1 emissary · step 133317 · P12 · accrued 0.92 · collected 0.92
+HARVEST seed 3 R1 emissary · step 133395 · P7 · accrued 0.90 · collected 0.90
+HARVEST seed 3 R1 emissary · step 133790 · P0 · accrued 3.97 · collected 3.97
+HARVEST seed 3 R1 emissary · step 134491 · P1 · accrued 1.14 · collected 1.14
+HARVEST seed 3 R1 emissary · step 136294 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 136918 · P1 · accrued 0.61 · collected 0.61
+HARVEST seed 3 R2 emissary · step 136973 · P10 · accrued 0.74 · collected 0.74
+HARVEST seed 3 R1 emissary · step 137590 · P0 · accrued 0.55 · collected 0.55
+HARVEST seed 3 R1 emissary · step 137737 · P7 · accrued 0.62 · collected 0.62
+HARVEST seed 3 R2 emissary · step 137793 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R2 emissary · step 138425 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 emissary · step 139261 · P12 · accrued 0.83 · collected 0.83
+HARVEST seed 3 R1 emissary · step 139492 · P8 · accrued 0.88 · collected 0.88
+HARVEST seed 3 R1 emissary · step 139923 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 emissary · step 140080 · P5 · accrued 1.67 · collected 1.67
+HARVEST seed 3 R1 emissary · step 140344 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 140982 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 emissary · step 141111 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 emissary · step 141458 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 141899 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 141919 · P12 · accrued 0.24 · collected 0.24
+HARVEST seed 3 R1 emissary · step 142057 · P5 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 142397 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 142823 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 142910 · P12 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 emissary · step 142987 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 emissary · step 143310 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 emissary · step 143387 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 143734 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 emissary · step 143899 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 emissary · step 687 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 emissary · step 1235 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 1565 · P5 · accrued 0.88 · collected 0.88
+HARVEST seed 4 R1 emissary · step 2465 · P2 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R2 rocketeer · step 2468 · P4 · accrued 0.84 · collected 0.84
+HARVEST seed 4 R1 emissary · step 3085 · P7 · accrued 1.06 · collected 1.06
+HARVEST seed 4 R2 rocketeer · step 3292 · P6 · accrued 1.08 · collected 1.08
+HARVEST seed 4 R1 emissary · step 3750 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 4 R1 emissary · step 4775 · P5 · accrued 0.47 · collected 0.47
+HARVEST seed 4 R2 rocketeer · step 4909 · P9 · accrued 1.26 · collected 1.26
+HARVEST seed 4 R2 rocketeer · step 5141 · P7 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R1 emissary · step 6049 · P0 · accrued 1.35 · collected 1.35
+HARVEST seed 4 R2 rocketeer · step 6920 · P8 · accrued 1.47 · collected 1.47
+HARVEST seed 4 R2 rocketeer · step 8045 · P2 · accrued 0.78 · collected 0.78
+HARVEST seed 4 R2 rocketeer · step 8221 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R1 emissary · step 9166 · P4 · accrued 0.49 · collected 0.49
+HARVEST seed 4 R1 emissary · step 9720 · P5 · accrued 0.63 · collected 0.63
+HARVEST seed 4 R1 emissary · step 10018 · P0 · accrued 0.57 · collected 0.57
+HARVEST seed 4 R2 rocketeer · step 10639 · P11 · accrued 1.81 · collected 1.81
+HARVEST seed 4 R2 rocketeer · step 11376 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R2 rocketeer · step 12166 · P4 · accrued 0.23 · collected 0.23
+HARVEST seed 4 R1 emissary · step 12578 · P8 · accrued 0.63 · collected 0.63
+HARVEST seed 4 R1 emissary · step 13057 · P2 · accrued 0.71 · collected 0.71
+HARVEST seed 4 R2 rocketeer · step 13323 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 emissary · step 13406 · P8 · accrued 0.01 · collected 0.01
+HARVEST seed 4 R2 rocketeer · step 13647 · P7 · accrued 1.05 · collected 1.05
+HARVEST seed 4 R2 rocketeer · step 13984 · P9 · accrued 1.19 · collected 1.19
+HARVEST seed 4 R1 emissary · step 14362 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 4 R1 emissary · step 14683 · P7 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R2 rocketeer · step 14782 · P0 · accrued 0.68 · collected 0.68
+HARVEST seed 4 R2 rocketeer · step 15353 · P0 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R2 rocketeer · step 15807 · P5 · accrued 0.85 · collected 0.85
+HARVEST seed 4 R1 emissary · step 16193 · P9 · accrued 0.33 · collected 0.33
+HARVEST seed 4 R1 emissary · step 16492 · P4 · accrued 0.32 · collected 0.32
+HARVEST seed 4 R1 emissary · step 16883 · P6 · accrued 1.61 · collected 1.61
+HARVEST seed 4 R1 emissary · step 17207 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R1 emissary · step 17601 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R2 rocketeer · step 17990 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 4 R1 emissary · step 18223 · P7 · accrued 0.44 · collected 0.44
+HARVEST seed 4 R2 rocketeer · step 18650 · P8 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R1 emissary · step 18927 · P9 · accrued 0.41 · collected 0.41
+HARVEST seed 4 R2 rocketeer · step 19353 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R2 rocketeer · step 19708 · P7 · accrued 0.23 · collected 0.23
+HARVEST seed 4 R2 rocketeer · step 20226 · P9 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R1 emissary · step 20906 · P5 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R2 rocketeer · step 21893 · P0 · accrued 0.90 · collected 0.90
+HARVEST seed 4 R2 rocketeer · step 25054 · P4 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R2 rocketeer · step 26007 · P8 · accrued 0.92 · collected 0.92
+HARVEST seed 4 R2 rocketeer · step 26283 · P2 · accrued 1.61 · collected 1.61
+HARVEST seed 4 R1 emissary · step 26617 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 26646 · P7 · accrued 0.95 · collected 0.95
+HARVEST seed 4 R2 rocketeer · step 27211 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R1 emissary · step 27228 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 27644 · P6 · accrued 1.34 · collected 1.34
+HARVEST seed 4 R1 emissary · step 27978 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 28369 · P7 · accrued 0.26 · collected 0.26
+HARVEST seed 4 R2 rocketeer · step 28506 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R1 emissary · step 28739 · P9 · accrued 1.13 · collected 1.13
+HARVEST seed 4 R2 rocketeer · step 29330 · P11 · accrued 2.02 · collected 2.02
+HARVEST seed 4 R1 emissary · step 29657 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 emissary · step 30570 · P6 · accrued 0.43 · collected 0.43
+HARVEST seed 4 R1 emissary · step 30882 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 emissary · step 31560 · P8 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R2 rocketeer · step 32241 · P0 · accrued 1.25 · collected 1.25
+HARVEST seed 4 R1 emissary · step 32280 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 emissary · step 32609 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R2 rocketeer · step 33007 · P6 · accrued 0.36 · collected 0.36
+HARVEST seed 4 R1 emissary · step 33072 · P9 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R1 emissary · step 33931 · P5 · accrued 1.36 · collected 1.36
+HARVEST seed 4 R2 rocketeer · step 34322 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R1 emissary · step 34371 · P0 · accrued 0.32 · collected 0.32
+HARVEST seed 4 R2 rocketeer · step 34563 · P2 · accrued 1.11 · collected 1.11
+HARVEST seed 4 R2 rocketeer · step 34829 · P12 · accrued 3.15 · collected 3.15
+HARVEST seed 4 R1 emissary · step 35236 · P5 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R2 rocketeer · step 35930 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 4 R2 rocketeer · step 36418 · P9 · accrued 0.49 · collected 0.49
+HARVEST seed 4 R1 emissary · step 37237 · P4 · accrued 0.47 · collected 0.47
+HARVEST seed 4 R2 rocketeer · step 37278 · P11 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R1 emissary · step 37769 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 4 R2 rocketeer · step 37769 · P0 · accrued 0.50 · collected 0.50
+HARVEST seed 4 R1 emissary · step 38519 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 38910 · P7 · accrued 0.87 · collected 0.87
+HARVEST seed 4 R1 emissary · step 39262 · P9 · accrued 0.42 · collected 0.42
+HARVEST seed 4 R2 rocketeer · step 39747 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R2 rocketeer · step 40271 · P2 · accrued 0.80 · collected 0.80
+HARVEST seed 4 R1 emissary · step 40285 · P4 · accrued 0.23 · collected 0.23
+HARVEST seed 4 R2 rocketeer · step 40490 · P8 · accrued 0.30 · collected 0.30
+HARVEST seed 4 R1 emissary · step 41096 · P6 · accrued 1.08 · collected 1.08
+HARVEST seed 4 R1 emissary · step 41431 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R2 rocketeer · step 41577 · P6 · accrued 0.07 · collected 0.00
+HARVEST seed 4 R1 emissary · step 42101 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 4 R1 emissary · step 42821 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 emissary · step 43150 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 emissary · step 43607 · P9 · accrued 0.56 · collected 0.56
+HARVEST seed 4 R2 rocketeer · step 43660 · P4 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R1 emissary · step 44472 · P5 · accrued 1.16 · collected 1.16
+HARVEST seed 4 R1 emissary · step 44912 · P0 · accrued 0.97 · collected 0.97
+HARVEST seed 4 R1 emissary · step 45777 · P5 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R2 rocketeer · step 45981 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 4 R1 emissary · step 47741 · P4 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 emissary · step 48309 · P8 · accrued 0.77 · collected 0.77
+HARVEST seed 4 R1 emissary · step 49059 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 49306 · P6 · accrued 1.02 · collected 1.02
+HARVEST seed 4 R1 emissary · step 49450 · P7 · accrued 0.87 · collected 0.87
+HARVEST seed 4 R1 emissary · step 49802 · P9 · accrued 0.86 · collected 0.86
+HARVEST seed 4 R2 rocketeer · step 50687 · P6 · accrued 0.21 · collected 0.21
+HARVEST seed 4 R1 emissary · step 50807 · P4 · accrued 0.23 · collected 0.23
+HARVEST seed 4 R1 emissary · step 51619 · P6 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R2 rocketeer · step 51694 · P6 · accrued 0.01 · collected 0.01
+HARVEST seed 4 R1 emissary · step 51977 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R2 rocketeer · step 51999 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 52480 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 emissary · step 52641 · P8 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R2 rocketeer · step 53265 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 emissary · step 53361 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 emissary · step 53690 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 emissary · step 54147 · P9 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R1 emissary · step 55012 · P5 · accrued 1.16 · collected 1.16
+HARVEST seed 4 R1 emissary · step 55452 · P0 · accrued 1.35 · collected 1.35
+HARVEST seed 4 R2 rocketeer · step 55723 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 56260 · P6 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 emissary · step 56317 · P5 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R2 rocketeer · step 56567 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 57300 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 58108 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 emissary · step 58282 · P4 · accrued 0.01 · collected 0.01
+HARVEST seed 4 R1 emissary · step 58850 · P8 · accrued 0.77 · collected 0.77
+HARVEST seed 4 R2 rocketeer · step 59062 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 emissary · step 59600 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 59991 · P7 · accrued 0.87 · collected 0.87
+HARVEST seed 4 R1 emissary · step 60343 · P9 · accrued 0.86 · collected 0.86
+HARVEST seed 4 R1 emissary · step 61324 · P4 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R2 rocketeer · step 61559 · P6 · accrued 0.71 · collected 0.71
+HARVEST seed 4 R1 emissary · step 61591 · P6 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 emissary · step 62126 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R2 rocketeer · step 62415 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 emissary · step 62508 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 emissary · step 63182 · P8 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R1 emissary · step 63902 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 emissary · step 64231 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 emissary · step 64688 · P9 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R1 emissary · step 65554 · P5 · accrued 1.16 · collected 1.16
+HARVEST seed 4 R2 rocketeer · step 65920 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 4 R1 emissary · step 65993 · P0 · accrued 1.35 · collected 1.35
+HARVEST seed 4 R2 rocketeer · step 66674 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 emissary · step 66859 · P5 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R1 emissary · step 68473 · P0 · accrued 0.37 · collected 0.37
+HARVEST seed 4 R1 emissary · step 69266 · P0 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 69616 · P6 · accrued 0.88 · collected 0.88
+HARVEST seed 4 R2 rocketeer · step 70866 · P4 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R1 emissary · step 71044 · P6 · accrued 0.22 · collected 0.22
+HARVEST seed 4 R1 emissary · step 71613 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 emissary · step 71903 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R1 emissary · step 72625 · P8 · accrued 1.16 · collected 1.16
+HARVEST seed 4 R1 emissary · step 73402 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 73747 · P6 · accrued 0.32 · collected 0.32
+HARVEST seed 4 R1 emissary · step 73844 · P2 · accrued 2.92 · collected 2.92
+HARVEST seed 4 R1 emissary · step 74191 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 74614 · P4 · accrued 0.21 · collected 0.21
+HARVEST seed 4 R1 emissary · step 75047 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 4 R2 rocketeer · step 75551 · P4 · accrued 0.04 · collected 0.00
+HARVEST seed 4 R1 emissary · step 75819 · P5 · accrued 1.11 · collected 1.11
+HARVEST seed 4 R1 emissary · step 76220 · P11 · accrued 3.13 · collected 3.13
+HARVEST seed 4 R2 rocketeer · step 77969 · P6 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 emissary · step 78876 · P11 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R1 emissary · step 79515 · P4 · accrued 0.33 · collected 0.33
+HARVEST seed 4 R1 emissary · step 81396 · P8 · accrued 0.98 · collected 0.98
+HARVEST seed 4 R1 emissary · step 81628 · P2 · accrued 1.05 · collected 1.05
+HARVEST seed 4 R1 emissary · step 81978 · P12 · accrued 3.37 · collected 3.37
+HARVEST seed 4 R1 emissary · step 83392 · P8 · accrued 0.30 · collected 0.30
+HARVEST seed 4 R2 rocketeer · step 84119 · P6 · accrued 0.50 · collected 0.50
+HARVEST seed 4 R1 emissary · step 85063 · P0 · accrued 1.84 · collected 1.84
+HARVEST seed 4 R1 emissary · step 86001 · P9 · accrued 2.26 · collected 2.26
+HARVEST seed 4 R1 emissary · step 86126 · P7 · accrued 2.30 · collected 2.30
+HARVEST seed 4 R1 emissary · step 86449 · P2 · accrued 0.69 · collected 0.69
+HARVEST seed 4 R1 emissary · step 87470 · P12 · accrued 0.77 · collected 0.77
+HARVEST seed 4 R1 emissary · step 88178 · P8 · accrued 0.68 · collected 0.68
+HARVEST seed 4 R1 emissary · step 88583 · P4 · accrued 0.65 · collected 0.65
+HARVEST seed 4 R1 emissary · step 89256 · P0 · accrued 0.60 · collected 0.00
+HARVEST seed 4 R1 emissary · step 90784 · P5 · accrued 1.77 · collected 1.77
+HARVEST seed 4 R1 emissary · step 91321 · P4 · accrued 0.21 · collected 0.21
+HARVEST seed 4 R1 emissary · step 92444 · P6 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R2 rocketeer · step 94321 · P6 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 95080 · P6 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 96027 · P8 · accrued 1.06 · collected 1.06
+HARVEST seed 4 R2 rocketeer · step 96035 · P4 · accrued 0.35 · collected 0.35
+HARVEST seed 4 R1 emissary · step 96424 · P2 · accrued 1.29 · collected 1.29
+HARVEST seed 4 R1 emissary · step 96833 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 97466 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R2 rocketeer · step 98689 · P6 · accrued 0.53 · collected 0.53
+HARVEST seed 4 R1 emissary · step 99768 · P5 · accrued 1.18 · collected 1.18
+HARVEST seed 4 R1 emissary · step 100221 · P11 · accrued 2.26 · collected 2.26
+HARVEST seed 4 R1 emissary · step 102699 · P0 · accrued 1.95 · collected 1.95
+HARVEST seed 4 R1 emissary · step 104092 · P5 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R1 emissary · step 104992 · P9 · accrued 2.10 · collected 2.10
+HARVEST seed 4 R1 emissary · step 105495 · P4 · accrued 0.67 · collected 0.67
+HARVEST seed 4 R1 emissary · step 106382 · P6 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 emissary · step 106822 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R1 emissary · step 107299 · P7 · accrued 2.25 · collected 2.25
+HARVEST seed 4 R1 emissary · step 107551 · P2 · accrued 1.41 · collected 1.41
+HARVEST seed 4 R1 emissary · step 108126 · P8 · accrued 1.36 · collected 1.36
+HARVEST seed 4 R1 emissary · step 108854 · P6 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R1 emissary · step 110307 · P5 · accrued 0.86 · collected 0.86
+HARVEST seed 4 R1 emissary · step 111953 · P0 · accrued 1.21 · collected 1.21
+HARVEST seed 4 R1 emissary · step 112746 · P0 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 114502 · P6 · accrued 0.42 · collected 0.42
+HARVEST seed 4 R2 rocketeer · step 114765 · P4 · accrued 0.57 · collected 0.57
+HARVEST seed 4 R1 emissary · step 115064 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 emissary · step 115380 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R1 emissary · step 116105 · P8 · accrued 1.07 · collected 1.07
+HARVEST seed 4 R2 rocketeer · step 116172 · P6 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R1 emissary · step 116882 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 117303 · P2 · accrued 1.27 · collected 1.27
+HARVEST seed 4 R2 rocketeer · step 117382 · P4 · accrued 0.15 · collected 0.15
+HARVEST seed 4 R1 emissary · step 117671 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 118527 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 emissary · step 119294 · P5 · accrued 1.11 · collected 1.11
+HARVEST seed 4 R1 emissary · step 119700 · P11 · accrued 2.09 · collected 2.09
+HARVEST seed 4 R1 emissary · step 122144 · P11 · accrued 0.29 · collected 0.29
+HARVEST seed 4 R1 emissary · step 122783 · P4 · accrued 0.32 · collected 0.32
+HARVEST seed 4 R1 emissary · step 122979 · P6 · accrued 0.93 · collected 0.93
+HARVEST seed 4 R1 emissary · step 124664 · P8 · accrued 0.96 · collected 0.96
+HARVEST seed 4 R1 emissary · step 124896 · P2 · accrued 1.03 · collected 1.03
+HARVEST seed 4 R1 emissary · step 125246 · P12 · accrued 3.09 · collected 3.09
+HARVEST seed 4 R1 emissary · step 126660 · P8 · accrued 0.30 · collected 0.30
+HARVEST seed 4 R2 rocketeer · step 126772 · P6 · accrued 0.55 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 127013 · P4 · accrued 0.32 · collected 0.00
+HARVEST seed 4 R1 emissary · step 128335 · P0 · accrued 1.82 · collected 1.82
+HARVEST seed 4 R2 rocketeer · step 128944 · P6 · accrued 0.83 · collected 0.83
+HARVEST seed 4 R1 emissary · step 129392 · P7 · accrued 2.31 · collected 2.31
+HARVEST seed 4 R1 emissary · step 129717 · P2 · accrued 0.69 · collected 0.69
+HARVEST seed 4 R1 emissary · step 130738 · P12 · accrued 0.77 · collected 0.77
+HARVEST seed 4 R2 rocketeer · step 131187 · P6 · accrued 0.21 · collected 0.21
+HARVEST seed 4 R1 emissary · step 131446 · P8 · accrued 0.68 · collected 0.68
+HARVEST seed 4 R1 emissary · step 131851 · P4 · accrued 0.65 · collected 0.65
+HARVEST seed 4 R2 rocketeer · step 132035 · P6 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R2 rocketeer · step 132334 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 emissary · step 132524 · P0 · accrued 0.60 · collected 0.00
+HARVEST seed 4 R1 emissary · step 134015 · P5 · accrued 1.75 · collected 1.75
+HARVEST seed 4 R1 emissary · step 134554 · P4 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R1 emissary · step 135620 · P6 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R2 rocketeer · step 136768 · P6 · accrued 0.18 · collected 0.18
+HARVEST seed 4 R2 rocketeer · step 137145 · P4 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R2 rocketeer · step 137849 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 138764 · P6 · accrued 0.30 · collected 0.30
+HARVEST seed 4 R1 emissary · step 139260 · P8 · accrued 1.05 · collected 1.05
+HARVEST seed 4 R1 emissary · step 139657 · P2 · accrued 1.29 · collected 1.29
+HARVEST seed 4 R1 emissary · step 140066 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R1 emissary · step 140699 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R2 rocketeer · step 142178 · P4 · accrued 0.32 · collected 0.32
+HARVEST seed 4 R1 emissary · step 143001 · P5 · accrued 1.18 · collected 1.18
+HARVEST seed 4 R1 emissary · step 143454 · P11 · accrued 2.26 · collected 2.26
+HARVEST seed 5 R2 rocketeer · step 745 · P11 · accrued 0.78 · collected 0.78
+HARVEST seed 5 R1 emissary · step 1024 · P9 · accrued 0.81 · collected 0.81
+HARVEST seed 5 R2 rocketeer · step 1235 · P1 · accrued 0.84 · collected 0.84
+HARVEST seed 5 R2 rocketeer · step 1392 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 1853 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 emissary · step 2017 · P10 · accrued 0.90 · collected 0.90
+HARVEST seed 5 R1 emissary · step 2363 · P2 · accrued 0.98 · collected 0.98
+HARVEST seed 5 R2 rocketeer · step 2464 · P7 · accrued 0.97 · collected 0.97
+HARVEST seed 5 R2 rocketeer · step 2922 · P9 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R1 emissary · step 3119 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 emissary · step 3786 · P6 · accrued 1.14 · collected 1.14
+HARVEST seed 5 R2 rocketeer · step 4241 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 4386 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R1 emissary · step 4592 · P1 · accrued 0.41 · collected 0.41
+HARVEST seed 5 R2 rocketeer · step 4911 · P2 · accrued 0.38 · collected 0.38
+HARVEST seed 5 R1 emissary · step 6038 · P10 · accrued 0.58 · collected 0.58
+HARVEST seed 5 R1 emissary · step 6444 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 6821 · P1 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R2 rocketeer · step 7543 · P9 · accrued 0.46 · collected 0.46
+HARVEST seed 5 R2 rocketeer · step 7866 · P6 · accrued 0.59 · collected 0.59
+HARVEST seed 5 R2 rocketeer · step 8811 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 emissary · step 8930 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 9801 · P9 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R1 emissary · step 9975 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 10121 · P6 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R1 emissary · step 10384 · P7 · accrued 1.06 · collected 1.06
+HARVEST seed 5 R2 rocketeer · step 11043 · P9 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 11267 · P1 · accrued 0.64 · collected 0.64
+HARVEST seed 5 R2 rocketeer · step 11774 · P10 · accrued 0.75 · collected 0.75
+HARVEST seed 5 R1 emissary · step 11821 · P7 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 12708 · P9 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R1 emissary · step 12837 · P1 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 emissary · step 13287 · P2 · accrued 1.03 · collected 1.03
+HARVEST seed 5 R2 rocketeer · step 13892 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R1 emissary · step 13942 · P1 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 15312 · P9 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R1 emissary · step 15426 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R2 rocketeer · step 15730 · P6 · accrued 0.79 · collected 0.79
+HARVEST seed 5 R1 emissary · step 16229 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 16559 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R2 rocketeer · step 17070 · P2 · accrued 0.55 · collected 0.55
+HARVEST seed 5 R2 rocketeer · step 17476 · P2 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 17480 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 17814 · P1 · accrued 0.49 · collected 0.49
+HARVEST seed 5 R2 rocketeer · step 17967 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 emissary · step 18166 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 emissary · step 18543 · P1 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R2 rocketeer · step 19280 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 19374 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 19388 · P1 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 19683 · P2 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 emissary · step 20058 · P9 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 emissary · step 21094 · P7 · accrued 1.22 · collected 1.22
+HARVEST seed 5 R2 rocketeer · step 21764 · P1 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R2 rocketeer · step 23222 · P9 · accrued 0.47 · collected 0.47
+HARVEST seed 5 R2 rocketeer · step 23354 · P1 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 24074 · P10 · accrued 1.45 · collected 1.45
+HARVEST seed 5 R2 rocketeer · step 24446 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R2 rocketeer · step 24691 · P1 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 25853 · P6 · accrued 1.25 · collected 1.25
+HARVEST seed 5 R1 emissary · step 26539 · P7 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 26763 · P9 · accrued 0.52 · collected 0.52
+HARVEST seed 5 R2 rocketeer · step 26922 · P1 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 emissary · step 27400 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 emissary · step 27548 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 27705 · P10 · accrued 0.48 · collected 0.48
+HARVEST seed 5 R1 emissary · step 27998 · P2 · accrued 1.03 · collected 1.03
+HARVEST seed 5 R1 emissary · step 28350 · P2 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 28606 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R1 emissary · step 30569 · P2 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 emissary · step 30880 · P2 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 31209 · P1 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 emissary · step 31550 · P9 · accrued 0.60 · collected 0.60
+HARVEST seed 5 R1 emissary · step 32612 · P7 · accrued 0.84 · collected 0.84
+HARVEST seed 5 R2 rocketeer · step 33470 · P10 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 34082 · P10 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 34389 · P10 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 35501 · P1 · accrued 0.62 · collected 0.62
+HARVEST seed 5 R2 rocketeer · step 36145 · P9 · accrued 0.66 · collected 0.66
+HARVEST seed 5 R2 rocketeer · step 36857 · P6 · accrued 1.40 · collected 1.40
+HARVEST seed 5 R1 emissary · step 37582 · P7 · accrued 0.40 · collected 0.40
+HARVEST seed 5 R1 emissary · step 38403 · P9 · accrued 0.34 · collected 0.34
+HARVEST seed 5 R1 emissary · step 38657 · P1 · accrued 0.46 · collected 0.46
+HARVEST seed 5 R1 emissary · step 39019 · P2 · accrued 1.09 · collected 1.09
+HARVEST seed 5 R2 rocketeer · step 39255 · P6 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 emissary · step 39349 · P2 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 39722 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 39841 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R2 rocketeer · step 40181 · P1 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 40991 · P10 · accrued 0.91 · collected 0.91
+HARVEST seed 5 R2 rocketeer · step 41348 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 41372 · P1 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 emissary · step 41774 · P9 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R1 emissary · step 42283 · P6 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 42342 · P2 · accrued 0.44 · collected 0.44
+HARVEST seed 5 R2 rocketeer · step 42755 · P2 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 43244 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R1 emissary · step 43963 · P9 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 emissary · step 44650 · P9 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 emissary · step 45658 · P7 · accrued 1.08 · collected 1.08
+HARVEST seed 5 R1 emissary · step 47613 · P7 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R1 emissary · step 48233 · P9 · accrued 0.52 · collected 0.52
+HARVEST seed 5 R2 rocketeer · step 49087 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 49107 · P9 · accrued 0.00 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 49969 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 50231 · P10 · accrued 1.17 · collected 1.17
+HARVEST seed 5 R2 rocketeer · step 50519 · P6 · accrued 1.10 · collected 1.10
+HARVEST seed 5 R1 emissary · step 51315 · P1 · accrued 1.29 · collected 1.29
+HARVEST seed 5 R2 rocketeer · step 51486 · P9 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R1 emissary · step 51602 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R2 rocketeer · step 51905 · P1 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 emissary · step 52221 · P6 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R1 emissary · step 52670 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 54252 · P9 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R1 emissary · step 54445 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 54785 · P6 · accrued 0.32 · collected 0.32
+HARVEST seed 5 R1 emissary · step 55298 · P1 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R2 rocketeer · step 55865 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R1 emissary · step 56162 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 56520 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 56975 · P6 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R2 rocketeer · step 57369 · P2 · accrued 1.49 · collected 1.49
+HARVEST seed 5 R1 emissary · step 58706 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 58994 · P9 · accrued 0.37 · collected 0.37
+HARVEST seed 5 R1 emissary · step 59483 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 emissary · step 60476 · P9 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 60738 · P7 · accrued 1.60 · collected 1.60
+HARVEST seed 5 R1 emissary · step 60970 · P7 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 emissary · step 61928 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R1 emissary · step 62428 · P2 · accrued 0.72 · collected 0.72
+HARVEST seed 5 R2 rocketeer · step 62605 · P7 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R1 emissary · step 63291 · P1 · accrued 1.07 · collected 1.07
+HARVEST seed 5 R2 rocketeer · step 63505 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 63938 · P2 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R2 rocketeer · step 64807 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R1 emissary · step 64957 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R2 rocketeer · step 65434 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R1 emissary · step 65597 · P6 · accrued 0.94 · collected 0.94
+HARVEST seed 5 R2 rocketeer · step 66294 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 66663 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R2 rocketeer · step 66702 · P6 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 67112 · P1 · accrued 0.34 · collected 0.34
+HARVEST seed 5 R2 rocketeer · step 67577 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 68406 · P10 · accrued 2.03 · collected 2.03
+HARVEST seed 5 R2 rocketeer · step 71454 · P2 · accrued 1.02 · collected 1.02
+HARVEST seed 5 R1 emissary · step 72588 · P2 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R2 rocketeer · step 72991 · P10 · accrued 0.56 · collected 0.56
+HARVEST seed 5 R1 emissary · step 73751 · P9 · accrued 0.86 · collected 0.86
+HARVEST seed 5 R2 rocketeer · step 73753 · P1 · accrued 0.59 · collected 0.59
+HARVEST seed 5 R2 rocketeer · step 74067 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 74831 · P7 · accrued 1.52 · collected 1.52
+HARVEST seed 5 R2 rocketeer · step 74947 · P7 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R1 emissary · step 76493 · P7 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 77114 · P9 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 77193 · P7 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 emissary · step 77987 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 78570 · P2 · accrued 0.83 · collected 0.83
+HARVEST seed 5 R2 rocketeer · step 78828 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 79079 · P10 · accrued 0.85 · collected 0.85
+HARVEST seed 5 R2 rocketeer · step 79160 · P1 · accrued 0.76 · collected 0.76
+HARVEST seed 5 R2 rocketeer · step 79515 · P2 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 emissary · step 80093 · P1 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 emissary · step 80483 · P9 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R1 emissary · step 81101 · P6 · accrued 1.72 · collected 1.72
+HARVEST seed 5 R1 emissary · step 81550 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 81793 · P1 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R2 rocketeer · step 81972 · P9 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R2 rocketeer · step 82594 · P7 · accrued 0.76 · collected 0.76
+HARVEST seed 5 R1 emissary · step 82612 · P1 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 83325 · P9 · accrued 0.21 · collected 0.21
+HARVEST seed 5 R2 rocketeer · step 83638 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 84089 · P1 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R2 rocketeer · step 84413 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 emissary · step 84910 · P1 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 85042 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 85242 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 emissary · step 85855 · P6 · accrued 0.62 · collected 0.62
+HARVEST seed 5 R2 rocketeer · step 86528 · P7 · accrued 0.57 · collected 0.57
+HARVEST seed 5 R2 rocketeer · step 86953 · P7 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R1 emissary · step 87824 · P9 · accrued 0.38 · collected 0.38
+HARVEST seed 5 R1 emissary · step 88147 · P1 · accrued 0.48 · collected 0.48
+HARVEST seed 5 R2 rocketeer · step 88308 · P7 · accrued 0.21 · collected 0.21
+HARVEST seed 5 R2 rocketeer · step 88647 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 89404 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 emissary · step 89712 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 89911 · P1 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R1 emissary · step 90244 · P6 · accrued 0.55 · collected 0.55
+HARVEST seed 5 R1 emissary · step 90985 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 emissary · step 91348 · P2 · accrued 1.39 · collected 1.39
+HARVEST seed 5 R1 emissary · step 92014 · P10 · accrued 1.59 · collected 1.59
+HARVEST seed 5 R1 emissary · step 92073 · P1 · accrued 0.21 · collected 0.21
+HARVEST seed 5 R2 rocketeer · step 92405 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 92476 · P11 · accrued 6.11 · collected 6.11
+HARVEST seed 5 R1 emissary · step 92895 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 93623 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 93732 · P1 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R1 emissary · step 94306 · P9 · accrued 0.49 · collected 0.49
+HARVEST seed 5 R2 rocketeer · step 94395 · P10 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 94848 · P1 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 95361 · P7 · accrued 0.92 · collected 0.92
+HARVEST seed 5 R2 rocketeer · step 96022 · P9 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R1 emissary · step 96577 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 emissary · step 96689 · P1 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R2 rocketeer · step 96817 · P9 · accrued 0.04 · collected 0.04
+HARVEST seed 5 R1 emissary · step 96890 · P2 · accrued 0.78 · collected 0.78
+HARVEST seed 5 R2 rocketeer · step 97370 · P7 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 emissary · step 97693 · P1 · accrued 0.15 · collected 0.00
+HARVEST seed 5 R1 emissary · step 97933 · P9 · accrued 0.17 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 98368 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 98574 · P1 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R2 rocketeer · step 98864 · P2 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 emissary · step 98906 · P7 · accrued 0.23 · collected 0.00
+HARVEST seed 5 R1 emissary · step 100443 · P9 · accrued 0.31 · collected 0.31
+HARVEST seed 5 R1 emissary · step 100644 · P1 · accrued 0.31 · collected 0.31
+HARVEST seed 5 R1 emissary · step 101009 · P2 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R2 rocketeer · step 101490 · P1 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 101914 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R1 emissary · step 102284 · P6 · accrued 1.50 · collected 1.50
+HARVEST seed 5 R2 rocketeer · step 102314 · P10 · accrued 1.06 · collected 1.06
+HARVEST seed 5 R1 emissary · step 103168 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 emissary · step 103532 · P1 · accrued 0.31 · collected 0.31
+HARVEST seed 5 R2 rocketeer · step 104028 · P10 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R1 emissary · step 104033 · P10 · accrued 0.00 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 104417 · P1 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 emissary · step 104430 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 104658 · P1 · accrued 0.04 · collected 0.04
+HARVEST seed 5 R1 emissary · step 105125 · P9 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R2 rocketeer · step 105445 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 106011 · P7 · accrued 1.08 · collected 1.08
+HARVEST seed 5 R2 rocketeer · step 106440 · P9 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 106946 · P2 · accrued 0.83 · collected 0.83
+HARVEST seed 5 R2 rocketeer · step 108412 · P1 · accrued 0.55 · collected 0.55
+HARVEST seed 5 R1 emissary · step 108582 · P9 · accrued 0.32 · collected 0.32
+HARVEST seed 5 R1 emissary · step 108588 · P1 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 108588 · P9 · accrued 0.00 · collected 0.00
+HARVEST seed 5 R1 emissary · step 109382 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R2 rocketeer · step 109566 · P7 · accrued 0.44 · collected 0.44
+HARVEST seed 5 R1 emissary · step 110071 · P1 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R2 rocketeer · step 110515 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 111027 · P6 · accrued 1.16 · collected 1.16
+HARVEST seed 5 R2 rocketeer · step 111446 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 emissary · step 111910 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 111940 · P1 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R2 rocketeer · step 112692 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 113509 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 emissary · step 113812 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 113969 · P6 · accrued 0.43 · collected 0.43
+HARVEST seed 5 R1 emissary · step 114258 · P1 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R1 emissary · step 114403 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 emissary · step 115045 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 emissary · step 115629 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 emissary · step 116122 · P1 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R1 emissary · step 116151 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 116475 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 116516 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 116752 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 emissary · step 117374 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 117808 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 emissary · step 117858 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R1 emissary · step 118580 · P9 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R2 rocketeer · step 119089 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 emissary · step 119119 · P9 · accrued 0.00 · collected 0.00
+HARVEST seed 5 R1 emissary · step 119450 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 119484 · P1 · accrued 0.21 · collected 0.21
+HARVEST seed 5 R2 rocketeer · step 119622 · P6 · accrued 0.68 · collected 0.68
+HARVEST seed 5 R1 emissary · step 119780 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 emissary · step 120336 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 120702 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 emissary · step 120882 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 emissary · step 121221 · P1 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R2 rocketeer · step 121357 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R1 emissary · step 121552 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 121739 · P1 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 emissary · step 122090 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 122188 · P2 · accrued 1.79 · collected 1.79
+HARVEST seed 5 R1 emissary · step 122701 · P9 · accrued 0.09 · collected 0.00
+HARVEST seed 5 R1 emissary · step 122978 · P1 · accrued 0.19 · collected 0.00
+HARVEST seed 5 R1 emissary · step 123331 · P9 · accrued 0.19 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 123696 · P1 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R2 rocketeer · step 123831 · P9 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R1 emissary · step 123924 · P9 · accrued 0.01 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 125575 · P7 · accrued 1.86 · collected 1.86
+HARVEST seed 5 R2 rocketeer · step 127442 · P7 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R2 rocketeer · step 128342 · P9 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R2 rocketeer · step 128511 · P1 · accrued 0.69 · collected 0.69
+HARVEST seed 5 R2 rocketeer · step 128775 · P2 · accrued 0.91 · collected 0.91
+HARVEST seed 5 R2 rocketeer · step 129521 · P1 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 130271 · P9 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 131131 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 131539 · P6 · accrued 1.49 · collected 1.49
+HARVEST seed 5 R2 rocketeer · step 132414 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R2 rocketeer · step 132687 · P1 · accrued 0.47 · collected 0.47
+HARVEST seed 5 R2 rocketeer · step 133214 · P10 · accrued 2.70 · collected 2.70
+HARVEST seed 5 R1 emissary · step 133969 · P7 · accrued 0.83 · collected 0.83
+HARVEST seed 5 R1 emissary · step 134589 · P9 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 emissary · step 135463 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 emissary · step 136046 · P2 · accrued 0.99 · collected 0.99
+HARVEST seed 5 R1 emissary · step 136191 · P1 · accrued 0.51 · collected 0.51
+HARVEST seed 5 R2 rocketeer · step 136242 · P10 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R2 rocketeer · step 136320 · P1 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R1 emissary · step 136555 · P10 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 136650 · P9 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R2 rocketeer · step 136994 · P7 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R1 emissary · step 137435 · P1 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 137958 · P9 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 138046 · P7 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 138382 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 138523 · P1 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 emissary · step 138577 · P6 · accrued 0.96 · collected 0.96
+HARVEST seed 5 R1 emissary · step 139026 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 139135 · P11 · accrued 11.80 · collected 11.80
+HARVEST seed 5 R2 rocketeer · step 139540 · P10 · accrued 0.44 · collected 0.44
+HARVEST seed 5 R1 emissary · step 140026 · P1 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R2 rocketeer · step 140031 · P2 · accrued 0.58 · collected 0.58
+HARVEST seed 5 R2 rocketeer · step 140694 · P9 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R1 emissary · step 140801 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R2 rocketeer · step 140945 · P6 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R1 emissary · step 141514 · P1 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R1 emissary · step 142261 · P1 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 emissary · step 142518 · P9 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R2 rocketeer · step 142535 · P5 · accrued 14.25 · collected 14.25
+HARVEST seed 5 R1 emissary · step 143331 · P6 · accrued 0.36 · collected 0.36
+HARVEST seed 6 R1 emissary · step 574 · P7 · accrued 0.76 · collected 0.76
+HARVEST seed 6 R2 rocketeer · step 1169 · P2 · accrued 0.80 · collected 0.80
+HARVEST seed 6 R1 emissary · step 1574 · P1 · accrued 0.88 · collected 0.88
+HARVEST seed 6 R2 rocketeer · step 1811 · P9 · accrued 0.91 · collected 0.91
+HARVEST seed 6 R2 rocketeer · step 2117 · P5 · accrued 0.95 · collected 0.95
+HARVEST seed 6 R1 emissary · step 2858 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 emissary · step 3364 · P6 · accrued 1.09 · collected 1.09
+HARVEST seed 6 R2 rocketeer · step 4405 · P5 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R1 emissary · step 5017 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 6 R2 rocketeer · step 5215 · P7 · accrued 0.66 · collected 0.66
+HARVEST seed 6 R1 emissary · step 5302 · P1 · accrued 0.54 · collected 0.54
+HARVEST seed 6 R2 rocketeer · step 6072 · P1 · accrued 0.08 · collected 0.08
+HARVEST seed 6 R2 rocketeer · step 6357 · P6 · accrued 0.20 · collected 0.20
+HARVEST seed 6 R2 rocketeer · step 7092 · P11 · accrued 1.49 · collected 1.49
+HARVEST seed 6 R1 emissary · step 8064 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 8253 · P8 · accrued 1.18 · collected 1.18
+HARVEST seed 6 R1 emissary · step 9015 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 emissary · step 9298 · P7 · accrued 0.59 · collected 0.59
+HARVEST seed 6 R1 emissary · step 10045 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 10106 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 6 R1 emissary · step 10395 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 10473 · P10 · accrued 1.80 · collected 1.80
+HARVEST seed 6 R2 rocketeer · step 10777 · P11 · accrued 0.54 · collected 0.54
+HARVEST seed 6 R1 emissary · step 10836 · P7 · accrued 0.23 · collected 0.23
+HARVEST seed 6 R2 rocketeer · step 11937 · P6 · accrued 0.78 · collected 0.78
+HARVEST seed 6 R2 rocketeer · step 12092 · P1 · accrued 0.79 · collected 0.79
+HARVEST seed 6 R1 emissary · step 12491 · P1 · accrued 0.06 · collected 0.06
+HARVEST seed 6 R1 emissary · step 12745 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 13054 · P7 · accrued 0.33 · collected 0.33
+HARVEST seed 6 R1 emissary · step 13469 · P1 · accrued 0.15 · collected 0.15
+HARVEST seed 6 R1 emissary · step 13756 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 13865 · P5 · accrued 1.24 · collected 1.24
+HARVEST seed 6 R1 emissary · step 14473 · P7 · accrued 0.22 · collected 0.22
+HARVEST seed 6 R2 rocketeer · step 15542 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 16284 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 16440 · P1 · accrued 0.44 · collected 0.44
+HARVEST seed 6 R2 rocketeer · step 17664 · P6 · accrued 0.80 · collected 0.80
+HARVEST seed 6 R2 rocketeer · step 19111 · P1 · accrued 0.40 · collected 0.40
+HARVEST seed 6 R2 rocketeer · step 20044 · P12 · accrued 2.48 · collected 2.48
+HARVEST seed 6 R2 rocketeer · step 22901 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 6 R2 rocketeer · step 24604 · P6 · accrued 0.95 · collected 0.95
+HARVEST seed 6 R2 rocketeer · step 24791 · P1 · accrued 0.80 · collected 0.80
+HARVEST seed 6 R2 rocketeer · step 25460 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 6 R2 rocketeer · step 26885 · P1 · accrued 0.22 · collected 0.22
+HARVEST seed 6 R2 rocketeer · step 27866 · P6 · accrued 0.48 · collected 0.48
+HARVEST seed 6 R2 rocketeer · step 29096 · P12 · accrued 0.86 · collected 0.86
+HARVEST seed 6 R2 rocketeer · step 30699 · P7 · accrued 1.71 · collected 1.71
+HARVEST seed 6 R2 rocketeer · step 56259 · P5 · accrued 3.24 · collected 3.24
+HARVEST seed 6 R2 rocketeer · step 56879 · P6 · accrued 2.71 · collected 2.71
+HARVEST seed 6 R2 rocketeer · step 57167 · P1 · accrued 2.26 · collected 2.26
+HARVEST seed 6 R2 rocketeer · step 57536 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 57808 · P7 · accrued 2.46 · collected 2.46
+HARVEST seed 6 R2 rocketeer · step 59099 · P11 · accrued 3.39 · collected 3.39
+HARVEST seed 6 R2 rocketeer · step 59387 · P10 · accrued 3.41 · collected 3.41
+HARVEST seed 6 R2 rocketeer · step 59581 · P8 · accrued 2.48 · collected 2.48
+HARVEST seed 6 R2 rocketeer · step 60585 · P10 · accrued 0.18 · collected 0.18
+HARVEST seed 6 R2 rocketeer · step 61555 · P10 · accrued 0.15 · collected 0.15
+HARVEST seed 6 R2 rocketeer · step 62718 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R2 rocketeer · step 63384 · P11 · accrued 0.62 · collected 0.62
+HARVEST seed 6 R2 rocketeer · step 63901 · P6 · accrued 0.96 · collected 0.96
+HARVEST seed 6 R2 rocketeer · step 64070 · P1 · accrued 0.50 · collected 0.50
+HARVEST seed 6 R2 rocketeer · step 65099 · P7 · accrued 0.99 · collected 0.99
+HARVEST seed 6 R2 rocketeer · step 65482 · P6 · accrued 0.24 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 65543 · P1 · accrued 0.11 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 67828 · P11 · accrued 0.64 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 70273 · P7 · accrued 0.73 · collected 0.73
+HARVEST seed 6 R2 rocketeer · step 71336 · P1 · accrued 0.53 · collected 0.53
+HARVEST seed 6 R2 rocketeer · step 71559 · P6 · accrued 1.03 · collected 1.03
+HARVEST seed 6 R2 rocketeer · step 72007 · P5 · accrued 1.84 · collected 1.84
+HARVEST seed 6 R2 rocketeer · step 72940 · P9 · accrued 3.75 · collected 3.75
+HARVEST seed 6 R2 rocketeer · step 74442 · P2 · accrued 3.77 · collected 3.77
+HARVEST seed 6 R2 rocketeer · step 75594 · P2 · accrued 0.18 · collected 0.18
+HARVEST seed 6 R2 rocketeer · step 79022 · P5 · accrued 0.96 · collected 0.96
+HARVEST seed 6 R2 rocketeer · step 79641 · P6 · accrued 1.08 · collected 1.08
+HARVEST seed 6 R2 rocketeer · step 79890 · P1 · accrued 0.62 · collected 0.62
+HARVEST seed 6 R2 rocketeer · step 80559 · P7 · accrued 1.32 · collected 1.32
+HARVEST seed 6 R2 rocketeer · step 81771 · P11 · accrued 2.00 · collected 2.00
+HARVEST seed 6 R2 rocketeer · step 82039 · P10 · accrued 2.20 · collected 2.20
+HARVEST seed 6 R2 rocketeer · step 82251 · P8 · accrued 1.27 · collected 1.27
+HARVEST seed 6 R2 rocketeer · step 84502 · P10 · accrued 0.37 · collected 0.37
+HARVEST seed 6 R2 rocketeer · step 85604 · P10 · accrued 0.17 · collected 0.17
+HARVEST seed 6 R2 rocketeer · step 85828 · P11 · accrued 0.59 · collected 0.59
+HARVEST seed 6 R2 rocketeer · step 88235 · P5 · accrued 1.21 · collected 1.21
+HARVEST seed 6 R2 rocketeer · step 89044 · P7 · accrued 1.13 · collected 1.13
+HARVEST seed 6 R2 rocketeer · step 89413 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 89607 · P1 · accrued 0.69 · collected 0.69
+HARVEST seed 6 R2 rocketeer · step 90935 · P5 · accrued 0.40 · collected 0.40
+HARVEST seed 6 R2 rocketeer · step 91630 · P12 · accrued 3.65 · collected 3.65
+HARVEST seed 6 R2 rocketeer · step 92393 · P7 · accrued 0.49 · collected 0.49
+HARVEST seed 6 R2 rocketeer · step 92691 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 93730 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 93931 · P1 · accrued 0.32 · collected 0.32
+HARVEST seed 6 R2 rocketeer · step 94028 · P6 · accrued 1.72 · collected 1.72
+HARVEST seed 6 R2 rocketeer · step 95235 · P8 · accrued 0.90 · collected 0.90
+HARVEST seed 6 R2 rocketeer · step 97009 · P10 · accrued 1.44 · collected 1.44
+HARVEST seed 6 R2 rocketeer · step 97417 · P11 · accrued 1.38 · collected 1.38
+HARVEST seed 6 R2 rocketeer · step 99612 · P6 · accrued 0.78 · collected 0.78
+HARVEST seed 6 R2 rocketeer · step 99846 · P1 · accrued 0.44 · collected 0.44
+HARVEST seed 6 R2 rocketeer · step 100143 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 100949 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 101072 · P7 · accrued 1.15 · collected 1.15
+HARVEST seed 6 R2 rocketeer · step 101933 · P12 · accrued 1.33 · collected 1.33
+HARVEST seed 6 R2 rocketeer · step 102750 · P9 · accrued 2.75 · collected 2.75
+HARVEST seed 6 R2 rocketeer · step 103261 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 6 R2 rocketeer · step 104013 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 6 R2 rocketeer · step 104890 · P7 · accrued 0.55 · collected 0.55
+HARVEST seed 6 R2 rocketeer · step 105212 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 106019 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 106324 · P6 · accrued 0.92 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 107857 · P10 · accrued 1.38 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 109057 · P8 · accrued 0.95 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 110951 · P8 · accrued 1.06 · collected 1.06
+HARVEST seed 6 R2 rocketeer · step 111325 · P10 · accrued 1.71 · collected 1.71
+HARVEST seed 6 R2 rocketeer · step 111712 · P11 · accrued 1.65 · collected 1.65
+HARVEST seed 6 R2 rocketeer · step 112885 · P6 · accrued 1.62 · collected 1.62
+HARVEST seed 6 R2 rocketeer · step 113069 · P1 · accrued 0.91 · collected 0.91
+HARVEST seed 6 R2 rocketeer · step 113902 · P7 · accrued 1.19 · collected 1.19
+HARVEST seed 6 R2 rocketeer · step 114788 · P5 · accrued 2.42 · collected 2.42
+HARVEST seed 6 R2 rocketeer · step 116454 · P7 · accrued 0.38 · collected 0.38
+HARVEST seed 6 R2 rocketeer · step 117177 · P1 · accrued 0.31 · collected 0.31
+HARVEST seed 6 R2 rocketeer · step 117481 · P6 · accrued 0.66 · collected 0.66
+HARVEST seed 6 R2 rocketeer · step 118416 · P5 · accrued 0.53 · collected 0.53
+HARVEST seed 6 R2 rocketeer · step 119714 · P12 · accrued 1.83 · collected 1.83
+HARVEST seed 6 R2 rocketeer · step 122753 · P7 · accrued 0.87 · collected 0.87
+HARVEST seed 6 R2 rocketeer · step 123088 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 123545 · P1 · accrued 0.47 · collected 0.47
+HARVEST seed 6 R2 rocketeer · step 123916 · P6 · accrued 0.89 · collected 0.89
+HARVEST seed 6 R2 rocketeer · step 124706 · P6 · accrued 0.12 · collected 0.12
+HARVEST seed 6 R2 rocketeer · step 125046 · P1 · accrued 0.12 · collected 0.12
+HARVEST seed 6 R2 rocketeer · step 125385 · P7 · accrued 0.39 · collected 0.39
+HARVEST seed 6 R2 rocketeer · step 126216 · P7 · accrued 0.13 · collected 0.13
+HARVEST seed 6 R2 rocketeer · step 126745 · P7 · accrued 0.08 · collected 0.08
+HARVEST seed 6 R2 rocketeer · step 127181 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 6 R2 rocketeer · step 127702 · P1 · accrued 0.04 · collected 0.04
+HARVEST seed 6 R2 rocketeer · step 128350 · P7 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R2 rocketeer · step 129034 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 129809 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 129919 · P7 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R2 rocketeer · step 130815 · P1 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R2 rocketeer · step 131447 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 131552 · P7 · accrued 0.25 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 132491 · P6 · accrued 1.05 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 132788 · P1 · accrued 0.15 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 133476 · P7 · accrued 0.52 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 134090 · P6 · accrued 1.23 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 135856 · P1 · accrued 0.38 · collected 0.38
+HARVEST seed 6 R2 rocketeer · step 136609 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 136804 · P7 · accrued 0.94 · collected 0.94
+HARVEST seed 6 R2 rocketeer · step 137713 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 137970 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 6 R2 rocketeer · step 138533 · P6 · accrued 1.60 · collected 1.60
+HARVEST seed 6 R2 rocketeer · step 140496 · P1 · accrued 0.19 · collected 0.19
+HARVEST seed 6 R2 rocketeer · step 141755 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 142130 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 142926 · P7 · accrued 0.85 · collected 0.85
+HARVEST seed 6 R2 rocketeer · step 143402 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 143639 · P1 · accrued 0.24 · collected 0.24
+LAND seed 1 R2 emissary · step 3240 · P9→P10 · accrued 0.01 · collected 0.00 · flight 5.10 · quest none
+LAND seed 1 R1 emissary · step 4998 · P2→P5 · accrued 0.02 · collected 0.00 · flight 3.57 · quest none
+LAND seed 1 R2 emissary · step 6934 · P10→P7 · accrued 0.01 · collected 0.00 · flight 2.98 · quest none
+LAND seed 1 R1 emissary · step 10100 · P5→P10 · accrued 0.01 · collected 0.00 · flight 5.09 · quest none
+LAND seed 1 R2 emissary · step 12794 · P7→P10 · accrued 0.02 · collected 0.00 · flight 3.10 · quest none
+LAND seed 1 R1 emissary · step 17209 · P10→P12 · accrued 0.02 · collected 0.00 · flight 2.45 · quest none
+LAND seed 1 R2 emissary · step 19430 · P10→P7 · accrued 0.07 · collected 0.00 · flight 2.58 · quest none
+LAND seed 1 R1 emissary · step 20963 · P12→P12 · accrued 0.02 · collected 0.00 · flight 1.51 · quest none
+LAND seed 1 R1 emissary · step 24401 · P12→P4 · accrued 0.01 · collected 0.00 · flight 0.21 · quest none
+LAND seed 1 R2 emissary · step 25372 · P7→P10 · accrued 0.02 · collected 0.00 · flight 3.73 · quest none
+LAND seed 1 R2 emissary · step 30711 · P10→P0 · accrued 0.01 · collected 0.00 · flight 5.84 · quest none
+LAND seed 1 R1 emissary · step 33312 · P2→P11 · accrued 0.02 · collected 0.00 · flight 9.91 · quest none
+LAND seed 1 R1 emissary · step 40541 · P11→P12 · accrued 0.01 · collected 0.00 · flight 3.74 · quest none
+LAND seed 1 R1 emissary · step 43795 · P12→P3 · accrued 0.03 · collected 0.00 · flight 0.48 · quest none
+LAND seed 1 R2 emissary · step 44779 · P0→P4 · accrued 0.64 · collected 0.00 · flight 7.73 · quest none
+LAND seed 1 R2 emissary · step 54149 · P4→P4 · accrued 0.05 · collected 0.00 · flight 2.91 · quest none
+LAND seed 1 R1 emissary · step 56040 · P3→P3 · accrued 0.01 · collected 0.00 · flight 2.12 · quest none
+LAND seed 1 R2 emissary · step 64152 · P4→P4 · accrued 0.01 · collected 0.00 · flight 0.63 · quest none
+LAND seed 1 R2 emissary · step 70089 · P4→P4 · accrued 0.48 · collected 0.00 · flight 1.71 · quest none
+LAND seed 1 R1 emissary · step 76618 · P2→P11 · accrued 0.02 · collected 0.00 · flight 15.65 · quest none
+LAND seed 1 R2 emissary · step 76655 · P4→P4 · accrued 0.02 · collected 0.00 · flight 1.01 · quest none
+LAND seed 1 R2 emissary · step 83148 · P4→P4 · accrued 0.02 · collected 0.00 · flight 0.60 · quest none
+LAND seed 1 R1 emissary · step 84053 · P11→P12 · accrued 0.01 · collected 0.00 · flight 9.64 · quest none
+LAND seed 1 R2 emissary · step 89641 · P4→P4 · accrued 0.02 · collected 0.00 · flight 0.04 · quest none
+LAND seed 1 R1 emissary · step 92245 · P12→P8 · accrued 0.06 · collected 0.00 · flight 2.28 · quest none
+LAND seed 1 R2 emissary · step 99724 · P4→P4 · accrued 0.06 · collected 0.00 · flight 1.47 · quest none
+LAND seed 1 R2 emissary · step 102245 · P4→P4 · accrued 0.02 · collected 0.00 · flight 0.58 · quest none
+LAND seed 1 R2 emissary · step 108738 · P4→P4 · accrued 0.02 · collected 0.00 · flight 1.02 · quest none
+LAND seed 1 R2 emissary · step 115231 · P4→P4 · accrued 0.02 · collected 0.00 · flight 1.32 · quest none
+LAND seed 1 R1 emissary · step 120698 · P2→P11 · accrued 0.01 · collected 0.00 · flight 16.53 · quest none
+LAND seed 1 R2 emissary · step 123282 · P4→P4 · accrued 0.01 · collected 0.00 · flight 1.17 · quest none
+LAND seed 1 R1 emissary · step 127999 · P11→P12 · accrued 0.01 · collected 0.00 · flight 9.83 · quest none
+LAND seed 1 R2 emissary · step 135415 · P4→P4 · accrued 0.01 · collected 0.00 · flight 1.32 · quest none
+LAND seed 1 R1 emissary · step 136212 · P12→P8 · accrued 0.06 · collected 0.00 · flight 1.47 · quest none
+LAND seed 2 R1 emissary · step 2262 · P9→P1 · accrued 0.01 · collected 0.00 · flight 1.87 · quest none
+LAND seed 2 R1 emissary · step 9568 · P1→P1 · accrued 0.03 · collected 0.00 · flight 8.63 · quest none
+LAND seed 2 R2 rocketeer · step 9987 · P8→P3 · accrued 0.00 · collected 0.00 · flight 6.41 · quest none
+LAND seed 2 R1 emissary · step 16837 · P1→P7 · accrued 0.00 · collected 0.00 · flight 3.99 · quest none
+LAND seed 2 R2 rocketeer · step 19516 · P3→P8 · accrued 0.00 · collected 0.00 · flight 5.95 · quest none
+LAND seed 2 R1 emissary · step 20797 · P7→P10 · accrued 0.02 · collected 0.00 · flight 2.03 · quest none
+LAND seed 2 R2 rocketeer · step 26600 · P8→P9 · accrued 0.08 · collected 0.00 · flight 3.84 · quest none
+LAND seed 2 R1 emissary · step 28350 · P10→P7 · accrued 0.01 · collected 0.00 · flight 4.21 · quest none
+LAND seed 2 R2 rocketeer · step 33417 · P9→P1 · accrued 0.02 · collected 0.00 · flight 4.15 · quest none
+LAND seed 2 R1 emissary · step 37466 · P7→P4 · accrued 0.02 · collected 0.00 · flight 7.11 · quest none
+LAND seed 2 R2 rocketeer · step 45720 · P1→P6 · accrued 0.01 · collected 0.00 · flight 12.55 · quest none
+LAND seed 2 R2 rocketeer · step 49318 · P6→P4 · accrued 0.02 · collected 0.00 · flight 0.50 · quest none
+LAND seed 2 R1 emissary · step 50595 · P4→P4 · accrued 0.02 · collected 0.00 · flight 3.18 · quest none
+LAND seed 2 R2 rocketeer · step 54934 · P4→P6 · accrued 0.02 · collected 0.00 · flight 1.35 · quest none
+LAND seed 2 R1 emissary · step 62487 · P4→P7 · accrued 0.01 · collected 0.00 · flight 3.93 · quest none
+LAND seed 2 R1 emissary · step 71738 · P7→P9 · accrued 0.01 · collected 0.00 · flight 15.42 · quest none
+LAND seed 2 R1 emissary · step 75166 · P9→P1 · accrued 0.01 · collected 0.00 · flight 1.51 · quest none
+LAND seed 2 R1 emissary · step 83407 · P1→P7 · accrued 0.00 · collected 0.00 · flight 13.59 · quest none · questCash 3.15
+LAND seed 2 R2 rocketeer · step 83499 · P8→P9 · accrued 0.02 · collected 0.00 · flight 2.67 · quest none
+LAND seed 2 R1 emissary · step 92522 · P7→P4 · accrued 0.02 · collected 0.00 · flight 5.46 · quest none
+LAND seed 2 R2 rocketeer · step 93283 · P9→P1 · accrued 1.68 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R1 emissary · step 101817 · P4→P4 · accrued 0.04 · collected 0.00 · flight 2.09 · quest none
+LAND seed 2 R2 rocketeer · step 105473 · P1→P6 · accrued 0.01 · collected 0.00 · flight 18.74 · quest none
+LAND seed 2 R1 emissary · step 113709 · P4→P7 · accrued 0.01 · collected 0.00 · flight 3.92 · quest none
+LAND seed 2 R2 rocketeer · step 121837 · P6→P4 · accrued 0.02 · collected 0.00 · flight 1.95 · quest none
+LAND seed 2 R1 emissary · step 122844 · P7→P9 · accrued 0.01 · collected 0.00 · flight 11.94 · quest none
+LAND seed 2 R1 emissary · step 130306 · P9→P11 · accrued 0.01 · collected 0.00 · flight 2.42 · quest none
+LAND seed 2 R1 emissary · step 135629 · P11→P1 · accrued 0.04 · collected 0.00 · flight 2.84 · quest none
+LAND seed 2 R2 rocketeer · step 137821 · P4→P6 · accrued 0.01 · collected 0.00 · flight 7.07 · quest none
+LAND seed 2 R1 emissary · step 142759 · P1→P7 · accrued 0.00 · collected 0.00 · flight 6.26 · quest none
+LAND seed 3 R1 emissary · step 2461 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.88 · quest none
+LAND seed 3 R2 emissary · step 4696 · P1→P0 · accrued 0.01 · collected 0.00 · flight 1.40 · quest none
+LAND seed 3 R1 emissary · step 7042 · P5→P7 · accrued 0.05 · collected 0.00 · flight 1.89 · quest none
+LAND seed 3 R2 emissary · step 7732 · P0→P11 · accrued 0.01 · collected 0.00 · flight 4.51 · quest none
+LAND seed 3 R1 emissary · step 10697 · P7→P5 · accrued 0.03 · collected 0.00 · flight 1.84 · quest none
+LAND seed 3 R1 emissary · step 15623 · P5→P7 · accrued 0.05 · collected 0.00 · flight 2.31 · quest none
+LAND seed 3 R2 emissary · step 17995 · P11→P3 · accrued 0.00 · collected 0.00 · flight 7.02 · quest none
+LAND seed 3 R1 emissary · step 18939 · P7→P5 · accrued 0.03 · collected 0.00 · flight 1.22 · quest none
+LAND seed 3 R2 emissary · step 20646 · P3→P3 · accrued 0.00 · collected 0.00 · flight 0.97 · quest none
+LAND seed 3 R1 emissary · step 23699 · P5→P7 · accrued 0.05 · collected 0.00 · flight 2.79 · quest none
+LAND seed 3 R2 emissary · step 27430 · P3→P3 · accrued 0.00 · collected 0.00 · flight 0.90 · quest none
+LAND seed 3 R1 emissary · step 28297 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.34 · quest none
+LAND seed 3 R1 emissary · step 33934 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.44 · quest none
+LAND seed 3 R2 emissary · step 35557 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.17 · quest none
+LAND seed 3 R1 emissary · step 38599 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.44 · quest none
+LAND seed 3 R2 emissary · step 43929 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.17 · quest none
+LAND seed 3 R1 emissary · step 44029 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.35 · quest none
+LAND seed 3 R1 emissary · step 49249 · P7→P5 · accrued 0.04 · collected 0.00 · flight 3.21 · quest none
+LAND seed 3 R2 emissary · step 52302 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.07 · quest none
+LAND seed 3 R1 emissary · step 54629 · P5→P7 · accrued 0.06 · collected 0.00 · flight 2.96 · quest none
+LAND seed 3 R1 emissary · step 59963 · P7→P5 · accrued 0.04 · collected 0.00 · flight 3.27 · quest none
+LAND seed 3 R2 emissary · step 60675 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.15 · quest none
+LAND seed 3 R1 emissary · step 65229 · P5→P7 · accrued 0.06 · collected 0.00 · flight 2.90 · quest none
+LAND seed 3 R2 emissary · step 69047 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.15 · quest none
+LAND seed 3 R1 emissary · step 70677 · P7→P5 · accrued 0.04 · collected 0.00 · flight 3.32 · quest none
+LAND seed 3 R2 emissary · step 75467 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.00 · quest none
+LAND seed 3 R1 emissary · step 76334 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.09 · quest none
+LAND seed 3 R1 emissary · step 81803 · P7→P5 · accrued 0.04 · collected 0.00 · flight 3.33 · quest none
+LAND seed 3 R2 emissary · step 86000 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.35 · quest none
+LAND seed 3 R1 emissary · step 87438 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.08 · quest none
+LAND seed 3 R1 emissary · step 92929 · P7→P5 · accrued 0.04 · collected 0.00 · flight 3.34 · quest none
+LAND seed 3 R2 emissary · step 97306 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.47 · quest none
+LAND seed 3 R1 emissary · step 100548 · P5→P7 · accrued 0.07 · collected 0.00 · flight 4.22 · quest none
+LAND seed 3 R1 emissary · step 108499 · P7→P5 · accrued 0.03 · collected 0.00 · flight 4.92 · quest none
+LAND seed 3 R2 emissary · step 108649 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.47 · quest none
+LAND seed 3 R2 emissary · step 115941 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.02 · quest none
+LAND seed 3 R1 emissary · step 116196 · P5→P7 · accrued 0.07 · collected 0.00 · flight 4.20 · quest none
+LAND seed 3 R1 emissary · step 124157 · P7→P5 · accrued 0.03 · collected 0.00 · flight 4.92 · quest none
+LAND seed 3 R2 emissary · step 127285 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.47 · quest none
+LAND seed 3 R1 emissary · step 127449 · P5→P2 · accrued -3.00 · collected 0.00 · flight -1.28 · quest load
+LAND seed 3 R1 emissary · step 129963 · P2→P4 · accrued 0.05 · collected 0.00 · flight 14.24 · quest deliver · questCash 1.20
+LAND seed 3 R1 emissary · step 137906 · P4→P7 · accrued 0.03 · collected 0.00 · flight 18.99 · quest none
+LAND seed 3 R2 emissary · step 138628 · P3→P3 · accrued 0.00 · collected 0.00 · flight 0.86 · quest none
+LAND seed 4 R1 emissary · step 4823 · P1→P5 · accrued 0.01 · collected 0.00 · flight 2.59 · quest none
+LAND seed 4 R2 rocketeer · step 5279 · P0→P7 · accrued 0.02 · collected 0.00 · flight 4.38 · quest none
+LAND seed 4 R1 emissary · step 14818 · P5→P7 · accrued 0.02 · collected 0.00 · flight 4.71 · quest none
+LAND seed 4 R2 rocketeer · step 15866 · P7→P5 · accrued 0.01 · collected 0.00 · flight 8.58 · quest none
+LAND seed 4 R1 emissary · step 20991 · P7→P5 · accrued 0.01 · collected 0.00 · flight 3.86 · quest none
+LAND seed 4 R2 rocketeer · step 22429 · P5→P0 · accrued 0.08 · collected 0.00 · flight 2.08 · quest none
+LAND seed 4 R2 rocketeer · step 29968 · P0→P11 · accrued 0.10 · collected 0.00 · flight 7.50 · quest none
+LAND seed 4 R1 emissary · step 35304 · P5→P5 · accrued 0.01 · collected 0.00 · flight 6.17 · quest none
+LAND seed 4 R2 rocketeer · step 41614 · P11→P6 · accrued 0.08 · collected 0.00 · flight 9.56 · quest none
+LAND seed 4 R1 emissary · step 45845 · P5→P5 · accrued 0.01 · collected 0.00 · flight 7.41 · quest none
+LAND seed 4 R2 rocketeer · step 53421 · P6→P4 · accrued 0.01 · collected 0.00 · flight 1.73 · quest none
+LAND seed 4 R1 emissary · step 56385 · P5→P5 · accrued 0.01 · collected 0.00 · flight 7.79 · quest none
+LAND seed 4 R2 rocketeer · step 62537 · P4→P6 · accrued 0.02 · collected 0.00 · flight 1.85 · quest none
+LAND seed 4 R1 emissary · step 66926 · P5→P5 · accrued 0.01 · collected 0.00 · flight 7.56 · quest none
+LAND seed 4 R2 rocketeer · step 76120 · P6→P4 · accrued 0.08 · collected 0.00 · flight 2.03 · quest none
+LAND seed 4 R1 emissary · step 76862 · P5→P11 · accrued 0.10 · collected 0.00 · flight 9.46 · quest none
+LAND seed 4 R2 rocketeer · step 78167 · P4→P6 · accrued 0.03 · collected 0.00 · flight 0.61 · quest none
+LAND seed 4 R2 rocketeer · step 84267 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.50 · quest none
+LAND seed 4 R1 emissary · step 89326 · P11→P0 · accrued 0.61 · collected 0.00 · flight 15.53 · quest none
+LAND seed 4 R2 rocketeer · step 98861 · P6→P6 · accrued 0.03 · collected 0.00 · flight 1.19 · quest none
+LAND seed 4 R1 emissary · step 101277 · P0→P11 · accrued 0.16 · collected 0.00 · flight 8.60 · quest none
+LAND seed 4 R2 rocketeer · step 104905 · P6→P6 · accrued 0.51 · collected 0.00 · flight 0.00 · quest none
+LAND seed 4 R1 emissary · step 110353 · P11→P5 · accrued 0.01 · collected 0.00 · flight 12.13 · quest none
+LAND seed 4 R1 emissary · step 120342 · P5→P11 · accrued 0.10 · collected 0.00 · flight 7.76 · quest none
+LAND seed 4 R2 rocketeer · step 127326 · P6→P4 · accrued 0.34 · collected 0.00 · flight 0.90 · quest none
+LAND seed 4 R2 rocketeer · step 129230 · P4→P6 · accrued 0.04 · collected 0.00 · flight 0.83 · quest none
+LAND seed 4 R1 emissary · step 132594 · P11→P0 · accrued 0.61 · collected 0.00 · flight 13.84 · quest none
+LAND seed 4 R2 rocketeer · step 139251 · P6→P6 · accrued 0.08 · collected 0.00 · flight 1.11 · quest none
+LAND seed 5 R1 emissary · step 4730 · P7→P1 · accrued 0.02 · collected 0.00 · flight 4.39 · quest none
+LAND seed 5 R2 rocketeer · step 5082 · P10→P2 · accrued 0.03 · collected 0.00 · flight 3.43 · quest none
+LAND seed 5 R1 emissary · step 10456 · P1→P7 · accrued 0.01 · collected 0.00 · flight 2.15 · quest none
+LAND seed 5 R2 rocketeer · step 11933 · P2→P10 · accrued 0.02 · collected 0.00 · flight 3.13 · quest none
+LAND seed 5 R1 emissary · step 14140 · P7→P1 · accrued 0.03 · collected 0.00 · flight 1.66 · quest load
+LAND seed 5 R2 rocketeer · step 19729 · P10→P2 · accrued 0.01 · collected 0.00 · flight 3.32 · quest none
+LAND seed 5 R1 emissary · step 21571 · P1→P7 · accrued 0.07 · collected 0.00 · flight 1.72 · quest none
+LAND seed 5 R2 rocketeer · step 27753 · P2→P10 · accrued 0.01 · collected 0.00 · flight 5.35 · quest load
+LAND seed 5 R1 emissary · step 28811 · P7→P1 · accrued 0.03 · collected 0.00 · flight 1.89 · quest none
+LAND seed 5 R1 emissary · step 32785 · P1→P7 · accrued 0.03 · collected 0.00 · flight 2.12 · quest none
+LAND seed 5 R2 rocketeer · step 37366 · P10→P6 · accrued 0.08 · collected 0.00 · flight 3.26 · quest none
+LAND seed 5 R1 emissary · step 39854 · P7→P1 · accrued 0.02 · collected 0.00 · flight 2.50 · quest none
+LAND seed 5 R2 rocketeer · step 42861 · P6→P2 · accrued 0.02 · collected 0.00 · flight 1.98 · quest none
+LAND seed 5 R1 emissary · step 46135 · P1→P7 · accrued 0.07 · collected 0.00 · flight 2.38 · quest none
+LAND seed 5 R2 rocketeer · step 51990 · P2→P1 · accrued 0.01 · collected 0.00 · flight 1.69 · quest none
+LAND seed 5 R1 emissary · step 57081 · P7→P6 · accrued 0.02 · collected 0.00 · flight 4.33 · quest none
+LAND seed 5 R2 rocketeer · step 60856 · P1→P7 · accrued 0.02 · collected 0.00 · flight 4.44 · quest none
+LAND seed 5 R1 emissary · step 63345 · P6→P1 · accrued 0.01 · collected 0.00 · flight 2.42 · quest none
+LAND seed 5 R1 emissary · step 67245 · P1→P1 · accrued 0.02 · collected 0.00 · flight 1.57 · quest none
+LAND seed 5 R2 rocketeer · step 69109 · P7→P10 · accrued 0.11 · collected 0.00 · flight 3.32 · quest none
+LAND seed 5 R1 emissary · step 75004 · P1→P7 · accrued 0.01 · collected 0.00 · flight 2.55 · quest none
+LAND seed 5 R2 rocketeer · step 75028 · P10→P7 · accrued 0.01 · collected 0.00 · flight 2.23 · quest none
+LAND seed 5 R2 rocketeer · step 79725 · P7→P2 · accrued 0.03 · collected 0.00 · flight 1.14 · quest none
+LAND seed 5 R1 emissary · step 85961 · P7→P6 · accrued 0.02 · collected 0.00 · flight 5.97 · quest none
+LAND seed 5 R1 emissary · step 88393 · P6→P1 · accrued 0.04 · collected 0.00 · flight 0.86 · quest none
+LAND seed 5 R2 rocketeer · step 90244 · P2→P1 · accrued 0.05 · collected 0.00 · flight 2.76 · quest none
+LAND seed 5 R2 rocketeer · step 92689 · P1→P10 · accrued 0.04 · collected 0.00 · flight 0.06 · quest none
+LAND seed 5 R1 emissary · step 98983 · P1→P7 · accrued 0.24 · collected 0.00 · flight 13.00 · quest none
+LAND seed 5 R2 rocketeer · step 99016 · P10→P2 · accrued 0.02 · collected 0.00 · flight 1.66 · quest none
+LAND seed 5 R2 rocketeer · step 102397 · P2→P10 · accrued 0.01 · collected 0.00 · flight 1.19 · quest load
+LAND seed 5 R1 emissary · step 106092 · P7→P7 · accrued 0.01 · collected 0.00 · flight 4.51 · quest none
+LAND seed 5 R1 emissary · step 111977 · P7→P9 · accrued 0.01 · collected 0.00 · flight 1.92 · quest none
+LAND seed 5 R2 rocketeer · step 114108 · P10→P6 · accrued 0.02 · collected 0.00 · flight 3.48 · quest none
+LAND seed 5 R2 rocketeer · step 117042 · P6→P1 · accrued 0.05 · collected 0.00 · flight 0.15 · quest load
+LAND seed 5 R1 emissary · step 124022 · P9→P9 · accrued 0.03 · collected 0.00 · flight 2.27 · quest none
+LAND seed 5 R2 rocketeer · step 125693 · P1→P7 · accrued 0.02 · collected 0.00 · flight 5.18 · quest none
+LAND seed 5 R2 rocketeer · step 133946 · P7→P10 · accrued 0.11 · collected 0.00 · flight 7.31 · quest none
+LAND seed 5 R2 rocketeer · step 142573 · P10→P5 · accrued 0.02 · collected 0.00 · flight 29.09 · quest none
+LAND seed 5 R1 emissary · step 143437 · P7→P6 · accrued 0.02 · collected 0.00 · flight 5.44 · quest none
+LAND seed 6 R2 rocketeer · step 2216 · P2→P5 · accrued 0.02 · collected 0.00 · flight 2.65 · quest none
+LAND seed 6 R1 emissary · step 3581 · P1→P6 · accrued 0.03 · collected 0.00 · flight 2.73 · quest none
+LAND seed 6 R1 emissary · step 5611 · P6→P1 · accrued 0.05 · collected 0.00 · flight 0.71 · quest none
+LAND seed 6 R2 rocketeer · step 8346 · P5→P8 · accrued 0.01 · collected 0.00 · flight 3.85 · quest none
+LAND seed 6 R1 emissary · step 14555 · P1→P7 · accrued 0.01 · collected 0.00 · flight 1.25 · quest none
+LAND seed 6 R2 rocketeer · step 20239 · P8→P12 · accrued 0.03 · collected 0.00 · flight 9.73 · quest none
+LAND seed 6 R2 rocketeer · step 30766 · P12→P7 · accrued 0.01 · collected 0.00 · flight 5.43 · quest none
+LAND seed 6 R2 rocketeer · step 67914 · P2→P11 · accrued 0.65 · collected 0.00 · flight 23.59 · quest none
+LAND seed 6 R2 rocketeer · step 76156 · P11→P2 · accrued 0.09 · collected 0.00 · flight 11.83 · quest load
+LAND seed 6 R2 rocketeer · step 85883 · P2→P11 · accrued 0.01 · collected 0.00 · flight 10.57 · quest none
+LAND seed 6 R2 rocketeer · step 95306 · P11→P8 · accrued 0.01 · collected 0.00 · flight 10.51 · quest none
+LAND seed 6 R2 rocketeer · step 97592 · P8→P11 · accrued 0.03 · collected 0.00 · flight 2.82 · quest none
+LAND seed 6 R2 rocketeer · step 109121 · P11→P8 · accrued 0.95 · collected 0.00 · flight 7.39 · quest none
+LAND seed 6 R2 rocketeer · step 119877 · P8→P12 · accrued 0.03 · collected 0.00 · flight 14.27 · quest none
+LAND seed 6 R2 rocketeer · step 134263 · P12→P6 · accrued 1.25 · collected 0.00 · flight 3.99 · quest none
+LAND seed 6 R2 rocketeer · step 138738 · P6→P6 · accrued 0.03 · collected 0.00 · flight 3.08 · quest none
+TOTAL rivals 12 · flights 198 · earned 4.35 · purse 314.35 · pads 54 · dead pads 3 · mean reach 4.23 · stuck 0 · rebel 12 · seized 12 · patients 96 · mean rot 29.8 · bribes 11 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 emissary 22.2310
+PURSE seed 1 R2 emissary 8.9989
+PURSE seed 2 R1 emissary 54.1276
+PURSE seed 2 R2 rocketeer 14.9539
+PURSE seed 3 R1 emissary 61.3821
+PURSE seed 3 R2 emissary 1.5050
+PURSE seed 4 R1 emissary 75.8822
+PURSE seed 4 R2 rocketeer 5.0180
+PURSE seed 5 R1 emissary 17.4630
+PURSE seed 5 R2 rocketeer 22.7516
+PURSE seed 6 R1 emissary 1.3641
+PURSE seed 6 R2 rocketeer 28.6689

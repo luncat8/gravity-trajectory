@@ -1,0 +1,1861 @@
+seed 1 · HQ P0 g1.0 P2 g1.0 P9 g1.0 · R1 builder · P12 · purse 6.89 · earned 0.00 · 27 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 emissary · P4 · purse 6.18 · earned 0.00 · 14 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 2 · HQ P7 g1.0 P9 g1.0 P8 g1.0 · R1 builder · P6 · purse 6.31 · earned 0.00 · 16 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.8 | R2 rocketeer · P12 · purse 1.77 · earned 0.00 · 19 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.8
+seed 3 · HQ P9 g1.0 P7 g1.0 P1 g1.0 · R1 builder · P8 · purse 14.17 · earned 0.00 · 28 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 emissary · P3 · purse 2.00 · earned 0.00 · 18 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.7
+seed 4 · HQ P4 g1.0 P1 g1.0 P0 g1.0 · R1 builder · P6 · purse 20.85 · earned 0.00 · 14 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 rocketeer · P6 · purse 7.09 · earned 1.83 · 14 flights · 5 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0 · dead 8(g 2.8)
+seed 5 · HQ P0 g1.0 P7 g1.0 P10 g1.0 · R1 builder · P1 · purse 21.40 · earned 0.00 · 20 flights · 2 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 rocketeer · P10 · purse 10.87 · earned 0.00 · 17 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.8
+seed 6 · HQ P8 g1.0 P1 g1.0 P2 g1.0 · R1 builder · P7 · purse 3.20 · earned 0.00 · 8 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 2.7 | R2 rocketeer · P0 · purse 13.18 · earned 0.00 · 15 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.0
+INCOME seed 1 R1 builder · visit 46.32 · quest 0.00 · bribe 0.00 · tax +0.00/−4.28 · fees 4.28 · fuel 0.00 · maint 23.71 · evac 0.00 · stake 0.00 · build 17.43 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 18.32 · delivered 0 · purse 6.89
+INCOME seed 1 R2 emissary · visit 63.55 · quest 0.00 · bribe 0.00 · tax +4.28/−1.02 · fees 1.02 · fuel 0.00 · maint 16.50 · evac 2.27 · stake 0.00 · build 49.03 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 48.05 · delivered 0 · purse 6.18
+INCOME seed 2 R1 builder · visit 41.38 · quest 0.00 · bribe 0.00 · tax +4.55/−1.20 · fees 1.20 · fuel 0.00 · maint 12.75 · evac 0.00 · stake 0.00 · build 31.67 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 31.98 · delivered 0 · purse 6.31
+INCOME seed 2 R2 rocketeer · visit 47.96 · quest 0.00 · bribe 15.15 · tax +1.20/−4.55 · fees 4.55 · fuel 6.40 · maint 15.03 · evac 0.00 · stake 0.00 · build 42.56 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 38.33 · delivered 0 · purse 1.77
+INCOME seed 3 R1 builder · visit 65.50 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 21.04 · evac 0.00 · stake 0.00 · build 36.29 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 44.46 · delivered 0 · purse 14.17
+INCOME seed 3 R2 emissary · visit 30.32 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 13.61 · evac 0.00 · stake 0.00 · build 20.71 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 16.71 · delivered 0 · purse 2.00
+INCOME seed 4 R1 builder · visit 51.83 · quest 0.00 · bribe 0.00 · tax +3.54/−3.05 · fees 3.05 · fuel 0.00 · maint 20.78 · evac 0.00 · stake 0.00 · build 18.28 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 31.53 · delivered 0 · purse 20.85
+INCOME seed 4 R2 rocketeer · visit 84.32 · quest 1.83 · bribe 8.15 · tax +2.03/−4.53 · fees 9.02 · fuel 12.96 · maint 21.82 · evac 0.00 · stake 0.00 · build 51.44 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 52.53 · delivered 1 · purse 7.09
+INCOME seed 5 R1 builder · visit 58.05 · quest 0.00 · bribe 0.00 · tax +1.26/−3.05 · fees 3.05 · fuel 0.00 · maint 24.56 · evac 0.00 · stake 0.00 · build 17.22 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 31.71 · delivered 0 · purse 21.40
+INCOME seed 5 R2 rocketeer · visit 54.67 · quest 0.00 · bribe 0.00 · tax +3.05/−1.26 · fees 1.26 · fuel 3.20 · maint 22.71 · evac 0.00 · stake 0.00 · build 30.43 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 30.55 · delivered 0 · purse 10.87
+INCOME seed 6 R1 builder · visit 8.50 · quest 0.00 · bribe 0.00 · tax +4.10/−0.00 · fees 0.00 · fuel 0.00 · maint 5.61 · evac 0.67 · stake 0.00 · build 9.12 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 6.32 · delivered 0 · purse 3.20
+INCOME seed 6 R2 rocketeer · visit 68.10 · quest 0.00 · bribe 23.59 · tax +0.00/−4.85 · fees 7.10 · fuel 7.20 · maint 16.05 · evac 1.91 · stake 0.00 · build 52.25 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 59.43 · delivered 0 · purse 13.18
+HARVEST seed 1 R1 builder · step 414 · P2 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 builder · step 990 · P9 · accrued 0.76 · collected 0.76
+HARVEST seed 1 R2 emissary · step 1142 · P10 · accrued 0.83 · collected 0.83
+HARVEST seed 1 R2 emissary · step 1362 · P3 · accrued 0.86 · collected 0.86
+HARVEST seed 1 R2 emissary · step 1592 · P8 · accrued 0.88 · collected 0.88
+HARVEST seed 1 R1 builder · step 1683 · P5 · accrued 0.89 · collected 0.89
+HARVEST seed 1 R2 emissary · step 1759 · P12 · accrued 0.90 · collected 0.90
+HARVEST seed 1 R1 builder · step 2468 · P6 · accrued 0.99 · collected 0.99
+HARVEST seed 1 R2 emissary · step 2473 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 2537 · P4 · accrued 1.00 · collected 1.00
+HARVEST seed 1 R2 emissary · step 2632 · P3 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 builder · step 2840 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 2967 · P3 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 3176 · P10 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R1 builder · step 4320 · P10 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 builder · step 4585 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 builder · step 4893 · P5 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R2 emissary · step 5044 · P10 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R2 emissary · step 5387 · P3 · accrued 0.36 · collected 0.36
+HARVEST seed 1 R2 emissary · step 5712 · P8 · accrued 0.48 · collected 0.48
+HARVEST seed 1 R2 emissary · step 5929 · P12 · accrued 0.60 · collected 0.60
+HARVEST seed 1 R1 builder · step 6476 · P6 · accrued 0.58 · collected 0.58
+HARVEST seed 1 R1 builder · step 6852 · P7 · accrued 1.46 · collected 1.46
+HARVEST seed 1 R2 emissary · step 6856 · P7 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 builder · step 7200 · P9 · accrued 0.86 · collected 0.86
+HARVEST seed 1 R1 builder · step 7514 · P2 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 builder · step 8203 · P2 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 builder · step 8620 · P10 · accrued 0.52 · collected 0.52
+HARVEST seed 1 R1 builder · step 8881 · P4 · accrued 0.62 · collected 0.62
+HARVEST seed 1 R1 builder · step 8922 · P8 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R1 builder · step 9052 · P12 · accrued 0.46 · collected 0.46
+HARVEST seed 1 R2 emissary · step 9328 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 9363 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 10138 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 10287 · P12 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R2 emissary · step 10398 · P3 · accrued 0.71 · collected 0.71
+HARVEST seed 1 R2 emissary · step 11205 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R2 emissary · step 11807 · P12 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R2 emissary · step 11941 · P8 · accrued 0.39 · collected 0.39
+HARVEST seed 1 R1 builder · step 12155 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R2 emissary · step 12222 · P3 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R1 builder · step 12533 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 12648 · P10 · accrued 0.58 · collected 0.58
+HARVEST seed 1 R1 builder · step 12999 · P12 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R1 builder · step 13268 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 13540 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 13854 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 14307 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 14668 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 14727 · P10 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R1 builder · step 14963 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 15119 · P3 · accrued 0.43 · collected 0.43
+HARVEST seed 1 R2 emissary · step 15460 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 15674 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 builder · step 16734 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R1 builder · step 16946 · P4 · accrued 0.80 · collected 0.80
+HARVEST seed 1 R2 emissary · step 16946 · P7 · accrued 1.23 · collected 1.23
+HARVEST seed 1 R1 builder · step 17516 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 builder · step 17720 · P3 · accrued 0.39 · collected 0.39
+HARVEST seed 1 R2 emissary · step 18001 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 1 R2 emissary · step 18126 · P8 · accrued 0.21 · collected 0.21
+HARVEST seed 1 R2 emissary · step 18413 · P3 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 18431 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 18667 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 18798 · P10 · accrued 0.59 · collected 0.59
+HARVEST seed 1 R2 emissary · step 19629 · P4 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R2 emissary · step 19709 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 1 R2 emissary · step 19854 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 20538 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 20582 · P8 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R2 emissary · step 20596 · P4 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R1 builder · step 20960 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 21200 · P10 · accrued 0.36 · collected 0.36
+HARVEST seed 1 R1 builder · step 21403 · P12 · accrued 0.23 · collected 0.23
+HARVEST seed 1 R2 emissary · step 21633 · P3 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R1 builder · step 21695 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 21967 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 22003 · P8 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R2 emissary · step 22209 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 22273 · P12 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R1 builder · step 22734 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R2 emissary · step 22991 · P7 · accrued 0.84 · collected 0.84
+HARVEST seed 1 R1 builder · step 23095 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 23388 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 25219 · P4 · accrued 0.66 · collected 0.66
+HARVEST seed 1 R2 emissary · step 25219 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R1 builder · step 25345 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 builder · step 25723 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 26047 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 26166 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R2 emissary · step 26385 · P3 · accrued 0.68 · collected 0.68
+HARVEST seed 1 R1 builder · step 26458 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 26730 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 26884 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 builder · step 27036 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 27054 · P12 · accrued 0.00 · collected 0.00
+HARVEST seed 1 R1 builder · step 27497 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R2 emissary · step 27557 · P8 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R2 emissary · step 27751 · P3 · accrued 0.21 · collected 0.21
+HARVEST seed 1 R1 builder · step 27858 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 28151 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 28153 · P3 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 28519 · P4 · accrued 0.37 · collected 0.37
+HARVEST seed 1 R2 emissary · step 28916 · P6 · accrued 2.34 · collected 2.34
+HARVEST seed 1 R2 emissary · step 29240 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 29738 · P7 · accrued 0.83 · collected 0.83
+HARVEST seed 1 R1 builder · step 30109 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R2 emissary · step 30375 · P0 · accrued 2.17 · collected 2.17
+HARVEST seed 1 R1 builder · step 30487 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 30930 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 31222 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 31494 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 31800 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 32261 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 32399 · P9 · accrued 2.51 · collected 2.51
+HARVEST seed 1 R1 builder · step 32622 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 32683 · P10 · accrued 1.45 · collected 1.45
+HARVEST seed 1 R1 builder · step 32915 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 32937 · P3 · accrued 0.68 · collected 0.68
+HARVEST seed 1 R2 emissary · step 33273 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 33463 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 33857 · P6 · accrued 0.66 · collected 0.66
+HARVEST seed 1 R2 emissary · step 34320 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 34691 · P4 · accrued 0.86 · collected 0.86
+HARVEST seed 1 R1 builder · step 34872 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 1 R2 emissary · step 34897 · P3 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R1 builder · step 35250 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 35411 · P3 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 builder · step 35693 · P12 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 35768 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R1 builder · step 35985 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 36257 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 36563 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 37024 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 37385 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 37678 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 38794 · P4 · accrued 0.25 · collected 0.25
+HARVEST seed 1 R2 emissary · step 39070 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 39363 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 39473 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R1 builder · step 39635 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 builder · step 40013 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 40456 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 40748 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 41020 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 41055 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 builder · step 41326 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 41668 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 builder · step 41787 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 builder · step 42148 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 42441 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 43000 · P4 · accrued 0.29 · collected 0.29
+HARVEST seed 1 R2 emissary · step 43530 · P8 · accrued 0.21 · collected 0.21
+HARVEST seed 1 R1 builder · step 44398 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 44564 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 builder · step 44776 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R2 emissary · step 45171 · P4 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 builder · step 45219 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 45511 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R2 emissary · step 45659 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 builder · step 45783 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 46089 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 46149 · P4 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 builder · step 46550 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 46911 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 47204 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 builder · step 49161 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 49539 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 49982 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 50274 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 50546 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 50852 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 51313 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 51674 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 51967 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 builder · step 53924 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 54302 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 54745 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 55037 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 55309 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 55615 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 56076 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 56437 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 56730 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 builder · step 58687 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 59065 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 59508 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 59800 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 60072 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 60378 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 60839 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 61200 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 61493 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 builder · step 63450 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 63828 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 64271 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 64563 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 64835 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 65141 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 65602 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 65963 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 66256 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 68446 · P10 · accrued 3.01 · collected 3.01
+HARVEST seed 1 R2 emissary · step 68718 · P3 · accrued 2.91 · collected 2.91
+HARVEST seed 1 R2 emissary · step 69230 · P8 · accrued 0.48 · collected 0.48
+HARVEST seed 1 R2 emissary · step 69676 · P5 · accrued 3.67 · collected 3.67
+HARVEST seed 1 R2 emissary · step 70021 · P6 · accrued 3.01 · collected 3.01
+HARVEST seed 1 R2 emissary · step 70473 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 70965 · P4 · accrued 2.32 · collected 2.32
+HARVEST seed 1 R2 emissary · step 71153 · P3 · accrued 0.36 · collected 0.36
+HARVEST seed 1 R2 emissary · step 71699 · P3 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 builder · step 71877 · P8 · accrued 0.39 · collected 0.39
+HARVEST seed 1 R2 emissary · step 72118 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R1 builder · step 72255 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 72365 · P6 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R1 builder · step 72698 · P12 · accrued 0.59 · collected 0.59
+HARVEST seed 1 R2 emissary · step 72768 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 72990 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 73262 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 73337 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R2 emissary · step 73489 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 73568 · P12 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R2 emissary · step 73795 · P3 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R1 builder · step 74029 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R2 emissary · step 74169 · P10 · accrued 0.80 · collected 0.80
+HARVEST seed 1 R1 builder · step 74390 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 74683 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 75294 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 75721 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 1 R1 builder · step 76640 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 76959 · P7 · accrued 3.37 · collected 3.37
+HARVEST seed 1 R1 builder · step 77018 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 77461 · P12 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R2 emissary · step 77638 · P3 · accrued 0.56 · collected 0.56
+HARVEST seed 1 R1 builder · step 77753 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 78025 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 78331 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 78792 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 79153 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 79446 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 80290 · P3 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R2 emissary · step 81266 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R2 emissary · step 81800 · P4 · accrued 1.26 · collected 1.26
+HARVEST seed 1 R2 emissary · step 82193 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 82347 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 83235 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 83505 · P4 · accrued 0.20 · collected 0.20
+HARVEST seed 1 R1 builder · step 85067 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 1 R1 builder · step 85445 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 85888 · P12 · accrued 0.59 · collected 0.59
+HARVEST seed 1 R1 builder · step 86180 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 86452 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 86758 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 87219 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 87580 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 87873 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 89472 · P4 · accrued 0.47 · collected 0.47
+HARVEST seed 1 R2 emissary · step 89826 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 89830 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R2 emissary · step 90069 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 90208 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 90325 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R2 emissary · step 90345 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 90651 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 90943 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 1 R1 builder · step 91215 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 91521 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 91982 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 91993 · P4 · accrued 0.25 · collected 0.25
+HARVEST seed 1 R1 builder · step 92343 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 92378 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 92420 · P8 · accrued 0.01 · collected 0.01
+HARVEST seed 1 R1 builder · step 92636 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 93675 · P4 · accrued 0.20 · collected 0.20
+HARVEST seed 1 R2 emissary · step 94546 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 95131 · P8 · accrued 0.40 · collected 0.40
+HARVEST seed 1 R1 builder · step 98257 · P8 · accrued 0.27 · collected 0.27
+HARVEST seed 1 R1 builder · step 98635 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 builder · step 99078 · P12 · accrued 0.59 · collected 0.59
+HARVEST seed 1 R1 builder · step 99370 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 99642 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 builder · step 99948 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 100409 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 100770 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 builder · step 101063 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 builder · step 102915 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R1 builder · step 103220 · P3 · accrued 2.37 · collected 2.37
+HARVEST seed 1 R1 builder · step 104912 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R1 builder · step 105339 · P8 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 builder · step 105793 · P3 · accrued 0.38 · collected 0.38
+HARVEST seed 1 R1 builder · step 106254 · P4 · accrued 1.47 · collected 1.47
+HARVEST seed 1 R2 emissary · step 112974 · P8 · accrued 0.57 · collected 0.57
+HARVEST seed 1 R2 emissary · step 113784 · P4 · accrued 0.55 · collected 0.55
+HARVEST seed 1 R1 builder · step 115080 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 115173 · P8 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 builder · step 115323 · P3 · accrued 1.24 · collected 1.24
+HARVEST seed 1 R2 emissary · step 115390 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 116151 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R2 emissary · step 116182 · P4 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 116445 · P12 · accrued 1.75 · collected 1.75
+HARVEST seed 1 R1 builder · step 118225 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 1 R1 builder · step 118437 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R1 builder · step 119007 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 119211 · P3 · accrued 0.56 · collected 0.56
+HARVEST seed 1 R1 builder · step 119922 · P8 · accrued 0.26 · collected 0.26
+HARVEST seed 1 R1 builder · step 120158 · P12 · accrued 0.45 · collected 0.45
+HARVEST seed 1 R1 builder · step 122073 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R1 builder · step 122451 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 122894 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R1 builder · step 123186 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 123458 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 123764 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 124225 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 124586 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 124879 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 126071 · P4 · accrued 0.53 · collected 0.53
+HARVEST seed 1 R2 emissary · step 126664 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R2 emissary · step 126709 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R1 builder · step 126836 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R1 builder · step 127214 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 127515 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 127627 · P4 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R1 builder · step 127657 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R2 emissary · step 127931 · P3 · accrued 1.15 · collected 1.15
+HARVEST seed 1 R1 builder · step 127949 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 builder · step 128221 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 128527 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 128988 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 129349 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 129642 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R1 builder · step 131599 · P8 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 131977 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 132420 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 1 R1 builder · step 132712 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 132984 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 133290 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R1 builder · step 133751 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R1 builder · step 134112 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 134405 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 135517 · P4 · accrued 1.06 · collected 1.06
+HARVEST seed 1 R2 emissary · step 135584 · P8 · accrued 0.22 · collected 0.22
+HARVEST seed 1 R1 builder · step 136178 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R1 builder · step 136390 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 136515 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 136839 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R1 builder · step 136960 · P4 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R2 emissary · step 137142 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 1 R1 builder · step 137164 · P3 · accrued 0.88 · collected 0.88
+HARVEST seed 1 R2 emissary · step 137459 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R2 emissary · step 137540 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 1 R1 builder · step 137875 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 138111 · P12 · accrued 0.46 · collected 0.46
+HARVEST seed 1 R2 emissary · step 138363 · P4 · accrued 0.14 · collected 0.14
+HARVEST seed 1 R2 emissary · step 138693 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 1 R1 builder · step 140026 · P8 · accrued 0.32 · collected 0.32
+HARVEST seed 1 R1 builder · step 140404 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 140528 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 1 R2 emissary · step 140633 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 140847 · P12 · accrued 0.33 · collected 0.33
+HARVEST seed 1 R2 emissary · step 140992 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R1 builder · step 141139 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 1 R2 emissary · step 141261 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 1 R1 builder · step 141411 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 141717 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 1 R2 emissary · step 141851 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R2 emissary · step 141933 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 1 R1 builder · step 142178 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 1 R1 builder · step 142539 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 1 R2 emissary · step 142829 · P4 · accrued 0.15 · collected 0.15
+HARVEST seed 1 R1 builder · step 142832 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 1 R2 emissary · step 143311 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 1 R2 emissary · step 143566 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 1 R2 emissary · step 143908 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 1 R2 emissary · step 143994 · P4 · accrued 0.18 · collected 0.18
+HARVEST seed 2 R2 rocketeer · step 897 · P11 · accrued 0.80 · collected 0.80
+HARVEST seed 2 R1 builder · step 971 · P9 · accrued 0.79 · collected 0.79
+HARVEST seed 2 R1 builder · step 1751 · P11 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R2 rocketeer · step 2093 · P11 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 builder · step 2183 · P1 · accrued 0.95 · collected 0.95
+HARVEST seed 2 R2 rocketeer · step 2831 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 3303 · P8 · accrued 1.06 · collected 1.06
+HARVEST seed 2 R1 builder · step 3584 · P10 · accrued 1.12 · collected 1.12
+HARVEST seed 2 R2 rocketeer · step 3779 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R2 rocketeer · step 4235 · P11 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R1 builder · step 4591 · P0 · accrued 1.23 · collected 1.23
+HARVEST seed 2 R2 rocketeer · step 4859 · P9 · accrued 0.56 · collected 0.56
+HARVEST seed 2 R1 builder · step 5659 · P12 · accrued 1.34 · collected 1.34
+HARVEST seed 2 R2 rocketeer · step 6149 · P11 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R1 builder · step 6507 · P0 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R2 rocketeer · step 6900 · P11 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 builder · step 7016 · P7 · accrued 1.11 · collected 1.11
+HARVEST seed 2 R2 rocketeer · step 7420 · P1 · accrued 0.67 · collected 0.67
+HARVEST seed 2 R1 builder · step 7724 · P7 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R1 builder · step 8098 · P4 · accrued 1.58 · collected 1.58
+HARVEST seed 2 R2 rocketeer · step 8409 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 8469 · P6 · accrued 1.62 · collected 1.62
+HARVEST seed 2 R1 builder · step 8659 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 8697 · P10 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R2 rocketeer · step 8990 · P5 · accrued 1.67 · collected 1.67
+HARVEST seed 2 R2 rocketeer · step 9199 · P10 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 builder · step 9381 · P1 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R2 rocketeer · step 9498 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 11666 · P6 · accrued 0.47 · collected 0.47
+HARVEST seed 2 R1 builder · step 11688 · P11 · accrued 0.68 · collected 0.68
+HARVEST seed 2 R1 builder · step 12420 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 12729 · P7 · accrued 0.37 · collected 0.37
+HARVEST seed 2 R1 builder · step 12889 · P8 · accrued 1.20 · collected 1.20
+HARVEST seed 2 R1 builder · step 13419 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 builder · step 13811 · P11 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R2 rocketeer · step 14146 · P12 · accrued 1.13 · collected 1.13
+HARVEST seed 2 R2 rocketeer · step 14753 · P0 · accrued 1.10 · collected 1.10
+HARVEST seed 2 R1 builder · step 14836 · P9 · accrued 1.29 · collected 1.29
+HARVEST seed 2 R2 rocketeer · step 15212 · P6 · accrued 0.52 · collected 0.52
+HARVEST seed 2 R1 builder · step 15240 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R2 rocketeer · step 16287 · P8 · accrued 0.42 · collected 0.42
+HARVEST seed 2 R2 rocketeer · step 16647 · P11 · accrued 0.42 · collected 0.42
+HARVEST seed 2 R1 builder · step 17117 · P11 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R1 builder · step 17984 · P11 · accrued 0.13 · collected 0.13
+HARVEST seed 2 R1 builder · step 18508 · P1 · accrued 1.14 · collected 1.14
+HARVEST seed 2 R1 builder · step 19002 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 19135 · P11 · accrued 0.18 · collected 0.18
+HARVEST seed 2 R2 rocketeer · step 19486 · P8 · accrued 0.47 · collected 0.47
+HARVEST seed 2 R1 builder · step 20979 · P6 · accrued 0.81 · collected 0.81
+HARVEST seed 2 R1 builder · step 21476 · P0 · accrued 0.92 · collected 0.92
+HARVEST seed 2 R1 builder · step 21633 · P4 · accrued 1.64 · collected 1.64
+HARVEST seed 2 R1 builder · step 22061 · P7 · accrued 0.67 · collected 0.67
+HARVEST seed 2 R2 rocketeer · step 22338 · P11 · accrued 0.47 · collected 0.47
+HARVEST seed 2 R1 builder · step 23070 · P4 · accrued 0.22 · collected 0.22
+HARVEST seed 2 R1 builder · step 23489 · P6 · accrued 0.37 · collected 0.37
+HARVEST seed 2 R1 builder · step 23616 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 23683 · P11 · accrued 0.20 · collected 0.20
+HARVEST seed 2 R1 builder · step 24191 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 25169 · P11 · accrued 0.23 · collected 0.23
+HARVEST seed 2 R1 builder · step 25703 · P10 · accrued 1.90 · collected 1.90
+HARVEST seed 2 R2 rocketeer · step 26057 · P9 · accrued 1.32 · collected 1.32
+HARVEST seed 2 R1 builder · step 27886 · P11 · accrued 0.40 · collected 0.40
+HARVEST seed 2 R2 rocketeer · step 28049 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 2 R2 rocketeer · step 28818 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 2 R1 builder · step 29143 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R2 rocketeer · step 29242 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 2 R1 builder · step 29565 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 2 R2 rocketeer · step 30111 · P11 · accrued 0.33 · collected 0.33
+HARVEST seed 2 R2 rocketeer · step 30524 · P8 · accrued 1.31 · collected 1.31
+HARVEST seed 2 R1 builder · step 32067 · P11 · accrued 0.29 · collected 0.29
+HARVEST seed 2 R1 builder · step 32792 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 32947 · P11 · accrued 0.02 · collected 0.02
+HARVEST seed 2 R1 builder · step 33443 · P1 · accrued 1.77 · collected 1.77
+HARVEST seed 2 R2 rocketeer · step 33466 · P11 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R2 rocketeer · step 34172 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 34665 · P11 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R1 builder · step 34935 · P10 · accrued 1.21 · collected 1.21
+HARVEST seed 2 R2 rocketeer · step 35270 · P11 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R1 builder · step 36129 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 36250 · P8 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R1 builder · step 36761 · P6 · accrued 1.55 · collected 1.55
+HARVEST seed 2 R1 builder · step 38106 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 38651 · P6 · accrued 0.19 · collected 0.19
+HARVEST seed 2 R2 rocketeer · step 39129 · P11 · accrued 0.56 · collected 0.56
+HARVEST seed 2 R1 builder · step 39605 · P4 · accrued 1.90 · collected 1.90
+HARVEST seed 2 R1 builder · step 40304 · P4 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R2 rocketeer · step 40400 · P9 · accrued 1.33 · collected 1.33
+HARVEST seed 2 R1 builder · step 40712 · P0 · accrued 2.11 · collected 2.11
+HARVEST seed 2 R1 builder · step 40973 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R1 builder · step 42843 · P7 · accrued 1.33 · collected 1.33
+HARVEST seed 2 R2 rocketeer · step 42901 · P11 · accrued 0.55 · collected 0.55
+HARVEST seed 2 R2 rocketeer · step 43355 · P8 · accrued 0.88 · collected 0.88
+HARVEST seed 2 R2 rocketeer · step 44357 · P11 · accrued 0.22 · collected 0.22
+HARVEST seed 2 R1 builder · step 44565 · P4 · accrued 0.44 · collected 0.44
+HARVEST seed 2 R2 rocketeer · step 45065 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 2 R1 builder · step 45129 · P6 · accrued 0.89 · collected 0.89
+HARVEST seed 2 R2 rocketeer · step 45651 · P1 · accrued 1.52 · collected 1.52
+HARVEST seed 2 R1 builder · step 45786 · P6 · accrued 0.10 · collected 0.10
+HARVEST seed 2 R2 rocketeer · step 47047 · P10 · accrued 1.51 · collected 1.51
+HARVEST seed 2 R2 rocketeer · step 47363 · P5 · accrued 3.11 · collected 3.11
+HARVEST seed 2 R2 rocketeer · step 49142 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 2 R2 rocketeer · step 50663 · P1 · accrued 0.71 · collected 0.71
+HARVEST seed 2 R2 rocketeer · step 51536 · P11 · accrued 0.89 · collected 0.89
+HARVEST seed 2 R2 rocketeer · step 52518 · P11 · accrued 0.15 · collected 0.15
+HARVEST seed 2 R2 rocketeer · step 53401 · P11 · accrued 0.14 · collected 0.14
+HARVEST seed 2 R2 rocketeer · step 54119 · P9 · accrued 1.58 · collected 1.58
+HARVEST seed 2 R1 builder · step 57408 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 57509 · P6 · accrued 0.83 · collected 0.83
+HARVEST seed 2 R2 rocketeer · step 58068 · P9 · accrued 0.46 · collected 0.46
+HARVEST seed 2 R2 rocketeer · step 58632 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 2 R2 rocketeer · step 60131 · P11 · accrued 0.92 · collected 0.92
+HARVEST seed 2 R2 rocketeer · step 60686 · P1 · accrued 1.30 · collected 1.30
+HARVEST seed 2 R2 rocketeer · step 61032 · P10 · accrued 1.62 · collected 1.62
+HARVEST seed 2 R2 rocketeer · step 63100 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 64297 · P6 · accrued 0.50 · collected 0.50
+HARVEST seed 2 R2 rocketeer · step 64808 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 2 R2 rocketeer · step 65391 · P0 · accrued 2.47 · collected 2.47
+HARVEST seed 2 R2 rocketeer · step 65807 · P4 · accrued 2.26 · collected 2.26
+HARVEST seed 2 R2 rocketeer · step 66953 · P7 · accrued 1.50 · collected 1.50
+HARVEST seed 2 R2 rocketeer · step 67601 · P4 · accrued 0.27 · collected 0.27
+HARVEST seed 2 R2 rocketeer · step 68239 · P6 · accrued 0.26 · collected 0.26
+HARVEST seed 2 R2 rocketeer · step 68448 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 69210 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 2 R2 rocketeer · step 69926 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 2 R2 rocketeer · step 70157 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R2 rocketeer · step 70496 · P0 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R2 rocketeer · step 71053 · P4 · accrued 0.50 · collected 0.50
+HARVEST seed 2 R2 rocketeer · step 71512 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 2 R2 rocketeer · step 71871 · P0 · accrued 0.21 · collected 0.21
+HARVEST seed 2 R2 rocketeer · step 73118 · P12 · accrued 3.60 · collected 3.60
+HARVEST seed 2 R1 builder · step 75912 · P4 · accrued 0.63 · collected 0.63
+HARVEST seed 2 R1 builder · step 78808 · P6 · accrued 0.87 · collected 0.87
+HARVEST seed 2 R2 rocketeer · step 83118 · P12 · accrued 0.72 · collected 0.72
+HARVEST seed 2 R1 builder · step 87251 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 87352 · P6 · accrued 0.63 · collected 0.63
+HARVEST seed 2 R1 builder · step 96028 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 96129 · P6 · accrued 0.65 · collected 0.65
+HARVEST seed 2 R1 builder · step 106561 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 106662 · P6 · accrued 0.76 · collected 0.76
+HARVEST seed 2 R1 builder · step 116216 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 116317 · P6 · accrued 0.71 · collected 0.71
+HARVEST seed 2 R1 builder · step 126749 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 126850 · P6 · accrued 0.76 · collected 0.76
+HARVEST seed 2 R1 builder · step 137282 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 2 R1 builder · step 137383 · P6 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 builder · step 343 · P12 · accrued 0.73 · collected 0.73
+HARVEST seed 3 R1 builder · step 593 · P8 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 builder · step 1016 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 1139 · P9 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 builder · step 1209 · P5 · accrued 0.84 · collected 0.84
+HARVEST seed 3 R1 builder · step 1440 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 1634 · P6 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R1 builder · step 2101 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 builder · step 2238 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 2295 · P2 · accrued -3.00 · collected -3.00
+HARVEST seed 3 R2 emissary · step 2370 · P7 · accrued 0.97 · collected 0.97
+HARVEST seed 3 R2 emissary · step 3114 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 3253 · P5 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 3328 · P12 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 builder · step 3644 · P12 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 3765 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 4087 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 4190 · P0 · accrued 1.18 · collected 1.18
+HARVEST seed 3 R1 builder · step 4471 · P5 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R2 emissary · step 4634 · P0 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 4855 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 builder · step 5219 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 5391 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 5904 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 5950 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 6266 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 6444 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 6699 · P7 · accrued 0.62 · collected 0.62
+HARVEST seed 3 R2 emissary · step 6811 · P1 · accrued 1.44 · collected 1.44
+HARVEST seed 3 R2 emissary · step 7460 · P10 · accrued 1.52 · collected 1.52
+HARVEST seed 3 R2 emissary · step 7675 · P11 · accrued 1.54 · collected 1.54
+HARVEST seed 3 R1 builder · step 8582 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 builder · step 8833 · P8 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 builder · step 9255 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 9445 · P5 · accrued 0.59 · collected 0.59
+HARVEST seed 3 R1 builder · step 9679 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 9868 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 10341 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 builder · step 10476 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 10831 · P7 · accrued 0.51 · collected 0.51
+HARVEST seed 3 R2 emissary · step 11360 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 11536 · P5 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R2 emissary · step 12006 · P6 · accrued 1.33 · collected 1.33
+HARVEST seed 3 R2 emissary · step 12177 · P9 · accrued 0.78 · collected 0.78
+HARVEST seed 3 R1 builder · step 12225 · P12 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 builder · step 12346 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R2 emissary · step 12391 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R2 emissary · step 12578 · P10 · accrued 0.72 · collected 0.72
+HARVEST seed 3 R1 builder · step 12668 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 13052 · P5 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R2 emissary · step 13077 · P4 · accrued 2.01 · collected 2.01
+HARVEST seed 3 R1 builder · step 13436 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 builder · step 13800 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 13972 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 14273 · P6 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 builder · step 14485 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 14531 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 14847 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 15025 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R2 emissary · step 15182 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 builder · step 15280 · P7 · accrued 0.64 · collected 0.64
+HARVEST seed 3 R2 emissary · step 15334 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R2 emissary · step 15389 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R2 emissary · step 16537 · P7 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R2 emissary · step 16669 · P12 · accrued 0.20 · collected 0.20
+HARVEST seed 3 R1 builder · step 16824 · P12 · accrued 0.02 · collected 0.02
+HARVEST seed 3 R1 builder · step 17075 · P8 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R2 emissary · step 17232 · P6 · accrued 0.44 · collected 0.44
+HARVEST seed 3 R1 builder · step 17497 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 17687 · P5 · accrued 0.37 · collected 0.37
+HARVEST seed 3 R2 emissary · step 17910 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 17921 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 18583 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 builder · step 18718 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 19713 · P10 · accrued 0.97 · collected 0.97
+HARVEST seed 3 R1 builder · step 20301 · P12 · accrued 0.36 · collected 0.36
+HARVEST seed 3 R2 emissary · step 20383 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 20422 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 builder · step 20744 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 21128 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 21512 · P8 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 builder · step 21876 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 22048 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 22561 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 22607 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 22923 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 23101 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 23356 · P7 · accrued 0.93 · collected 0.93
+HARVEST seed 3 R1 builder · step 25174 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 builder · step 25392 · P8 · accrued 0.37 · collected 0.37
+HARVEST seed 3 R1 builder · step 25710 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 25844 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 25957 · P5 · accrued 0.57 · collected 0.57
+HARVEST seed 3 R2 emissary · step 26229 · P10 · accrued 0.90 · collected 0.90
+HARVEST seed 3 R1 builder · step 26318 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 26826 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R2 emissary · step 26956 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 26960 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R1 builder · step 27087 · P5 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 builder · step 27516 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 27565 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 27944 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 28103 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 29902 · P12 · accrued 0.35 · collected 0.35
+HARVEST seed 3 R1 builder · step 30014 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 builder · step 30460 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 30466 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 30615 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 30895 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 31055 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 31281 · P7 · accrued 1.00 · collected 1.00
+HARVEST seed 3 R1 builder · step 31655 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 31827 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 32121 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 32715 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 32860 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 33060 · P10 · accrued 0.94 · collected 0.94
+HARVEST seed 3 R1 builder · step 33175 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 33339 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 33523 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 33860 · P10 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R2 emissary · step 34590 · P10 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R2 emissary · step 35266 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 35476 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 builder · step 35694 · P8 · accrued 0.37 · collected 0.37
+HARVEST seed 3 R1 builder · step 36012 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 36146 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 36259 · P5 · accrued 0.66 · collected 0.66
+HARVEST seed 3 R1 builder · step 36620 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 37128 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 37262 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R1 builder · step 37389 · P5 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 builder · step 37818 · P8 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 37867 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 38246 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 38405 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 39997 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 builder · step 40109 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 builder · step 40555 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 40561 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 40710 · P5 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 builder · step 40990 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 41150 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 41376 · P7 · accrued 0.98 · collected 0.98
+HARVEST seed 3 R2 emissary · step 41401 · P10 · accrued 0.93 · collected 0.93
+HARVEST seed 3 R1 builder · step 41750 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 41922 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 42213 · P10 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 builder · step 42216 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 42810 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R2 emissary · step 42906 · P10 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 42955 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 43270 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 43434 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 43618 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 43638 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 45400 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R1 builder · step 45605 · P8 · accrued 0.35 · collected 0.35
+HARVEST seed 3 R1 builder · step 45889 · P8 · accrued 0.04 · collected 0.04
+HARVEST seed 3 R1 builder · step 46048 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 46496 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 46925 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 47126 · P5 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R1 builder · step 47295 · P12 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 builder · step 47591 · P7 · accrued 0.50 · collected 0.50
+HARVEST seed 3 R1 builder · step 47890 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 builder · step 48296 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 builder · step 48311 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 48409 · P12 · accrued 0.17 · collected 0.17
+HARVEST seed 3 R1 builder · step 48778 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 48854 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 49011 · P5 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R2 emissary · step 49749 · P10 · accrued 0.94 · collected 0.94
+HARVEST seed 3 R2 emissary · step 50577 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 50597 · P12 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 50709 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 builder · step 51155 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 51161 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 51310 · P5 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 builder · step 51590 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 51750 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 51976 · P7 · accrued 0.63 · collected 0.63
+HARVEST seed 3 R2 emissary · step 52011 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 52350 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 52522 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 52816 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 53410 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 53555 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 53870 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 54034 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 54218 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R1 builder · step 56033 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R1 builder · step 56259 · P8 · accrued 0.36 · collected 0.36
+HARVEST seed 3 R1 builder · step 56696 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 56834 · P5 · accrued 0.64 · collected 0.64
+HARVEST seed 3 R1 builder · step 57128 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 57767 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 builder · step 57896 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 58122 · P10 · accrued 1.02 · collected 1.02
+HARVEST seed 3 R1 builder · step 58267 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 58687 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 58851 · P5 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R2 emissary · step 58950 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 59235 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 59247 · P12 · accrued 0.32 · collected 0.32
+HARVEST seed 3 R1 builder · step 59654 · P12 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 59769 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 59916 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R2 emissary · step 60384 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 61702 · P12 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 builder · step 61814 · P8 · accrued 0.31 · collected 0.31
+HARVEST seed 3 R1 builder · step 62260 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 62266 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 62415 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 62695 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 62855 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 63081 · P7 · accrued 1.11 · collected 1.11
+HARVEST seed 3 R1 builder · step 63455 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 63627 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 63921 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 64515 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 64660 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 64975 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 65139 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 65323 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 66494 · P10 · accrued 1.02 · collected 1.02
+HARVEST seed 3 R1 builder · step 67134 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R2 emissary · step 67322 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 67369 · P8 · accrued 0.36 · collected 0.36
+HARVEST seed 3 R1 builder · step 67799 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 67949 · P5 · accrued 0.64 · collected 0.64
+HARVEST seed 3 R1 builder · step 68227 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R2 emissary · step 68756 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 68886 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 builder · step 69019 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 70787 · P12 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 builder · step 70899 · P8 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R1 builder · step 71345 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 71351 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 71500 · P5 · accrued 0.27 · collected 0.27
+HARVEST seed 3 R1 builder · step 71780 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 71940 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 72166 · P7 · accrued 0.87 · collected 0.87
+HARVEST seed 3 R1 builder · step 72540 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 72712 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 73006 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 73600 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 73745 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 74060 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 74224 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 74408 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 74668 · P10 · accrued 1.00 · collected 1.00
+HARVEST seed 3 R2 emissary · step 75308 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 76127 · P12 · accrued 0.29 · collected 0.29
+HARVEST seed 3 R1 builder · step 76442 · P8 · accrued 0.36 · collected 0.36
+HARVEST seed 3 R1 builder · step 76858 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 77336 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 77843 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 77972 · P8 · accrued 0.23 · collected 0.23
+HARVEST seed 3 R1 builder · step 78103 · P5 · accrued 0.78 · collected 0.78
+HARVEST seed 3 R1 builder · step 78498 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 78573 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 78902 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 79066 · P5 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 builder · step 79516 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 79649 · P8 · accrued 0.12 · collected 0.12
+HARVEST seed 3 R1 builder · step 79989 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 80122 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 80259 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 builder · step 81892 · P12 · accrued 0.29 · collected 0.29
+HARVEST seed 3 R1 builder · step 82004 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 builder · step 82450 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 82456 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 82605 · P5 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 builder · step 82885 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 83045 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 83271 · P7 · accrued 1.11 · collected 1.11
+HARVEST seed 3 R1 builder · step 83645 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 83817 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 84111 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 84705 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 84850 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 85165 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R2 emissary · step 85201 · P10 · accrued 1.35 · collected 1.35
+HARVEST seed 3 R1 builder · step 85329 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 85513 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 85841 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 87323 · P12 · accrued 0.30 · collected 0.30
+HARVEST seed 3 R1 builder · step 87699 · P5 · accrued 0.59 · collected 0.59
+HARVEST seed 3 R1 builder · step 87723 · P8 · accrued 0.38 · collected 0.38
+HARVEST seed 3 R1 builder · step 88094 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 88150 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 88317 · P5 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 88814 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 89203 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 89369 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 90978 · P12 · accrued 0.42 · collected 0.42
+HARVEST seed 3 R1 builder · step 91090 · P8 · accrued 0.28 · collected 0.28
+HARVEST seed 3 R1 builder · step 91536 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 91542 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 91691 · P5 · accrued 0.26 · collected 0.26
+HARVEST seed 3 R1 builder · step 91971 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 92131 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 92357 · P7 · accrued 0.88 · collected 0.88
+HARVEST seed 3 R1 builder · step 92731 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 92903 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 93197 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 93791 · P12 · accrued 0.09 · collected 0.09
+HARVEST seed 3 R1 builder · step 93936 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 94251 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 94415 · P12 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 94599 · P7 · accrued 0.34 · collected 0.34
+HARVEST seed 3 R2 emissary · step 95651 · P10 · accrued 1.34 · collected 1.34
+HARVEST seed 3 R1 builder · step 96333 · P12 · accrued 0.29 · collected 0.29
+HARVEST seed 3 R2 emissary · step 96471 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 96612 · P8 · accrued 0.35 · collected 0.35
+HARVEST seed 3 R1 builder · step 97030 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R2 emissary · step 97103 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 97197 · P5 · accrued 0.64 · collected 0.64
+HARVEST seed 3 R1 builder · step 97484 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 97665 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 98030 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R1 builder · step 98216 · P5 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 98473 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 98552 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 98910 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 99077 · P5 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 99388 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 99449 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 99812 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 99979 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 100343 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 100597 · P7 · accrued 0.77 · collected 0.77
+HARVEST seed 3 R1 builder · step 101218 · P5 · accrued 0.19 · collected 0.19
+HARVEST seed 3 R1 builder · step 101231 · P8 · accrued 0.22 · collected 0.22
+HARVEST seed 3 R1 builder · step 101567 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 3 R1 builder · step 101629 · P12 · accrued 0.20 · collected 0.20
+HARVEST seed 3 R1 builder · step 102088 · P12 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 102576 · P12 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 102722 · P8 · accrued 0.18 · collected 0.18
+HARVEST seed 3 R1 builder · step 102856 · P5 · accrued 0.25 · collected 0.25
+HARVEST seed 3 R1 builder · step 103194 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 103625 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 103652 · P12 · accrued 0.16 · collected 0.16
+HARVEST seed 3 R1 builder · step 103785 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 104098 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 104543 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 104553 · P12 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 104700 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 105028 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 3 R1 builder · step 105455 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 105506 · P12 · accrued 0.15 · collected 0.15
+HARVEST seed 3 R1 builder · step 105617 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R1 builder · step 105908 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 106345 · P12 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 106375 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 3 R1 builder · step 106534 · P5 · accrued 0.14 · collected 0.14
+HARVEST seed 3 R2 emissary · step 106994 · P10 · accrued 1.35 · collected 1.35
+HARVEST seed 3 R1 builder · step 107026 · P12 · accrued 0.11 · collected 0.11
+HARVEST seed 3 R1 builder · step 107050 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 3 R1 builder · step 107440 · P8 · accrued 0.06 · collected 0.06
+HARVEST seed 3 R2 emissary · step 107814 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R2 emissary · step 108446 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 112421 · P12 · accrued 0.76 · collected 0.76
+HARVEST seed 3 R2 emissary · step 114286 · P10 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R2 emissary · step 115106 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R2 emissary · step 115738 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 117240 · P12 · accrued 0.69 · collected 0.69
+HARVEST seed 3 R1 builder · step 122059 · P12 · accrued 0.69 · collected 0.69
+HARVEST seed 3 R2 emissary · step 125630 · P10 · accrued 1.35 · collected 1.35
+HARVEST seed 3 R2 emissary · step 126450 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 126878 · P12 · accrued 0.69 · collected 0.69
+HARVEST seed 3 R2 emissary · step 127082 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 131697 · P12 · accrued 0.69 · collected 0.69
+HARVEST seed 3 R2 emissary · step 132930 · P10 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R2 emissary · step 133743 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R2 emissary · step 134377 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 3 R1 builder · step 136515 · P12 · accrued 0.69 · collected 0.69
+HARVEST seed 3 R2 emissary · step 140214 · P10 · accrued 0.89 · collected 0.89
+HARVEST seed 3 R2 emissary · step 141034 · P10 · accrued 0.13 · collected 0.13
+HARVEST seed 3 R1 builder · step 141334 · P12 · accrued 0.69 · collected 0.69
+HARVEST seed 3 R2 emissary · step 141666 · P3 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 builder · step 687 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 builder · step 1235 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 1565 · P5 · accrued 0.88 · collected 0.88
+HARVEST seed 4 R1 builder · step 2465 · P2 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R2 rocketeer · step 2468 · P4 · accrued 0.84 · collected 0.84
+HARVEST seed 4 R1 builder · step 3085 · P7 · accrued 1.06 · collected 1.06
+HARVEST seed 4 R2 rocketeer · step 3292 · P6 · accrued 1.08 · collected 1.08
+HARVEST seed 4 R1 builder · step 3750 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 4 R1 builder · step 4775 · P5 · accrued 0.47 · collected 0.47
+HARVEST seed 4 R2 rocketeer · step 4909 · P9 · accrued 1.26 · collected 1.26
+HARVEST seed 4 R2 rocketeer · step 5141 · P7 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R1 builder · step 6314 · P0 · accrued 1.38 · collected 1.38
+HARVEST seed 4 R2 rocketeer · step 6920 · P8 · accrued 1.47 · collected 1.47
+HARVEST seed 4 R1 builder · step 7548 · P5 · accrued 0.34 · collected 0.34
+HARVEST seed 4 R2 rocketeer · step 8045 · P2 · accrued 0.78 · collected 0.78
+HARVEST seed 4 R2 rocketeer · step 8221 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R1 builder · step 8308 · P9 · accrued 0.50 · collected 0.50
+HARVEST seed 4 R1 builder · step 8935 · P7 · accrued 0.45 · collected 0.45
+HARVEST seed 4 R1 builder · step 9543 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R2 rocketeer · step 10639 · P11 · accrued 1.81 · collected 1.81
+HARVEST seed 4 R1 builder · step 10995 · P6 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R2 rocketeer · step 11376 · P11 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 builder · step 11499 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R1 builder · step 12005 · P4 · accrued 0.68 · collected 0.68
+HARVEST seed 4 R2 rocketeer · step 12166 · P4 · accrued 0.01 · collected 0.01
+HARVEST seed 4 R1 builder · step 12843 · P9 · accrued 0.65 · collected 0.65
+HARVEST seed 4 R1 builder · step 13168 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R2 rocketeer · step 13323 · P8 · accrued 0.55 · collected 0.55
+HARVEST seed 4 R2 rocketeer · step 13647 · P7 · accrued 0.07 · collected 0.07
+HARVEST seed 4 R2 rocketeer · step 13984 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R1 builder · step 14228 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 builder · step 14704 · P7 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R2 rocketeer · step 14782 · P0 · accrued 1.13 · collected 1.13
+HARVEST seed 4 R2 rocketeer · step 15353 · P0 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 builder · step 15461 · P4 · accrued 0.25 · collected 0.25
+HARVEST seed 4 R2 rocketeer · step 15807 · P5 · accrued 1.10 · collected 1.10
+HARVEST seed 4 R1 builder · step 15855 · P6 · accrued 0.63 · collected 0.63
+HARVEST seed 4 R1 builder · step 16364 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R1 builder · step 18174 · P6 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R2 rocketeer · step 18698 · P4 · accrued 0.25 · collected 0.25
+HARVEST seed 4 R1 builder · step 19278 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 19644 · P8 · accrued 0.76 · collected 0.76
+HARVEST seed 4 R2 rocketeer · step 20271 · P8 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R2 rocketeer · step 20662 · P7 · accrued 0.83 · collected 0.83
+HARVEST seed 4 R2 rocketeer · step 21318 · P9 · accrued 1.00 · collected 1.00
+HARVEST seed 4 R1 builder · step 21527 · P8 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R1 builder · step 21982 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 4 R2 rocketeer · step 22198 · P5 · accrued 0.78 · collected 0.78
+HARVEST seed 4 R2 rocketeer · step 22653 · P0 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R1 builder · step 23565 · P7 · accrued 0.43 · collected 0.43
+HARVEST seed 4 R1 builder · step 25137 · P4 · accrued 0.43 · collected 0.43
+HARVEST seed 4 R2 rocketeer · step 25537 · P5 · accrued 0.49 · collected 0.49
+HARVEST seed 4 R1 builder · step 25878 · P6 · accrued 1.04 · collected 1.04
+HARVEST seed 4 R2 rocketeer · step 25891 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R2 rocketeer · step 26826 · P8 · accrued 0.69 · collected 0.69
+HARVEST seed 4 R1 builder · step 26893 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R2 rocketeer · step 27097 · P2 · accrued 2.10 · collected 2.10
+HARVEST seed 4 R1 builder · step 27304 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R2 rocketeer · step 27799 · P8 · accrued 0.15 · collected 0.15
+HARVEST seed 4 R2 rocketeer · step 28631 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R2 rocketeer · step 28968 · P7 · accrued 0.76 · collected 0.76
+HARVEST seed 4 R2 rocketeer · step 29261 · P9 · accrued 1.07 · collected 1.07
+HARVEST seed 4 R2 rocketeer · step 31688 · P5 · accrued 0.85 · collected 0.85
+HARVEST seed 4 R1 builder · step 32308 · P6 · accrued 0.39 · collected 0.39
+HARVEST seed 4 R2 rocketeer · step 32529 · P9 · accrued 0.48 · collected 0.48
+HARVEST seed 4 R2 rocketeer · step 32688 · P7 · accrued 0.54 · collected 0.54
+HARVEST seed 4 R1 builder · step 33019 · P4 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R2 rocketeer · step 34819 · P8 · accrued 0.86 · collected 0.86
+HARVEST seed 4 R1 builder · step 35449 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 35874 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R1 builder · step 36520 · P6 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 builder · step 36801 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 builder · step 37323 · P4 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 builder · step 37940 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 38100 · P9 · accrued 0.78 · collected 0.78
+HARVEST seed 4 R2 rocketeer · step 38883 · P4 · accrued 0.07 · collected 0.07
+HARVEST seed 4 R2 rocketeer · step 39164 · P6 · accrued 0.35 · collected 0.35
+HARVEST seed 4 R1 builder · step 39319 · P6 · accrued 0.02 · collected 0.02
+HARVEST seed 4 R1 builder · step 39560 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 builder · step 40201 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R2 rocketeer · step 40612 · P8 · accrued 0.68 · collected 0.68
+HARVEST seed 4 R1 builder · step 40717 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R2 rocketeer · step 41640 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R2 rocketeer · step 42049 · P2 · accrued 1.77 · collected 1.77
+HARVEST seed 4 R2 rocketeer · step 42805 · P7 · accrued 1.21 · collected 1.21
+HARVEST seed 4 R2 rocketeer · step 42989 · P9 · accrued 0.70 · collected 0.70
+HARVEST seed 4 R2 rocketeer · step 43256 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 43595 · P6 · accrued 0.58 · collected 0.58
+HARVEST seed 4 R1 builder · step 44510 · P6 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 builder · step 44999 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R2 rocketeer · step 45267 · P11 · accrued 2.94 · collected 0.00
+HARVEST seed 4 R1 builder · step 46373 · P8 · accrued 0.68 · collected 0.68
+HARVEST seed 4 R1 builder · step 47578 · P8 · accrued 0.18 · collected 0.18
+HARVEST seed 4 R2 rocketeer · step 47950 · P11 · accrued 3.01 · collected 3.01
+HARVEST seed 4 R2 rocketeer · step 48365 · P5 · accrued 1.91 · collected 1.91
+HARVEST seed 4 R1 builder · step 48815 · P7 · accrued 0.84 · collected 0.84
+HARVEST seed 4 R2 rocketeer · step 50220 · P4 · accrued 0.39 · collected 0.39
+HARVEST seed 4 R1 builder · step 50306 · P9 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R2 rocketeer · step 51241 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 builder · step 51629 · P0 · accrued 2.68 · collected 2.68
+HARVEST seed 4 R2 rocketeer · step 51894 · P4 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R1 builder · step 52237 · P11 · accrued 0.62 · collected 0.62
+HARVEST seed 4 R2 rocketeer · step 52716 · P6 · accrued 1.10 · collected 1.10
+HARVEST seed 4 R1 builder · step 52913 · P9 · accrued 0.25 · collected 0.25
+HARVEST seed 4 R2 rocketeer · step 53108 · P4 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R1 builder · step 53303 · P8 · accrued 0.80 · collected 0.80
+HARVEST seed 4 R2 rocketeer · step 53401 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R2 rocketeer · step 53528 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R2 rocketeer · step 53854 · P2 · accrued 1.48 · collected 1.48
+HARVEST seed 4 R2 rocketeer · step 54333 · P8 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R1 builder · step 54354 · P8 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 builder · step 54654 · P2 · accrued 0.12 · collected 0.12
+HARVEST seed 4 R2 rocketeer · step 55233 · P6 · accrued 0.37 · collected 0.37
+HARVEST seed 4 R1 builder · step 55428 · P7 · accrued 0.29 · collected 0.29
+HARVEST seed 4 R1 builder · step 55647 · P9 · accrued 0.34 · collected 0.34
+HARVEST seed 4 R1 builder · step 55882 · P4 · accrued 0.21 · collected 0.21
+HARVEST seed 4 R1 builder · step 56176 · P6 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R1 builder · step 57053 · P6 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R2 rocketeer · step 57803 · P9 · accrued 0.32 · collected 0.00
+HARVEST seed 4 R1 builder · step 57929 · P11 · accrued 0.80 · collected 0.80
+HARVEST seed 4 R2 rocketeer · step 58277 · P8 · accrued 0.57 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 59255 · P3 · accrued -3.00 · collected -3.00
+HARVEST seed 4 R1 builder · step 59618 · P0 · accrued 1.07 · collected 1.07
+HARVEST seed 4 R2 rocketeer · step 60878 · P12 · accrued 3.69 · collected 3.69
+HARVEST seed 4 R1 builder · step 60983 · P8 · accrued 0.91 · collected 0.91
+HARVEST seed 4 R2 rocketeer · step 61032 · P2 · accrued 0.88 · collected 0.88
+HARVEST seed 4 R2 rocketeer · step 61251 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 builder · step 61254 · P2 · accrued 0.03 · collected 0.03
+HARVEST seed 4 R1 builder · step 61976 · P7 · accrued 0.90 · collected 0.90
+HARVEST seed 4 R1 builder · step 62150 · P9 · accrued 0.90 · collected 0.90
+HARVEST seed 4 R1 builder · step 63018 · P0 · accrued 0.50 · collected 0.50
+HARVEST seed 4 R2 rocketeer · step 63213 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 63756 · P1 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 builder · step 64671 · P8 · accrued 0.54 · collected 0.54
+HARVEST seed 4 R2 rocketeer · step 64858 · P2 · accrued 0.53 · collected 0.53
+HARVEST seed 4 R2 rocketeer · step 65251 · P7 · accrued 0.48 · collected 0.48
+HARVEST seed 4 R1 builder · step 65324 · P12 · accrued 0.64 · collected 0.64
+HARVEST seed 4 R1 builder · step 65591 · P2 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R1 builder · step 66271 · P8 · accrued 0.24 · collected 0.24
+HARVEST seed 4 R2 rocketeer · step 66958 · P8 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R2 rocketeer · step 67221 · P2 · accrued 0.25 · collected 0.25
+HARVEST seed 4 R2 rocketeer · step 67588 · P12 · accrued 0.34 · collected 0.34
+HARVEST seed 4 R1 builder · step 68086 · P4 · accrued 0.85 · collected 0.85
+HARVEST seed 4 R2 rocketeer · step 68242 · P8 · accrued 0.20 · collected 0.20
+HARVEST seed 4 R2 rocketeer · step 68771 · P9 · accrued 0.91 · collected 0.91
+HARVEST seed 4 R2 rocketeer · step 69380 · P11 · accrued 1.39 · collected 1.39
+HARVEST seed 4 R1 builder · step 69471 · P11 · accrued 0.01 · collected 0.01
+HARVEST seed 4 R1 builder · step 69868 · P0 · accrued 0.94 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 70304 · P0 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R2 rocketeer · step 71135 · P6 · accrued 1.69 · collected 1.69
+HARVEST seed 4 R1 builder · step 71316 · P5 · accrued 2.37 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 72364 · P8 · accrued 0.59 · collected 0.59
+HARVEST seed 4 R1 builder · step 73071 · P0 · accrued 0.41 · collected 0.41
+HARVEST seed 4 R2 rocketeer · step 74223 · P8 · accrued 0.28 · collected 0.00
+HARVEST seed 4 R1 builder · step 74310 · P5 · accrued 2.51 · collected 2.51
+HARVEST seed 4 R2 rocketeer · step 74539 · P7 · accrued 1.22 · collected 0.00
+HARVEST seed 4 R1 builder · step 75063 · P9 · accrued 0.87 · collected 0.87
+HARVEST seed 4 R1 builder · step 75244 · P7 · accrued 1.29 · collected 1.29
+HARVEST seed 4 R2 rocketeer · step 75284 · P9 · accrued 0.03 · collected 0.00
+HARVEST seed 4 R1 builder · step 75658 · P7 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R2 rocketeer · step 75719 · P4 · accrued 0.55 · collected 0.00
+HARVEST seed 4 R1 builder · step 76278 · P8 · accrued 0.57 · collected 0.57
+HARVEST seed 4 R1 builder · step 77421 · P4 · accrued 0.67 · collected 0.67
+HARVEST seed 4 R1 builder · step 78311 · P6 · accrued 0.98 · collected 0.98
+HARVEST seed 4 R1 builder · step 78713 · P4 · accrued 0.10 · collected 0.10
+HARVEST seed 4 R1 builder · step 79589 · P9 · accrued 0.65 · collected 0.65
+HARVEST seed 4 R2 rocketeer · step 79890 · P6 · accrued 0.24 · collected 0.24
+HARVEST seed 4 R1 builder · step 79913 · P7 · accrued 0.61 · collected 0.61
+HARVEST seed 4 R1 builder · step 80982 · P8 · accrued 0.67 · collected 0.67
+HARVEST seed 4 R1 builder · step 81453 · P7 · accrued 0.23 · collected 0.23
+HARVEST seed 4 R1 builder · step 81909 · P9 · accrued 0.35 · collected 0.35
+HARVEST seed 4 R1 builder · step 82153 · P4 · accrued 0.26 · collected 0.26
+HARVEST seed 4 R1 builder · step 82599 · P6 · accrued 0.22 · collected 0.22
+HARVEST seed 4 R1 builder · step 83100 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 builder · step 84823 · P6 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R1 builder · step 85480 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R1 builder · step 85782 · P6 · accrued 0.02 · collected 0.02
+HARVEST seed 4 R2 rocketeer · step 86092 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 builder · step 86352 · P4 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R2 rocketeer · step 86676 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R2 rocketeer · step 87056 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 builder · step 87099 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R2 rocketeer · step 87606 · P4 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R2 rocketeer · step 89131 · P8 · accrued 1.09 · collected 1.09
+HARVEST seed 4 R1 builder · step 89835 · P4 · accrued 0.17 · collected 0.17
+HARVEST seed 4 R2 rocketeer · step 90285 · P8 · accrued 0.18 · collected 0.18
+HARVEST seed 4 R1 builder · step 90494 · P6 · accrued 0.50 · collected 0.50
+HARVEST seed 4 R2 rocketeer · step 92218 · P9 · accrued 1.33 · collected 1.33
+HARVEST seed 4 R2 rocketeer · step 92698 · P4 · accrued 0.22 · collected 0.22
+HARVEST seed 4 R2 rocketeer · step 93126 · P6 · accrued 0.21 · collected 0.21
+HARVEST seed 4 R2 rocketeer · step 94233 · P6 · accrued 0.09 · collected 0.09
+HARVEST seed 4 R2 rocketeer · step 95172 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 96613 · P8 · accrued 0.88 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 97788 · P8 · accrued 1.02 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 99612 · P7 · accrued 2.03 · collected 0.00
+HARVEST seed 4 R2 rocketeer · step 102137 · P9 · accrued 1.28 · collected 1.28
+HARVEST seed 4 R2 rocketeer · step 102744 · P5 · accrued 2.68 · collected 2.68
+HARVEST seed 4 R2 rocketeer · step 103042 · P0 · accrued 2.76 · collected 2.76
+HARVEST seed 4 R1 builder · step 103244 · P4 · accrued 0.58 · collected 0.58
+HARVEST seed 4 R2 rocketeer · step 103942 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 4 R1 builder · step 104016 · P4 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 builder · step 104699 · P6 · accrued 0.85 · collected 0.85
+HARVEST seed 4 R2 rocketeer · step 104708 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R1 builder · step 105644 · P6 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R2 rocketeer · step 105654 · P8 · accrued 1.81 · collected 1.81
+HARVEST seed 4 R2 rocketeer · step 105943 · P2 · accrued 3.12 · collected 3.12
+HARVEST seed 4 R2 rocketeer · step 106353 · P7 · accrued 2.44 · collected 2.44
+HARVEST seed 4 R1 builder · step 106478 · P4 · accrued 0.14 · collected 0.14
+HARVEST seed 4 R2 rocketeer · step 106855 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 4 R2 rocketeer · step 107213 · P6 · accrued 0.24 · collected 0.24
+HARVEST seed 4 R1 builder · step 107296 · P4 · accrued 0.03 · collected 0.03
+HARVEST seed 4 R1 builder · step 107758 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 114350 · P4 · accrued 0.51 · collected 0.51
+HARVEST seed 4 R2 rocketeer · step 118098 · P6 · accrued 0.73 · collected 0.73
+HARVEST seed 4 R2 rocketeer · step 120578 · P6 · accrued 0.23 · collected 0.23
+HARVEST seed 4 R2 rocketeer · step 121063 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R1 builder · step 121080 · P6 · accrued 0.00 · collected 0.00
+HARVEST seed 4 R1 builder · step 121444 · P4 · accrued 0.52 · collected 0.52
+HARVEST seed 4 R2 rocketeer · step 122125 · P4 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 123413 · P8 · accrued 2.00 · collected 2.00
+HARVEST seed 4 R1 builder · step 123758 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 123867 · P8 · accrued 0.02 · collected 0.02
+HARVEST seed 4 R1 builder · step 124213 · P8 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R2 rocketeer · step 125044 · P8 · accrued 0.13 · collected 0.13
+HARVEST seed 4 R1 builder · step 125843 · P7 · accrued 2.13 · collected 2.13
+HARVEST seed 4 R2 rocketeer · step 127272 · P8 · accrued 0.33 · collected 0.33
+HARVEST seed 4 R1 builder · step 127366 · P4 · accrued 0.39 · collected 0.39
+HARVEST seed 4 R2 rocketeer · step 127767 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R1 builder · step 127983 · P6 · accrued 0.95 · collected 0.95
+HARVEST seed 4 R1 builder · step 129009 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R2 rocketeer · step 129167 · P7 · accrued 0.49 · collected 0.49
+HARVEST seed 4 R1 builder · step 129372 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 4 R1 builder · step 131556 · P4 · accrued 0.31 · collected 0.31
+HARVEST seed 4 R2 rocketeer · step 132121 · P5 · accrued 2.67 · collected 2.67
+HARVEST seed 4 R2 rocketeer · step 132419 · P0 · accrued 2.73 · collected 2.73
+HARVEST seed 4 R1 builder · step 133095 · P9 · accrued 2.81 · collected 2.81
+HARVEST seed 4 R2 rocketeer · step 133319 · P5 · accrued 0.18 · collected 0.18
+HARVEST seed 4 R2 rocketeer · step 134085 · P4 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R2 rocketeer · step 135031 · P8 · accrued 0.99 · collected 0.99
+HARVEST seed 4 R2 rocketeer · step 135320 · P2 · accrued 2.73 · collected 2.73
+HARVEST seed 4 R1 builder · step 135554 · P8 · accrued 0.08 · collected 0.08
+HARVEST seed 4 R2 rocketeer · step 135624 · P7 · accrued 0.80 · collected 0.80
+HARVEST seed 4 R1 builder · step 136018 · P2 · accrued 0.11 · collected 0.11
+HARVEST seed 4 R2 rocketeer · step 136232 · P4 · accrued 0.16 · collected 0.16
+HARVEST seed 4 R2 rocketeer · step 136577 · P6 · accrued 0.92 · collected 0.92
+HARVEST seed 4 R1 builder · step 137183 · P6 · accrued 0.05 · collected 0.05
+HARVEST seed 4 R1 builder · step 137760 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 4 R1 builder · step 140278 · P6 · accrued 0.19 · collected 0.19
+HARVEST seed 4 R1 builder · step 140643 · P4 · accrued 0.33 · collected 0.33
+HARVEST seed 4 R1 builder · step 142957 · P8 · accrued 1.00 · collected 1.00
+HARVEST seed 4 R1 builder · step 143412 · P8 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 745 · P11 · accrued 0.78 · collected 0.78
+HARVEST seed 5 R1 builder · step 1024 · P9 · accrued 0.81 · collected 0.81
+HARVEST seed 5 R2 rocketeer · step 1235 · P1 · accrued 0.84 · collected 0.84
+HARVEST seed 5 R2 rocketeer · step 1392 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 1853 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 builder · step 2017 · P10 · accrued 0.90 · collected 0.90
+HARVEST seed 5 R1 builder · step 2363 · P2 · accrued 0.98 · collected 0.98
+HARVEST seed 5 R2 rocketeer · step 2464 · P7 · accrued 0.97 · collected 0.97
+HARVEST seed 5 R2 rocketeer · step 2922 · P9 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R1 builder · step 3119 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 builder · step 3786 · P6 · accrued 1.14 · collected 1.14
+HARVEST seed 5 R2 rocketeer · step 4241 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 builder · step 4386 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R1 builder · step 4592 · P1 · accrued 0.41 · collected 0.41
+HARVEST seed 5 R2 rocketeer · step 4911 · P2 · accrued 0.38 · collected 0.38
+HARVEST seed 5 R1 builder · step 6038 · P10 · accrued 0.58 · collected 0.58
+HARVEST seed 5 R1 builder · step 6444 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 6821 · P1 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R2 rocketeer · step 7543 · P9 · accrued 0.46 · collected 0.46
+HARVEST seed 5 R2 rocketeer · step 7866 · P6 · accrued 0.59 · collected 0.59
+HARVEST seed 5 R2 rocketeer · step 8811 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 builder · step 8930 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 9801 · P9 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R1 builder · step 9975 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 10121 · P6 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R1 builder · step 10384 · P7 · accrued 1.06 · collected 1.06
+HARVEST seed 5 R2 rocketeer · step 11043 · P9 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R2 rocketeer · step 11267 · P1 · accrued 0.64 · collected 0.64
+HARVEST seed 5 R2 rocketeer · step 11774 · P10 · accrued 0.75 · collected 0.75
+HARVEST seed 5 R1 builder · step 11821 · P7 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 builder · step 12708 · P9 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R1 builder · step 12837 · P1 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 13287 · P2 · accrued 1.03 · collected 1.03
+HARVEST seed 5 R2 rocketeer · step 13892 · P1 · accrued 0.16 · collected 0.16
+HARVEST seed 5 R1 builder · step 13942 · P1 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 15312 · P9 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R1 builder · step 15426 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R2 rocketeer · step 15730 · P6 · accrued 0.79 · collected 0.79
+HARVEST seed 5 R1 builder · step 16229 · P6 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 16559 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R2 rocketeer · step 17070 · P2 · accrued 0.55 · collected 0.55
+HARVEST seed 5 R2 rocketeer · step 17476 · P2 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 17480 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 17814 · P1 · accrued 0.49 · collected 0.49
+HARVEST seed 5 R2 rocketeer · step 17967 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 builder · step 18166 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 builder · step 18543 · P1 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R2 rocketeer · step 19280 · P9 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 builder · step 19374 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 19388 · P1 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 19683 · P2 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 builder · step 20058 · P9 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 builder · step 21094 · P7 · accrued 1.22 · collected 1.22
+HARVEST seed 5 R2 rocketeer · step 21764 · P1 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R2 rocketeer · step 23222 · P9 · accrued 0.47 · collected 0.47
+HARVEST seed 5 R2 rocketeer · step 23354 · P1 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 24074 · P10 · accrued 1.45 · collected 1.45
+HARVEST seed 5 R2 rocketeer · step 24446 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R2 rocketeer · step 24691 · P1 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 25853 · P6 · accrued 1.25 · collected 1.25
+HARVEST seed 5 R1 builder · step 26543 · P7 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 26763 · P9 · accrued 0.52 · collected 0.52
+HARVEST seed 5 R2 rocketeer · step 26922 · P1 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 builder · step 27408 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 builder · step 27558 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 27705 · P10 · accrued 0.48 · collected 0.48
+HARVEST seed 5 R1 builder · step 28066 · P2 · accrued 1.04 · collected 1.04
+HARVEST seed 5 R1 builder · step 28670 · P1 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 builder · step 31144 · P1 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R1 builder · step 32328 · P9 · accrued 0.70 · collected 0.70
+HARVEST seed 5 R1 builder · step 33010 · P6 · accrued 0.98 · collected 0.98
+HARVEST seed 5 R2 rocketeer · step 33470 · P10 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R1 builder · step 34039 · P9 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R2 rocketeer · step 34082 · P10 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 builder · step 34342 · P1 · accrued 0.47 · collected 0.47
+HARVEST seed 5 R2 rocketeer · step 34389 · P10 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 builder · step 34979 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 35501 · P1 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R1 builder · step 35775 · P7 · accrued 1.21 · collected 1.21
+HARVEST seed 5 R2 rocketeer · step 36145 · P9 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R2 rocketeer · step 36857 · P6 · accrued 0.56 · collected 0.56
+HARVEST seed 5 R2 rocketeer · step 39255 · P6 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 39841 · P9 · accrued 0.54 · collected 0.54
+HARVEST seed 5 R2 rocketeer · step 40181 · P1 · accrued 0.67 · collected 0.67
+HARVEST seed 5 R2 rocketeer · step 40991 · P10 · accrued 0.91 · collected 0.91
+HARVEST seed 5 R1 builder · step 41188 · P9 · accrued 0.21 · collected 0.21
+HARVEST seed 5 R2 rocketeer · step 41348 · P10 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 41548 · P1 · accrued 0.21 · collected 0.21
+HARVEST seed 5 R2 rocketeer · step 42342 · P2 · accrued 1.71 · collected 1.71
+HARVEST seed 5 R2 rocketeer · step 42755 · P2 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 43286 · P1 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 builder · step 43702 · P9 · accrued 0.37 · collected 0.37
+HARVEST seed 5 R1 builder · step 44234 · P6 · accrued 0.71 · collected 0.71
+HARVEST seed 5 R1 builder · step 45303 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 45959 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 builder · step 46487 · P1 · accrued 0.47 · collected 0.47
+HARVEST seed 5 R1 builder · step 46935 · P2 · accrued 0.32 · collected 0.32
+HARVEST seed 5 R1 builder · step 48454 · P9 · accrued 0.37 · collected 0.37
+HARVEST seed 5 R2 rocketeer · step 49560 · P2 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 builder · step 50001 · P7 · accrued 1.48 · collected 1.48
+HARVEST seed 5 R2 rocketeer · step 50511 · P1 · accrued 0.58 · collected 0.58
+HARVEST seed 5 R1 builder · step 51004 · P7 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 51112 · P9 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R2 rocketeer · step 52025 · P6 · accrued 1.05 · collected 1.05
+HARVEST seed 5 R1 builder · step 53710 · P9 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R1 builder · step 54412 · P1 · accrued 0.57 · collected 0.57
+HARVEST seed 5 R2 rocketeer · step 54681 · P6 · accrued 0.27 · collected 0.27
+HARVEST seed 5 R2 rocketeer · step 55601 · P9 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R1 builder · step 56268 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 56761 · P10 · accrued 1.81 · collected 1.81
+HARVEST seed 5 R1 builder · step 56799 · P6 · accrued 0.32 · collected 0.32
+HARVEST seed 5 R1 builder · step 57870 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 58526 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 58723 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 builder · step 59368 · P2 · accrued 1.27 · collected 1.27
+HARVEST seed 5 R2 rocketeer · step 59537 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 60159 · P7 · accrued 1.14 · collected 1.14
+HARVEST seed 5 R1 builder · step 61023 · P9 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R2 rocketeer · step 61096 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 61464 · P1 · accrued 0.90 · collected 0.90
+HARVEST seed 5 R1 builder · step 63151 · P9 · accrued 0.31 · collected 0.31
+HARVEST seed 5 R2 rocketeer · step 63455 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R1 builder · step 63840 · P1 · accrued 0.25 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 64367 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 65264 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 66099 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 66501 · P1 · accrued 0.44 · collected 0.44
+HARVEST seed 5 R2 rocketeer · step 67553 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R2 rocketeer · step 68010 · P6 · accrued 1.42 · collected 1.42
+HARVEST seed 5 R1 builder · step 69011 · P1 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R1 builder · step 69337 · P9 · accrued 0.27 · collected 0.27
+HARVEST seed 5 R1 builder · step 69868 · P6 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R2 rocketeer · step 70146 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 5 R1 builder · step 70938 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 71066 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R1 builder · step 71593 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 builder · step 72102 · P1 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 72227 · P10 · accrued 1.81 · collected 1.81
+HARVEST seed 5 R1 builder · step 72427 · P2 · accrued 1.60 · collected 1.60
+HARVEST seed 5 R2 rocketeer · step 73358 · P1 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 builder · step 74088 · P9 · accrued 0.37 · collected 0.37
+HARVEST seed 5 R2 rocketeer · step 74188 · P9 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R2 rocketeer · step 75002 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 75624 · P7 · accrued 1.81 · collected 1.81
+HARVEST seed 5 R1 builder · step 75635 · P7 · accrued 0.00 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 76561 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 76638 · P7 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 76877 · P1 · accrued 0.51 · collected 0.51
+HARVEST seed 5 R1 builder · step 78475 · P7 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 78571 · P2 · accrued 0.85 · collected 0.85
+HARVEST seed 5 R1 builder · step 79096 · P9 · accrued 0.38 · collected 0.38
+HARVEST seed 5 R2 rocketeer · step 79396 · P1 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R2 rocketeer · step 79654 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 builder · step 79969 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 80200 · P7 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R1 builder · step 80552 · P2 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 builder · step 81061 · P10 · accrued 1.17 · collected 1.17
+HARVEST seed 5 R2 rocketeer · step 81211 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 builder · step 82057 · P1 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R2 rocketeer · step 82136 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 builder · step 82465 · P9 · accrued 0.05 · collected 0.05
+HARVEST seed 5 R2 rocketeer · step 82704 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 builder · step 83083 · P6 · accrued 1.59 · collected 1.59
+HARVEST seed 5 R2 rocketeer · step 83397 · P1 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 builder · step 83532 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 84434 · P9 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 builder · step 84581 · P1 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R2 rocketeer · step 85227 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 builder · step 85307 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 85781 · P7 · accrued 0.78 · collected 0.78
+HARVEST seed 5 R1 builder · step 86060 · P1 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R2 rocketeer · step 86856 · P9 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R1 builder · step 86865 · P1 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 builder · step 87024 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 87046 · P1 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 87300 · P2 · accrued 0.93 · collected 0.93
+HARVEST seed 5 R1 builder · step 87837 · P6 · accrued 0.62 · collected 0.62
+HARVEST seed 5 R2 rocketeer · step 88317 · P9 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 88661 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R1 builder · step 89583 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 builder · step 89818 · P1 · accrued 0.41 · collected 0.41
+HARVEST seed 5 R1 builder · step 90503 · P10 · accrued 1.23 · collected 1.23
+HARVEST seed 5 R2 rocketeer · step 91539 · P9 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R1 builder · step 91877 · P1 · accrued 0.31 · collected 0.31
+HARVEST seed 5 R2 rocketeer · step 92360 · P1 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R2 rocketeer · step 92426 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 93363 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 builder · step 93964 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 94036 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R1 builder · step 94496 · P6 · accrued 0.70 · collected 0.70
+HARVEST seed 5 R2 rocketeer · step 94585 · P1 · accrued 0.27 · collected 0.27
+HARVEST seed 5 R2 rocketeer · step 94736 · P9 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R2 rocketeer · step 95022 · P9 · accrued 0.04 · collected 0.04
+HARVEST seed 5 R1 builder · step 95565 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 95599 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R1 builder · step 96221 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 96490 · P9 · accrued 0.04 · collected 0.04
+HARVEST seed 5 R1 builder · step 96609 · P1 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R2 rocketeer · step 96776 · P1 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 builder · step 97055 · P2 · accrued 1.27 · collected 1.27
+HARVEST seed 5 R2 rocketeer · step 97246 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R2 rocketeer · step 97887 · P9 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R2 rocketeer · step 98496 · P6 · accrued 0.58 · collected 0.58
+HARVEST seed 5 R1 builder · step 98579 · P1 · accrued 0.27 · collected 0.27
+HARVEST seed 5 R1 builder · step 98716 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 100053 · P9 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R1 builder · step 100263 · P7 · accrued 1.73 · collected 1.73
+HARVEST seed 5 R2 rocketeer · step 100641 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 101064 · P1 · accrued 0.37 · collected 0.37
+HARVEST seed 5 R1 builder · step 101266 · P7 · accrued 0.15 · collected 0.15
+HARVEST seed 5 R2 rocketeer · step 101652 · P9 · accrued 0.15 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 102284 · P9 · accrued 0.25 · collected 0.00
+HARVEST seed 5 R1 builder · step 103107 · P7 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 103222 · P9 · accrued 0.38 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 103396 · P1 · accrued 0.35 · collected 0.00
+HARVEST seed 5 R1 builder · step 103727 · P9 · accrued 0.45 · collected 0.45
+HARVEST seed 5 R2 rocketeer · step 103990 · P9 · accrued 0.04 · collected 0.00
+HARVEST seed 5 R1 builder · step 104601 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R1 builder · step 105184 · P2 · accrued 1.09 · collected 1.09
+HARVEST seed 5 R1 builder · step 105329 · P1 · accrued 0.61 · collected 0.61
+HARVEST seed 5 R1 builder · step 105693 · P10 · accrued 1.79 · collected 1.79
+HARVEST seed 5 R2 rocketeer · step 106409 · P6 · accrued 1.06 · collected 1.06
+HARVEST seed 5 R1 builder · step 106573 · P1 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R1 builder · step 107096 · P9 · accrued 0.28 · collected 0.28
+HARVEST seed 5 R1 builder · step 107715 · P6 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 builder · step 108164 · P6 · accrued 0.04 · collected 0.04
+HARVEST seed 5 R2 rocketeer · step 108523 · P6 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 109164 · P1 · accrued 0.39 · collected 0.39
+HARVEST seed 5 R2 rocketeer · step 109443 · P9 · accrued 0.35 · collected 0.35
+HARVEST seed 5 R2 rocketeer · step 109857 · P1 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 builder · step 109939 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 110596 · P10 · accrued 0.70 · collected 0.70
+HARVEST seed 5 R1 builder · step 110652 · P1 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R2 rocketeer · step 111276 · P1 · accrued 0.10 · collected 0.10
+HARVEST seed 5 R1 builder · step 111399 · P1 · accrued 0.02 · collected 0.02
+HARVEST seed 5 R1 builder · step 111656 · P9 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R1 builder · step 112469 · P6 · accrued 0.57 · collected 0.57
+HARVEST seed 5 R2 rocketeer · step 112565 · P9 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 113379 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R2 rocketeer · step 114001 · P7 · accrued 1.39 · collected 1.39
+HARVEST seed 5 R1 builder · step 114442 · P6 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R2 rocketeer · step 114938 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 115002 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 115177 · P1 · accrued 0.55 · collected 0.55
+HARVEST seed 5 R1 builder · step 115936 · P7 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R1 builder · step 116600 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 116858 · P1 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R2 rocketeer · step 117272 · P2 · accrued 1.51 · collected 1.51
+HARVEST seed 5 R2 rocketeer · step 118011 · P1 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 118355 · P9 · accrued 0.27 · collected 0.27
+HARVEST seed 5 R1 builder · step 118651 · P10 · accrued 1.08 · collected 1.08
+HARVEST seed 5 R2 rocketeer · step 118901 · P7 · accrued 0.44 · collected 0.44
+HARVEST seed 5 R1 builder · step 119339 · P1 · accrued 0.17 · collected 0.17
+HARVEST seed 5 R1 builder · step 119761 · P2 · accrued 0.37 · collected 0.37
+HARVEST seed 5 R2 rocketeer · step 119912 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 120371 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 120837 · P9 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 121346 · P1 · accrued 0.30 · collected 0.30
+HARVEST seed 5 R1 builder · step 121355 · P9 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R1 builder · step 122250 · P7 · accrued 0.49 · collected 0.49
+HARVEST seed 5 R1 builder · step 122776 · P9 · accrued 0.22 · collected 0.22
+HARVEST seed 5 R1 builder · step 123021 · P1 · accrued 0.25 · collected 0.25
+HARVEST seed 5 R2 rocketeer · step 123134 · P9 · accrued 0.06 · collected 0.06
+HARVEST seed 5 R1 builder · step 123609 · P2 · accrued 0.56 · collected 0.56
+HARVEST seed 5 R2 rocketeer · step 123927 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R2 rocketeer · step 124482 · P7 · accrued 0.33 · collected 0.33
+HARVEST seed 5 R1 builder · step 124723 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R2 rocketeer · step 125557 · P9 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 builder · step 125671 · P6 · accrued 1.42 · collected 1.42
+HARVEST seed 5 R2 rocketeer · step 125719 · P1 · accrued 0.40 · collected 0.40
+HARVEST seed 5 R2 rocketeer · step 126001 · P2 · accrued 0.36 · collected 0.36
+HARVEST seed 5 R1 builder · step 126378 · P7 · accrued 0.29 · collected 0.29
+HARVEST seed 5 R1 builder · step 126931 · P7 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 127018 · P9 · accrued 0.22 · collected 0.00
+HARVEST seed 5 R2 rocketeer · step 127362 · P6 · accrued 0.26 · collected 0.00
+HARVEST seed 5 R1 builder · step 128306 · P7 · accrued 0.13 · collected 0.13
+HARVEST seed 5 R1 builder · step 128926 · P9 · accrued 0.49 · collected 0.49
+HARVEST seed 5 R2 rocketeer · step 129713 · P9 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 builder · step 129800 · P9 · accrued 0.01 · collected 0.01
+HARVEST seed 5 R2 rocketeer · step 130055 · P1 · accrued 0.62 · collected 0.62
+HARVEST seed 5 R1 builder · step 130383 · P2 · accrued 0.63 · collected 0.63
+HARVEST seed 5 R1 builder · step 130528 · P1 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R1 builder · step 130892 · P10 · accrued 1.52 · collected 1.52
+HARVEST seed 5 R2 rocketeer · step 131309 · P2 · accrued 0.14 · collected 0.14
+HARVEST seed 5 R1 builder · step 131772 · P1 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R2 rocketeer · step 132088 · P9 · accrued 0.34 · collected 0.34
+HARVEST seed 5 R1 builder · step 132295 · P9 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 132695 · P6 · accrued 0.87 · collected 0.87
+HARVEST seed 5 R1 builder · step 132914 · P6 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R1 builder · step 133364 · P6 · accrued 0.07 · collected 0.07
+HARVEST seed 5 R2 rocketeer · step 133530 · P9 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R2 rocketeer · step 133846 · P1 · accrued 0.31 · collected 0.31
+HARVEST seed 5 R1 builder · step 134363 · P1 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 134805 · P10 · accrued 0.57 · collected 0.57
+HARVEST seed 5 R1 builder · step 135138 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 135851 · P1 · accrued 0.23 · collected 0.23
+HARVEST seed 5 R1 builder · step 136598 · P1 · accrued 0.12 · collected 0.12
+HARVEST seed 5 R1 builder · step 136855 · P9 · accrued 0.26 · collected 0.26
+HARVEST seed 5 R2 rocketeer · step 137119 · P10 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 137668 · P6 · accrued 0.62 · collected 0.62
+HARVEST seed 5 R2 rocketeer · step 137866 · P1 · accrued 0.19 · collected 0.19
+HARVEST seed 5 R2 rocketeer · step 138027 · P9 · accrued 0.18 · collected 0.18
+HARVEST seed 5 R2 rocketeer · step 139001 · P7 · accrued 1.37 · collected 1.37
+HARVEST seed 5 R2 rocketeer · step 139615 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R1 builder · step 139645 · P6 · accrued 0.20 · collected 0.20
+HARVEST seed 5 R1 builder · step 140205 · P9 · accrued 0.09 · collected 0.09
+HARVEST seed 5 R2 rocketeer · step 140390 · P6 · accrued 0.11 · collected 0.11
+HARVEST seed 5 R1 builder · step 141139 · P7 · accrued 0.32 · collected 0.32
+HARVEST seed 5 R1 builder · step 141803 · P9 · accrued 0.24 · collected 0.24
+HARVEST seed 5 R2 rocketeer · step 141838 · P1 · accrued 0.57 · collected 0.57
+HARVEST seed 5 R1 builder · step 142061 · P1 · accrued 0.03 · collected 0.03
+HARVEST seed 5 R2 rocketeer · step 142106 · P2 · accrued 1.38 · collected 1.38
+HARVEST seed 5 R2 rocketeer · step 142861 · P1 · accrued 0.08 · collected 0.08
+HARVEST seed 5 R2 rocketeer · step 143707 · P7 · accrued 0.38 · collected 0.38
+HARVEST seed 5 R1 builder · step 143781 · P10 · accrued 0.92 · collected 0.92
+HARVEST seed 6 R1 builder · step 574 · P7 · accrued 0.76 · collected 0.76
+HARVEST seed 6 R2 rocketeer · step 1169 · P2 · accrued 0.80 · collected 0.80
+HARVEST seed 6 R1 builder · step 1574 · P1 · accrued 0.88 · collected 0.88
+HARVEST seed 6 R2 rocketeer · step 1811 · P9 · accrued 0.91 · collected 0.91
+HARVEST seed 6 R2 rocketeer · step 2117 · P5 · accrued 0.95 · collected 0.95
+HARVEST seed 6 R1 builder · step 2858 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 3364 · P6 · accrued 1.09 · collected 1.09
+HARVEST seed 6 R2 rocketeer · step 4405 · P5 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R1 builder · step 5017 · P6 · accrued 0.16 · collected 0.16
+HARVEST seed 6 R2 rocketeer · step 5215 · P7 · accrued 0.66 · collected 0.66
+HARVEST seed 6 R1 builder · step 5302 · P1 · accrued 0.54 · collected 0.54
+HARVEST seed 6 R2 rocketeer · step 6072 · P1 · accrued 0.08 · collected 0.08
+HARVEST seed 6 R2 rocketeer · step 6357 · P6 · accrued 0.20 · collected 0.20
+HARVEST seed 6 R2 rocketeer · step 7092 · P11 · accrued 1.49 · collected 1.49
+HARVEST seed 6 R1 builder · step 7365 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 8077 · P1 · accrued 0.26 · collected 0.26
+HARVEST seed 6 R2 rocketeer · step 8253 · P8 · accrued 1.18 · collected 1.18
+HARVEST seed 6 R1 builder · step 9088 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 9464 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 9677 · P7 · accrued 0.64 · collected 0.64
+HARVEST seed 6 R2 rocketeer · step 10106 · P8 · accrued 0.14 · collected 0.14
+HARVEST seed 6 R2 rocketeer · step 10473 · P10 · accrued 1.80 · collected 1.80
+HARVEST seed 6 R2 rocketeer · step 10777 · P11 · accrued 0.54 · collected 0.54
+HARVEST seed 6 R1 builder · step 11618 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 11937 · P6 · accrued 0.78 · collected 0.78
+HARVEST seed 6 R1 builder · step 11963 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 12092 · P1 · accrued 0.58 · collected 0.58
+HARVEST seed 6 R1 builder · step 12172 · P1 · accrued 0.01 · collected 0.01
+HARVEST seed 6 R2 rocketeer · step 13054 · P7 · accrued 0.42 · collected 0.42
+HARVEST seed 6 R2 rocketeer · step 13865 · P5 · accrued 1.24 · collected 1.24
+HARVEST seed 6 R2 rocketeer · step 15542 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 16284 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 16440 · P1 · accrued 0.34 · collected 0.34
+HARVEST seed 6 R2 rocketeer · step 17664 · P6 · accrued 0.80 · collected 0.80
+HARVEST seed 6 R2 rocketeer · step 19111 · P1 · accrued 0.20 · collected 0.20
+HARVEST seed 6 R2 rocketeer · step 20044 · P12 · accrued 2.48 · collected 2.48
+HARVEST seed 6 R2 rocketeer · step 22675 · P12 · accrued 0.26 · collected 0.26
+HARVEST seed 6 R2 rocketeer · step 23714 · P7 · accrued 1.36 · collected 1.36
+HARVEST seed 6 R2 rocketeer · step 23934 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 24682 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 24998 · P6 · accrued 1.00 · collected 1.00
+HARVEST seed 6 R2 rocketeer · step 26737 · P6 · accrued 0.26 · collected 0.26
+HARVEST seed 6 R2 rocketeer · step 28143 · P1 · accrued 0.65 · collected 0.65
+HARVEST seed 6 R2 rocketeer · step 29149 · P12 · accrued 0.89 · collected 0.89
+HARVEST seed 6 R2 rocketeer · step 30398 · P5 · accrued 1.90 · collected 1.90
+HARVEST seed 6 R2 rocketeer · step 31111 · P6 · accrued 0.63 · collected 0.63
+HARVEST seed 6 R2 rocketeer · step 31336 · P1 · accrued 0.24 · collected 0.24
+HARVEST seed 6 R2 rocketeer · step 33915 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 34237 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 34978 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 35756 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 36039 · P1 · accrued 0.35 · collected 0.35
+HARVEST seed 6 R2 rocketeer · step 36496 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 36800 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 37043 · P7 · accrued 1.62 · collected 1.62
+HARVEST seed 6 R2 rocketeer · step 47771 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 48207 · P1 · accrued 0.85 · collected 0.85
+HARVEST seed 6 R2 rocketeer · step 48481 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 48791 · P7 · accrued 0.97 · collected 0.97
+HARVEST seed 6 R2 rocketeer · step 49286 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 49469 · P7 · accrued 0.10 · collected 0.10
+HARVEST seed 6 R2 rocketeer · step 50050 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 50367 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 50594 · P1 · accrued 0.18 · collected 0.18
+HARVEST seed 6 R2 rocketeer · step 56915 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 57267 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 57436 · P7 · accrued 1.07 · collected 1.07
+HARVEST seed 6 R2 rocketeer · step 58774 · P7 · accrued 0.20 · collected 0.20
+HARVEST seed 6 R2 rocketeer · step 59025 · P1 · accrued 0.61 · collected 0.61
+HARVEST seed 6 R1 builder · step 60419 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 60739 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 60877 · P7 · accrued 0.32 · collected 0.32
+HARVEST seed 6 R1 builder · step 61187 · P7 · accrued 0.05 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 61533 · P7 · accrued 0.10 · collected 0.10
+HARVEST seed 6 R1 builder · step 61582 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 62319 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 62666 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 62762 · P7 · accrued 0.19 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 62979 · P1 · accrued 0.53 · collected 0.53
+HARVEST seed 6 R1 builder · step 63678 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 64367 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 65140 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 65303 · P7 · accrued 0.55 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 69923 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 70245 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 70758 · P7 · accrued 0.95 · collected 0.95
+HARVEST seed 6 R2 rocketeer · step 70986 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 71472 · P7 · accrued 0.09 · collected 0.09
+HARVEST seed 6 R1 builder · step 71710 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 71764 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 71996 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 72021 · P1 · accrued 0.87 · collected 0.87
+HARVEST seed 6 R2 rocketeer · step 72504 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 72602 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 72808 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 72889 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 72966 · P7 · accrued 0.23 · collected 0.23
+HARVEST seed 6 R1 builder · step 73045 · P7 · accrued 0.01 · collected 0.01
+HARVEST seed 6 R2 rocketeer · step 79418 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 79647 · P7 · accrued 0.50 · collected 0.50
+HARVEST seed 6 R2 rocketeer · step 80255 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 80564 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 80803 · P1 · accrued 1.16 · collected 1.16
+HARVEST seed 6 R2 rocketeer · step 92618 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 92782 · P7 · accrued 0.96 · collected 0.96
+HARVEST seed 6 R2 rocketeer · step 93560 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 93926 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 94468 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 94832 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 94965 · P7 · accrued 0.33 · collected 0.33
+HARVEST seed 6 R2 rocketeer · step 95773 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 96084 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 96365 · P1 · accrued 1.38 · collected 1.38
+HARVEST seed 6 R2 rocketeer · step 103033 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 103355 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 103868 · P7 · accrued 1.17 · collected 1.17
+HARVEST seed 6 R2 rocketeer · step 104096 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 104582 · P7 · accrued 0.11 · collected 0.11
+HARVEST seed 6 R2 rocketeer · step 104874 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 105131 · P1 · accrued 0.84 · collected 0.84
+HARVEST seed 6 R2 rocketeer · step 105614 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 105918 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 106076 · P7 · accrued 0.23 · collected 0.23
+HARVEST seed 6 R2 rocketeer · step 109157 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 109417 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 109912 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 110598 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 110800 · P7 · accrued 0.58 · collected 0.58
+HARVEST seed 6 R2 rocketeer · step 111169 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 111453 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 111957 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 115030 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 115369 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 115901 · P7 · accrued 0.72 · collected 0.72
+HARVEST seed 6 R1 builder · step 116300 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 116905 · P7 · accrued 0.15 · collected 0.15
+HARVEST seed 6 R1 builder · step 117237 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 117795 · P7 · accrued 0.14 · collected 0.14
+HARVEST seed 6 R1 builder · step 118202 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 118445 · P1 · accrued 1.56 · collected 1.56
+HARVEST seed 6 R1 builder · step 119105 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 119438 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 119582 · P7 · accrued 0.27 · collected 0.27
+HARVEST seed 6 R2 rocketeer · step 135317 · P2 · accrued 3.98 · collected 3.98
+HARVEST seed 6 R1 builder · step 135962 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 136218 · P9 · accrued 14.27 · collected 14.27
+HARVEST seed 6 R1 builder · step 136248 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 136638 · P5 · accrued 3.94 · collected 3.94
+HARVEST seed 6 R1 builder · step 136854 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 137066 · P6 · accrued 3.94 · collected 3.94
+HARVEST seed 6 R1 builder · step 137141 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R1 builder · step 137297 · P7 · accrued 1.30 · collected 1.30
+HARVEST seed 6 R2 rocketeer · step 139072 · P1 · accrued 2.21 · collected 2.21
+HARVEST seed 6 R2 rocketeer · step 141964 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 142282 · P0 · accrued 0.00 · collected 0.00
+HARVEST seed 6 R2 rocketeer · step 142699 · P7 · accrued 0.44 · collected 0.44
+HARVEST seed 6 R2 rocketeer · step 143202 · P0 · accrued 0.00 · collected 0.00
+LAND seed 1 R2 emissary · step 3240 · P9→P10 · accrued 0.01 · collected 0.00 · flight 5.10 · quest none
+LAND seed 1 R1 builder · step 4998 · P2→P5 · accrued 0.02 · collected 0.00 · flight 3.57 · quest none
+LAND seed 1 R2 emissary · step 6934 · P10→P7 · accrued 0.01 · collected 0.00 · flight 1.52 · quest none
+LAND seed 1 R1 builder · step 10339 · P5→P12 · accrued 0.01 · collected 0.00 · flight 5.16 · quest none
+LAND seed 1 R2 emissary · step 12794 · P7→P10 · accrued 0.02 · collected 0.00 · flight 2.53 · quest none
+LAND seed 1 R1 builder · step 15133 · P12→P12 · accrued 0.03 · collected 0.00 · flight 0.90 · quest none
+LAND seed 1 R1 builder · step 18765 · P12→P12 · accrued 0.02 · collected 0.00 · flight 1.62 · quest none
+LAND seed 1 R2 emissary · step 23156 · P10→P7 · accrued 0.03 · collected 0.00 · flight 5.93 · quest none
+LAND seed 1 R1 builder · step 23560 · P12→P12 · accrued 0.03 · collected 0.00 · flight 0.80 · quest none
+LAND seed 1 R1 builder · step 28323 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.01 · quest none
+LAND seed 1 R2 emissary · step 30625 · P7→P0 · accrued 0.02 · collected 0.00 · flight 7.85 · quest none
+LAND seed 1 R1 builder · step 33087 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.37 · quest none
+LAND seed 1 R2 emissary · step 35799 · P0→P4 · accrued 0.00 · collected 0.00 · flight 6.92 · quest none
+LAND seed 1 R1 builder · step 37850 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.22 · quest none
+LAND seed 1 R1 builder · step 42613 · P12→P12 · accrued 0.03 · collected 0.00 · flight 0.96 · quest none
+LAND seed 1 R2 emissary · step 46510 · P4→P4 · accrued 0.06 · collected 0.00 · flight 2.01 · quest none
+LAND seed 1 R1 builder · step 47376 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.14 · quest none
+LAND seed 1 R1 builder · step 52139 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.37 · quest none
+LAND seed 1 R1 builder · step 56902 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.37 · quest none
+LAND seed 1 R1 builder · step 61665 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.37 · quest none
+LAND seed 1 R1 builder · step 66428 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.37 · quest none
+LAND seed 1 R1 builder · step 74855 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.54 · quest none
+LAND seed 1 R2 emissary · step 77711 · P9→P3 · accrued 0.01 · collected 0.00 · flight 21.88 · quest none
+LAND seed 1 R1 builder · step 79618 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.11 · quest none
+LAND seed 1 R2 emissary · step 83686 · P3→P4 · accrued 0.03 · collected 0.00 · flight 2.41 · quest none
+LAND seed 1 R1 builder · step 88045 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.56 · quest none
+LAND seed 1 R1 builder · step 92808 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.35 · quest none
+LAND seed 1 R2 emissary · step 95533 · P4→P8 · accrued 0.06 · collected 0.00 · flight 1.67 · quest none
+LAND seed 1 R1 builder · step 101235 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.36 · quest none
+LAND seed 1 R1 builder · step 106294 · P12→P4 · accrued 0.01 · collected 0.00 · flight 4.57 · quest none
+LAND seed 1 R2 emissary · step 116284 · P8→P4 · accrued 0.02 · collected 0.00 · flight 1.61 · quest none
+LAND seed 1 R1 builder · step 116564 · P4→P12 · accrued 0.02 · collected 0.00 · flight 3.27 · quest none
+LAND seed 1 R1 builder · step 120256 · P12→P12 · accrued 0.02 · collected 0.00 · flight 1.81 · quest none
+LAND seed 1 R1 builder · step 125051 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.34 · quest none
+LAND seed 1 R2 emissary · step 128245 · P4→P3 · accrued 0.05 · collected 0.00 · flight 2.29 · quest none
+LAND seed 1 R1 builder · step 129814 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.00 · quest none
+LAND seed 1 R1 builder · step 134577 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.37 · quest none
+LAND seed 1 R1 builder · step 138209 · P12→P12 · accrued 0.02 · collected 0.00 · flight 1.64 · quest none
+LAND seed 1 R2 emissary · step 138739 · P3→P4 · accrued 0.01 · collected 0.00 · flight 1.83 · quest none
+LAND seed 1 R1 builder · step 143004 · P12→P12 · accrued 0.03 · collected 0.00 · flight 1.17 · quest none
+LAND seed 2 R1 builder · step 2262 · P9→P1 · accrued 0.01 · collected 0.00 · flight 1.87 · quest none
+LAND seed 2 R1 builder · step 9568 · P1→P1 · accrued 0.03 · collected 0.00 · flight 8.63 · quest none
+LAND seed 2 R2 rocketeer · step 9987 · P8→P3 · accrued 0.00 · collected 0.00 · flight 6.41 · quest none
+LAND seed 2 R1 builder · step 15357 · P1→P9 · accrued 0.02 · collected 0.00 · flight 3.64 · quest none
+LAND seed 2 R1 builder · step 19382 · P9→P3 · accrued 0.00 · collected 0.00 · flight 1.35 · quest none
+LAND seed 2 R2 rocketeer · step 19516 · P3→P8 · accrued 0.00 · collected 0.00 · flight 5.08 · quest none
+LAND seed 2 R2 rocketeer · step 26198 · P8→P9 · accrued 0.02 · collected 0.00 · flight 2.22 · quest none
+LAND seed 2 R1 builder · step 29679 · P3→P9 · accrued 0.02 · collected 0.00 · flight 7.14 · quest none
+LAND seed 2 R2 rocketeer · step 30563 · P9→P8 · accrued 0.01 · collected 0.00 · flight 1.97 · quest none
+LAND seed 2 R2 rocketeer · step 36339 · P8→P8 · accrued 0.01 · collected 0.00 · flight 1.10 · quest none
+LAND seed 2 R1 builder · step 36813 · P9→P6 · accrued 0.01 · collected 0.00 · flight 4.94 · quest none
+LAND seed 2 R2 rocketeer · step 40545 · P8→P9 · accrued 0.02 · collected 0.00 · flight 1.89 · quest none
+LAND seed 2 R1 builder · step 41093 · P6→P4 · accrued 0.02 · collected 0.00 · flight 4.42 · quest none
+LAND seed 2 R1 builder · step 45870 · P4→P6 · accrued 0.01 · collected 0.00 · flight 2.77 · quest none
+LAND seed 2 R2 rocketeer · step 47757 · P9→P10 · accrued 0.11 · collected 0.00 · flight 7.89 · quest none
+LAND seed 2 R2 rocketeer · step 54231 · P10→P9 · accrued 0.02 · collected 0.00 · flight 3.74 · quest none
+LAND seed 2 R1 builder · step 57629 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.83 · quest none
+LAND seed 2 R2 rocketeer · step 61303 · P9→P10 · accrued 0.04 · collected 0.00 · flight 4.39 · quest none
+LAND seed 2 R2 rocketeer · step 73201 · P10→P12 · accrued 0.01 · collected 0.00 · flight 12.55 · quest none
+LAND seed 2 R1 builder · step 78915 · P6→P6 · accrued 0.02 · collected 0.00 · flight 1.50 · quest none
+LAND seed 2 R2 rocketeer · step 83182 · P12→P12 · accrued 0.01 · collected 0.00 · flight 0.72 · quest none
+LAND seed 2 R1 builder · step 87472 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.63 · quest none
+LAND seed 2 R2 rocketeer · step 92720 · P12→P12 · accrued 0.70 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R2 rocketeer · step 94509 · P12→P12 · accrued 0.82 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R1 builder · step 96249 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.65 · quest none
+LAND seed 2 R2 rocketeer · step 100470 · P12→P12 · accrued 1.18 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R2 rocketeer · step 106431 · P12→P12 · accrued 1.50 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R1 builder · step 106782 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.76 · quest none
+LAND seed 2 R2 rocketeer · step 112392 · P12→P12 · accrued 1.78 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R1 builder · step 116437 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.71 · quest none
+LAND seed 2 R2 rocketeer · step 121931 · P12→P12 · accrued 2.16 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R1 builder · step 126970 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.76 · quest none
+LAND seed 2 R2 rocketeer · step 127892 · P12→P12 · accrued 2.37 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R2 rocketeer · step 133853 · P12→P12 · accrued 2.55 · collected 0.00 · flight 0.00 · quest none
+LAND seed 2 R1 builder · step 137503 · P6→P6 · accrued 0.02 · collected 0.00 · flight 0.76 · quest none
+LAND seed 3 R1 builder · step 2461 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.88 · quest none
+LAND seed 3 R2 emissary · step 4696 · P1→P0 · accrued 0.01 · collected 0.00 · flight 1.40 · quest none
+LAND seed 3 R1 builder · step 7042 · P5→P7 · accrued 0.05 · collected 0.00 · flight 1.89 · quest none
+LAND seed 3 R2 emissary · step 7732 · P0→P11 · accrued 0.01 · collected 0.00 · flight 4.51 · quest none
+LAND seed 3 R1 builder · step 10697 · P7→P5 · accrued 0.03 · collected 0.00 · flight 1.84 · quest none
+LAND seed 3 R1 builder · step 15623 · P5→P7 · accrued 0.05 · collected 0.00 · flight 2.31 · quest none
+LAND seed 3 R2 emissary · step 17995 · P11→P3 · accrued 0.00 · collected 0.00 · flight 7.02 · quest none
+LAND seed 3 R1 builder · step 18939 · P7→P5 · accrued 0.03 · collected 0.00 · flight 1.22 · quest none
+LAND seed 3 R2 emissary · step 20646 · P3→P3 · accrued 0.00 · collected 0.00 · flight 0.97 · quest none
+LAND seed 3 R1 builder · step 23699 · P5→P7 · accrued 0.05 · collected 0.00 · flight 2.79 · quest none
+LAND seed 3 R2 emissary · step 27430 · P3→P3 · accrued 0.00 · collected 0.00 · flight 0.90 · quest none
+LAND seed 3 R1 builder · step 28297 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.34 · quest none
+LAND seed 3 R1 builder · step 33934 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.44 · quest none
+LAND seed 3 R2 emissary · step 35557 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.17 · quest none
+LAND seed 3 R1 builder · step 38599 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.44 · quest none
+LAND seed 3 R2 emissary · step 43929 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.17 · quest none
+LAND seed 3 R1 builder · step 44029 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.35 · quest none
+LAND seed 3 R1 builder · step 49249 · P7→P5 · accrued 0.04 · collected 0.00 · flight 3.21 · quest none
+LAND seed 3 R2 emissary · step 52302 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.07 · quest none
+LAND seed 3 R1 builder · step 54629 · P5→P7 · accrued 0.06 · collected 0.00 · flight 2.96 · quest none
+LAND seed 3 R1 builder · step 60117 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.86 · quest none
+LAND seed 3 R2 emissary · step 60675 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.15 · quest none
+LAND seed 3 R1 builder · step 65734 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.51 · quest none
+LAND seed 3 R2 emissary · step 69047 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.15 · quest none
+LAND seed 3 R1 builder · step 69215 · P7→P5 · accrued 0.03 · collected 0.00 · flight 1.86 · quest none
+LAND seed 3 R1 builder · step 74819 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.33 · quest none
+LAND seed 3 R2 emissary · step 75467 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.00 · quest none
+LAND seed 3 R1 builder · step 80440 · P7→P5 · accrued 0.03 · collected 0.00 · flight 2.91 · quest none
+LAND seed 3 R1 builder · step 85924 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.45 · quest none
+LAND seed 3 R2 emissary · step 86000 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.35 · quest none
+LAND seed 3 R1 builder · step 89602 · P7→P5 · accrued 0.04 · collected 0.00 · flight 1.88 · quest none
+LAND seed 3 R1 builder · step 95010 · P5→P7 · accrued 0.06 · collected 0.00 · flight 3.35 · quest none
+LAND seed 3 R2 emissary · step 97306 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.47 · quest none
+LAND seed 3 R1 builder · step 107540 · P7→P8 · accrued 0.02 · collected 0.00 · flight 6.79 · quest none
+LAND seed 3 R2 emissary · step 108649 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.47 · quest none
+LAND seed 3 R1 builder · step 112500 · P8→P8 · accrued 0.39 · collected 0.00 · flight 0.76 · quest none
+LAND seed 3 R2 emissary · step 115941 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.02 · quest none
+LAND seed 3 R1 builder · step 117319 · P8→P8 · accrued 0.73 · collected 0.00 · flight 0.69 · quest none
+LAND seed 3 R1 builder · step 122138 · P8→P8 · accrued 1.03 · collected 0.00 · flight 0.69 · quest none
+LAND seed 3 R1 builder · step 126957 · P8→P8 · accrued 1.30 · collected 0.00 · flight 0.69 · quest none
+LAND seed 3 R2 emissary · step 127285 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.47 · quest none
+LAND seed 3 R1 builder · step 131776 · P8→P8 · accrued 1.55 · collected 0.00 · flight 0.69 · quest none
+LAND seed 3 R2 emissary · step 134586 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.02 · quest none
+LAND seed 3 R1 builder · step 136594 · P8→P8 · accrued 1.78 · collected 0.00 · flight 0.69 · quest none
+LAND seed 3 R1 builder · step 141413 · P8→P8 · accrued 1.98 · collected 0.00 · flight 0.69 · quest none
+LAND seed 3 R2 emissary · step 141869 · P3→P3 · accrued 0.00 · collected 0.00 · flight 1.02 · quest none
+LAND seed 4 R1 builder · step 4823 · P1→P5 · accrued 0.01 · collected 0.00 · flight 2.59 · quest none
+LAND seed 4 R2 rocketeer · step 5279 · P0→P7 · accrued 0.02 · collected 0.00 · flight 4.38 · quest none
+LAND seed 4 R2 rocketeer · step 15866 · P7→P5 · accrued 0.01 · collected 0.00 · flight 7.50 · quest none
+LAND seed 4 R1 builder · step 16417 · P5→P6 · accrued 0.01 · collected 0.00 · flight 7.13 · quest none
+LAND seed 4 R2 rocketeer · step 23437 · P5→P0 · accrued 0.12 · collected 0.00 · flight 4.70 · quest none
+LAND seed 4 R1 builder · step 27323 · P6→P6 · accrued 0.00 · collected 0.00 · flight 2.59 · quest none
+LAND seed 4 R2 rocketeer · step 32840 · P0→P7 · accrued 0.02 · collected 0.00 · flight 7.32 · quest none
+LAND seed 4 R1 builder · step 40987 · P6→P4 · accrued 0.02 · collected 0.00 · flight 2.14 · quest none
+LAND seed 4 R2 rocketeer · step 45925 · P7→P11 · accrued 2.96 · collected 0.00 · flight 7.51 · quest none
+LAND seed 4 R1 builder · step 49085 · P4→P7 · accrued 0.04 · collected 0.00 · flight 1.97 · quest none
+LAND seed 4 R1 builder · step 58083 · P7→P11 · accrued 0.02 · collected 0.00 · flight 7.38 · quest none
+LAND seed 4 R2 rocketeer · step 59413 · P11→P3 · accrued -3.00 · collected 0.00 · flight 6.47 · quest load
+LAND seed 4 R2 rocketeer · step 61299 · P3→P1 · accrued 0.00 · collected 0.00 · flight 4.57 · quest deliver · questCash 1.83
+LAND seed 4 R1 builder · step 71359 · P11→P5 · accrued 2.37 · collected 0.00 · flight 6.71 · quest none
+LAND seed 4 R2 rocketeer · step 75821 · P1→P4 · accrued 0.56 · collected 0.00 · flight 7.47 · quest none
+LAND seed 4 R2 rocketeer · step 80096 · P4→P6 · accrued 0.03 · collected 0.00 · flight 0.24 · quest none
+LAND seed 4 R1 builder · step 83174 · P5→P6 · accrued 0.01 · collected 0.00 · flight 10.49 · quest none
+LAND seed 4 R1 builder · step 90686 · P6→P6 · accrued 0.03 · collected 0.00 · flight 1.25 · quest none
+LAND seed 4 R2 rocketeer · step 99769 · P6→P7 · accrued 2.04 · collected 0.00 · flight 3.53 · quest none
+LAND seed 4 R2 rocketeer · step 107295 · P7→P6 · accrued 0.01 · collected 0.00 · flight 14.59 · quest none
+LAND seed 4 R1 builder · step 108066 · P6→P6 · accrued 0.02 · collected 0.00 · flight 1.86 · quest none
+LAND seed 4 R2 rocketeer · step 118242 · P6→P6 · accrued 0.01 · collected 0.00 · flight 1.25 · quest none
+LAND seed 4 R2 rocketeer · step 129354 · P6→P7 · accrued 0.03 · collected 0.00 · flight 3.40 · quest none
+LAND seed 4 R1 builder · step 129554 · P6→P6 · accrued 0.03 · collected 0.00 · flight 4.31 · quest none
+LAND seed 4 R1 builder · step 133101 · P6→P9 · accrued 0.00 · collected 0.00 · flight 3.12 · quest none
+LAND seed 4 R2 rocketeer · step 136672 · P7→P6 · accrued 0.01 · collected 0.00 · flight 11.38 · quest none
+LAND seed 4 R1 builder · step 137965 · P9→P6 · accrued 0.02 · collected 0.00 · flight 0.29 · quest none
+LAND seed 5 R1 builder · step 4730 · P7→P1 · accrued 0.02 · collected 0.00 · flight 4.39 · quest none
+LAND seed 5 R2 rocketeer · step 5082 · P10→P2 · accrued 0.03 · collected 0.00 · flight 3.43 · quest none
+LAND seed 5 R1 builder · step 10456 · P1→P7 · accrued 0.01 · collected 0.00 · flight 2.15 · quest none
+LAND seed 5 R2 rocketeer · step 11933 · P2→P10 · accrued 0.02 · collected 0.00 · flight 3.13 · quest none
+LAND seed 5 R1 builder · step 14140 · P7→P1 · accrued 0.03 · collected 0.00 · flight 1.66 · quest load
+LAND seed 5 R2 rocketeer · step 19729 · P10→P2 · accrued 0.01 · collected 0.00 · flight 3.32 · quest none
+LAND seed 5 R1 builder · step 21571 · P1→P7 · accrued 0.07 · collected 0.00 · flight 1.72 · quest none
+LAND seed 5 R2 rocketeer · step 27753 · P2→P10 · accrued 0.01 · collected 0.00 · flight 5.35 · quest load
+LAND seed 5 R1 builder · step 28862 · P7→P1 · accrued 0.03 · collected 0.00 · flight 1.86 · quest none
+LAND seed 5 R1 builder · step 35895 · P1→P7 · accrued 0.02 · collected 0.00 · flight 4.03 · quest none
+LAND seed 5 R2 rocketeer · step 37366 · P10→P6 · accrued 0.08 · collected 0.00 · flight 1.50 · quest none
+LAND seed 5 R1 builder · step 41688 · P7→P1 · accrued 0.02 · collected 0.00 · flight 0.41 · quest none
+LAND seed 5 R2 rocketeer · step 42861 · P6→P2 · accrued 0.02 · collected 0.00 · flight 4.19 · quest none
+LAND seed 5 R1 builder · step 51506 · P1→P7 · accrued 0.08 · collected 0.00 · flight 4.39 · quest none
+LAND seed 5 R2 rocketeer · step 52495 · P2→P6 · accrued 0.07 · collected 0.00 · flight 2.33 · quest none
+LAND seed 5 R1 builder · step 54482 · P7→P1 · accrued 0.01 · collected 0.00 · flight 0.95 · quest none
+LAND seed 5 R2 rocketeer · step 61536 · P6→P1 · accrued 0.01 · collected 0.00 · flight 4.57 · quest none
+LAND seed 5 R1 builder · step 63930 · P1→P1 · accrued 0.26 · collected 0.00 · flight 2.57 · quest none
+LAND seed 5 R2 rocketeer · step 68193 · P1→P6 · accrued 0.03 · collected 0.00 · flight 2.54 · quest none
+LAND seed 5 R2 rocketeer · step 77001 · P6→P1 · accrued 0.02 · collected 0.00 · flight 4.77 · quest none
+LAND seed 5 R1 builder · step 77140 · P1→P7 · accrued 0.08 · collected 0.00 · flight 3.56 · quest none
+LAND seed 5 R1 builder · step 87943 · P7→P6 · accrued 0.02 · collected 0.00 · flight 5.38 · quest none
+LAND seed 5 R2 rocketeer · step 88763 · P1→P6 · accrued 0.01 · collected 0.00 · flight 4.67 · quest none
+LAND seed 5 R1 builder · step 92186 · P6→P1 · accrued 0.05 · collected 0.00 · flight 2.15 · quest none
+LAND seed 5 R1 builder · step 101768 · P1→P7 · accrued 0.08 · collected 0.00 · flight 4.82 · quest none
+LAND seed 5 R2 rocketeer · step 104064 · P6→P9 · accrued 0.05 · collected 0.00 · flight 2.60 · quest none
+LAND seed 5 R2 rocketeer · step 106604 · P9→P6 · accrued 0.03 · collected 0.00 · flight 1.06 · quest none
+LAND seed 5 R1 builder · step 112575 · P7→P6 · accrued 0.02 · collected 0.00 · flight 6.30 · quest none
+LAND seed 5 R2 rocketeer · step 115378 · P6→P1 · accrued 0.03 · collected 0.00 · flight 3.74 · quest none
+LAND seed 5 R1 builder · step 117040 · P6→P1 · accrued 0.01 · collected 0.00 · flight 0.89 · quest none
+LAND seed 5 R1 builder · step 127017 · P1→P7 · accrued 0.01 · collected 0.00 · flight 5.20 · quest none
+LAND seed 5 R2 rocketeer · step 127464 · P1→P6 · accrued 0.27 · collected 0.00 · flight 4.30 · quest none
+LAND seed 5 R2 rocketeer · step 135290 · P6→P10 · accrued 0.08 · collected 0.00 · flight 3.16 · quest none
+LAND seed 5 R1 builder · step 137774 · P7→P6 · accrued 0.02 · collected 0.00 · flight 4.73 · quest none
+LAND seed 5 R1 builder · step 142243 · P6→P1 · accrued 0.03 · collected 0.00 · flight 0.89 · quest none
+LAND seed 6 R2 rocketeer · step 2216 · P2→P5 · accrued 0.02 · collected 0.00 · flight 2.65 · quest none
+LAND seed 6 R1 builder · step 3581 · P1→P6 · accrued 0.03 · collected 0.00 · flight 2.73 · quest none
+LAND seed 6 R1 builder · step 5611 · P6→P1 · accrued 0.05 · collected 0.00 · flight 0.71 · quest none
+LAND seed 6 R2 rocketeer · step 8346 · P5→P8 · accrued 0.01 · collected 0.00 · flight 3.85 · quest none
+LAND seed 6 R1 builder · step 9761 · P1→P7 · accrued 0.01 · collected 0.00 · flight 0.90 · quest none
+LAND seed 6 R1 builder · step 12433 · P7→P1 · accrued 0.04 · collected 0.00 · flight 0.01 · quest none
+LAND seed 6 R2 rocketeer · step 20239 · P8→P12 · accrued 0.03 · collected 0.00 · flight 9.33 · quest none
+LAND seed 6 R2 rocketeer · step 31490 · P12→P1 · accrued 0.01 · collected 0.00 · flight 7.19 · quest none
+LAND seed 6 R2 rocketeer · step 37344 · P1→P7 · accrued 0.05 · collected 0.00 · flight 1.97 · quest none
+LAND seed 6 R2 rocketeer · step 50980 · P7→P1 · accrued 0.03 · collected 0.00 · flight 2.10 · quest none
+LAND seed 6 R2 rocketeer · step 63653 · P1→P1 · accrued 0.10 · collected 0.00 · flight 2.83 · quest none
+LAND seed 6 R1 builder · step 66178 · P1→P7 · accrued 0.66 · collected 0.00 · flight 0.00 · quest none
+LAND seed 6 R2 rocketeer · step 73352 · P1→P7 · accrued 0.05 · collected 0.00 · flight 2.14 · quest none
+LAND seed 6 R1 builder · step 73633 · P7→P7 · accrued 0.07 · collected 0.00 · flight 0.01 · quest none
+LAND seed 6 R2 rocketeer · step 81574 · P7→P1 · accrued 0.12 · collected 0.00 · flight 1.67 · quest none
+LAND seed 6 R2 rocketeer · step 96774 · P1→P1 · accrued 0.06 · collected 0.00 · flight 2.66 · quest none
+LAND seed 6 R2 rocketeer · step 106462 · P1→P7 · accrued 0.06 · collected 0.00 · flight 2.35 · quest none
+LAND seed 6 R2 rocketeer · step 112001 · P7→P0 · accrued 0.00 · collected 0.00 · flight 0.58 · quest none
+LAND seed 6 R1 builder · step 119934 · P1→P7 · accrued 0.05 · collected 0.00 · flight 2.85 · quest none
+LAND seed 6 R2 rocketeer · step 137132 · P2→P6 · accrued 0.01 · collected 0.00 · flight 26.12 · quest none
+LAND seed 6 R1 builder · step 137885 · P7→P7 · accrued 0.09 · collected 0.00 · flight 1.30 · quest none
+LAND seed 6 R2 rocketeer · step 139460 · P6→P1 · accrued 0.06 · collected 0.00 · flight 2.21 · quest none
+LAND seed 6 R2 rocketeer · step 143240 · P1→P0 · accrued 0.00 · collected 0.00 · flight 0.44 · quest none
+TOTAL rivals 12 · flights 210 · earned 1.83 · purse 113.92 · pads 47 · dead pads 1 · mean reach 4.12 · stuck 0 · rebel 19 · seized 19 · patients 152 · mean rot 38.5 · bribes 13 · arrests 0 · medic trips 0 · patients home 0
+PURSE seed 1 R1 builder 6.8950
+PURSE seed 1 R2 emissary 6.1810
+PURSE seed 2 R1 builder 6.3107
+PURSE seed 2 R2 rocketeer 1.7668
+PURSE seed 3 R1 builder 14.1726
+PURSE seed 3 R2 emissary 1.9996
+PURSE seed 4 R1 builder 20.8521
+PURSE seed 4 R2 rocketeer 7.0856
+PURSE seed 5 R1 builder 21.4027
+PURSE seed 5 R2 rocketeer 10.8660
+PURSE seed 6 R1 builder 3.1998
+PURSE seed 6 R2 rocketeer 13.1836

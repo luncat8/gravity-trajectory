@@ -126,6 +126,62 @@ function makeWorld(seed) {
 	GravityGame.setCareerUniverse(player, mask, UNIVERSE);
 	GravityGame.startCareer(player, gravity, seed, trade, null, galaxy);
 	bot.startCareers(galaxy, seed, trade);
+	/* the bribe flag the precision pass matches on: pin every rival to the
+	 * requested value (the cast rows already answer; the uniform control's
+	 * seeded roll is the confound) */
+	if (BRIBE !== undefined) {
+		const want = BRIBE === '1';
+		for (let i = 0; i < bot.count; i++) bot.rivals[i].career.bribeProne = want;
+	}
+	/* the landing probe tags each record with the world's seed, rival and
+	 * character through the rival's own ledger */
+	if (LAND) {
+		landLedger = new Map();
+		for (let i = 0; i < bot.count; i++) {
+			const r = bot.rivals[i];
+			landLedger.set(r.ledger, { seed, rival: i + 1, char: r.career.character });
+		}
+		/* careerLand runs right after the impact step's stepHarvest; the
+		 * landing's own harvest is the last harvestRow of this rival at this
+		 * step on the end body (the impact step enters the planet's system
+		 * and harvests it there), and `landAccrued` carries the planet's
+		 * accrued value at arrival, read before that harvest stamped it */
+		const careerLand = bot.careerLand.bind(bot);
+		bot.careerLand = function (r, trade, runStep) {
+			const career = r.career;
+			const sim = r.sim;
+			if (sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0) {
+				const idx = bot.rivals.indexOf(r) + 1;
+				let own = null;
+				for (let j = harvestRows.length - 1; j >= 0; j--) {
+					const h = harvestRows[j];
+					if (h.rival === idx && h.step === runStep && h.planet === sim.endBody) {
+						own = h;
+						break;
+					}
+				}
+				let quest = 'none';
+				const task = career.contract >= 0 ? career.tasks[career.contract] : null;
+				if (task && task.kind === GravityGame.TASK_DELIVERY) {
+					if (task.state === GravityGame.TASK_LOADED && sim.endBody === task.to) quest = 'deliver';
+					else if (task.state === GravityGame.TASK_ACCEPTED && sim.endBody === task.from) quest = 'load';
+				} else if (task && task.kind === GravityGame.TASK_MEDIC) {
+					if (task.aboard > 0 && sim.endBody === career.capitalPlanet) quest = 'medic-home';
+					else if (task.aboard === 0 && sim.endBody === task.to) quest = 'medic-out';
+				}
+				const earned = career.earned;
+				landRows.push({ seed, rival: idx, char: career.character, step: runStep,
+					origin: sim.origin, planet: sim.endBody,
+					accrued: landAccrued, collected: own ? own.collected : 0 });
+				const ret = careerLand.call(bot, r, trade, runStep);
+				landRows[landRows.length - 1].flight = r.ledger.shotGain;
+				landRows[landRows.length - 1].quest = quest;
+				landRows[landRows.length - 1].questCash = career.earned - earned;
+				return ret;
+			}
+			return careerLand.call(bot, r, trade, runStep);
+		};
+	}
 	/* the home the seat search traced at g 1 is pinned at g 1 for the run */
 	if (HQWELL) {
 		for (let i = 0; i < galaxy.actors.length; i++) {
@@ -211,6 +267,76 @@ const STATS = process.env.STATS === '1';
  * cast-level shares, which mix R1 with the seeded R2). Off by default, so the
  * default output stays byte-identical. */
 const INCOME = process.env.INCOME === '1';
+/* LAND=1 prints one probe line per rival landing (0.8.3 value-at-landing
+ * probe): the planet's accrued visit value at arrival, what the landing
+ * itself collected, the flight's visit income and the quest the flight
+ * served. Installed once below; makeWorld points it at the current world.
+ * BRIBE=0|1 pins every rival's bribe flag for a flag-matched control (the
+ * emissary and builder rows never take bribes; the uniform control's seeded
+ * roll is the confound the precision pass has to remove). Both off by
+ * default, so the default output stays byte-identical. */
+const LAND = process.env.LAND === '1';
+const BRIBE = process.env.BRIBE;
+
+/* ── value-at-landing probe (LAND=1) ──────────────────────────────────────
+ * Two record streams over the rivals' flights. `harvestRows`: one record per
+ * visit harvest — every planet a flight enters (the entry harvest) and the
+ * impact-step harvest of the landing planet — with the planet's accrued visit
+ * value at harvest (planetProfitAt read against the pre-harvest clock) and
+ * what was actually collected (0 when the report fails). The harvest runs
+ * inside `stepHarvest`, whose internal `harvestPlanet` binding cannot be
+ * wrapped from here, so the wrapper diffs the ledger's inside-set and the
+ * market's visit clock around the call to recover exactly the harvested
+ * planets. `landRows`: one record per landing — the landing planet's accrued
+ * value at arrival (read before the impact step harvests it), what the
+ * landing itself collected, the flight's visit income and the quest the
+ * flight served; `careerLand` fills the flight-level facts. The
+ * module-level `landLedger` map is (re)filled by makeWorld for the world the
+ * loop is about to run. */
+const harvestRows = [];
+const landRows = [];
+let landLedger = null;
+let landAccrued = 0;
+const landInsideBefore = new Uint8Array(GravitySim.MAX_BODIES);
+const landLastBefore = new Float64Array(OrbitWorld.PLANETS);
+if (LAND) {
+	const stepHarvest = GravityGame.stepHarvest;
+	GravityGame.stepHarvest = function (ledger, market, sim, runStep) {
+		if (sim.status === GravitySim.STATUS_ENDED &&
+			sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0) {
+			landAccrued = GravityGame.planetProfit(market, sim.endBody, runStep);
+		}
+		landInsideBefore.set(ledger.inside);
+		landLastBefore.set(market.lastVisitStep);
+		const ret = stepHarvest.call(GravityGame, ledger, market, sim, runStep);
+		const who = landLedger && landLedger.get(ledger);
+		if (who) {
+			for (let p = 0; p < sim.planetCount; p++) {
+				if (!landInsideBefore[p] && ledger.inside[p]) {
+					const reported = market.lastVisitStep[p] === runStep;
+					harvestRows.push({ seed: who.seed, rival: who.rival, char: who.char,
+						step: runStep, planet: p,
+						accrued: GravityGame.planetProfitAt(market, p, runStep,
+							landLastBefore[p]),
+						collected: reported ? market.visitPay[p] : 0 });
+				}
+			}
+			/* the impact-step fallback: a landing planet the entry walk did
+			 * not mark inside is harvested by the end-body branch */
+			if (sim.status === GravitySim.STATUS_ENDED &&
+				sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0 &&
+				!landInsideBefore[sim.endBody] && !ledger.inside[sim.endBody]) {
+				harvestRows.push({ seed: who.seed, rival: who.rival, char: who.char,
+					step: runStep, planet: sim.endBody,
+					accrued: landAccrued,
+					collected: market.lastVisitStep[sim.endBody] === runStep
+						? market.visitPay[sim.endBody] : 0 });
+			}
+		}
+		return ret;
+	};
+}
+
 const totals = { flights: 0, earned: 0, pads: 0, dead: 0, reach: 0, stuck: 0,
 	actors: 0, purse: 0, burns: 0, priced: 0, rescues: 0, noShots: 0, sits: 0,
 	drops: 0, evacs: 0, fuelBought: 0, fuelProduced: 0, fuelSpent: 0, fuelTopUps: 0,
@@ -405,6 +531,23 @@ if (STATS) {
 		wearLines.join('\n') + '\n');
 }
 if (INCOME) console.log(incomeLines.join('\n'));
+if (LAND) {
+	const harvestLines = harvestRows.map(row => 'HARVEST seed ' + row.seed + ' R' + row.rival +
+		' ' + row.char + ' · step ' + row.step +
+		' · P' + row.planet +
+		' · accrued ' + row.accrued.toFixed(2) +
+		' · collected ' + row.collected.toFixed(2));
+	const landLines = landRows.map(row => 'LAND seed ' + row.seed + ' R' + row.rival +
+		' ' + row.char + ' · step ' + row.step +
+		' · P' + row.origin + '→P' + row.planet +
+		' · accrued ' + row.accrued.toFixed(2) +
+		' · collected ' + row.collected.toFixed(2) +
+		' · flight ' + (row.flight === undefined ? '?' : row.flight.toFixed(2)) +
+		' · quest ' + (row.quest || 'none') +
+		(row.questCash ? ' · questCash ' + row.questCash.toFixed(2) : ''));
+	console.log(harvestLines.join('\n'));
+	console.log(landLines.join('\n'));
+}
 console.log('TOTAL rivals ' + totals.actors + ' · flights ' + totals.flights +
 	' · earned ' + totals.earned.toFixed(2) + ' · purse ' + totals.purse.toFixed(2) +
 	' · pads ' + totals.pads +
