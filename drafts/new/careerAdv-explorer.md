@@ -1,5 +1,5 @@
 
-# avd explorer career mode, for short "careerAdv"
+# adv explorer career mode, for short "careerAdv"
 
 32  planets by default,
 4x size map - scale so planets are far from each other, scale is in start settings

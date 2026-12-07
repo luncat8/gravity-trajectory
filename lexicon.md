@@ -188,7 +188,7 @@ disagree; see [problem terms](#problem-terms)).
 
 Terms defined only in design documents; nothing below is implemented.
 
-- **explorer career** — a 32-planet career with FFT wrap, half-empty worlds, gas atmosphere, an auction and a hidden map · `drafts/new/adv-explorer-career.md` · `draft`
+- **careerAdv** — a 32-planet career with FFT wrap, half-empty worlds, gas atmosphere, an auction and a hidden map · `drafts/new/careerAdv-explorer.md` · `draft`
 - **fuel collector** — gas-atmosphere fuel collection in flight · 20–30 cr, 20 % of an FT-1 fill per fly-through · `drafts/fuel-collector.md` · `draft`
 - **ship battery** — a ship battery at 10× less capacity than a pad battery, with solar and transfer variants · `drafts/new/battery-on-ship.md` · `draft`
 - **OBS-0.5 satellite** — a half-power observation satellite · `drafts/new/observation-satellite.md` · `draft`
