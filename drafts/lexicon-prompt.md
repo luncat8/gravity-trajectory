@@ -1,43 +1,42 @@
-Create `lexicon.md` in the repository root and add a link to it in `AGENTS.md`.
+# Reusable lexicon task
 
-→ the link goes under `AGENTS.md` `## concepts`, with the duty to update the
-lexicon when a term is introduced, redefined or renamed.
+Create or refresh a concise project glossary at `lexicon.md` in the repository root, unless the project already has an established glossary path. Link it from the repository's agent or contributor guidance when that exists.
 
-`lexicon.md` is the project's glossary of terms. Its purpose is fast lookup and understanding of terms without reading all the code and drafts.
+The glossary is a fast reference for project-specific vocabulary, not a manual, plan, backlog, diary, or worklog.
 
-1. **Sources** (review all places where these terms are already used or defined):
-   - the main game code, configs, and constants;
-   - `drafts/`;
-   - plans and the README.
+## Review the sources
 
-→ verify values by running the code (a node one-liner over the exported
-constants), never by trusting prose: docs go stale and the lexicon must say
-which one is current.
+- First discover the repository's actual structure and conventions;
+- Review relevant implementation and data sources (source code, configuration, schemas, constants, tests), plus the README, user documentation, plans, drafts, and agent/contributor instructions. Search subdirectories where appropriate.
+- Identify the authoritative source for each definition. Verify computed values against the implementation or a focused existing test/command when practical; use the repository's normal workflow. Do not trust stale prose, invent paths or identifiers, or report an unverified value as current.
+- When sources disagree, record the competing statements and their locations, and say which source governs current behavior. Do not silently turn a disagreement into a settled terminology decision.
 
-2. **Compile a glossary** of terms that matter for quickly understanding their meaning, with links to the game files, drafts, and plans that are dedicated to those specific terms, if any exist.
+## Scope and terminology
 
-3. **For each term, include:**
-   - The term, for example EMC-1.
-   - A short definition in one sentence.
-   - The unit of measurement, value range, or price, if the project defines them.
-   - Where it is defined: the file path and parameter name.
-   - Status: defined in code / defined in a draft / mentioned without a definition / conflicts with another definition.
+- Include only terms that are project-specific, easy to misunderstand, or useful for navigating the implementation. Exclude ordinary words whose names explain them.
+- Use one canonical entry per concept. Put useful aliases and alternate spellings in parentheses on that entry; use separate entries only when the meanings differ.
+- Group entries by useful subject and sort terms alphabetically within a group when that helps lookup. Avoid forcing categories that do not fit the project.
+- Expand an acronym in its entry when the expansion is known. Do not create a second acronym or synonym list that repeats the glossary.
 
-→ one entry per line, grouped by subject, fixed field order (term · definition ·
-values · where · status · dedicated docs); give the exact code identifier in
-backticks so the entry is a grep target. status is one of the four words above,
-tagged `code` / `draft` / `mentioned` / `conflict`.
+## Entry format
 
-4. **Separately, list problematic terms that:**
-   - are not defined anywhere;
-   - have different definitions in different files (state both versions and the files);
-   - overlap in meaning.
+Use one compact line per term, with fields in this order:
 
-→ one term per concept: the entry is titled with the canonical word, and a
-word list settles every term the sources spell several ways (one word per
-concept, the rulings in one place, not scattered). an entry the game does not
-know yet lives under `draft-only ideas`; the problem list keeps only what is
-still open, a settled term moves to the word list.
+```text
+- **Canonical term (aliases)** — one-sentence definition (aim for 25 words or fewer) · relevant value, unit, range, or price · [linked source file] `SYMBOL` or document section · `implemented`
+```
 
-- **Scope:** keep it brief and free of repetition. The goal is a reference and search index that helps the agent save context.
-- **Exclusion:** do not include anything that is obvious from the name and carries no project-specific meaning.
+Use a local Markdown link for each source path where possible, and cite the exact symbol or section that supports the entry. Omit fields that do not apply; do not pad entries with empty values.
+
+Use these status labels:
+
+- `implemented` — present in the current product or implementation;
+- `proposed` — defined in a plan or draft but not implemented;
+- `mentioned` — appears in project sources without an authoritative definition;
+- `conflict` — project sources give materially different definitions or values.
+
+Add a **Source conflicts** section only when material source disagreements affect interpretation. Explain each once, briefly, and identify the source that governs current behavior. Put aliases and settled naming choices in the canonical entry, not in a separate word list. Do not add empty issue headings, duplicate cross-reference lists, or a catalog of every draft idea.
+
+## Final check
+
+Check that definitions are concise, values are verified, source links and identifiers exist, aliases are not duplicated as separate entries, and the glossary contains no task chronology, implementation history, or next-step notes. Update the repository guidance link or maintenance instruction if needed; keep process notes outside the glossary.

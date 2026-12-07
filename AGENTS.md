@@ -32,8 +32,7 @@ getObj().data().action()
 
 ## concepts
 
-`lexicon.md` - the project glossary: term, one-line meaning, value/unit or price, where it is defined (`file.js` `IDENTIFIER`), status, and a problem list of undefined, conflicting and overlapping terms. consult it instead of re-reading the code and drafts; update it when a term is introduced, redefined or renamed. format and status vocabulary: `drafts/lexicon-prompt.md`.
-entry is titled with the **canonical word**, new code, use it;
+`lexicon.md` - the project glossary: canonical term, concise meaning, relevant values, linked sources and status. Keep aliases inline; note material source conflicts or ambiguities and identify the current authority. Avoid settled word rulings and project history. Consult it instead of re-reading code and drafts; update it when a term is introduced, redefined or renamed. Format and status vocabulary: `drafts/lexicon-prompt.md`. Use the canonical term in new code, UI and docs.
 
 ## files
 
