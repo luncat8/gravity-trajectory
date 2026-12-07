@@ -16,7 +16,7 @@ Values are the shipped numbers; computed ones were read out of the running code.
 [views & sound](#views-weather--sound) · [draft-only ideas](#draft-only-ideas) ·
 [problem terms](#problem-terms)
 
-## world & flight
+## world map & flight
 
 - **seed** — the world key; `(seed, rate, rule, bot, shots)` locks determinism, restarting it recreates every value · `?seed=` · `planet_gravity.js` `gravity(seed, planet)` · `code`
 - **universe** — planet count of the world · defaults 26 (16 in career), 104/64 with periodic FFT, cap 192 · `orbit_world.js` `DEFAULT_PLANETS`, `CLASSIC_CAREER_PLANETS`, `PERIODIC_*`, `PLANETS` · `code`
@@ -145,9 +145,12 @@ Values are the shipped numbers; computed ones were read out of the running code.
 - **cheat** — `communism` (everything free) / `endgame` (all pads top tier, purse 99); cheat runs never complete · `&cheat=` · `gravity_game.js` `CHEATS`, `CAREER.endgamePurse` · `code`
 
 ## views, weather & sound
+-> some will be better to move to world map category
 
 - **view backdrops** — `space` / `field` (pull direction → hue, |g| → lightness) / `potential` (signed φ = −Σμg/r: wells blue, repulsive hills green; a red wash marks a heavy body's spread) · `gravity_field.js`, `gui_tables.js` `VIEW_MODES` · `code`
 - **heavy body** — a planet of g ≥ 2, the spread the potential view washes red · `gravity_field.js` `HEAVY_G` · `code`
+-> G> EMC-2 capabilities mean heavy body
+
 - **weather views** — career-only overlay select: `off` / `wear` (the live debris field) / `interference` (the natural field plus jammers cutting OBS reach); display only, never feeds the simulation · `gui_weather.js`, `gui_tables.js` `WEATHER_VIEWS` · `code`
 - **debris field (space weather)** — a noisy ring field that ages ships in flight: ×(1 + 2·ρ) space wear capped at ρ 2; source planets fill it, holds fade, planets clear around them · `orbit_debris.js` profile, `game_debris.js` `debrisWearAt`, `WEAR_DEBRIS_GAIN`/`WEAR_DEBRIS_RHO_CAP` in `game_ship.js` · `code` · `drafts/prototype/space-weather.md`
 - **interference** — the weather factor cutting OBS reach, ×(1 − 0.9·I) down to the landing disc · `orbit_weather.js` `INTERFERENCE`, `orbit_tech.js` `obsReach` · `code`
@@ -171,36 +174,56 @@ Terms defined only in drafts — read their note for meaning; nothing in the gam
 - **start splash** — a storyline splash over the page while seats and precalc grids prepare · `drafts/new/start-splash.md` → `0.8.19-plan-start-splash.md` · `draft`
 - **skin** — the visual panel skins prototyped under `prototype/` · `drafts/skin.md` · `draft`
 
+## storyline
+
+- **A.R.F.** - resort planet.
+
 ## problem terms
 
 ### not defined anywhere
 
-- **A.R.F.** — the acronym is never expanded anywhere; `drafts/career-economy.md` §2.4 only introduces "Planet: A.R.F.".
 - **H** — the assistant's name is never explained; `drafts/helper-dialog/` calls it "the captain's-base assistant H".
+H is Helper. we can use "radio-assistant" to avoid confusion.
+
 - **cr** — the money unit appears as `cr` in the UI and once as "credit"/"credits" in `README.md`; never defined as an abbreviation.
+-> use cr
 
 ### conflicting definitions
 
 - **commercial EMC fee** — `README.md` and `drafts/career-economy.md` §2.1 say 2.00 + 2.50 per kWh (2.27 slowest → 4.54 full); `game_network.js` computes 1.22 + 1.01 per kWh (min ≈ 1.33) as `COMMERCIAL_BASE_SHARE` 0.4…0.9 of the EMC-1 build cost. `drafts/new/balance.md` says the calibration is pending in `0.8.3` — treat the code value as current.
-- **starter purse** — `drafts/career-economy.md` §2.1 "the starter purse is 6.00" (career, `orbit_tech.js` `starterGrant`) vs `README.md` "starts at 3.00" (tour/money, `gravity_game.js` `MONEY.purse0`): both are right for their own rule, same words.
+- **starter purse** — `drafts/career-economy.md` §2.1 "the starter purse is 6.00" (career, `orbit_tech.js` `starterGrant`) vs `README.md` "starts at 3.00" (tour/money, `gravity_game.js` `MONEY.purse0`)
+-> both are right for their own rule, same words.
 - **BUILD_SHARE** — `README.md` says 10 % of the research work; `orbit_science.js` `BUILD_SHARE = 0.08` (8 %).
 - **EMC ladder** — `drafts/career-economy.md` §2.2 speaks of `EMC-1 / 2 / 3`; `orbit_tech.js` `CATAPULTS` has EMC-1…EMC-5 (the science par rung EMC-3 is the middle of five).
+-> it is for easy calculate. shop has no EMC-5 but something like it can be researched
 - **OBS ids** — `drafts/observation-device-OBS-1.md` prices "OBS-1.5 / OBS-2.5" devices; `orbit_tech.js` `OBS` keeps ids OBS-0/1/2 and expresses those strengths as researched values (1.5×/2.5× via `orbit_science.js` `CURVE.obs`).
 
 ### overlapping meaning
 
-- **rot / corruption** — one 0…100 % decay: the UI says `rot`, the code says `market.corruption`.
+- **rot / corruption** — one 0…100 % decay: the UI says `rot`, the code says `market.corruption`. 
+-> if gui has space - print corruption
 - **pad / EMC / rail / catapult** — the planet build (pad), its launcher (rail), the gear kind (`KIND_CATAPULT`) and its ids (EMC-*).
+-> i think need better name of whole infrastructure facilities on the planet that belongs to player (EMC, radar, battery,...) and differ main HQ (starter planet) from other. better use EMC instead of rail and catapult and only in storyline/help may use other to explain.
 - **launch fee** — tour/money flat 1.00 (`MONEY.cost`) vs career `launchFee()` (battery energy or the commercial price).
 - **exit cost / departure cost** — one number (`exitCostAt`), two words in `README.md`.
 - **harvest / visit profit / fly-visit payout / stay-pay** — one accrual (`planetProfit`, `stepHarvest`); stay-pay is only its per-step mode.
 - **task / contract / delivery / quest / job** — the board's offers (task), the accepted haul (contract/delivery), a two-leg plan (quest).
+-> contract - sound good to easy search
 - **sport / competition / race** — `galaxy.sport`, `TASK_COMPETE` and the board's "shared race" are the same event.
+-> use sport. race - is kind of sport
 - **launch book / launch list / saved shots** — the `game_book.js` records vs the `gui_book.js` tab that lists them.
 - **world clock / game clock** — the same career clock; only `README.md`'s prose uses both.
+-> world clock - is confusing, because we have background trade and animation. better use 'game clock'
 - **system / planet** — a "system visit" is entering one planet's port orbit; `P#` numbers are planets.
 - **space weather / debris field / wear / interference / jammers** — one 0.8.8 subsystem under four names (see the weather views).
+-> jammers effect add to natural interference
+-> debris field around planet add to wear-field
+-> space weather is general term for all similar effects
 - **helper scans / helper gear / H** — the GUI scans, the unused `HELP-*` table and the assistant share the word "helper".
+-> rename buttons to something like auto-aim or aim-helper
+-> radio-helper name as assistant
 - **fair start / opening / seat search / composition** — one `game_opening.js` feature under four names.
+-> fair start
 - **saved map / start map / saved run / designed field** — overlapping words for `saved_maps.js` and `map_fields.js` records.
 - **HQ gravity** — `HQ_GRAVITY_MAX` 1 (the HQ band) vs the fair-start landing threshold G ≤ 1.5: similar numbers, different meanings.
+-> looks like agent misanderstanding: HQ starting planet should have ~1,  fair-start has acceptable range for planet that should reach in first fly.  G ≤ 1.5 (properly  G ≤ EMC-1 power to return home) mean light planet. G> EMC-2 capabilities mean heavy planet. this are average values because it depends on near planets G field
