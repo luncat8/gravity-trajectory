@@ -32,6 +32,7 @@ getObj().data().action()
 
 ## concepts
 
+`lexicon.md` — the project glossary: one line per term with its meaning, values, defining `file.js` `IDENTIFIER`, status and dedicated docs, plus the `problem terms` list. Consult it instead of re-reading code and drafts; keep it current when a term is introduced, renamed or redefined, and write new code, GUI and docs with its canonical term. Format and status vocabulary: `drafts/lexicon-prompt.md`.
 
 ## files
 
