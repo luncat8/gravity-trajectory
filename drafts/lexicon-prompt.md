@@ -1,43 +1,97 @@
-Create `lexicon.md` in the repository root and add a link to it in `AGENTS.md`.
+# Project lexicon task
 
-→ the link goes under `AGENTS.md` `## concepts`, with the duty to update the
-lexicon when a term is introduced, redefined or renamed.
+Create or update `[GLOSSARY_PATH]` (default: `lexicon.md`). If the repository has
+an agent guide, link the glossary there and add the duty to update it when a
+term is introduced, renamed or redefined.
 
-`lexicon.md` is the project's glossary of terms. Its purpose is fast lookup and understanding of terms without reading all the code and drafts.
+The glossary is a fast lookup for project terms without reading the whole
+codebase and design history. Replace bracketed paths with the repository's real
+paths;
 
-1. **Sources** (review all places where these terms are already used or defined):
-   - the main game code, configs, and constants;
-   - `drafts/`;
-   - plans and the README.
+## 1. Discover the sources
 
-→ verify values by running the code (a node one-liner over the exported
-constants), never by trusting prose: docs go stale and the lexicon must say
-which one is current.
+Inventory the repository first, then review every relevant:
 
-2. **Compile a glossary** of terms that matter for quickly understanding their meaning, with links to the game files, drafts, and plans that are dedicated to those specific terms, if any exist.
+- agent guide and README;
+- implementation, configuration, constants and tests;
+- design notes, drafts and plans;
+- user-facing labels and help text.
 
-3. **For each term, include:**
-   - The term, for example EMC-1.
-   - A short definition in one sentence.
-   - The unit of measurement, value range, or price, if the project defines them.
-   - Where it is defined: the file path and parameter name.
-   - Status: defined in code / defined in a draft / mentioned without a definition / conflicts with another definition.
+Search for each candidate term across all of them. Trace a definition to its
+owning file and exact symbol or section; a mention is not a definition.
 
-→ one entry per line, grouped by subject, fixed field order (term · definition ·
-values · where · status · dedicated docs); give the exact code identifier in
-backticks so the entry is a grep target. status is one of the four words above,
-tagged `code` / `draft` / `mentioned` / `conflict`.
+## 2. Decide what is authoritative
 
-4. **Separately, list problematic terms that:**
-   - are not defined anywhere;
-   - have different definitions in different files (state both versions and the files);
-   - overlap in meaning.
+- Executable code and tests define current behavior and contracts.
+- Drafts and plans define proposed behavior, not shipped behavior.
+- Prose may explain intent, but must not override code.
+- Verify numeric values by running the code when feasible; otherwise cite the
+  literal definition and say it was not executed.
+- When code and a design document disagree, record both. Use the code value for
+  current behavior, mark the affected term `conflict`, and keep a proposal-only
+  term `draft`; do not silently rewrite either source.
 
-→ one term per concept: the entry is titled with the canonical word, and a
-word list settles every term the sources spell several ways (one word per
-concept, the rulings in one place, not scattered). an entry the game does not
-know yet lives under `draft-only ideas`; the problem list keeps only what is
-still open, a settled term moves to the word list.
+## 3. Choose the terms
 
-- **Scope:** keep it brief and free of repetition. The goal is a reference and search index that helps the agent save context.
-- **Exclusion:** do not include anything that is obvious from the name and carries no project-specific meaning.
+Include terms needed to understand the domain, architecture, rules, units,
+controls and ambiguous names. Exclude generic words, obvious implementation
+details and one-off notes.
+
+Use one canonical entry per concept. Put aliases and alternative spellings in
+that entry as grep targets, not in duplicate entries. Choose the canonical word
+from code identifiers and user-facing labels; if those contexts need different
+words, say which to use where.
+
+## 4. Write each entry
+
+Use one compact line or table row per term, grouped by subject, with a fixed
+field order:
+
+**canonical term (aliases)** — one-sentence definition · values, unit, range or
+price (or `—`) · defining `file` and exact `IDENTIFIER` or section · status ·
+dedicated docs, if any.
+
+- Keep the definition to one sentence and the whole entry brief.
+- Put exact identifiers in `backticks` so the entry is a grep target.
+- Expand an acronym in its entry. Add a separate acronym or word list only when
+  it contains information not already in the entries; never duplicate rulings,
+  values or history there.
+- Link dedicated design or plan documents only when they add context beyond the
+  definition.
+
+Status is one of:
+
+- `code` — defined in current code;
+- `draft` — defined only in a design document;
+- `mentioned` — used without a definition;
+- `conflict` — competing definitions, explained in the problem list.
+
+## 5. Separate proposals and problems
+
+Put terms that exist only in design documents in a `draft-only ideas` section.
+Keep a `problem terms` section for unresolved items only:
+
+- terms used without a definition;
+- conflicting definitions, with both versions and their sources;
+- overlapping terms whose distinction is still unclear.
+
+For a conflict, name the authoritative source for current behavior. Once a
+naming question is settled, fold the ruling into the canonical entry and remove
+it from the problem list. Do not leave empty headings.
+
+## 6. Keep it a reference, not a history
+
+Do not record implementation steps, version announcements, previous-agent
+decisions or “what changed” notes. Do not repeat the same value or naming ruling
+in several sections. The glossary should read the same whether it is new or
+maintained for years.
+
+## 7. Validate before finishing
+
+- Every cited path exists.
+- Every cited identifier appears in the cited file.
+- Every numeric value matches its source; executed checks are distinguished
+  from static reads.
+- Statuses match the evidence and every conflict appears in `problem terms`.
+- Aliases point to one canonical entry; there are no duplicate concepts, empty
+  sections, broken links or worklog-style notes.
