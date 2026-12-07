@@ -30,7 +30,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	 * a base fee plus a rate per kWh, so a light hop is cheaper than a loaded
 	 * one. It is one immutable record — nothing drains or upgrades it.
 	 *
-	 * The price is tied to building your own EMC-1 (drafts/new/balance.md): renting
+	 * The price is tied to building your own EMC-1 (drafts/balance-economy.md): renting
 	 * the rail must stay cheaper than building one, or commercial is only
 	 * the rescue for an empty battery. The base fee is `BASE_SHARE` of the
 	 * EMC-1 build price, and a shot that drains the whole commercial battery

@@ -1,5 +1,7 @@
 careerAdv mode use OBS-dT-* instead of OBS-*
 
+→ **planned** · `../0.8.21-plan-explorer-career.md` §7 (time-based observation income; the disposable satellite's payout remains deferred).
+
 OBS-dT- family do not pay per visit but only per time.
 once OBS-dT- installed then map show profit per 1 sec. near total planet's profit
 

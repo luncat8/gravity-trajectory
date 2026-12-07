@@ -188,10 +188,10 @@ disagree; see [problem terms](#problem-terms)).
 
 Terms defined only in design documents; nothing below is implemented.
 
-- **careerAdv** — a 32-planet career with FFT wrap, half-empty worlds, gas atmosphere, an auction and a hidden map · `drafts/new/careerAdv-explorer.md` · `draft`
-- **fuel collector** — gas-atmosphere fuel collection in flight · 20–30 cr, 20 % of an FT-1 fill per fly-through · `drafts/fuel-collector.md` · `draft`
+- **careerAdv** — a 32-planet career with FFT wrap, half-empty worlds, gas atmosphere, an auction and a hidden map · `drafts/adv-explorer-career.md` · `0.8.21-plan-explorer-career.md` · `planned`
+- **fuel collector** — gas-atmosphere fuel collection in flight · 20–30 cr, 20 % of an FT-1 fill per fly-through · `drafts/fuel-collector.md` · `0.8.21-plan-explorer-career.md` §5 · `planned`
 - **ship battery** — a ship battery at 10× less capacity than a pad battery, with solar and transfer variants · `drafts/new/battery-on-ship.md` · `draft`
-- **OBS-0.5 satellite** — a half-power observation satellite · `drafts/new/observation-satellite.md` · `draft`
+- **OBS-0.5 satellite** — a half-power observation satellite · `drafts/observation-satellite.md` · `0.8.21-plan-explorer-career.md` · `planned`
 - **keyboard aiming** — proposed coarse/normal/vernier keyboard steps and acoustic A/B memory; no control scheme adopted · `drafts/accessibility-sound.md` §LLM suggestions · `draft`
 - **player-set pad tax** — an owner-set per-pad usage rate with a `now / next` display · `drafts/career-economy.md` §2.2 · `draft`
 - **manual takeover** — hand-flying a bought fleet ship · `drafts/career-economy-buy-ships.md` · `draft`
@@ -201,14 +201,14 @@ Terms defined only in design documents; nothing below is implemented.
 - **max-visits competition** — a sport variation scored by visited systems · `drafts/rivals-sport-competitions.md` §5.2 · `draft`
 - **antigravity-landing competition** — a sport variation requiring a landing on a negative-gravity planet · `drafts/rivals-sport-competitions.md` §5.2 · `draft`
 - **Capital-only start** — a career start with every company at the Capital · `drafts/rivals-sport-competitions.md` §5.2 · `draft`
-- **start splash** — the storyline splash shown while seats and precalc grids prepare · `drafts/new/start-splash.md` → `0.8.19-plan-start-splash.md` · `draft`
+- **start splash** — the storyline splash shown while seats and precalc grids prepare · `drafts/start-splash.md` → `0.8.19-plan-start-splash.md` · `planned`
 - **skin** — visual panel skins, prototyped under `prototype/` · `drafts/skin.md` · `draft`
 
 ## problem terms
 
 ### conflicting definitions
 
-- **commercial EMC** — `README.md` and `drafts/career-economy.md` §2.1 give 2.00 cr + 2.50 cr/kWh; `game_network.js` derives 1.22 cr + 1.01 cr/kWh from the `COMMERCIAL_BASE_SHARE`/`COMMERCIAL_FULL_SHARE` 0.4/0.9 shares of the EMC-1 build. The code value is current; `drafts/new/balance.md` leaves the final calibration to `0.8.3`.
+- **commercial EMC** — `README.md` and `drafts/career-economy.md` §2.1 give 2.00 cr + 2.50 cr/kWh; `game_network.js` derives 1.22 cr + 1.01 cr/kWh from the `COMMERCIAL_BASE_SHARE`/`COMMERCIAL_FULL_SHARE` 0.4/0.9 shares of the EMC-1 build. The code value is current; `drafts/balance-economy.md` leaves the final calibration to `0.8.3`.
 - **build cost (`BUILD_SHARE`)** — `README.md` gives 10 % of research work; `orbit_science.js` `BUILD_SHARE` 0.08 gives 8 %. The code value is current.
 - **OBS ids** — `drafts/observation-device-OBS-1.md` names OBS-1.5/OBS-2.5 devices; `orbit_tech.js` keeps OBS-0/1/2 and `orbit_science.js` `CURVE.obs` expresses stronger devices as researched strengths up to 2.5. The code ids are current.
 - **wear reduction** — `README.md` and `drafts/wear-ship-maintenance-cost.md` say every accepted research point cuts wear by 2 %, down to half; `game_ship.js` has no research wear modifier. Hull strength changes condition loss and bought ships wear ×2. The code law is current.

@@ -1,6 +1,8 @@
 
 
-### reconnaissance observation satellite 
+### reconnaissance observation satellite
+
+→ **planned** · `../0.8.21-plan-explorer-career.md` §7 (single-use scout; payout balance deferred). 
 
 new single use ship to buy. remove after land.
 low cost like 2cr

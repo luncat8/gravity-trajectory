@@ -29,14 +29,14 @@ Both originals were removed once their text was placed, and
 | 12 | `map-fair-start-modes.md` | the fair-start contract: composition rule, 75 % exit margin, background search, space & capital starts |
 | 13 | `game-options.md` | the start-gift budget: sliders, a per-company random draw + the rest as cash |
 | 14 | `radar.md` | a global ship-trajectory + landing-time reveal, and bot avoidance |
-| 15 | `new/adv-explorer-career.md` | explorer career: 32 planets, 4× map, FFT wrap, half empty, gas atmosphere, auction, hidden map, lone stars |
-| 16 | `fuel-collector.md` | gas-atmosphere fuel collection: heavy endgame ship equipment |
+| 15 | `adv-explorer-career.md` · `observation-satellite.md` | Explorer preset composed from reusable systems: 32 bodies, current FFT map scale, half-empty worlds, gas atmospheres, auction, fog, stars and a disposable scout |
+| 16 | `fuel-collector.md` | gas-atmosphere fuel collection: heavy endgame ship equipment · planned in `../0.8.21-plan-explorer-career.md` §5 |
 | 17 | `new/battery-on-ship.md` | ship battery: 10× smaller than planetary, solar variant, energy-transfer slider |
-| 18 | `observation-device-OBS-1.md` · `new/observation-satellite.md` | OBS-1 visit profit, uninstall on rotten planets, half-power OBS-0.5 satellite |
+| 18 | `observation-device-OBS-1.md` · `observation-device-OBS-dt-1-careerAdv.md` | OBS-1 visit profit, uninstall on rotten planets, careerAdv time-based observation profit |
 | 19 | `GUI.md` · `balance.md` · `save.md` · `other.md` · `time-scale-units.md` | small notes: bot-log copy, preview diff, URL vs storage, visit-profit/bribe rebalance, replay/save, endgame, time units |
-| 20 | `new/gravity-precalculate-trade-trajectories.md` | background trade off/port–port line + planned visual-only bent-line/flock variants, the precalculated classic field grid, the GPU engine · new note, not from the split |
-| 21 | `new/balance.md` | commercial EMC cheaper than building EMC-1 (→ partial: price linked to the EMC-1 build in `game_network.js`, calibration in `0.8.3`), visit-profit regeneration speed |
-| 22 | `new/start-splash.md` | start splash: storyline while the page prepares, settings stay live · new note (chat 2026-12-05) |
+| 20 | `gravity-precalculate-trade-trajectories.md` | background trade off/port–port line + planned visual-only bent-line/flock variants, the precalculated classic field grid, the GPU engine |
+| 21 | `balance-economy.md` | commercial EMC cheaper than building EMC-1 (→ partial: price linked to the EMC-1 build in `game_network.js`, calibration in `0.8.3`), visit-profit regeneration speed |
+| 22 | `start-splash.md` | start splash: storyline while the page prepares, settings stay live · `0.8.19` plan open |
 
 What is *not* here:
 
@@ -127,6 +127,7 @@ they were first drafted on.
 2. **FFT & gameplay completion (`0.8.2`, `0.8.3`, `0.8.9`, `0.8.10`) — Rival Characters, visual-only background trade (`0.8.9`, not a rules/calibration dependency), the classic precalculated field grid (`0.8.10`), and the single final bot/economy calibration pass.** The Periodic FFT torus (`0.8.0`), Max-Distance modes & `SPORT_MAXDIST` (`0.8.1`) and career space weather (`0.8.8`) are archived. `0.8.3` lands last in this group, after `0.8.2` and `0.8.10` have settled the rules it calibrates; it also carries the bot items those archived plans left open (hull research, OBS for bots, fleet reach, max-distance rival strategy).
 3. **Final UX, readout & sound polish (`0.8.4`–`0.8.6`, after all rules settle) — Helper Dialog (`H` M3/M4), Accessibility Live Readout (`#srStatus`), and Sound Improvements (Voronoi neighbor-scale consonance across 13–192 bodies/FFT, aim-channel cues).** `0.8.4` M0–M2 (`launchReasons`, `comms_copy.js`, `gui_comms.js`) are already live; only M3/M4 remain.
 4. **Engine (`0.8.11`, no rule changes) — the GPU engine: WebGL build of the precalculated field and FFT snapshots plus field/potential/weather view rasters, CPU always the complete game and the test contract.**
+5. **Exploration (`0.8.21`, gameplay features) — Explorer career as a preset composing reusable world, auction, fog-of-war, atmosphere, star and observation systems; it reuses the shipped periodic FFT scale, colonization and career rules.**
 
 | plan | group | draft sections it answers |
 |---|---|---|
@@ -141,10 +142,11 @@ they were first drafted on.
 | `../archive/0.8.8-plan-space-weather.md` (done) | `0.8` | `map.md` §add space weather, `prototype/space-weather.md`, `observation-device-OBS-1.md` (debris wear, jammers, interference, OBS strength & advanced OBS; port ρ deferred) |
 | `../archive/0.7.3-plan-hull-strength.md` (done) | `0.7` | `wear-ship-maintenance-cost.md` §hull strength, `observation-device-OBS-1.md` (fragile OBS) |
 | `../archive/0.8.12-plan-settings-presets.md` (done) | `0.8` | `settings-storage-url.md`, `GUI.md` (settings presets, storage vs URL) |
-| `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §trade trajectories (off/port–port line; planned visual-only port–planet~planet–port bent-line and flock modes) |
-| `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `new/gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
-| `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `new/gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
-| `../0.8.19-plan-start-splash.md` | `0.8` after 0.8.10 browser stage | `new/start-splash.md` (responsive start: storyline splash over the live page while seats and precalc grids prepare in budgeted slices; story text slots empty until written) |
+| `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `gravity-precalculate-trade-trajectories.md` §trade trajectories (off/port–port line; planned visual-only port–planet~planet–port bent-line and flock modes) |
+| `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
+| `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
+| `../0.8.19-plan-start-splash.md` | `0.8` after 0.8.10 browser stage | `start-splash.md` (responsive start: storyline splash over the live page while seats and precalc grids prepare in budgeted slices; story text slots empty until written) |
+| `../0.8.21-plan-explorer-career.md` | `0.8` exploration features | `adv-explorer-career.md`, `observation-device-OBS-dt-1-careerAdv.md`, `observation-satellite.md` (shared systems composed by the Explorer preset; auction on by default; current FFT scale) |
 | `../archive/0.7.44-plan-founding-colony.md` (done) | — | `found-colony-land.md`, `career-economy.md` §2.5 (empty heavy worlds `13 → 16`, single-use colonization kit, founding turns an empty world into a settled colony) |
 | `../archive/0.7.46-plan-fair-start-fallback.md` (superseded) | — | `flight-lab-and-modes.md` §1.4 — **superseded by `../archive/0.7.47-plan-fair-start-modes.md`**; options 2 (repair the map), 4 (`MONEY.initSec`) and 5 (cheaper exact check) stay open, see below |
 | `../archive/0.7.47-plan-fair-start-modes.md` (done) | — | `map-fair-start-modes.md` (composition rule, exit margin, background search, space & capital starts) |
@@ -184,16 +186,11 @@ Open in the drafts and still without a plan of their own, and why:
   (`../archive/0.7.5-worklog.md`): a visible career-ship ride on
   the world clock whose wait falls linearly from `12 s` at the full `6.00` to
   `240 s` free.
-- **explorer career** (`new/adv-explorer-career.md`) — 32 planets, 4× map, FFT
-  wrap, half empty, gas atmosphere, auction, hidden map (fog of war), lone
-  stars, observation satellite. Overlaps `0.7.44` (empty worlds), `0.8.0`
-  (FFT), `fuel-collector.md` (gas) and `map-fair-start-modes.md` (auction is
-  not the fair-start search). No plan; the first question is whether this is
-  one career mode or several features split across existing plans.
+- **Explorer career** (`adv-explorer-career.md`) — planned in `../0.8.21-plan-explorer-career.md` as a preset composed from reusable universe, auction, fog, atmosphere, star and observation systems. The approved defaults are auction-on and the existing FFT map scale; the satellite payout waits for balance work.
 - **fuel collector** (`fuel-collector.md`) — gas-atmosphere fuel collection,
-  20–30 cr, 20 % FT-1 fill per fly-through. No plan; overlaps the explorer
-  atmosphere. The draft specifies collection in flight, with braking deferred to explorer
-  mode; atmosphere rendering and balance still need a design.
+  20–30 cr, 20 % FT-1 fill per fly-through. Covered as an independent equipment
+  capability by `../0.8.21-plan-explorer-career.md` §5; its economics still need
+  seeded balance work. Atmosphere rendering stays within that plan.
 - **battery on ship** (`new/battery-on-ship.md`) — ship BAT-1 at 10× less
   capacity, solar variant, energy-transfer slider. Deferred by the draft
   itself (bot choice at launch). The draft suggests a fuel-cell alternative; no plan until that is decided.

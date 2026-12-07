@@ -14,7 +14,7 @@ port-planet~planet-port — only for visual; real trade simulation moving is by 
   random small trade ships; can flash highlight successful trajectories a second
   after established.
 
-→ **planned** · `../../0.8.9-plan-trade-trajectories.md` (visual-only bent-line and
+→ **planned** · `../0.8.9-plan-trade-trajectories.md` (visual-only bent-line and
 flock variants). Off and port-port line are active; physical trajectory code,
 findings and the old tow proposal are in `../deferred/background-trade-trajectories/`.
 Question for implementation: what bounded deformation and agent budget looks good
@@ -34,6 +34,6 @@ plan to implement WebGL engine - if available then:
 precalculated field and FFT can do on GPU if these modes selected. and better resolution.
 also view modes and space weather.
 
-→ **open** · `../../0.8.10-plan-precalculated-field.md` (classic force-grid checkbox)
-and `../../0.8.11-plan-gpu-engine.md` (WebGL snapshot build + view rasters).
+→ **open** · `../0.8.10-plan-precalculated-field.md` (classic force-grid checkbox)
+and `../0.8.11-plan-gpu-engine.md` (WebGL snapshot build + view rasters).
 These field/engine plans are independent of background trade visuals.

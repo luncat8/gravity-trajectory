@@ -1,6 +1,8 @@
 
 # adv explorer career mode, for short "careerAdv"
 
+→ **planned** · `../0.8.21-plan-explorer-career.md` (shared exploration systems composed by the careerAdv preset; reuses the existing periodic FFT scale and career rules).
+
 32  planets by default,
 4x size map - scale so planets are far from each other, scale is in start settings
 fft gravity, wrap - if this works faster
@@ -47,7 +49,7 @@ installed planet radar and next tier ship's observation device unhide bigger rad
 trajectory prediction work only with bodies in visible area. all planets outside SKIP in calculation, this emulate calculation errors and make long trips to undiscovered area random and dangerous. bots know this behavior to not be confused by result is not what they predicted.
 typical strategy: fly near, uncover gradually, or try do not fall on stars with IPM onboard engine.
 
-drafts/new/observation-satellite.md
+drafts/observation-satellite.md
 
 ### lone stars
 

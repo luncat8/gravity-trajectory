@@ -1,6 +1,6 @@
 observation device
 
-equipment for ship and new/observation-satellite.md
+equipment for ship and `observation-satellite.md`
 OBS enable pay visit profit and lower corruption while fly near planet.
 
 visit distance is planet's port orbit ellipsoid * OBS-1 power * space weather factor. 
@@ -28,6 +28,6 @@ more observation power = more fragile, less strength or bigger strength decremen
 
 uninstall obs possible only at planet with >75% corruption OR rebel planets. uninstall obs useful to take bribe instead of visit profit. → `0.7.50` / `0.7.52`: `uninstallRefusal` + `partRefusal` (`gravity_game.js`), `back OBS-0` in ship refit (`gui_shop.js`, `gui_career.js`)
 
-→ **done** (except hidden-map radar, which belongs to `new/adv-explorer-career.md`) · `../archive/0.8.8-plan-space-weather.md` slices E–F: visit distance is the port-orbit ellipse scaled by `obsReach` (OBS-1 ×1, OBS-2 ×2 stock 18 cr, researched 1.5×/2.5× on the `4/3·9^(s−1)` curve, build 1.5× fee) and cut by interference `×(1−0.9·I)` with the landing-disc floor; same mass for every OBS; OBS-2 hull cost `−30` in `../archive/0.7.3-plan-hull-strength.md`; uninstall gate above. Moved from `new/` once implemented.
+→ **done** (except hidden-map radar, which belongs to `adv-explorer-career.md`) · `../archive/0.8.8-plan-space-weather.md` slices E–F: visit distance is the port-orbit ellipse scaled by `obsReach` (OBS-1 ×1, OBS-2 ×2 stock 18 cr, researched 1.5×/2.5× on the `4/3·9^(s−1)` curve, build 1.5× fee) and cut by interference `×(1−0.9·I)` with the landing-disc floor; same mass for every OBS; OBS-2 hull cost `−30` in `../archive/0.7.3-plan-hull-strength.md`; uninstall gate above. Hidden-map additions are planned in `../0.8.21-plan-explorer-career.md`.
 
 
