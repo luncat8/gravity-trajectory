@@ -339,6 +339,82 @@ check('a marginal quest flips only the emissary between two landings', () => {
 	assert.strictEqual(pick('racer'), 'quest', 'the racer quest discount flips down');
 });
 
+/* ── route coverage: a scoring lever, not a persona weight ────────────── */
+
+/* One landing priced twice with the same probe: with the lever off the score
+ * is the raw sum on every persona; with it on the score moves by exactly
+ * `careerCoverValue` times the harvests the trace collects after the pad,
+ * and it moves for every character alike — coverage is a plain score term,
+ * not a persona delta. The origin's own row (still inside, or paid before the
+ * shot) is never coverage. */
+check('route coverage prices harvests after the pad, for every persona', () => {
+	const planted = [3, 0, 3, 5];
+	const setLog = fix => {
+		fix.bot.probe.predLogCount = planted.length;
+		for (let i = 0; i < planted.length; i++) {
+			fix.bot.probe.predLogPlanet[i] = planted[i];
+			fix.bot.probe.predLogStep[i] = 300 + i;
+		}
+	};
+	const off = scoreLanding(scoreFixture('uniform'));
+	for (const id of ['uniform', 'builder', 'emissary', 'rocketeer', 'racer']) {
+		const fix = scoreFixture(id);
+		setLog(fix);
+		fix.bot.careerCoverValue = 0;
+		const control = scoreLanding(fix);
+		const controlPersona = fix.bot.careerEval.persona;
+		assert.strictEqual(fix.bot.careerEval.cover, 0, id + ' prices nothing with the lever off');
+		assert.ok(Math.abs(control.score - (control.taskPay + control.padValue -
+			fix.bot.careerRadarAvoid(fix.career, 3, 0, control.taskPay + control.padValue,
+				GravitySim.gameSeconds(600)) + fix.bot.careerEval.persona)) < 1e-9,
+			id + ' keeps the control score with the lever off');
+		fix.bot.careerCoverValue = 0.5;
+		const priced = scoreLanding(fix);
+		assert.strictEqual(fix.bot.careerEval.harvests, 3, id + ' counts the three rows after P0');
+		assert.strictEqual(fix.bot.careerEval.cover, 1.5);
+		assert.ok(Math.abs(priced.score - control.score - 1.5) < 1e-9,
+			id + ' adds exactly the coverage term: ' + priced.score + ' vs ' + control.score);
+		assert.strictEqual(priced.taskPay, control.taskPay, id + ' raw money unchanged');
+		assert.strictEqual(fix.bot.careerEval.persona, controlPersona,
+			id + ' coverage is not a persona delta');
+	}
+	assert.ok(Math.abs(scoreLanding(scoreFixture('uniform')).score - off.score) < 1e-9,
+		'the default lever is off');
+});
+
+check('a marginal coverage edge flips a claim for a wider route', () => {
+	/* Same claim-vs-quest pair as the persona flip above, sized so the raw
+	 * money is close: landing 3 claims a pad (raw claim worth 4), landing 5
+	 * completes a loaded delivery worth 0.5 and sweeps one more system on
+	 * the way. Uniform takes the claim on raw money; pricing the second
+	 * harvested system makes the wider route win. Only the new lever moved. */
+	function fixture(cover, body, quest) {
+		const fix = scoreFixture('uniform');
+		fix.bot.careerCoverValue = cover;
+		fix.bot.careerDeparture = (career, planet) =>
+			planet === 3 ? { ...DEPARTURE(), builds: true }
+				: { ...DEPARTURE(), builds: false };
+		fix.bot.probe.predBody = body;
+		const rows = body === 3 ? [3] : [5, 1];
+		fix.bot.probe.predLogCount = rows.length;
+		for (let i = 0; i < rows.length; i++) {
+			fix.bot.probe.predLogPlanet[i] = rows[i];
+			fix.bot.probe.predLogStep[i] = 300 + i;
+		}
+		if (!quest) return fix.bot.careerScoreProbe(fix.career, fix.rail, 0, 100, fix.market, 0);
+		fix.career.contract = 0;
+		fix.career.tasks[0] = {
+			kind: GravityGame.TASK_DELIVERY, state: GravityGame.TASK_LOADED,
+			from: 0, to: 5, reward: 0.5, tons: 1, fragile: false, deadline: 1e9,
+			aboard: 0, medics: 0, patients: 0, capitalRefund: 0
+		};
+		return fix.bot.careerScoreProbe(fix.career, fix.rail, 0, 100, fix.market, 0);
+	}
+	const pick = cover => fixture(cover, 3, false) > fixture(cover, 5, true) ? 'claim' : 'route';
+	assert.strictEqual(pick(0), 'claim', 'the control takes the claim');
+	assert.strictEqual(pick(0.75), 'route', 'a wider route wins once coverage is priced');
+});
+
 check('the burn hurdle scales with the persona, a debug override wins', () => {
 	const bot = new GravityBot(1000, 1000);
 	const career = GravityGame.createCareer(GravityGame.createLedger());

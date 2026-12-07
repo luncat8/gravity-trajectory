@@ -1,0 +1,17 @@
+seeds 40 (61–100) · R1 · flag-matched cast A/B
+0.8.3-holdout40-uniform-b0       · char · purse · profit · visit · quest · flights · pads · wins · reach
+                                 · uniform · 12.10 · 33.3 · 52.9 · 2.43 · 19.4 · 4.22 · 0.35 · 4.5
+0.8.3-holdout40-emissary-b0      · char · purse · profit · visit · quest · flights · pads · wins · reach
+                                 · emissary · 15.39 · 38.9 · 58.7 · 3.58 · 19.7 · 4.33 · 0.33 · 4.4
+0.8.3-holdout40-builder-b0       · char · purse · profit · visit · quest · flights · pads · wins · reach
+                                 · builder · 10.81 · 32.4 · 50.8 · 2.20 · 20.1 · 4.47 · 0.28 · 4.4
+
+Δ 0.8.3-holdout40-emissary-b0 − 0.8.3-holdout40-uniform-b0 (per seed, R1):
+  Δpurse 0.0/7.4/35.6/26.8/0.0/4.3/12.6/0.0/0.7/0.0/-3.9/-45.7/0.0/-13.2/0.0/0.2/0.0/-14.2/0.0/-0.4/0.0/0.0/0.0/-2.7/12.9/44.7/1.4/1.7/0.0/39.6/0.0/7.2/2.9/0.0/17.3/-40.7/33.5/3.3/0.4/0.0
+  mean Δ · purse 3.29 (strict 18W/15T/7L) · profit 5.58 (18W/15T/7L) · visit 5.85 · quest 1.15 · bribe 0.00 · flights 0.33 · pads 0.10 · wins -0.03
+  paired Δpurse sd 16.91 · se 2.67 · 95% -1.95…8.54
+
+Δ 0.8.3-holdout40-builder-b0 − 0.8.3-holdout40-uniform-b0 (per seed, R1):
+  Δpurse -0.5/-0.6/0.0/1.7/-3.0/6.5/-6.5/-8.8/0.0/4.3/-0.9/0.0/0.0/-33.6/0.0/1.0/0.0/-11.3/0.0/0.0/0.0/-0.7/-6.2/-3.6/-1.7/1.7/0.0/-5.3/10.0/0.0/2.2/0.0/0.0/0.0/5.1/0.0/0.0/2.3/-3.5/0.0
+  mean Δ · purse -1.28 (strict 10W/16T/14L) · profit -0.98 (13W/15T/12L) · visit -2.10 · quest -0.23 · bribe 0.00 · flights 0.70 · pads 0.25 · wins -0.07
+  paired Δpurse sd 6.45 · se 1.02 · 95% -3.28…0.72

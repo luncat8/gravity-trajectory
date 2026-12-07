@@ -264,6 +264,13 @@ count, rot, rebellions, income spread — the 0.8.3 regeneration lever),
 `income_cast_ab.js` (pairs the `INCOME=1` rows of `career_gravity_bench` into
 per-seed deltas against the control cast — where a persona's purse actually
 came from),
+`landing_cast_ab.js` (pairs the `LAND=1` probe stream: harvests, harvests per
+flight and per landing, against the `--nobribe` flag-matched control),
+`cover_cast_ab.js` (pairs one or more `COVER=<cr>` route-coverage arms against a
+control run of the same seeds: harvests per flight, harvested income, purse),
+`cast_pair_ab.js` (pairs any two flag-matched cast runs on their saved seed
+lines: R1 means, per-seed Δ, strict W/T/L and the paired 95% interval — the
+precision pass's table),
 `balance_lab_smoke.js`, `sound_generator_test.py` and the `debug_*.js` scratch
 files.
 

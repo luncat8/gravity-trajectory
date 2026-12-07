@@ -118,6 +118,7 @@ function makeWorld(seed) {
 	bot.reset(seed, GravityGame.RULE_CAREER, 'normal', GravityGame.PLAYER_USER,
 		[GravityGame.PLAYER_BOT, GravityGame.PLAYER_BOT]);
 	bot.careerCast = CHARS;
+	if (COVER !== null) bot.careerCoverValue = COVER;
 	bot.setPlanetMask(mask, UNIVERSE);
 	for (let p = 0; p < PLANETS; p++) bot.strength[p] = strength[p];
 	if (SEATS) GravityGame.prepareCareerStarts(galaxy, trade.world, trade, mask,
@@ -277,6 +278,14 @@ const INCOME = process.env.INCOME === '1';
  * default, so the default output stays byte-identical. */
 const LAND = process.env.LAND === '1';
 const BRIBE = process.env.BRIBE;
+/* COVER=<cr> sets careerCoverValue, the score value of one harvested system
+ * after the launch pad (the 0.8.3 route-coverage lever). Absent or 0 leaves
+ * the control score untouched, so the default output stays byte-identical. */
+const COVER = process.env.COVER === undefined || process.env.COVER === ''
+	? null : Number(process.env.COVER);
+if (COVER !== null && (!Number.isFinite(COVER) || COVER < 0 || COVER >= 100)) {
+	throw new Error('COVER must be 0…99.99');
+}
 
 /* ── value-at-landing probe (LAND=1) ──────────────────────────────────────
  * Two record streams over the rivals' flights. `harvestRows`: one record per

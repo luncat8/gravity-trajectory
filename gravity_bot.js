@@ -95,6 +95,14 @@
 	 * much purse back for the commercial EMC's fee when shopping; the phase
 	 * staggers the companies so they never all plan on the same world step */
 	const CAREER_RIVAL_GAP = Math.round(8 / GravitySim.DT);
+	/* A trace is repaid by re-visiting a system, not only by the landing: a
+	 * planet pays what re-accrued since its last visit, so a shot that touches
+	 * a drained or crowded world on the way is worth nearly nothing even when
+	 * it lands well. This is the score value of one further harvested system
+	 * in a trace (the "route coverage" lever): a few tenths per extra system,
+	 * small enough to be a tie-break between two landings, never a reason to
+	 * fly past a contract or a claim. 0 keeps the control policy. */
+	const CAREER_COVER_VALUE = 0;
 	/* one way off any planet, priced honestly: the cheapest commercial shot
 	 * (a dry starter ship at the minimum speed on the starter rail) */
 	const CAREER_PURSE_RESERVE = GravityGame.commercialMinFee();
@@ -318,7 +326,7 @@
 			fee: 0, exitCost: Infinity, exitSource: '', reject: '',
 			cash: 0, credit: 0, leg: GravityGame.LEG_NONE, bribe: 0,
 			legPlan: -Infinity, leg2Feasible: true,
-			questCash: 0, sportCredit: 0, persona: 0
+			questCash: 0, sportCredit: 0, persona: 0, harvests: 0, cover: 0
 		};
 		this.careerLeg = GravityGame.createLegPlan();
 		this.careerLegInput = {
@@ -337,7 +345,7 @@
 		this.careerLogCount = 0;
 		/* Pre-launch burn pricing includes visits made before the impulse. */
 		this.careerBurnPrefix = {
-			sim: null, count: 0,
+			sim: null, count: 0, joinedCount: 0,
 			planet: new Int32Array(PRED_LOG_MAX), step: new Int32Array(PRED_LOG_MAX),
 			dwell: new Int32Array(PRED_LOG_MAX),
 			open: new Int32Array(GravitySim.MAX_BODIES),
@@ -356,6 +364,9 @@
 		/* a nudge must beat coasting by this much; rescues need no margin.
 		 * Per company the persona scales it — careerBurnGainOf. */
 		this.careerBurnGain = CAREER_BURN_MIN_GAIN;
+		/* route coverage (0.8.3 scoring lever): the score value of one harvest
+		 * event after the pad; 0 keeps the control policy. A probe sets it. */
+		this.careerCoverValue = CAREER_COVER_VALUE;
 		this.careerBurnPriceMargin = CAREER_BURN_PRICE_MARGIN;
 		this.careerPlans = 0;
 		this.careerBurnsPlanned = 0;
@@ -410,6 +421,7 @@
 	GravityBot.CAREER_RESCUE_SHOTS = CAREER_RESCUE_SHOTS;
 	GravityBot.CAREER_BURN_PLAN_TRACES = CAREER_BURN_PLAN_TRACES;
 	GravityBot.CAREER_SIT_TRIES = CAREER_SIT_TRIES;
+	GravityBot.CAREER_COVER_VALUE = CAREER_COVER_VALUE;
 
 	const inner = {
 		GravitySim, GravityGame, OrbitWorld, OrbitTech, OrbitEcon, PLANETS, MAX_RIVALS, PLAYER_INDEX,
@@ -419,7 +431,7 @@
 		CAREER_PURSE_RESERVE, careerRefundEscrow, CAREER_BURN_ANGLES, CAREER_BURN_FRACTIONS,
 		CAREER_BURN_REFINE, CAREER_BURN_AT, CAREER_BURN_PRICE_TOP, CAREER_BURN_PRICE_MARGIN,
 		CAREER_BURN_MIN_GAIN, CAREER_RESCUE_ANGLES, CAREER_MIN_SCORE, CAREER_SIT_TRIES,
-		PRED_LOG_MAX, createRival
+		CAREER_COVER_VALUE, PRED_LOG_MAX, createRival
 	};
 
 	let attached = 0;

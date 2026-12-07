@@ -13,7 +13,7 @@
 	const {
 		GravitySim, GravityGame, OrbitTech, OrbitEcon, STATUS_FLYING, END_IMPACT,
 		CAREER_ENERGY_WAIT_COST, CAREER_MEDIC_VALUE, CAREER_BRIBE_ROT, CAREER_BRIBE_PAY,
-		careerRefundEscrow, careerFee
+		CAREER_COVER_VALUE, careerRefundEscrow, careerFee
 	} = inner;
 
 	/* game seconds one press of `wait` moves the clock; the pads see
@@ -28,6 +28,18 @@
 	/* once a colonization kit is aboard, delivering it to an exitable empty
 	 * world outranks routine visits while still pricing post-founding exit */
 	const CAREER_FOUND_BONUS = 10;
+
+	/* Route coverage (0.8.3 scoring lever): how many systems a trace harvests
+	 * *after* the pad it launches from. The origin's own row is paid before the
+	 * shot, so it is not coverage. `careerCoverValue` prices that count (0, the
+	 * shipped default, leaves the control score untouched). */
+	GravityBot.prototype.careerCoverCount = function (planet, count, origin) {
+		let n = 0;
+		for (let i = 0; i < count; i++) {
+			if (planet[i] !== origin) n += 1;
+		}
+		return n;
+	};
 
 	GravityBot.prototype.careerEnergyWait = function (career, planet, energy, sourcePad) {
 		if (!(energy > 0)) return 0;
@@ -66,9 +78,14 @@
 	 */
 	GravityBot.prototype.careerScoreFacts = function (career, origin, market, runStep,
 		flownLen, fee, body, visitPay, length, steps, speed, wearCost, arrivalCondition,
-		landingValue, farthest, burned) {
+		landingValue, farthest, burned, harvests) {
 		this.careerEval.reject = '';
 		this.careerEval.persona = 0;
+		/* route coverage: every harvest event the trace collects, so a shot
+		 * that sweeps more systems can beat a same-purse landing (see
+		 * CAREER_COVER_VALUE; 0 leaves the control score) */
+		this.careerEval.harvests = harvests > 0 ? harvests : 0;
+		this.careerEval.cover = this.careerCoverValue * this.careerEval.harvests;
 		if (GravityGame.emptyWorld(career, body) && !career.ship.colonyKit) {
 			this.careerEval.reject = 'uninhabited';
 			return -Infinity;
@@ -239,7 +256,7 @@
 		const personaDelta = (persona.quest - 1) * questPart +
 			(persona.property - 1) * ownRaw;
 		this.careerEval.persona = personaDelta;
-		return taskPay + padValue + personaDelta -
+		return taskPay + padValue + personaDelta + this.careerEval.cover -
 			this.careerRadarAvoid(career, body, runStep, taskPay + padValue,
 				GravitySim.gameSeconds(steps));
 	};
@@ -380,6 +397,7 @@
 			prefix.joinedDwell[count] = probe.predLogDwell[i];
 			count += 1;
 		}
+		prefix.joinedCount = count;
 		const until = career.ship.obs.fitted
 			? offset + Math.max(1, Math.ceil(reportUntil)) : 0;
 		return GravityGame.estimateProfitLog(market, runStep,
@@ -419,7 +437,11 @@
 		const launchSpeed = prefixSim ? prefixSim.speed : speed;
 		const res = this.careerScoreFacts(career, origin, market, continuationStep, flownLen, fee,
 			probe.predBody, visitPay, probe.predLength, probe.predSteps, launchSpeed, wear,
-			arrival, landing.value, probe.predFarthest, burnDv > 0);
+			arrival, landing.value, probe.predFarthest, burnDv > 0,
+			prefixSim
+				? this.careerCoverCount(this.careerBurnPrefix.joinedPlanet,
+					this.careerBurnPrefix.joinedCount, origin)
+				: this.careerCoverCount(probe.predLogPlanet, probe.predLogCount, origin));
 		this.careerLegInput.condition = undefined;
 		this.careerLegInput.burnDv = 0;
 		this.careerLegInput.logPlanet = null;
@@ -473,7 +495,8 @@
 		this.careerLegInput.logCount = entry.logCount;
 		const base = this.careerScoreFacts(career, entry.origin, market, runStep, 0, fee,
 			entry.body, visitPay, entry.length, entry.steps, speed, wear, arrival, landing.value,
-			entry.farthest);
+			entry.farthest, false,
+			this.careerCoverCount(entry.logPlanet, entry.logCount, entry.origin));
 		if (!Number.isFinite(base)) return -Infinity;
 		return this.careerScoreTail(career, sim, entry.origin, speed, base, fee);
 	};
