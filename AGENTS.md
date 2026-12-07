@@ -32,6 +32,8 @@ getObj().data().action()
 
 ## concepts
 
+`lexicon.md` - the project glossary: term, one-line meaning, value/unit or price, where it is defined (`file.js` `IDENTIFIER`), status, and a problem list of undefined, conflicting and overlapping terms. consult it instead of re-reading the code and drafts; update it when a term is introduced, redefined or renamed. format and status vocabulary: `drafts/lexicon-prompt.md`.
+
 
 ## files
 
