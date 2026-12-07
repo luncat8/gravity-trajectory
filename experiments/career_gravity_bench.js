@@ -427,8 +427,10 @@ for (const seed of SEEDS) {
 		totals.fuelProduced += r.career.fuelProducedKg;
 		totals.fuelSpent += r.career.fuelSpent;
 		const ship = r.career.ship;
-		if (ship.fuelKg < 0 || ship.fuelKg > ship.tank.fuelCap + 1e-9 || r.career.ledger.purse < -1e-9) {
-			throw new Error('fuel/purse invariant broken: R' + (i + 1) + ' seed ' + seed);
+		/* An insolvent purse is a valid recovery state; only tank bounds are invariant. */
+		if (ship.fuelKg < 0 || ship.fuelKg > ship.tank.fuelCap + 1e-9) {
+			throw new Error('fuel invariant broken: R' + (i + 1) + ' seed ' + seed +
+				' · fuel ' + ship.fuelKg + '/' + ship.tank.fuelCap);
 		}
 		for (const pad of r.career.pads) {
 			if (pad.catapult && pad.chargeKwh + 1e-9 < pad.reservedKwh) {

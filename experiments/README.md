@@ -268,9 +268,10 @@ came from),
 flight and per landing, against the `--nobribe` flag-matched control),
 `cover_cast_ab.js` (pairs one or more `COVER=<cr>` route-coverage arms against a
 control run of the same seeds: harvests per flight, harvested income, purse),
-`cast_pair_ab.js` (pairs any two flag-matched cast runs on their saved seed
-lines: R1 means, per-seed Δ, strict W/T/L and the paired 95% interval — the
-precision pass's table),
+`cast_pair_ab.js` (pairs flag-matched cast runs on their saved seed lines;
+requires identical seed sets, HQ rosters and per-seed bribe income, and reports
+R1 per-seed deltas with paired intervals for purse, profit, visit, quest and
+flight outcomes),
 `balance_lab_smoke.js`, `sound_generator_test.py` and the `debug_*.js` scratch
 files.
 

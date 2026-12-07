@@ -1,0 +1,202 @@
+SEEDS=101-140 SECONDS=1200 CHARS=emissary BRIBE=0 PAIRED=1 INCOME=1
+seed 101 · HQ P3 g1.0 P10 g1.0 P8 g1.0 · R1 emissary · P10 · purse 4.19 · earned 0.00 · 11 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.4 | R2 rocketeer · P0 · purse 21.13 · earned 13.86 · 19 flights · 5 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 5.6
+seed 102 · HQ P10 g1.0 P5 g1.0 P4 g1.0 · R1 emissary · P0 · purse 11.15 · earned 0.00 · 15 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 rocketeer · P3 · purse 0.08 · earned 0.00 · 20 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5
+seed 103 · HQ P1 g1.0 P10 g1.0 P5 g1.0 · R1 emissary · P7 · purse 11.56 · earned 3.51 · 13 flights · 6 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 4.5 · dead 8(g 5.0) | R2 rocketeer · P7 · purse 26.29 · earned 1.38 · 16 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.8
+seed 104 · HQ P1 g1.0 P2 g1.0 P8 g1.0 · R1 emissary · P7 · purse 23.46 · earned 0.00 · 14 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.5 | R2 rocketeer · P6 · purse 2.54 · earned 0.00 · 14 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.2
+seed 105 · HQ P4 g1.0 P7 g1.0 P8 g1.0 · R1 emissary · P2 · purse 10.22 · earned 0.00 · 23 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 racer · P5 · purse 2.76 · earned 0.00 · 16 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.2
+seed 106 · HQ P9 g1.0 P7 g1.0 P4 g1.0 · R1 emissary · P7 · purse 6.31 · earned 4.11 · 20 flights · 1 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 3.0 | R2 builder · P4 · purse 1.75 · earned 0.00 · 17 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 6.7
+seed 107 · HQ P6 g1.0 P4 g1.0 P5 g1.0 · R1 emissary · P4 · purse 39.18 · earned 0.00 · 17 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 7.3 | R2 racer · P11 · purse 3.14 · earned 3.07 · 17 flights · 7 pads · built 6 · entries 1 · attempts 1 · wins 1 · reach 4.3 · dead 2(g 2.8)
+seed 108 · HQ P6 g1.0 P0 g1.0 P4 g1.0 · R1 emissary · P3 · purse 25.52 · earned 3.00 · 19 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.0 · dead 9(g 2.1) | R2 rocketeer · P1 · purse 7.11 · earned 1.39 · 16 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.3 · dead 11(g 3.0)
+seed 109 · HQ P9 g1.0 P1 g1.0 P3 g1.0 · R1 emissary · P4 · purse 5.90 · earned 0.00 · 14 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.8 | R2 emissary · P6 · purse 13.99 · earned 0.00 · 21 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.0
+seed 110 · HQ P2 g1.0 P4 g1.0 P3 g1.0 · R1 emissary · P8 · purse 34.95 · earned 0.00 · 13 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.3 | R2 rocketeer · P12 · purse 6.49 · earned 0.00 · 17 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.8
+seed 111 · HQ P9 g1.0 P5 g1.0 P6 g1.0 · R1 emissary · P8 · purse 0.52 · earned 0.00 · 16 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.6 | R2 builder · P4 · purse 10.60 · earned 0.00 · 19 flights · 5 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.0
+seed 112 · HQ P5 g1.0 P7 g1.0 P4 g1.0 · R1 emissary · P8 · purse 5.70 · earned 3.81 · 23 flights · 4 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 6.3 | R2 racer · P10 · purse 6.15 · earned 1.26 · 18 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.0
+seed 113 · HQ P5 g1.0 P2 g1.0 P9 g1.0 · R1 emissary · P3 · purse 1.87 · earned 2.50 · 14 flights · 5 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 5.6 | R2 rocketeer · P9 · purse 14.30 · earned 8.33 · 15 flights · 6 pads · built 5 · entries 2 · attempts 2 · wins 2 · reach 3.3
+seed 114 · HQ P7 g1.0 P2 g1.0 P6 g1.0 · R1 emissary · P2 · purse 4.08 · earned 0.00 · 17 flights · 2 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.0 | R2 emissary · P12 · purse 14.88 · earned 0.00 · 16 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.5
+seed 115 · HQ P8 g1.0 P6 g1.0 P4 g1.0 · R1 emissary · P9 · purse 13.79 · earned 0.00 · 18 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.8 | R2 emissary · P9 · purse 47.18 · earned 5.63 · 23 flights · 5 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 5.4
+seed 116 · HQ P0 g1.0 P6 g1.0 P7 g1.0 · R1 emissary · P6 · purse 45.37 · earned 0.00 · 13 flights · 3 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 racer · P3 · purse 5.39 · earned 0.00 · 15 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 3.5
+seed 117 · HQ P1 g1.0 P6 g1.0 P3 g1.0 · R1 emissary · P9 · purse 5.13 · earned 0.00 · 23 flights · 2 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.5 | R2 rocketeer · P2 · purse 2.41 · earned 3.32 · 18 flights · 5 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 4.2
+seed 118 · HQ P1 g1.0 P2 g1.0 P5 g1.0 · R1 emissary · P2 · purse 3.98 · earned 0.00 · 14 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 rocketeer · P5 · purse 16.79 · earned 22.00 · 24 flights · 7 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 4.0 · dead 0(g 5.0),7(g 1.4)
+seed 119 · HQ P4 g1.0 P8 g1.0 P3 g1.0 · R1 emissary · P0 · purse 46.74 · earned 26.78 · 21 flights · 6 pads · built 6 · entries 1 · attempts 1 · wins 1 · reach 3.2 · dead 6(g 1.4),8(g 1.0),9(g 1.9) | R2 rocketeer · P5 · purse 5.41 · earned 2.46 · 20 flights · 4 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 5.5
+seed 120 · HQ P2 g1.0 P4 g1.0 P7 g1.0 · R1 emissary · P8 · purse 7.91 · earned 0.00 · 18 flights · 6 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 racer · P7 · purse 2.72 · earned 0.00 · 7 flights · 1 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 3.0
+seed 121 · HQ P7 g1.0 P1 g1.0 P5 g1.0 · R1 emissary · P4 · purse 36.84 · earned 22.00 · 28 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.5 · dead 11(g 4.8) | R2 rocketeer · P5 · purse 11.05 · earned 0.00 · 13 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.5
+seed 122 · HQ P1 g1.0 P5 g1.0 P2 g1.0 · R1 emissary · P5 · purse 4.64 · earned 0.00 · 24 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.8 | R2 rocketeer · P2 · purse 7.87 · earned 0.00 · 16 flights · 4 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.5
+seed 123 · HQ P10 g1.0 P4 g1.0 P6 g1.0 · R1 emissary · P2 · purse -0.43 · earned 0.00 · 7 flights · 0 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 0.0 | R2 rocketeer · P6 · purse 0.00 · earned 0.00 · 10 flights · 2 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 1.0
+seed 124 · HQ P3 g1.0 P5 g1.0 P9 g1.0 · R1 emissary · P-1 · purse 0.00 · earned 1.69 · 12 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.3 | R2 rocketeer · P6 · purse 2.06 · earned 0.00 · 22 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 3.7
+seed 125 · HQ P8 g1.0 P6 g1.0 P1 g1.0 · R1 emissary · P0 · purse 32.91 · earned 4.35 · 22 flights · 6 pads · built 8 · entries 0 · attempts 0 · wins 0 · reach 4.5 · dead 5(g 2.8) | R2 builder · P3 · purse 9.64 · earned 0.00 · 15 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 6.0
+seed 126 · HQ P10 g1.0 P5 g1.0 P9 g1.0 · R1 emissary · P4 · purse 3.82 · earned 0.00 · 12 flights · 3 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 6.7 | R2 rocketeer · P4 · purse 2.51 · earned 0.00 · 17 flights · 2 pads · built 1 · entries 0 · attempts 0 · wins 0 · reach 3.5
+seed 127 · HQ P3 g1.0 P6 g1.0 P7 g1.0 · R1 emissary · P1 · purse 22.58 · earned 7.31 · 22 flights · 4 pads · built 4 · entries 1 · attempts 1 · wins 1 · reach 4.3 | R2 rocketeer · P0 · purse 22.70 · earned 22.00 · 19 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 6.3
+seed 128 · HQ P4 g1.0 P5 g1.0 P3 g1.0 · R1 emissary · P6 · purse 17.61 · earned 0.00 · 22 flights · 4 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 3.8 | R2 racer · P11 · purse 1.71 · earned 0.00 · 20 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0
+seed 129 · HQ P4 g1.0 P7 g1.0 P6 g1.0 · R1 emissary · P12 · purse 6.69 · earned 0.00 · 13 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.3 | R2 racer · P1 · purse 53.94 · earned 11.00 · 14 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 5.5
+seed 130 · HQ P1 g1.0 P5 g1.0 P4 g1.0 · R1 emissary · P5 · purse 0.88 · earned 0.00 · 5 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 emissary · P1 · purse 49.50 · earned 0.00 · 15 flights · 3 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 3.0
+seed 131 · HQ P6 g1.0 P7 g1.0 P5 g1.0 · R1 emissary · P3 · purse 44.05 · earned 41.00 · 26 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 builder · P5 · purse 28.85 · earned 1.18 · 20 flights · 6 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 5.3
+seed 132 · HQ P8 g1.0 P4 g1.0 P10 g1.0 · R1 emissary · P7 · purse 3.56 · earned 0.00 · 17 flights · 5 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 builder · P7 · purse 3.08 · earned 0.00 · 16 flights · 1 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 3.0
+seed 133 · HQ P2 g1.0 P6 g1.0 P4 g1.0 · R1 emissary · P8 · purse 3.85 · earned 0.00 · 23 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 5.5 | R2 builder · P12 · purse 38.57 · earned 0.00 · 16 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 4.5
+seed 134 · HQ P6 g1.0 P4 g1.0 P9 g1.0 · R1 emissary · P10 · purse 25.53 · earned 3.28 · 16 flights · 4 pads · built 5 · entries 1 · attempts 1 · wins 1 · reach 3.5 · dead 2(g 2.3) | R2 emissary · P11 · purse 11.16 · earned 0.00 · 20 flights · 4 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 3.3 · dead 3(g 1.6)
+seed 135 · HQ P2 g1.0 P7 g1.0 P10 g1.0 · R1 emissary · P12 · purse 4.06 · earned 0.00 · 20 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 builder · P12 · purse 2.39 · earned 0.00 · 15 flights · 3 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 2.3
+seed 136 · HQ P7 g1.0 P2 g1.0 P0 g1.0 · R1 emissary · P3 · purse 47.04 · earned 41.00 · 21 flights · 5 pads · built 7 · entries 0 · attempts 0 · wins 0 · reach 3.6 · dead 9(g 2.6) | R2 builder · P5 · purse 16.79 · earned 0.00 · 20 flights · 2 pads · built 2 · entries 0 · attempts 0 · wins 0 · reach 3.0
+seed 137 · HQ P6 g1.0 P7 g1.0 P1 g1.0 · R1 emissary · P2 · purse 13.23 · earned 1.57 · 20 flights · 1 pads · built 5 · entries 0 · attempts 0 · wins 0 · reach 8.0 | R2 rocketeer · P10 · purse 4.34 · earned 2.59 · 14 flights · 3 pads · built 3 · entries 1 · attempts 1 · wins 1 · reach 2.7
+seed 138 · HQ P3 g1.0 P2 g1.0 P10 g1.0 · R1 emissary · P3 · purse 20.09 · earned 0.00 · 14 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 4.3 | R2 emissary · P7 · purse 2.92 · earned 0.00 · 18 flights · 3 pads · built 4 · entries 0 · attempts 0 · wins 0 · reach 2.7
+seed 139 · HQ P5 g1.0 P8 g1.0 P0 g1.0 · R1 emissary · P-1 · purse 0.30 · earned 0.00 · 17 flights · 2 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 4.0 | R2 racer · P10 · purse 5.49 · earned 2.71 · 12 flights · 2 pads · built 3 · entries 1 · attempts 1 · wins 1 · reach 5.5
+seed 140 · HQ P9 g1.0 P6 g1.0 P2 g1.0 · R1 emissary · P6 · purse 40.92 · earned 0.00 · 16 flights · 6 pads · built 6 · entries 0 · attempts 0 · wins 0 · reach 5.0 | R2 builder · P11 · purse 5.95 · earned 0.00 · 11 flights · 3 pads · built 3 · entries 0 · attempts 0 · wins 0 · reach 2.7
+INCOME seed 101 R1 emissary · visit 35.88 · quest 0.00 · bribe 0.00 · tax +2.03/−0.00 · fees 0.00 · fuel 0.00 · maint 8.35 · evac 6.04 · stake 0.00 · build 29.52 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 23.52 · delivered 0 · purse 4.19
+INCOME seed 101 R2 rocketeer · visit 104.05 · quest 13.86 · bribe 0.00 · tax +0.00/−3.58 · fees 5.55 · fuel 12.97 · maint 22.58 · evac 6.00 · stake 0.50 · build 55.17 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 70.30 · delivered 0 · purse 21.13
+INCOME seed 102 R1 emissary · visit 62.89 · quest 0.00 · bribe 0.00 · tax +0.65/−0.13 · fees 0.13 · fuel 0.00 · maint 14.64 · evac 3.28 · stake 0.00 · build 40.35 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 45.50 · delivered 0 · purse 11.15
+INCOME seed 102 R2 rocketeer · visit 12.17 · quest 0.00 · bribe 0.00 · tax +0.13/−0.65 · fees 0.65 · fuel 0.00 · maint 7.69 · evac 0.00 · stake 0.00 · build 9.88 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 3.96 · delivered 0 · purse 0.08
+INCOME seed 103 R1 emissary · visit 55.49 · quest 3.51 · bribe 0.00 · tax +1.02/−1.69 · fees 1.69 · fuel 0.00 · maint 18.13 · evac 0.00 · stake 0.50 · build 37.42 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 39.70 · delivered 0 · purse 11.56
+INCOME seed 103 R2 rocketeer · visit 104.52 · quest 1.38 · bribe 0.00 · tax +1.69/−1.02 · fees 1.02 · fuel 9.60 · maint 23.47 · evac 0.00 · stake 0.00 · build 54.73 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 73.50 · delivered 1 · purse 26.29
+INCOME seed 104 R1 emissary · visit 57.43 · quest 0.00 · bribe 0.00 · tax +1.02/−4.12 · fees 4.12 · fuel 0.00 · maint 23.96 · evac 0.00 · stake 0.00 · build 13.53 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 30.36 · delivered 0 · purse 23.46
+INCOME seed 104 R2 rocketeer · visit 47.73 · quest 0.00 · bribe 0.00 · tax +4.12/−1.86 · fees 1.86 · fuel 0.00 · maint 21.58 · evac 5.60 · stake 0.00 · build 26.27 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 22.81 · delivered 0 · purse 2.54
+INCOME seed 105 R1 emissary · visit 40.36 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 18.80 · evac 0.00 · stake 0.00 · build 18.28 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 21.56 · delivered 0 · purse 10.22
+INCOME seed 105 R2 racer · visit 54.69 · quest 0.00 · bribe 0.00 · tax +0.00/−1.02 · fees 2.99 · fuel 0.00 · maint 15.85 · evac 1.83 · stake 0.00 · build 37.26 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 34.02 · delivered 0 · purse 2.76
+INCOME seed 106 R1 emissary · visit 32.89 · quest 4.11 · bribe 0.00 · tax +0.33/−3.15 · fees 3.15 · fuel 0.00 · maint 22.50 · evac 0.00 · stake 0.50 · build 12.92 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 11.18 · delivered 0 · purse 6.31
+INCOME seed 106 R2 builder · visit 35.47 · quest 0.00 · bribe 0.00 · tax +3.15/−0.33 · fees 0.33 · fuel 0.00 · maint 22.43 · evac 0.00 · stake 0.00 · build 20.47 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 15.85 · delivered 0 · purse 1.75
+INCOME seed 107 R1 emissary · visit 88.27 · quest 0.00 · bribe 0.00 · tax +0.53/−2.80 · fees 2.80 · fuel 0.00 · maint 26.94 · evac 0.00 · stake 0.00 · build 25.87 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 59.05 · delivered 0 · purse 39.18
+INCOME seed 107 R2 racer · visit 61.48 · quest 3.07 · bribe 0.00 · tax +2.80/−0.53 · fees 2.77 · fuel 0.00 · maint 18.72 · evac 0.00 · stake 0.50 · build 48.22 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 45.36 · delivered 0 · purse 3.14
+INCOME seed 108 R1 emissary · visit 44.12 · quest 3.00 · bribe 0.00 · tax +3.66/−0.00 · fees 0.00 · fuel 0.00 · maint 23.30 · evac 0.00 · stake 0.00 · build 26.27 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 27.48 · delivered 0 · purse 25.52
+INCOME seed 108 R2 rocketeer · visit 51.32 · quest 1.39 · bribe 0.00 · tax +0.00/−3.66 · fees 3.66 · fuel 3.20 · maint 22.24 · evac 0.00 · stake 0.00 · build 24.63 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 23.62 · delivered 1 · purse 7.11
+INCOME seed 109 R1 emissary · visit 54.38 · quest 0.00 · bribe 0.00 · tax +0.00/−2.63 · fees 2.63 · fuel 0.00 · maint 18.20 · evac 2.14 · stake 0.00 · build 31.51 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 31.41 · delivered 0 · purse 5.90
+INCOME seed 109 R2 emissary · visit 51.67 · quest 0.00 · bribe 0.00 · tax +2.63/−0.00 · fees 0.00 · fuel 0.00 · maint 21.14 · evac 0.00 · stake 0.00 · build 28.26 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 33.16 · delivered 0 · purse 13.99
+INCOME seed 110 R1 emissary · visit 68.34 · quest 0.00 · bribe 0.00 · tax +0.00/−6.84 · fees 6.84 · fuel 0.00 · maint 19.89 · evac 2.82 · stake 0.00 · build 19.45 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 38.79 · delivered 0 · purse 34.95
+INCOME seed 110 R2 rocketeer · visit 63.80 · quest 0.00 · bribe 0.00 · tax +6.84/−0.00 · fees 0.00 · fuel 7.28 · maint 20.77 · evac 0.00 · stake 0.00 · build 42.11 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 42.60 · delivered 0 · purse 6.49
+INCOME seed 111 R1 emissary · visit 87.66 · quest 0.00 · bribe 0.00 · tax +0.00/−12.22 · fees 14.47 · fuel 0.00 · maint 22.49 · evac 6.00 · stake 0.00 · build 50.19 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 44.71 · delivered 0 · purse 0.52
+INCOME seed 111 R2 builder · visit 38.22 · quest 0.00 · bribe 0.00 · tax +10.19/−0.00 · fees 0.00 · fuel 0.00 · maint 18.84 · evac 0.00 · stake 0.00 · build 24.97 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 29.57 · delivered 0 · purse 10.60
+INCOME seed 112 R1 emissary · visit 45.82 · quest 3.81 · bribe 0.00 · tax +0.98/−5.94 · fees 5.94 · fuel 0.00 · maint 17.71 · evac 0.00 · stake 0.50 · build 26.76 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 26.46 · delivered 0 · purse 5.70
+INCOME seed 112 R2 racer · visit 36.53 · quest 1.26 · bribe 0.00 · tax +5.94/−0.98 · fees 0.98 · fuel 0.00 · maint 12.84 · evac 0.00 · stake 0.00 · build 29.76 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 29.91 · delivered 1 · purse 6.15
+INCOME seed 113 R1 emissary · visit 52.94 · quest 2.50 · bribe 0.00 · tax +1.42/−4.05 · fees 8.27 · fuel 0.00 · maint 18.20 · evac 6.00 · stake 0.50 · build 28.02 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 23.89 · delivered 0 · purse 1.87
+INCOME seed 113 R2 rocketeer · visit 72.20 · quest 8.33 · bribe 0.00 · tax +3.03/−1.42 · fees 1.42 · fuel 8.00 · maint 19.08 · evac 0.00 · stake 1.00 · build 45.76 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 54.06 · delivered 1 · purse 14.30
+INCOME seed 114 R1 emissary · visit 27.82 · quest 0.00 · bribe 0.00 · tax +0.50/−0.48 · fees 3.91 · fuel 0.00 · maint 14.19 · evac 0.00 · stake 0.00 · build 13.53 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 10.22 · delivered 0 · purse 4.08
+INCOME seed 114 R2 emissary · visit 56.59 · quest 0.00 · bribe 0.00 · tax +0.48/−1.52 · fees 3.76 · fuel 0.00 · maint 14.42 · evac 0.00 · stake 0.00 · build 30.00 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 38.88 · delivered 0 · purse 14.88
+INCOME seed 115 R1 emissary · visit 52.44 · quest 0.00 · bribe 0.00 · tax +2.41/−0.00 · fees 0.00 · fuel 0.00 · maint 20.88 · evac 2.43 · stake 0.00 · build 23.75 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 31.54 · delivered 0 · purse 13.79
+INCOME seed 115 R2 emissary · visit 97.13 · quest 5.63 · bribe 0.00 · tax +0.00/−3.43 · fees 3.43 · fuel 0.00 · maint 23.59 · evac 0.00 · stake 0.50 · build 34.06 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 75.24 · delivered 1 · purse 47.18
+INCOME seed 116 R1 emissary · visit 93.32 · quest 0.00 · bribe 0.00 · tax +0.75/−0.63 · fees 7.24 · fuel 0.00 · maint 15.44 · evac 7.38 · stake 0.00 · build 24.64 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 64.01 · delivered 0 · purse 45.37
+INCOME seed 116 R2 racer · visit 37.54 · quest 0.00 · bribe 0.00 · tax +0.63/−0.75 · fees 0.75 · fuel 0.00 · maint 15.41 · evac 0.00 · stake 0.00 · build 22.62 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 22.01 · delivered 0 · purse 5.39
+INCOME seed 117 R1 emissary · visit 34.75 · quest 0.00 · bribe 0.00 · tax +2.81/−0.53 · fees 0.53 · fuel 0.00 · maint 23.60 · evac 0.00 · stake 0.00 · build 14.31 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 13.44 · delivered 0 · purse 5.13
+INCOME seed 117 R2 rocketeer · visit 55.15 · quest 3.32 · bribe 0.00 · tax +0.53/−3.34 · fees 3.34 · fuel 3.20 · maint 19.02 · evac 1.72 · stake 0.50 · build 34.81 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 31.22 · delivered 0 · purse 2.41
+INCOME seed 118 R1 emissary · visit 8.56 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 7.54 · evac 0.00 · stake 0.00 · build 3.04 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 1.02 · delivered 0 · purse 3.98
+INCOME seed 118 R2 rocketeer · visit 100.15 · quest 22.00 · bribe 0.00 · tax +0.00/−3.87 · fees 7.60 · fuel 3.20 · maint 27.58 · evac 0.00 · stake 0.00 · build 74.60 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 83.77 · delivered 0 · purse 16.79
+INCOME seed 119 R1 emissary · visit 64.37 · quest 26.78 · bribe 0.00 · tax +1.73/−1.06 · fees 4.11 · fuel 0.00 · maint 19.45 · evac 2.45 · stake 0.50 · build 28.70 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 66.38 · delivered 1 · purse 46.74
+INCOME seed 119 R2 rocketeer · visit 59.97 · quest 2.46 · bribe 0.00 · tax +1.06/−1.73 · fees 1.73 · fuel 4.80 · maint 22.44 · evac 0.00 · stake 0.00 · build 38.95 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 34.52 · delivered 2 · purse 5.41
+INCOME seed 120 R1 emissary · visit 61.27 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 22.17 · evac 2.50 · stake 0.00 · build 36.73 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 36.60 · delivered 0 · purse 7.91
+INCOME seed 120 R2 racer · visit 16.03 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 4.44 · fuel 0.00 · maint 2.50 · evac 9.33 · stake 0.00 · build 3.04 · fleet 0.00 · sci 0.00 · gift 0.00 · profit -0.24 · delivered 0 · purse 2.72
+INCOME seed 121 R1 emissary · visit 85.30 · quest 22.00 · bribe 0.00 · tax +0.13/−0.29 · fees 4.12 · fuel 0.00 · maint 29.74 · evac 0.00 · stake 0.00 · build 45.21 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 73.57 · delivered 0 · purse 36.84
+INCOME seed 121 R2 rocketeer · visit 45.22 · quest 0.00 · bribe 0.00 · tax +0.29/−0.13 · fees 0.13 · fuel 3.20 · maint 17.31 · evac 1.56 · stake 0.00 · build 24.35 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 23.33 · delivered 0 · purse 11.05
+INCOME seed 122 R1 emissary · visit 50.47 · quest 0.00 · bribe 0.00 · tax +3.26/−0.84 · fees 7.30 · fuel 0.00 · maint 22.90 · evac 0.00 · stake 0.00 · build 25.62 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 23.53 · delivered 0 · purse 4.64
+INCOME seed 122 R2 rocketeer · visit 68.66 · quest 0.00 · bribe 0.00 · tax +0.84/−3.26 · fees 5.17 · fuel 5.60 · maint 18.25 · evac 0.00 · stake 0.00 · build 40.86 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 40.48 · delivered 0 · purse 7.87
+INCOME seed 123 R1 emissary · visit 24.52 · quest 0.00 · bribe 0.00 · tax +1.24/−0.00 · fees 0.00 · fuel 0.00 · maint 5.31 · evac 14.12 · stake 0.00 · build 12.77 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 6.34 · delivered 0 · purse -0.43
+INCOME seed 123 R2 rocketeer · visit 31.54 · quest 0.00 · bribe 0.00 · tax +0.00/−1.24 · fees 1.24 · fuel 0.00 · maint 8.83 · evac 4.36 · stake 0.00 · build 23.11 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 17.11 · delivered 0 · purse 0.00
+INCOME seed 124 R1 emissary · visit 49.98 · quest 1.69 · bribe 0.00 · tax +0.42/−0.00 · fees 0.00 · fuel 0.00 · maint 18.54 · evac 6.46 · stake 0.00 · build 33.09 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 27.09 · delivered 1 · purse 0.00
+INCOME seed 124 R2 rocketeer · visit 45.21 · quest 0.00 · bribe 0.00 · tax +0.00/−0.42 · fees 0.42 · fuel 0.00 · maint 28.72 · evac 0.00 · stake 0.00 · build 20.47 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 16.07 · delivered 0 · purse 2.06
+INCOME seed 125 R1 emissary · visit 88.32 · quest 4.35 · bribe 0.00 · tax +0.11/−1.77 · fees 3.30 · fuel 0.00 · maint 27.48 · evac 0.00 · stake 0.00 · build 36.61 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 62.00 · delivered 1 · purse 32.91
+INCOME seed 125 R2 builder · visit 21.24 · quest 0.00 · bribe 0.00 · tax +0.75/−1.12 · fees 1.12 · fuel 0.00 · maint 11.48 · evac 0.00 · stake 0.00 · build 5.95 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 9.38 · delivered 0 · purse 9.64
+INCOME seed 126 R1 emissary · visit 35.31 · quest 0.00 · bribe 0.00 · tax +0.00/−1.55 · fees 4.65 · fuel 0.00 · maint 13.22 · evac 0.00 · stake 0.00 · build 19.61 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 17.43 · delivered 0 · purse 3.82
+INCOME seed 126 R2 rocketeer · visit 11.23 · quest 0.00 · bribe 0.00 · tax +0.79/−1.04 · fees 1.04 · fuel 0.00 · maint 11.82 · evac 0.00 · stake 0.00 · build 3.04 · fleet 0.00 · sci 0.00 · gift 0.00 · profit -0.84 · delivered 0 · purse 2.51
+INCOME seed 127 R1 emissary · visit 64.65 · quest 7.31 · bribe 0.00 · tax +5.17/−0.21 · fees 1.65 · fuel 0.00 · maint 24.69 · evac 0.00 · stake 0.50 · build 33.21 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 50.29 · delivered 0 · purse 22.58
+INCOME seed 127 R2 rocketeer · visit 61.16 · quest 22.00 · bribe 0.00 · tax +0.21/−5.17 · fees 8.82 · fuel 6.40 · maint 22.67 · evac 0.00 · stake 0.00 · build 40.86 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 45.49 · delivered 0 · purse 22.70
+INCOME seed 128 R1 emissary · visit 61.06 · quest 0.00 · bribe 0.00 · tax +0.00/−0.47 · fees 0.47 · fuel 0.00 · maint 18.41 · evac 1.87 · stake 0.00 · build 28.70 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 40.31 · delivered 0 · purse 17.61
+INCOME seed 128 R2 racer · visit 25.59 · quest 0.00 · bribe 0.00 · tax +0.47/−0.00 · fees 2.25 · fuel 0.00 · maint 12.00 · evac 2.07 · stake 0.00 · build 14.03 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 9.74 · delivered 0 · purse 1.71
+INCOME seed 129 R1 emissary · visit 31.35 · quest 0.00 · bribe 0.00 · tax +1.40/−0.00 · fees 0.00 · fuel 0.00 · maint 11.58 · evac 0.00 · stake 0.00 · build 20.47 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 21.16 · delivered 0 · purse 6.69
+INCOME seed 129 R2 racer · visit 86.96 · quest 11.00 · bribe 0.00 · tax +0.00/−1.92 · fees 4.05 · fuel 3.20 · maint 17.17 · evac 2.75 · stake 0.00 · build 32.79 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 70.79 · delivered 0 · purse 53.94
+INCOME seed 130 R1 emissary · visit 12.59 · quest 0.00 · bribe 0.00 · tax +0.88/−0.00 · fees 0.00 · fuel 0.00 · maint 2.63 · evac 2.58 · stake 0.00 · build 13.38 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 8.26 · delivered 0 · purse 0.88
+INCOME seed 130 R2 emissary · visit 102.10 · quest 0.00 · bribe 0.00 · tax +0.00/−4.67 · fees 4.67 · fuel 0.00 · maint 18.33 · evac 6.62 · stake 0.00 · build 46.91 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 72.47 · delivered 0 · purse 49.50
+INCOME seed 131 R1 emissary · visit 40.74 · quest 41.00 · bribe 0.00 · tax +1.02/−3.92 · fees 10.28 · fuel 0.00 · maint 20.52 · evac 0.00 · stake 0.00 · build 15.07 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 51.95 · delivered 0 · purse 44.05
+INCOME seed 131 R2 builder · visit 79.07 · quest 1.18 · bribe 0.00 · tax +0.12/−1.02 · fees 10.00 · fuel 0.00 · maint 23.32 · evac 0.00 · stake 0.00 · build 25.25 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 47.05 · delivered 1 · purse 28.85
+INCOME seed 132 R1 emissary · visit 43.12 · quest 0.00 · bribe 0.00 · tax +0.00/−3.39 · fees 3.39 · fuel 0.00 · maint 22.13 · evac 0.00 · stake 0.00 · build 21.36 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 17.61 · delivered 0 · purse 3.56
+INCOME seed 132 R2 builder · visit 27.69 · quest 0.00 · bribe 0.00 · tax +1.84/−0.73 · fees 0.73 · fuel 0.00 · maint 22.45 · evac 0.00 · stake 0.00 · build 9.88 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 6.36 · delivered 0 · purse 3.08
+INCOME seed 133 R1 emissary · visit 36.89 · quest 0.00 · bribe 0.00 · tax +0.41/−4.53 · fees 4.53 · fuel 0.00 · maint 17.71 · evac 0.00 · stake 0.00 · build 18.28 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 15.05 · delivered 0 · purse 3.85
+INCOME seed 133 R2 builder · visit 87.04 · quest 0.00 · bribe 0.00 · tax +4.06/−0.41 · fees 0.41 · fuel 0.00 · maint 14.39 · evac 1.75 · stake 0.00 · build 42.14 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 74.56 · delivered 0 · purse 38.57
+INCOME seed 134 R1 emissary · visit 75.91 · quest 3.28 · bribe 0.00 · tax +1.02/−0.62 · fees 0.62 · fuel 0.00 · maint 23.14 · evac 6.00 · stake 0.50 · build 30.65 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 49.95 · delivered 0 · purse 25.53
+INCOME seed 134 R2 emissary · visit 43.19 · quest 0.00 · bribe 0.00 · tax +0.62/−1.02 · fees 1.02 · fuel 0.00 · maint 23.48 · evac 0.00 · stake 0.00 · build 15.68 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 19.32 · delivered 0 · purse 11.16
+INCOME seed 135 R1 emissary · visit 32.07 · quest 0.00 · bribe 0.00 · tax +1.45/−2.03 · fees 2.03 · fuel 0.00 · maint 21.66 · evac 0.00 · stake 0.00 · build 12.03 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 9.83 · delivered 0 · purse 4.06
+INCOME seed 135 R2 builder · visit 31.45 · quest 0.00 · bribe 0.00 · tax +2.03/−1.45 · fees 3.04 · fuel 0.00 · maint 11.68 · evac 0.00 · stake 0.00 · build 22.37 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 18.76 · delivered 0 · purse 2.39
+INCOME seed 136 R1 emissary · visit 78.32 · quest 41.00 · bribe 0.00 · tax +2.29/−1.68 · fees 8.93 · fuel 0.00 · maint 21.89 · evac 0.00 · stake 0.00 · build 49.74 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 90.78 · delivered 0 · purse 47.04
+INCOME seed 136 R2 builder · visit 47.45 · quest 0.00 · bribe 0.00 · tax +1.68/−2.29 · fees 3.82 · fuel 0.00 · maint 22.77 · evac 0.00 · stake 0.00 · build 11.75 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 22.54 · delivered 0 · purse 16.79
+INCOME seed 137 R1 emissary · visit 50.44 · quest 1.57 · bribe 0.00 · tax +0.00/−2.31 · fees 2.31 · fuel 0.00 · maint 13.03 · evac 5.92 · stake 0.00 · build 23.51 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 30.74 · delivered 1 · purse 13.23
+INCOME seed 137 R2 rocketeer · visit 29.80 · quest 2.59 · bribe 0.00 · tax +2.31/−0.00 · fees 0.00 · fuel 0.00 · maint 7.71 · evac 1.44 · stake 0.50 · build 26.72 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 25.06 · delivered 0 · purse 4.34
+INCOME seed 138 R1 emissary · visit 51.08 · quest 0.00 · bribe 0.00 · tax +0.00/−2.88 · fees 2.88 · fuel 0.00 · maint 13.99 · evac 7.99 · stake 0.00 · build 15.07 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 26.22 · delivered 0 · purse 20.09
+INCOME seed 138 R2 emissary · visit 23.42 · quest 0.00 · bribe 0.00 · tax +0.85/−0.00 · fees 0.00 · fuel 0.00 · maint 12.43 · evac 0.00 · stake 0.00 · build 14.92 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 11.84 · delivered 0 · purse 2.92
+INCOME seed 139 R1 emissary · visit 25.61 · quest 0.00 · bribe 0.00 · tax +2.37/−0.83 · fees 0.83 · fuel 0.00 · maint 17.28 · evac 2.93 · stake 0.00 · build 12.64 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 6.94 · delivered 0 · purse 0.30
+INCOME seed 139 R2 racer · visit 29.17 · quest 2.71 · bribe 0.00 · tax +0.00/−2.37 · fees 2.37 · fuel 0.00 · maint 19.03 · evac 0.00 · stake 0.50 · build 10.49 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 9.98 · delivered 0 · purse 5.49
+INCOME seed 140 R1 emissary · visit 104.42 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 24.13 · evac 0.00 · stake 0.00 · build 48.25 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 80.29 · delivered 0 · purse 40.92
+INCOME seed 140 R2 builder · visit 26.15 · quest 0.00 · bribe 0.00 · tax +0.00/−0.00 · fees 0.00 · fuel 0.00 · maint 11.42 · evac 3.90 · stake 0.00 · build 12.03 · fleet 0.00 · sci 0.00 · gift 0.00 · profit 10.84 · delivered 0 · purse 5.95
+TOTAL rivals 80 · flights 1364 · earned 268.09 · purse 1127.27 · pads 300 · dead pads 14 · mean reach 4.36 · stuck 0 · rebel 119 · seized 127 · patients 944 · mean rot 36.5 · bribes 0 · arrests 0 · medic trips 18 · patients home 72
+PURSE seed 101 R1 emissary 4.1911
+PURSE seed 101 R2 rocketeer 21.1312
+PURSE seed 102 R1 emissary 11.1457
+PURSE seed 102 R2 rocketeer 0.0755
+PURSE seed 103 R1 emissary 11.5586
+PURSE seed 103 R2 rocketeer 26.2863
+PURSE seed 104 R1 emissary 23.4637
+PURSE seed 104 R2 rocketeer 2.5421
+PURSE seed 105 R1 emissary 10.2158
+PURSE seed 105 R2 racer 2.7571
+PURSE seed 106 R1 emissary 6.3058
+PURSE seed 106 R2 builder 1.7529
+PURSE seed 107 R1 emissary 39.1833
+PURSE seed 107 R2 racer 3.1354
+PURSE seed 108 R1 emissary 25.5219
+PURSE seed 108 R2 rocketeer 7.1124
+PURSE seed 109 R1 emissary 5.8990
+PURSE seed 109 R2 emissary 13.9854
+PURSE seed 110 R1 emissary 34.9546
+PURSE seed 110 R2 rocketeer 6.4876
+PURSE seed 111 R1 emissary 0.5158
+PURSE seed 111 R2 builder 10.5978
+PURSE seed 112 R1 emissary 5.6980
+PURSE seed 112 R2 racer 6.1486
+PURSE seed 113 R1 emissary 1.8686
+PURSE seed 113 R2 rocketeer 14.2956
+PURSE seed 114 R1 emissary 4.0782
+PURSE seed 114 R2 emissary 14.8829
+PURSE seed 115 R1 emissary 13.7892
+PURSE seed 115 R2 emissary 47.1772
+PURSE seed 116 R1 emissary 45.3732
+PURSE seed 116 R2 racer 5.3895
+PURSE seed 117 R1 emissary 5.1262
+PURSE seed 117 R2 rocketeer 2.4062
+PURSE seed 118 R1 emissary 3.9801
+PURSE seed 118 R2 rocketeer 16.7851
+PURSE seed 119 R1 emissary 46.7416
+PURSE seed 119 R2 rocketeer 5.4055
+PURSE seed 120 R1 emissary 7.9123
+PURSE seed 120 R2 racer 2.7221
+PURSE seed 121 R1 emissary 36.8431
+PURSE seed 121 R2 rocketeer 11.0497
+PURSE seed 122 R1 emissary 4.6394
+PURSE seed 122 R2 rocketeer 7.8689
+PURSE seed 123 R1 emissary -0.4321
+PURSE seed 123 R2 rocketeer 0.0000
+PURSE seed 124 R1 emissary 0.0000
+PURSE seed 124 R2 rocketeer 2.0553
+PURSE seed 125 R1 emissary 32.9054
+PURSE seed 125 R2 builder 9.6438
+PURSE seed 126 R1 emissary 3.8237
+PURSE seed 126 R2 rocketeer 2.5072
+PURSE seed 127 R1 emissary 22.5763
+PURSE seed 127 R2 rocketeer 22.7008
+PURSE seed 128 R1 emissary 17.6083
+PURSE seed 128 R2 racer 1.7072
+PURSE seed 129 R1 emissary 6.6938
+PURSE seed 129 R2 racer 53.9361
+PURSE seed 130 R1 emissary 0.8809
+PURSE seed 130 R2 emissary 49.4963
+PURSE seed 131 R1 emissary 44.0534
+PURSE seed 131 R2 builder 28.8495
+PURSE seed 132 R1 emissary 3.5550
+PURSE seed 132 R2 builder 3.0786
+PURSE seed 133 R1 emissary 3.8491
+PURSE seed 133 R2 builder 38.5729
+PURSE seed 134 R1 emissary 25.5318
+PURSE seed 134 R2 emissary 11.1573
+PURSE seed 135 R1 emissary 4.0598
+PURSE seed 135 R2 builder 2.3858
+PURSE seed 136 R1 emissary 47.0435
+PURSE seed 136 R2 builder 16.7926
+PURSE seed 137 R1 emissary 13.2323
+PURSE seed 137 R2 rocketeer 4.3355
+PURSE seed 138 R1 emissary 20.0932
+PURSE seed 138 R2 emissary 2.9236
+PURSE seed 139 R1 emissary 0.2964
+PURSE seed 139 R2 racer 5.4921
+PURSE seed 140 R1 emissary 40.9169
+PURSE seed 140 R2 builder 5.9504

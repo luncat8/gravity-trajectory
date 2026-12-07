@@ -27,8 +27,11 @@ function parse(file) {
 	for (const line of text.split('\n')) {
 		if (line.startsWith('seed ')) {
 			const seed = Number(line.match(/^seed (\d+) /)[1]);
-			if (bySeed[seed]) continue;
+			if (bySeed[seed]) throw new Error('duplicate seed ' + seed + ' in ' + file);
 			const row = bySeed[seed] = { seed };
+			const hq = line.match(/^seed \d+ · HQ (.+?) · R1 /);
+			if (!hq) throw new Error('seed line has no HQ roster in ' + file + ': ' + seed);
+			row.hq = hq[1];
 			for (const m of line.matchAll(/R(\d+) (\S+) · P(-?\d+) · purse (-?[\d.]+) · earned ([\d.]+) · (\d+) flights · (\d+) pads · built (\d+) · entries (\d+) · attempts (\d+) · wins (\d+) · reach ([\d.]+)/g)) {
 				row['r' + m[1]] = {
 					char: m[2], planet: Number(m[3]), purse: Number(m[4]),
@@ -70,10 +73,23 @@ const label = file => path.basename(file).replace(/\.txt$/, '');
 const RIVAL = 1;
 const control = parse(files[0]);
 const arms = files.slice(1).map(parse);
+const expectedSeeds = control.seeds.slice().sort((a, b) => a - b);
 for (const set of [control, ...arms]) {
-	for (const seed of control.seeds) {
-		if (!set.bySeed[String(seed)] || !set.bySeed[String(seed)]['r' + RIVAL]) {
-			throw new Error(label(set.file) + ' misses seed ' + seed);
+	const actualSeeds = set.seeds.slice().sort((a, b) => a - b);
+	if (actualSeeds.length !== expectedSeeds.length ||
+		actualSeeds.some((seed, i) => seed !== expectedSeeds[i])) {
+		throw new Error(label(set.file) + ' seed set differs from ' + label(control.file));
+	}
+	for (const seed of expectedSeeds) {
+		const row = set.bySeed[String(seed)];
+		if (!row || !row['r' + RIVAL] || !row['i' + RIVAL]) {
+			throw new Error(label(set.file) + ' misses R' + RIVAL + ' data for seed ' + seed);
+		}
+		if (row.hq !== control.bySeed[String(seed)].hq) {
+			throw new Error(label(set.file) + ' HQ roster differs for seed ' + seed);
+		}
+		if (row['r' + RIVAL].char !== row['i' + RIVAL].char) {
+			throw new Error(label(set.file) + ' character mismatch for seed ' + seed);
 		}
 	}
 }
@@ -115,30 +131,27 @@ const KEYS = ['purse', 'profit', 'visit', 'quest', 'bribe', 'flights', 'pads', '
 for (const arm of arms) {
 	const deltas = control.seeds.map(seed => {
 		const a = shape(arm, seed), b = shape(control, seed);
+		if (Math.abs(a.bribe - b.bribe) > 0.005) {
+			throw new Error(label(arm.file) + ' bribe mismatch against control at seed ' + seed);
+		}
 		const d = {};
 		for (const k of KEYS) d[k] = a[k] - b[k];
 		return { seed, d };
 	});
 	const meanOf = k => deltas.reduce((sum, r) => sum + r.d[k], 0) / n;
-	const wins = deltas.filter(r => r.d.purse > 1e-9).length;
-	const ties = deltas.filter(r => Math.abs(r.d.purse) <= 1e-9).length;
-	const losses = n - wins - ties;
-	const winsProfit = deltas.filter(r => r.d.profit > 1e-9).length;
 	console.log('\nΔ ' + label(arm.file) + ' − ' + label(control.file) + ' (per seed, R' + RIVAL + '):');
-	console.log('  Δpurse ' + deltas.map(r => r.d.purse.toFixed(1)).join('/'));
-	console.log('  mean Δ · purse ' + meanOf('purse').toFixed(2) +
-		' (strict ' + wins + 'W/' + ties + 'T/' + losses + 'L)' +
-		' · profit ' + meanOf('profit').toFixed(2) +
-		' (' + winsProfit + 'W/' + deltas.filter(r => Math.abs(r.d.profit) <= 1e-9).length + 'T/' +
-		(n - winsProfit - deltas.filter(r => Math.abs(r.d.profit) <= 1e-9).length) + 'L)' +
-		' · visit ' + meanOf('visit').toFixed(2) +
-		' · quest ' + meanOf('quest').toFixed(2) +
-		' · bribe ' + meanOf('bribe').toFixed(2) +
-		' · flights ' + meanOf('flights').toFixed(2) +
-		' · pads ' + meanOf('pads').toFixed(2) +
-		' · wins ' + meanOf('wins').toFixed(2));
-	const sd = Math.sqrt(deltas.reduce((sum, r) => sum + (r.d.purse - meanOf('purse')) ** 2, 0) / Math.max(1, n - 1));
-	console.log('  paired Δpurse sd ' + sd.toFixed(2) + ' · se ' + (sd / Math.sqrt(n)).toFixed(2) +
-		' · 95% ' + (meanOf('purse') - 1.96 * sd / Math.sqrt(n)).toFixed(2) + '…' +
-		(meanOf('purse') + 1.96 * sd / Math.sqrt(n)).toFixed(2));
+	console.log('  metric · mean Δ · paired SD · SE · 95% normal interval · W/T/L');
+	for (const key of ['purse', 'profit', 'visit', 'quest', 'flights', 'pads', 'wins']) {
+		const avg = meanOf(key);
+		const sd = Math.sqrt(deltas.reduce((sum, row) => sum + (row.d[key] - avg) ** 2, 0) / Math.max(1, n - 1));
+		const se = sd / Math.sqrt(n);
+		const wins = deltas.filter(row => row.d[key] > 1e-9).length;
+		const ties = deltas.filter(row => Math.abs(row.d[key]) <= 1e-9).length;
+		console.log('  ' + key.padEnd(8) + ' · ' + avg.toFixed(2).padStart(7) +
+			' · ' + sd.toFixed(2).padStart(7) + ' · ' + se.toFixed(2).padStart(6) +
+			' · ' + (avg - 1.96 * se).toFixed(2) + '…' + (avg + 1.96 * se).toFixed(2) +
+			' · ' + wins + '/' + ties + '/' + (n - wins - ties));
+	}
+	console.log('  Δpurse by seed ' + deltas.map(row => row.d.purse.toFixed(1)).join('/'));
+	console.log('  Δbribe mean ' + meanOf('bribe').toFixed(2));
 }
