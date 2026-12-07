@@ -33,5 +33,11 @@ tagged `code` / `draft` / `mentioned` / `conflict`.
    - have different definitions in different files (state both versions and the files);
    - overlap in meaning.
 
+→ one term per concept: the entry is titled with the canonical word, and a
+word list settles every term the sources spell several ways (one word per
+concept, the rulings in one place, not scattered). an entry the game does not
+know yet lives under `draft-only ideas`; the problem list keeps only what is
+still open, a settled term moves to the word list.
+
 - **Scope:** keep it brief and free of repetition. The goal is a reference and search index that helps the agent save context.
 - **Exclusion:** do not include anything that is obvious from the name and carries no project-specific meaning.
