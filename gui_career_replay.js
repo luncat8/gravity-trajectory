@@ -138,6 +138,9 @@ function copyCareerReplay() {
 function careerOpening(start) {
 	return {
 		seed: start.seed, rate: start.rate, bot: start.bot,
+		rule: start.rule, startMode: start.startMode,
+		...(start.er === true ? { er: true } : {}),
+		...(start.au !== undefined ? { au: start.au } : {}),
 		...(start.fft ? { fft: true } : {}),
 		...(start.pg ? { pg: true } : {}),
 		players: start.state.run.slots.slice(0, start.seats.length),
@@ -159,6 +162,16 @@ function careerEventsFor(slot) {
 		.sort((a, b) => a[0] - b[0]);
 }
 
+function careerActionsPayload() {
+	const watch = activeSlotIndex();
+	return {
+		v: CareerActions.FORMAT, ...careerOpening(careerRecording.record.start),
+		steps: game.clockSteps, watch: watch,
+		actions: careerHistory.filter(entry => !Array.isArray(entry)),
+		events: careerEventsFor(watch)
+	};
+}
+
 function copyCareerActions() {
 	if (!recordsCareerHistory() || careerActionReplay.active) return;
 	if (careerWaitBusy()) { careerNotice('wait for the current fast-forward to finish before copying'); return; }
@@ -166,14 +179,7 @@ function copyCareerActions() {
 		careerNotice('the opening history is unavailable for a restored run · use full save');
 		return;
 	}
-	const watch = activeSlotIndex();
-	const payload = {
-		v: CareerActions.FORMAT, ...careerOpening(careerRecording.record.start),
-		steps: game.clockSteps, watch: watch,
-		actions: careerHistory.filter(entry => !Array.isArray(entry)),
-		events: careerEventsFor(watch)
-	};
-	copyUrlText(CareerActions.encode(payload), gameCopyBtn, 'copy career replay');
+	copyUrlText(CareerActions.encode(careerActionsPayload()), gameCopyBtn, 'copy career replay');
 }
 
 const CAREER_MOVES = new Set(['fire', 'burn', 'land']);
@@ -231,8 +237,7 @@ function validCareerActions(data) {
 		!Array.isArray(data.players) || data.players.length < 1 || data.players.length > MAX_PLAYERS ||
 		!data.players.every(p => Object.hasOwn(GravityGame.PLAYER_TYPES, p)) ||
 		!Array.isArray(data.seats) || data.seats.length !== data.players.length ||
-		new Set(data.seats).size !== data.seats.length ||
-		!data.seats.every(p => Number.isInteger(p) && p >= 0 && p < PLANETS && data.mask[p] === '1') ||
+		!validActionSeats(data) ||
 		!Number.isFinite(data.targetPay) || !Number.isInteger(data.watch) || data.watch < 0 || data.watch >= MAX_PLAYERS ||
 		!validCastPayload(data) ||
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
@@ -302,7 +307,10 @@ function startCareerActionsReplay(data) {
 	/* the recording owns its cast (0.8.2): its override replaces the page URL's
 	 * before startGame, the opening assigned cast is re-pinned after it */
 	game.chars = data.chars || null;
-	startGame(data.seed, true, RULE_CAREER, data.bot, data.players[0], data.cheat);
+	game.startMode = data.startMode || GravityGame.START_PLANET;
+	game.explorerRoster = data.er === true;
+	game.auction = data.rule === RULE_CAREER_ADV ? data.au !== false : data.au === true;
+	startGame(data.seed, true, data.rule === RULE_CAREER_ADV ? RULE_CAREER_ADV : RULE_CAREER, data.bot, data.players[0], data.cheat);
 	for (let i = 0; data.cast && i < data.cast.length; i++) {
 		const career = i === 0 ? bot.careerPlayer.career : bot.rivals[i - 1].career;
 		if (career) {
@@ -409,6 +417,16 @@ function applyCareerCredit(entry) {
 function applyCareerAction(entry) {
 	if (entry.slot >= slotCount()) return false;
 	if (entry.type !== 'controller' && entry.type !== 'cancelLaunch' && entry.slot !== activeSlotIndex()) selectSlot(entry.slot);
+	if (entry.type === 'auctionStep') {
+		if (!careerAuctionActive() || !Number.isFinite(entry.dt) || entry.dt <= 0 || entry.dt > 0.1) return false;
+		const masks = auctionMasks();
+		GravityGame.stepAuction(game.galaxy, entry.dt, {
+			scan: explorerScanState, strengths: mode === MODE_PORTS ? portPlanetStrength : planetStrength,
+			botMask: masks.botMask, humanMask: masks.humanMask
+		});
+		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
+		return true;
+	}
 	if (entry.type === 'launch') return applyCareerLaunch(entry);
 	if (entry.type === 'fireQueued') return tickTurret();
 	if (entry.type === 'burn') return applyCareerBurn(entry);

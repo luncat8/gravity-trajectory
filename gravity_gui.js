@@ -154,6 +154,7 @@ const expPayLabelEl = $('expPayLabel');
 const expHarvestEl = $('expHarvest');
 const expFleetEl = $('expFleet');
 const expExplorerEl = $('expExplorer');
+const expAuctionEl = $('expAuction');
 const expPeriodicEl = $('expPeriodic');
 const expPeriodicLabelEl = $('expPeriodicLabel');
 const expPeriodicDefaultTitle = expPeriodicLabelEl ? expPeriodicLabelEl.title : '';
@@ -708,6 +709,7 @@ if (expPayEl) expPayEl.addEventListener('input', onPayInput);
 if (expHarvestEl) expHarvestEl.addEventListener('change', onHarvestChange);
 if (expFleetEl) expFleetEl.addEventListener('change', onFleetChange);
 if (expExplorerEl) expExplorerEl.addEventListener('change', onExplorerRosterChange);
+if (expAuctionEl) expAuctionEl.addEventListener('change', onAuctionToggleChange);
 if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {
@@ -1207,6 +1209,8 @@ window.addEventListener('keyup', event => {
 	routePlan: activeRoutePlan,
 	routeBest: activeRouteBest,
 	routeOccupiedBy: routeOccupiedBy,
+	explorerScan: () => explorerScanState,
+	auctionState: () => (game.galaxy ? game.galaxy.auction : null),
 	setHelpOpen: setHelpOpen,
 	helpOpen: () => helpOpen,
 	helpRule: () => helpRule,

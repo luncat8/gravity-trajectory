@@ -73,7 +73,9 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 			phase: new Float64Array(OrbitWorld.PLANETS),
 			/* the one galaxy-wide competition event every board mirrors */
 			sport: createSportRecord(),
-			sportSerial: 0
+			sportSerial: 0,
+			/* pre-start planet rights auction (`0.8.21` §3); null when unused */
+			auction: null
 		};
 	}
 
@@ -100,6 +102,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		galaxy.openingTargetPay = NaN;
 		galaxy.sport = createSportRecord();
 		galaxy.sportSerial = 0;
+		galaxy.auction = null;
 		galaxy.stats = {
 			every: STATS_EVERY,
 			count: 0,

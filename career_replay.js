@@ -144,6 +144,7 @@
 		if (!snapshot || snapshot.kind !== 'run' || !GravityGame.ruleIsCareer(snapshot.rule) ||
 			(snapshot.fft !== undefined && typeof snapshot.fft !== 'boolean') ||
 			(snapshot.er !== undefined && typeof snapshot.er !== 'boolean') ||
+			(snapshot.au !== undefined && typeof snapshot.au !== 'boolean') ||
 			(snapshot.pg !== undefined && typeof snapshot.pg !== 'boolean') ||
 			(snapshot.fft && snapshot.pg)) return false;
 		const periodic = snapshot.fft === true;
@@ -206,6 +207,17 @@
 			!matchesShape(state.market, shapes.market) || !matchesShape(state.galaxy, shapes.galaxy) ||
 			!Array.isArray(state.colonies) ||
 			!state.colonies.every(colony => matchesShape(colony, shapes.colony))) return false;
+		if (state.auction !== undefined && state.auction !== null) {
+			const a = state.auction;
+			if (typeof a !== 'object' || Array.isArray(a) ||
+				typeof a.active !== 'boolean' || typeof a.done !== 'boolean' ||
+				!Array.isArray(a.queue) || !Array.isArray(a.lots) ||
+				!Array.isArray(a.history)) return false;
+			if (!Array.isArray(a.passed) &&
+				(!a.passed || a.passed.a !== 'Uint8Array' || !Array.isArray(a.passed.d))) {
+				return false;
+			}
+		}
 		const homes = new Set();
 		const allowNoHq = snapshot.rule === GravityGame.RULE_CAREER_ADV ||
 			snapshot.startMode === GravityGame.START_SPACE ||

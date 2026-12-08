@@ -206,6 +206,24 @@ function setTradeView(next) {
 	applyTradeView();
 }
 
+function onAuctionToggleChange() {
+	if (careerInputLocked() || replay.on) {
+		if (expAuctionEl) expAuctionEl.checked = Boolean(game.auction);
+		return;
+	}
+	const want = Boolean(expAuctionEl && expAuctionEl.checked);
+	if (want === Boolean(game.auction)) return;
+	game.auction = want;
+	saveSetting('auction', want);
+	if (game.on && careerRule()) {
+		cancelCareerPlanning();
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	} else {
+		syncSeedUrl();
+	}
+	refreshPresetUi();
+}
+
 function onExplorerRosterChange() {
 	if (careerInputLocked() || replay.on) {
 		if (expExplorerEl) expExplorerEl.checked = game.explorerRoster;

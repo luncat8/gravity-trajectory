@@ -363,6 +363,7 @@ function claimTag(owner) {
 	if (owner === GravityGame.OWNER_CAPITAL) return 'imperial';
 	if (owner === GravityGame.OWNER_REBEL) return 'rebels';
 	if (owner === GravityGame.OWNER_EMPTY) return 'uninhabited';
+	if (owner === GravityGame.OWNER_STAR) return 'lone star';
 	if (owner < 0) return 'commercial';
 	return owner === 0 ? 'YOU' : RIVAL_TAGS[owner - 1];
 }

@@ -247,6 +247,11 @@ function refreshCareerPanel() {
 	}
 	if (careerTagEl) careerTagEl.textContent = careerTagText();
 	fillCareerPlanets(career);
+	if (careerAuctionEl) {
+		const aHtml = auctionBlockHtml(career);
+		careerAuctionEl.hidden = aHtml === '';
+		careerAuctionEl.innerHTML = aHtml;
+	}
 	if (careerFleetEl) {
 		careerFleetEl.hidden = false;
 		careerFleetEl.innerHTML = fleetBlockHtml(career);
@@ -786,6 +791,15 @@ function careerAct(data) {
 		Number(data.slot) === GravityGame.COMPETE_SLOT;
 	if (careerWaitBusy() || activeSim().status === STATUS_FLYING ||
 		(turret.pending && !sportSlotAct)) return;
+	if (act === 'auctionBid' || act === 'auctionBuy' ||
+		act === 'auctionSettle' || act === 'auctionClose' ||
+		act === 'auctionPreview') {
+		return handleAuctionAct(career, data);
+	}
+	if (careerAuctionActive()) {
+		careerNotice('finish or pass the planet rights auction before starting career operations');
+		return false;
+	}
 	if (act === 'wait') return waitCareer();
 	if (career.arrested) {
 		const left = Math.max(0, Math.round((career.arrestUntilStep - game.clockSteps) * DT));

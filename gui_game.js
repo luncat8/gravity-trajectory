@@ -302,7 +302,9 @@ function startCareerRun(seed) {
 	/* 0.7.47 WS4: the opening seat search is a resumable walk. Run it
 	 * synchronously for the synchronous budget; a roster that cannot be
 	 * seated fairly inside it becomes the planning state instead. */
-	const startMode = careerAdvRule() ? GravityGame.START_AUCTION : game.startMode;
+	const startMode = careerAdvRule() ? GravityGame.START_AUCTION
+		: (game.startMode === GravityGame.START_CAPITAL && game.auction
+			? GravityGame.START_AUCTION : game.startMode);
 	/* a saved map seats this run from its record and skips the opening search */
 	liteArmOpening(seed);
 	if (startMode === GravityGame.START_PLANET) {
@@ -368,7 +370,9 @@ function startCareerWithPlan(plan, seed, startMode, skipSeatSearch) {
 
 /* the common tail after seats and the first career exist */
 function finishCareerStart(seed) {
-	const effStart = careerAdvRule() ? GravityGame.START_AUCTION : game.startMode;
+	const effStart = careerAdvRule() ? GravityGame.START_AUCTION
+		: (game.startMode === GravityGame.START_CAPITAL && game.auction
+			? GravityGame.START_AUCTION : game.startMode);
 	bot.onCareerTrace = recordCareerTrace;
 	bot.startCareers(game.galaxy, seed, tradeSim, effStart);
 	pinCareerStrengths();
@@ -394,6 +398,13 @@ function finishCareerStart(seed) {
 	 * carry (the test fit on a communism reset) */
 	cheatPanelAdopt();
 	cheatPanelApply();
+	initCareerAuction();
+	if (careerAuctionActive()) {
+		careerPaused = true;
+		careerPauseNow = performance.now();
+		if (scene.setFrozen) scene.setFrozen(true);
+		refreshCareerClockUi();
+	}
 	/* 0.7.47 WS4: the planning path starts the career asynchronously (after
 	 * startGame's tail), so the recording is created here — after the rivals
 	 * exist — not only in startGame. The synchronous path re-creates it right
@@ -647,6 +658,14 @@ function setPlayMode(next) {
 	 * mode picks its own default (16 vs 32 on periodic) unless explicitly set */
 	if (!hasStoredSetting('universe') || game.planetUniverse === planetUniverseDefault(game.rule)) {
 		game.planetUniverse = 0;
+	}
+	/* switching to careerAdv turns auction on by default unless stored as off */
+	if (next === RULE_CAREER_ADV && !hasStoredSetting('auction')) {
+		game.auction = true;
+		if (expAuctionEl) expAuctionEl.checked = true;
+	} else if (next === RULE_CAREER && !hasStoredSetting('auction')) {
+		game.auction = false;
+		if (expAuctionEl) expAuctionEl.checked = false;
 	}
 	cancelCareerPlanning();
 	saveSetting('mode', next);
@@ -1156,7 +1175,7 @@ function advanceCareerOneStep() {
  * lands or which trade state the bot sees on a given step. */
 function stepCareerGame(dt) {
 	applyCareerActionsDue();
-	if (careerWaitBusy() || careerPaused) { playAcc = 0; return; }
+	if (careerAuctionActive() || careerWaitBusy() || careerPaused) { playAcc = 0; return; }
 	tickTurrets();
 	playAcc = Math.min(PLAY_MAX * 0.1, playAcc + dt * playScale());
 	for (let n = 0; playAcc >= DT && n < MAX_GAME_STEPS; n++) {

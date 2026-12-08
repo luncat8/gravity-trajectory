@@ -430,7 +430,7 @@ function toggleFlightPause() {
 }
 
 function launchShot() {
-	if (careerInputLocked()) return;
+	if (careerInputLocked() || careerAuctionActive()) return;
 	if (canImpulse()) {
 		if (burnArmed) executeBurn();
 		return;

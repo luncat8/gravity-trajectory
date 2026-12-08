@@ -94,6 +94,12 @@ function refreshGameUi() {
 		expExplorerEl.disabled = experimentLock || !career || forceAdv;
 		expExplorerEl.checked = forceAdv ? true : Boolean(game.explorerRoster);
 	}
+	if (expAuctionEl) {
+		const canAuction = career && (game.rule === RULE_CAREER_ADV ||
+			game.startMode === GravityGame.START_CAPITAL);
+		expAuctionEl.disabled = experimentLock || !canAuction;
+		expAuctionEl.checked = Boolean(game.auction);
+	}
 	if (expPeriodicEl) {
 		expPeriodicEl.disabled = experimentLock || route;
 		const tip = route

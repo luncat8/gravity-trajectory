@@ -718,6 +718,7 @@ function routeOccupiedBy(planet) {
 function canAimFrom(planet) {
 	if (planet < 0) return false;
 	if (playerIsBot()) return false;
+	if (careerAuctionActive()) return false;
 	if (routeRule()) return routeOccupiedBy(planet) < 0;
 	if (maxDistRule()) {
 		/* the aim is locked to the shared start planet until the first launch */

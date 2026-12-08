@@ -598,6 +598,10 @@ function startMapRecord(record) {
 	applyRecordGifts(record);
 	game.playerCount = plannedCount;
 	game.planetUniverse = record.universe;
+	game.explorerRoster = rule === RULE_CAREER && record.er === true;
+	if (expExplorerEl) expExplorerEl.checked = game.explorerRoster;
+	game.auction = rule === RULE_CAREER_ADV ? record.au !== false : record.au === true;
+	if (expAuctionEl) expAuctionEl.checked = game.auction;
 	/* a start/field record owns its seats, so it forces a planet start; a saved
 	 * `run` record preserves its own `startMode` (e.g. `careerAdv` auction) */
 	game.startMode = record.kind === 'run' && record.startMode

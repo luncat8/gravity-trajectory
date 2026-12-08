@@ -51,7 +51,7 @@
 	 * the blob pool and RNG stream ride the run, the step stamp is live */
 	const MARKET_SKIP = ['galaxy', 'planetMask', 'planetCount', 'debris', 'debrisStep',
 		'star', 'gas', 'nonTrade'];
-	const GALAXY_SKIP = ['actors', 'market', 'period', 'phase'];
+	const GALAXY_SKIP = ['actors', 'market', 'period', 'phase', 'auction'];
 	/* a bought fleet ship (0.7.45) is saved like a rival record: the career
 	 * back-reference, the sim, the shared task board and the queued turret
 	 * are live; the flight block packs plain */
@@ -213,6 +213,11 @@
 		if (info.rule === GravityGame.RULE_CAREER && info.er === true) {
 			fields.er = true;
 		}
+		if (info.rule === GravityGame.RULE_CAREER_ADV && info.au === false) {
+			fields.au = false;
+		} else if (info.rule === GravityGame.RULE_CAREER && info.au === true) {
+			fields.au = true;
+		}
 		if (!fields.fft && (info.pg === true || info.precalc === true ||
 			(info.cargo && info.cargo.precalc))) fields.pg = true;
 		/* start-gift budgets [all, bot, human]; absent = no gifts */
@@ -334,6 +339,7 @@
 		/* the debris pool + levels (0.8.8): saved with the run so the field
 		 * resumes instead of being re-drawn; soft, not byte-to-byte */
 		if (!opts || opts.debris !== false) state.debris = GravityGame.captureDebris(info.market);
+		if (galaxy.auction) state.auction = packData(galaxy.auction);
 		return state;
 	}
 
@@ -397,6 +403,7 @@
 		}
 		const galaxy = info.galaxy;
 		unpackData(galaxy, state.galaxy, GALAXY_SKIP);
+		galaxy.auction = state.auction ? unpackData(galaxy.auction, state.auction) : null;
 		for (let i = 0; i < state.careers.length && i < galaxy.actors.length; i++) {
 			unpackData(galaxy.actors[i], state.careers[i], CAREER_SKIP);
 		}

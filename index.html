@@ -123,6 +123,7 @@
 				role="tab" aria-selected="false" aria-controls="careerSciencePanel" tabindex="-1">science</button>
 		</div>
 		<div id="careerUpgrades" role="tabpanel" aria-labelledby="careerUpgradesTab">
+			<div id="careerAuction" class="careerBlock" hidden></div>
 			<div id="careerFleet" class="careerBlock" hidden></div>
 			<label class="ctl careerPick" title="planet whose pad the shop builds on">planet
 				<select id="careerPlanet" aria-label="build planet"></select>
@@ -385,6 +386,7 @@
 		<label class="ctl" title="career only · entering a system always collects everything it has accrued since the last encounter; with this on, every step the ship stays inside also collects what regrew during that step, and predictions, the launch list and rival plans price the full stay trail."><input id="expHarvest" type="checkbox"> stay-pay · per tick</label>
 		<label class="ctl" title="career only · allow buying automatic ships that fly for the company: they share the purse, pads, owned gear and science, wear twice as fast, and keep flying when this box is off again"><input id="expFleet" type="checkbox" checked> allow automatic ships</label>
 		<label class="ctl" title="career only · apply the explorer world roster (10% 5g lone stars, 50% empty worlds, 10% gas atmospheres) inside classic career; always on in careerAdv"><input id="expExplorer" type="checkbox"> explorer roster · stars &amp; gas</label>
+		<label class="ctl" title="career only · pre-start planet rights auction on settled worlds while paused at Capital; on by default in careerAdv, or opt-in on Capital starts in classic career"><input id="expAuction" type="checkbox"> planet rights auction</label>
 		<label id="expPeriodicLabel" class="ctl" title="toroidal wrap on a 3200×2000 world: edges wrap seamlessly with no exit, 4× planet roster (up to 192 worlds), half well strength (×0.50), static planet field solved on a 512×256 FFT grid (&amp;fft=1); remembered in local storage"><input id="expPeriodic" type="checkbox"> periodic · FFT</label>
 		<div id="giftBlock" class="giftBlock">
 			<div class="giftHead"><span>start gifts</span><label title="show a sample draw at these budgets · never what a company actually gets"><input id="giftPeek" type="checkbox"> 👀 example</label></div>
@@ -627,7 +629,6 @@
 <script src="orbit_science.js"></script>
 <script src="orbit_tech.js"></script>
 <script src="planet_gravity.js"></script>
-<script src="explorer_roster.js"></script>
 <script src="gravity_grid.js"></script>
 <script src="gravity_sim.js"></script>
 <script src="gravity_game.js"></script>
@@ -649,7 +650,9 @@
 <script src="game_departure.js"></script>
 <script src="game_legs.js"></script>
 <script src="game_career.js"></script>
+<script src="game_auction.js"></script>
 <script src="game_flight.js"></script>
+<script src="explorer_scan.js"></script>
 <script src="gravity_bot.js"></script>
 <script src="bot_setup.js"></script>
 <script src="bot_trace.js"></script>
@@ -694,6 +697,7 @@
 <script src="gui_cheat.js"></script>
 <script src="gui_hud_game.js"></script>
 <script src="gui_world.js"></script>
+<script src="gui_auction.js"></script>
 <script src="gui_career.js"></script>
 <script src="gui_predict.js"></script>
 <script src="gui_hud_text.js"></script>

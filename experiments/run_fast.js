@@ -128,6 +128,7 @@ const SLOW = [
 	['space_weather_view_test.js', 6],
 	['settings_presets_test.js', 9],
 	['career_adv_phase1_test.js', 6],
+	['explorer_auction_test.js', 12],
 	['maxdist_mode_test.js', 4],
 	['maxdist_cleanup_test.js', 4],
 	['career_departure_test.js', 85],

@@ -120,6 +120,7 @@ function frame(now) {
 	/* a paused or freshly loaded career reads the current OBS ranges too */
 	if (game.on) GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	tickCareerPlanning();
+	tickExplorerAuction(dt);
 	/* the classic precalc law: no physics until every live grid is ready */
 	let fieldReady = pumpPrecalc(PRECALC_FRAME_MS);
 	if (game.on && fieldReady) stepGame(now, dt);

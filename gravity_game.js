@@ -36,6 +36,7 @@
 		'game_departure.js',   // leg probe, arrival mass/charge, departure solvency
 		'game_legs.js',        // two-leg quests: impact ways, pair slots, careerLegPlan
 		'game_career.js',      // create/reset/start a company, placement, stats, end
+		'game_auction.js',     // pre-start planet rights auction & starter EMC-1 awards
 		'game_flight.js',      // flights, landing settlement, evacuation ride
 	];
 
