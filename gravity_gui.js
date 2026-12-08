@@ -236,6 +236,7 @@ const tradeCanvas = $('c');
 const modeTagEl = $('modeTag');
 const modeEls = [
 	[RULE_CAREER, $('modeCareer')],
+	[RULE_CAREER_ADV, $('modeCareerAdv')],
 	[PLAY_LAB, $('modeLab')],
 	[RULE_TOUR, $('modeTour')],
 	[RULE_ROUTE, $('modeRoute')],

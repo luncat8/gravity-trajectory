@@ -159,4 +159,17 @@ const { loadPage } = require('./dom_stub.js');
 	assert.match(ctx.location.search, /\ber=1\b/, 'URL preserves er=1');
 }
 
+/* 3. The visible careerAdv mode radio is wired to the same mode transition. */
+{
+	const page = loadPage({ search: '?mode=lab&seed=42' });
+	assert.strictEqual(page.context.GravityScene.playMode(), 'lab');
+	page.choose('modeCareerAdv');
+	assert.strictEqual(page.context.GravityScene.playMode(), 'careerAdv',
+		'choosing the careerAdv radio starts explorer career');
+	assert.strictEqual(page.context.GravityScene.periodic(), true,
+		'careerAdv radio enables its wrapped FFT world');
+	assert.strictEqual(page.context.eval('game.career.hq'), -1,
+		'careerAdv radio uses the Capital auction opening');
+}
+
 console.log('CAREER ADV PHASE 1 TEST OK');
