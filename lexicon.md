@@ -192,6 +192,7 @@ disagree; see [problem terms](#problem-terms)).
 Terms defined only in design documents; nothing below is implemented.
 
 - **careerAdv** — a 32-planet career with FFT wrap, half-empty worlds, gas atmosphere, an auction and a hidden map · `drafts/adv-explorer-career.md` · `0.8.21-plan-explorer-career.md` · `planned`
+- **fog of war (reveal, revealed bodies)** — a company's permanent knowledge of bodies for the human view: the Capital, its pads (+`R_BASE` sensor circles), its landed planet, ship circles (`R_BASE × obsReach`) and the HQ radar (`R_RADAR`); physics never reads it · `R_BASE` 260 px, `R_RADAR` 750 px · `explorer_fog.js` `revealCompany`, `revealShip` · `code` (model only, not wired into the page yet) · `0.8.21-plan-explorer-career.md` §4
 - **fuel collector** — gas-atmosphere fuel collection in flight · 20–30 cr, 20 % of an FT-1 fill per fly-through · `drafts/fuel-collector.md` · `0.8.21-plan-explorer-career.md` §5 · `planned`
 - **ship battery** — a ship battery at 10× less capacity than a pad battery, with solar and transfer variants · `drafts/new/battery-on-ship.md` · `draft`
 - **OBS-0.5 satellite** — a half-power observation satellite · `drafts/observation-satellite.md` · `0.8.21-plan-explorer-career.md` · `planned`

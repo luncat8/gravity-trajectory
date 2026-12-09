@@ -51,6 +51,7 @@ const FAST = [
 	['precalc_page_test.js', 1],
 	['periodic_sim_test.js', 0.5],
 	['explorer_roster_test.js', 0.5],
+	['explorer_fog_test.js', 0.1],
 	['periodic_roster_test.js', 10],
 	['launch_reason_test.js', 0.2],
 	['comms_facts_test.js', 0.4],

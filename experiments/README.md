@@ -106,6 +106,8 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 | a part boundary of `GravityGame`/`GravityBot`/`CommsCopy`: an import line, a publish list, `PARTS`, a new part | `parts_test` (each core's `PARTS` in `index.html` order, every import published earlier, every `inner.name` published, Node and page assembly give the same keys), then the area test |
 | `gravity_gui`/`gui_*.js` page state | the one page test for the area (`politics_gui_test`, `obs_fragile_gui_test`, `career_pause_test`, `profit_monotonic_test`, …) |
 | saved maps: `saved_map.js`, `gui_maps.js`, the `?map=` boot, the map picker | `saved_map_test` |
+| Explorer candidate scan and planet rights auction: `explorer_scan.js`, `game_auction.js`, `gui_auction.js` | `explorer_auction_test` (scan slicing, auction clock, replays) |
+| fog of war reveal model: `explorer_fog.js` | `explorer_fog_test` (not wired into the page yet) |
 | `planet_gravity.js`, the map-generator helper page (`map_gen.js`, `map_fields.js`) | `map_gen_test` |
 | compact career playback and bot history | `career_actions_test`, `career_history_seed_test` (handover), `career_evacuation_test` (reported P8 returns and tow); to investigate a pasted replay, `replay_inspect.js <file> [--at=STEP] [--log]` prints the verdict, every company's state and the bot log (a tool, not a test) |
 | full career save, clipboard fallback and H calls | `career_replay_test` |
