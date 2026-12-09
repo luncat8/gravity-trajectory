@@ -11,6 +11,7 @@
 const assert = require('assert');
 const OrbitTech = require('../orbit_tech.js');
 const ExplorerFog = require('../explorer_fog.js');
+const { loadPage } = require('./dom_stub.js');
 
 const { R_BASE, R_RADAR } = ExplorerFog;
 /* P0 Capital · P1 HQ with a pad · P2 just inside the pad's sensor · P3 just
@@ -69,5 +70,21 @@ assert.strictEqual(revealed[6], 1, 'a body inside R_RADAR of the HQ');
 assert.strictEqual(revealed[4], 0, 'P4 lies beyond the radar');
 assert.strictEqual(ExplorerFog.revealShip(revealed, field, 100, 1000, stock), 1);
 assert.strictEqual(ExplorerFog.unknownCount(revealed, field), 0, 'every body in play is known');
+
+/* Page wiring: each career starts with its Capital / landed body revealed. */
+const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+const game = page.context.GravityScene.game;
+for (let i = 0; i < game.galaxy.actors.length; i++) {
+	const company = game.galaxy.actors[i];
+	assert.strictEqual(company.revealed[company.capitalPlanet], 1, 'company ' + i + ' knows its Capital');
+	assert.strictEqual(company.revealed[company.at], 1, 'company ' + i + ' knows its landed body');
+}
+const player = game.career;
+const newlyVisited = Array.from({ length: game.market.planetMask.length }, (_, i) => i)
+	.find(p => game.market.planetMask[p] && !player.revealed[p]);
+assert.notStrictEqual(newlyVisited, undefined, 'test has an undiscovered body');
+player.at = newlyVisited;
+page.context.updateExplorerReveals();
+assert.strictEqual(player.revealed[newlyVisited], 1, 'page update records a newly landed discovery');
 
 console.log('EXPLORER FOG TEST OK · R_BASE ' + R_BASE + ' · R_RADAR ' + R_RADAR);

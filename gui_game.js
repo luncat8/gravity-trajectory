@@ -368,6 +368,42 @@ function startCareerWithPlan(plan, seed, startMode, skipSeatSearch) {
 	finishCareerStart(seed);
 }
 
+const explorerFogField = {
+	count: 0, planetX: null, planetY: null, mask: null,
+	periodic: false, width: OrbitSim.WORLD_W, height: OrbitSim.WORLD_H
+};
+
+function revealExplorerCareer(career, sim) {
+	if (!career || !career.revealed) return;
+	ExplorerFog.revealCompany(career.revealed, explorerFogField, career);
+	if (sim && sim.status === STATUS_FLYING) {
+		ExplorerFog.revealShip(career.revealed, explorerFogField,
+			sim.cargo.x, sim.cargo.y, career.ship);
+	}
+	for (let i = 0; i < career.fleet.length; i++) {
+		const ship = career.fleet[i];
+		if (ship.sim.status === STATUS_FLYING) {
+			ExplorerFog.revealShip(career.revealed, explorerFogField,
+				ship.sim.cargo.x, ship.sim.cargo.y, ship.ship);
+		}
+	}
+}
+
+function updateExplorerReveals() {
+	if (!careerAdvRule()) return;
+	const world = tradeSim.world;
+	explorerFogField.count = world.planetX.length;
+	explorerFogField.planetX = world.planetX;
+	explorerFogField.planetY = world.planetY;
+	explorerFogField.mask = planetMask;
+	explorerFogField.periodic = periodicMode;
+	for (let i = 0; i < game.galaxy.actors.length; i++) {
+		const career = game.galaxy.actors[i];
+		const sim = i === 0 ? cargoSim : bot.rivals[i - 1] && bot.rivals[i - 1].sim;
+		revealExplorerCareer(career, sim);
+	}
+}
+
 /* the common tail after seats and the first career exist */
 function finishCareerStart(seed) {
 	const effStart = careerAdvRule() ? GravityGame.START_AUCTION
@@ -399,6 +435,7 @@ function finishCareerStart(seed) {
 	cheatPanelAdopt();
 	cheatPanelApply();
 	initCareerAuction();
+	updateExplorerReveals();
 	if (careerAuctionActive()) {
 		careerPaused = true;
 		careerPauseNow = performance.now();
@@ -1135,6 +1172,7 @@ function advanceCareerOneStep() {
 		refreshGameUi();
 	}
 	advanceCareerWorld();
+	if (careerAdvRule() && game.clockSteps % 60 === 0) updateExplorerReveals();
 	if (!flying && game.career && game.career.ended === GravityGame.CAREER_OPEN) {
 		let dirtyTasks = medicSlot !== null &&
 			(medicSlot.kind !== medicKindBefore || medicSlot.patients !== medicPatientsBefore);

@@ -346,6 +346,8 @@
 			sim: null,
 			radar: false,
 			radarStamp: { steps: -1, t0: -1, vx: 0, vy: 0 },
+			/* permanent exploration discoveries; saved with the career */
+			revealed: new Uint8Array(OrbitWorld.PLANETS),
 			/* the run's active planet subset; null = every planet in play */
 			planetMask: null,
 			planetCount: OrbitWorld.CLASSIC_PLANETS,
@@ -593,6 +595,7 @@
 		career.flying = false;
 		career.stranded = false;
 		career.fragileLost = false;
+		career.revealed.fill(0);
 		/* a restart is a new company: no radar, and no stale reveal memo */
 		career.radar = false;
 		career.radarStamp.steps = -1;
