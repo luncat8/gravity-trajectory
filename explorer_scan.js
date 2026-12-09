@@ -5,7 +5,8 @@
  *
  * One shared model feeds both the auction valuation/UI and the human route
  * readout so neither runs a duplicate search. Steps run inside a caller-given
- * millisecond budget without heap allocations inside the inner fan loop.
+ * millisecond budget, checked after every ray (a slice overruns by at most
+ * one ray), without heap allocations inside the inner fan loop.
  */
 (function (root) {
 	'use strict';
@@ -31,6 +32,9 @@
 	const cache = new Map();
 	let probeSim = null;
 	let probeTrade = null;
+	/* the scan state the shared probe is built for: rebuilding its field costs
+	 * tens of ms, so a slice of the same state reuses it */
+	let probeOwner = null;
 	const probeStrengths = new Float64Array(GravitySim.MAX_BODIES);
 	const hitScratch = new Uint8Array(OrbitWorld.PLANETS);
 	const flyScratch = new Uint8Array(OrbitWorld.PLANETS);
@@ -193,7 +197,6 @@
 		let bestScore = entry.bestShot ? entry.bestShot.score : -Infinity;
 		let escapes = entry.escapeBearings;
 		let ray = entry.rayCursor || 0;
-		let raysThisSlice = 0;
 
 		while (ray < totalRays) {
 			const si = Math.floor(ray / ANGLES);
@@ -236,8 +239,7 @@
 				}
 			}
 			ray += 1;
-			raysThisSlice += 1;
-			if (deadline !== Infinity && (raysThisSlice & 1) === 0 && ray < totalRays && nowMs() >= deadline) {
+			if (deadline !== Infinity && ray < totalRays && nowMs() >= deadline) {
 				entry.escapeBearings = escapes;
 				entry.rayCursor = ray;
 				flushScratchToEntry(state, entry);
@@ -354,7 +356,9 @@
 			precalc: sim.precalc, gravityScale: gs, forceScale: fs
 		};
 		function activateProbe() {
+			if (probeOwner === state) return;
 			state.sim = ensureProbe(state.trade, probeConfig, state.strengths, state.mask);
+			probeOwner = state;
 		}
 		function targetPasses(item) {
 			return item === capitalEntry || item.g <= LIGHT_G_MAX ? state.maxPasses : 1;
@@ -400,16 +404,27 @@
 				} while (!state.done && nowMs() < deadline);
 				return state.done;
 			},
-			ensurePlanet(planet) {
+			/* `planet` has every pass it gets (or is not a candidate) */
+			complete(planet) {
 				const item = byPlanet[planet];
-				if (!item) return null;
-				const needed = targetPasses(item);
-				if (item.pass >= needed) return item;
+				return !item || item.pass >= targetPasses(item);
+			},
+			/* one budgeted slice of `planet` alone, ahead of the queue; true
+			 * once it is complete. The result does not depend on the slicing. */
+			stepPlanet(planet, budgetMs) {
+				const item = byPlanet[planet];
+				if (state.complete(planet)) return true;
+				const deadline = nowMs() + Math.max(0, budgetMs);
 				activateProbe();
-				while (item.pass < needed) {
-					scanPlanetPass(state, item, item.pass, Infinity);
+				while (scanPlanetPass(state, item, item.pass, deadline)) {
+					if (item.pass >= targetPasses(item)) return true;
+					if (nowMs() >= deadline) return false;
 				}
-				return item;
+				return false;
+			},
+			ensurePlanet(planet) {
+				state.stepPlanet(planet, Infinity);
+				return byPlanet[planet] || null;
 			},
 			drain() {
 				while (!state.done) state.step(50);
@@ -427,6 +442,7 @@
 			}
 		};
 
+		probeOwner = state;
 		cache.set(key, state);
 		if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
 		return state;
@@ -434,6 +450,7 @@
 
 	function clearCache() {
 		cache.clear();
+		probeOwner = null;
 	}
 
 	const ExplorerScan = {

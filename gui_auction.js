@@ -1,6 +1,8 @@
 /*
  * Planet rights auction UI & sliced candidate-scan driver (`0.8.21` §2 & §3):
- *   - Runs `ExplorerScan` in bounded frame slices (`<= 4 ms` per frame)
+ *   - Runs `ExplorerScan` in bounded frame slices (`<= 4 ms` per frame), open
+ *     lots first; the live opening's clock holds until its open lots are
+ *     scanned, so a bot never completes a scan inside a frame
  *   - Renders the live auction board inside `#careerAuction` during the paused opening and the running career
  *   - Handles human Bid (+0.10 / floor), Buy Now, Pass / Settle Lot, Preview
  *     best launch trajectory, and Skip / Finish Opening
@@ -129,36 +131,47 @@ function syncAuctionFreezeAfterClose() {
 	commsInvalidate();
 }
 
-function unscannedLots(auction) {
-	if (!auction || !auction.active) return 0;
-	let count = 0;
-	for (let i = 0; i < auction.lots.length; i++) {
-		const entry = explorerScanState.entryFor(auction.lots[i].planet);
-		if (entry && !entry.scanned) count += 1;
+function openLotsScanned() {
+	const auction = game.galaxy.auction;
+	for (let i = 0; explorerScanState && i < auction.lots.length; i++) {
+		if (!explorerScanState.complete(auction.lots[i].planet)) return false;
 	}
-	return count;
+	return true;
 }
 
-/* one budgeted scan slice; true when it finished scanning an open lot */
+/* one budgeted scan slice, open lots first; true when an open lot completed */
 function stepExplorerScan() {
-	if (!explorerScanState || explorerScanState.done) return false;
-	const auction = game.galaxy && game.galaxy.auction;
-	const before = unscannedLots(auction);
-	explorerScanState.step(AUCTION_SCAN_BUDGET_MS);
-	return unscannedLots(auction) < before;
+	const scan = explorerScanState;
+	if (!scan || scan.done) return false;
+	const deadline = performance.now() + AUCTION_SCAN_BUDGET_MS;
+	const auction = game.galaxy.auction;
+	let completed = false;
+	for (let i = 0; auction && auction.active && i < auction.lots.length; i++) {
+		const planet = auction.lots[i].planet;
+		if (scan.complete(planet)) continue;
+		if (scan.stepPlanet(planet, deadline - performance.now())) completed = true;
+		if (performance.now() >= deadline) return completed;
+	}
+	const rest = deadline - performance.now();
+	if (rest > 0) scan.step(rest);
+	return completed;
 }
 
 /* The frame's share of the auction: the opening runs on real seconds while
  * the career clock holds at 0 (a replay advances it to the recorded ticks
- * instead); the running career steps it in advanceCareerWorld. */
+ * instead), tick by tick and only while its open lots are scanned; the
+ * running career steps it in advanceCareerWorld. */
 function tickExplorerAuction(dtSec) {
 	if (!careerRule()) return;
 	let changed = stepExplorerScan();
 	if (careerAuctionActive() && !replay.on && !careerActionReplay.active) {
 		auctionTickCarry += dtSec * GravityGame.AUCTION_TICKS_PER_SEC;
-		const ticks = Math.floor(auctionTickCarry);
+		let ticks = Math.floor(auctionTickCarry);
 		auctionTickCarry -= ticks;
-		if (GravityGame.stepAuction(game.galaxy, ticks, auctionOptions())) changed = true;
+		const opts = auctionOptions();
+		for (; ticks > 0 && careerAuctionActive() && openLotsScanned(); ticks--) {
+			if (GravityGame.stepAuction(game.galaxy, 1, opts)) changed = true;
+		}
 		if (!careerAuctionActive()) {
 			syncAuctionFreezeAfterClose();
 			changed = true;

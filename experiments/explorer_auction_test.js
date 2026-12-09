@@ -106,6 +106,7 @@ function buildExplorerWorld(seed, universe = 32) {
 	scanSliced.step(0);
 	assert.ok(scanSliced.capital.rayCursor > 0 && scanSliced.capital.rayCursor < ExplorerScan.ANGLES * ExplorerScan.SPEEDS,
 		'zero budget yields partway through a planet, not after a whole fan');
+	assert.strictEqual(scanSliced.capital.rayCursor, 1, 'the deadline is checked after every ray');
 	const target = scanSliced.candidates[0].planet;
 	assert.deepStrictEqual(scanSliced.ensurePlanet(target).bestShot, scanDrain.entryFor(target).bestShot,
 		'on-demand completion is independent of background scan progress');
@@ -137,6 +138,22 @@ function buildExplorerWorld(seed, universe = 32) {
 		strengths: w1.strengths
 	});
 	assert.strictEqual(cached, scanSliced, 'ExplorerScan reuses cached scan');
+
+	/* One planet ahead of the queue (an open lot), sliced ray by ray */
+	const pick = e => ({ reach: e.reachable, fly: e.flybyOnly, esc: e.escapeBearings, best: e.bestShot });
+	const ahead = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: w1.sim, strengths: w1.strengths, fresh: true });
+	const lotPlanet = ahead.candidates[0].planet;
+	let raySlices = 1;
+	while (!ahead.stepPlanet(lotPlanet, 0)) raySlices++;
+	assert.strictEqual(raySlices, 2 * ExplorerScan.ANGLES * ExplorerScan.SPEEDS, 'a light planet takes two passes, one ray per zero-budget slice');
+	assert.strictEqual(ahead.complete(lotPlanet), true);
+	assert.strictEqual(ahead.complete(ahead.candidates[1].planet), false, 'only the asked planet ran ahead of the queue');
+	assert.deepStrictEqual(pick(ahead.entryFor(lotPlanet)), pick(scanDrain.entryFor(lotPlanet)),
+		'a planet sliced ahead of the queue matches the drained scan');
+	ahead.drain();
+	assert.deepStrictEqual(ahead.candidates.map(pick), scanDrain.candidates.map(pick),
+		'running one planet ahead leaves the rest of the scan unchanged');
 
 	const frozen = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
 		mask: w1.mask, sim: w1.sim, strengths: w1.strengths, fresh: true });
@@ -404,6 +421,29 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(other.context.eval('careerActionReplay.skipped'), 0, 'withdrawal replays');
 	assert.strictEqual(JSON.stringify(other.context.eval('game.galaxy.auction.history')),
 		JSON.stringify(ctx.eval('game.galaxy.auction.history')));
+}
+
+/* The live opening holds its clock until its open lots are scanned, and the
+ * frame's scan budget goes to the open lots first. */
+{
+	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const ctx = page.context;
+	/* a fresh scan, and a clock that moves 0.25 ms per read so frame budgets slice */
+	ctx.eval('ExplorerScan.clearCache(); ensureExplorerScan(true); { let fake = 0; performance.now = () => (fake += 0.25); }');
+	const scanned = () => ctx.eval('openLotsScanned()');
+	assert.strictEqual(scanned(), false, 'the fresh scan has not reached the open lots');
+	let frames = 0;
+	for (; frames < 3000 && !scanned(); frames++) {
+		page.runFrames(1, 50);
+		if (!scanned()) {
+			assert.strictEqual(ctx.eval('game.galaxy.auction.clockTicks'), 0, 'the opening holds while a lot is unscanned');
+		}
+	}
+	assert.ok(scanned() && frames > 1, 'the open lots complete over several frames: ' + frames);
+	assert.ok(ctx.eval('explorerScanState.candidates.some(c => !explorerScanState.complete(c.planet))'),
+		'the open lots ran ahead of the rest of the scan');
+	page.runFrames(1, 50);
+	assert.ok(ctx.eval('game.galaxy.auction.clockTicks') > 0, 'the opening runs once its lots are scanned');
 }
 
 /* Integer ticks: one slice, even slices and uneven slices give one auction. */
