@@ -332,7 +332,17 @@
 			searchTier: 0,
 			searchWeakest: 0,
 			searchUnmet: '',
-			searchProgress: 0
+			searchProgress: 0,
+			/* 0.8.21: planet rights auction opening */
+			auctionActive: false,
+			auctionLots: 0,
+			auctionBestPlanet: -1,
+			auctionBestBid: 0,
+			auctionBestBuy: 0,
+			auctionBestGrav: 0,
+			auctionCanBidBest: false,
+			auctionCanBuyBest: false,
+			auctionCanPass: false
 		};
 	}
 
@@ -416,6 +426,34 @@
 			? GravityGame.bribeAmount(market, at, clockSteps) : 0;
 		const bribeRot = OrbitEcon.bribeCorruption(bribeAmount);
 		const bribeAfter = OrbitEcon.clampCorruption(corruption + bribeRot);
+
+		const auction = galaxy && galaxy.auction && galaxy.auction.active ? galaxy.auction : null;
+		const auctionLots = auction && Array.isArray(auction.lots) ? auction.lots.length : 0;
+		let auctionBestLot = null;
+		if (auctionLots > 0) {
+			for (let i = 0; i < auction.lots.length; i++) {
+				const lot = auction.lots[i];
+				const nextBid = GravityGame.auctionMinNextBid(lot);
+				const ok = GravityGame.auctionBidRefusal(career, lot.planet, nextBid) === '';
+				if (!auctionBestLot) {
+					auctionBestLot = lot;
+				} else {
+					const prevOk = GravityGame.auctionBidRefusal(
+						career, auctionBestLot.planet, GravityGame.auctionMinNextBid(auctionBestLot)) === '';
+					if ((ok && !prevOk) || (ok === prevOk && lot.grav < auctionBestLot.grav - EPS)) {
+						auctionBestLot = lot;
+					}
+				}
+			}
+		}
+		const auctionBestPlanet = auctionBestLot ? auctionBestLot.planet : -1;
+		const auctionBestBid = auctionBestLot ? GravityGame.auctionMinNextBid(auctionBestLot) : 0;
+		const auctionBestBuy = auctionBestLot ? auctionBestLot.buyNowPrice : 0;
+		const auctionBestGrav = auctionBestLot ? auctionBestLot.grav : 0;
+		const auctionCanBidBest = Boolean(auctionBestLot &&
+			GravityGame.auctionBidRefusal(career, auctionBestPlanet, auctionBestBid) === '');
+		const auctionCanBuyBest = Boolean(auctionBestLot &&
+			GravityGame.auctionBidRefusal(career, auctionBestPlanet, auctionBestBuy) === '');
 
 		return Object.freeze(Object.assign(snap, {
 			careerMode: true,
@@ -527,7 +565,17 @@
 			searchHasBest: Boolean(opts.searchHasBest),
 			searchDecision: opts.searchDecision || '',
 			searchPlan: Boolean(opts.searchPlan),
-			searchCanAdvance: Boolean(opts.searchCanAdvance)
+			searchCanAdvance: Boolean(opts.searchCanAdvance),
+			auctionActive: Boolean(auction),
+			auctionLots: auctionLots,
+			auctionBestPlanet: auctionBestPlanet,
+			auctionBestBid: auctionBestBid,
+			auctionBestBuy: auctionBestBuy,
+			auctionBestGrav: auctionBestGrav,
+			auctionCanBidBest: auctionCanBidBest,
+			auctionCanBuyBest: auctionCanBuyBest,
+			auctionCanPass: Boolean(auction && !(auction.withdrawn && auction.withdrawn[career.index]) &&
+				!auction.lots.some(lot => lot.highBidder === career.index))
 		}));
 	}
 
@@ -878,6 +926,37 @@
 		'search-exhausted': Object.freeze({
 			test: s => s.searchActive && s.searchDecision === 'tier-end' && !s.searchCanAdvance,
 			why: () => ''
+		}),
+		/* 0.8.21: planet rights auction opening */
+		'auction-open': Object.freeze({
+			test: s => s.careerMode && s.auctionActive,
+			why: () => 'auction has already settled'
+		}),
+		'auction-no-hq': Object.freeze({
+			test: s => s.careerMode && s.auctionActive && s.hq < 0,
+			why: () => 'you already claimed an HQ'
+		}),
+		'auction-has-hq': Object.freeze({
+			test: s => s.careerMode && s.auctionActive && s.hq >= 0,
+			why: () => 'no HQ claimed yet'
+		}),
+		'auction-has-lot': Object.freeze({
+			test: s => s.careerMode && s.auctionActive && s.auctionBestPlanet >= 0,
+			why: () => 'no open lots remain'
+		}),
+		'auction-can-pass': Object.freeze({
+			test: s => s.auctionActive && s.auctionCanPass,
+			why: () => 'settle any leading bids first'
+		}),
+		'can-auction-bid': Object.freeze({
+			test: s => s.careerMode && s.auctionActive && s.auctionCanBidBest,
+			why: s => !s.auctionLots ? 'no open lots remain'
+				: 'purse ' + money(s.purse) + ' cannot cover ' + cost(s.auctionBestBid)
+		}),
+		'can-auction-buy': Object.freeze({
+			test: s => s.careerMode && s.auctionActive && s.auctionCanBuyBest,
+			why: s => !s.auctionLots ? 'no open lots remain'
+				: 'purse ' + money(s.purse) + ' cannot cover ' + cost(s.auctionBestBuy)
 		})
 	});
 
@@ -986,7 +1065,13 @@
 		searchUnmet: s => s.searchUnmet || 'fair',
 		searchProgress: s => whole(s.searchProgress) + '%',
 		searchPass: s => whole(s.searchTier + 1),
-		searchPay: s => s.searchPay || 'unavailable'
+		searchPay: s => s.searchPay || 'unavailable',
+		auctionLots: s => whole(s.auctionLots),
+		auctionBestTag: s => planetLabel(s.auctionBestPlanet),
+		auctionBestBid: s => cost(s.auctionBestBid),
+		auctionBestBuy: s => cost(s.auctionBestBuy),
+		auctionBestGrav: s => money(s.auctionBestGrav) + ' g',
+		starterCatapultId: () => OrbitTech.CATAPULTS[0].id
 	});
 
 	Object.assign(CommsCopy, {

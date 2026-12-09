@@ -214,7 +214,8 @@ function onAuctionToggleChange() {
 	const want = Boolean(expAuctionEl && expAuctionEl.checked);
 	if (want === Boolean(game.auction)) return;
 	game.auction = want;
-	saveSetting('auction', want);
+	const currentMode = game.on ? game.rule : selectedHelpRule();
+	saveSetting(currentMode === RULE_CAREER_ADV ? 'auctionAdv' : 'auction', want);
 	if (game.on && careerRule()) {
 		cancelCareerPlanning();
 		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);

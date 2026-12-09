@@ -641,14 +641,17 @@ function otherPlayerPaused(slot) {
 
 function refreshCareerClockUi() {
 	const allowed = pauseAllowed();
+	const auctionOpen = careerAuctionActive();
 	const slot = activeSlotIndex();
-	const held = allowed && slotPaused[slot];
+	const held = allowed && (slotPaused[slot] || auctionOpen);
 	if (careerClockBtn) {
 		careerClockBtn.hidden = !allowed;
-		careerClockBtn.disabled = careerActionReplay.active || (slotIsBot(slot) && !careerActionReplay.halted);
-		careerClockBtn.textContent = held || careerActionReplay.halted ? '▶ time' : '❚❚ time';
+		careerClockBtn.disabled = auctionOpen || careerActionReplay.active ||
+			(slotIsBot(slot) && !careerActionReplay.halted);
+		careerClockBtn.textContent = auctionOpen ? '❚❚ auction' : held || careerActionReplay.halted ? '▶ time' : '❚❚ time';
 		careerClockBtn.classList.toggle('on', held);
-		careerClockBtn.title = held ? 'Release this player’s pause (Space / P)'
+		careerClockBtn.title = auctionOpen ? 'Clock holds until the planet rights auction settles or is passed'
+			: held ? 'Release this player’s pause (Space / P)'
 			: careerPaused ? 'Waiting for other players; click to pause this player too'
 			: 'Pause this player (Space / P)';
 	}
@@ -660,8 +663,8 @@ function refreshCareerClockUi() {
 }
 
 function syncCareerPause() {
-	const next = pauseAllowed() && !careerActionReplay.active &&
-		(careerActionReplay.halted || otherPlayerPaused(-1));
+	const next = pauseAllowed() && (careerAuctionActive() ||
+		(!careerActionReplay.active && (careerActionReplay.halted || otherPlayerPaused(-1))));
 	if (careerPaused !== next) {
 		careerPaused = next;
 		playAcc = 0;
@@ -852,6 +855,7 @@ function runOver() {
 function gameLocked() {
 	if (!game.on) return false;
 	if (careerWaitBusy()) return true;
+	if (careerAuctionActive()) return true;
 	/* 0.7.47 WS4: a career still deciding its opening seat has no career
 	 * record yet — that counts as locked so panels hold during planning */
 	if (typeof GravityScene !== 'undefined' && GravityScene.careerPlanning()) return true;

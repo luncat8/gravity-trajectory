@@ -107,6 +107,7 @@ const SETTINGS_DEFS = {
 	fleet: boolField('gravity.fleet', true),
 	explorerRoster: boolField('gravity.explorerRoster', false),
 	auction: boolField('gravity.auction', false),
+	auctionAdv: boolField('gravity.auctionAdv', true),
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
 	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
 	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
@@ -150,7 +151,8 @@ const GAMEPLAY_KEYS = [
 	'mode', 'periodic', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
-	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
+	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'auctionAdv',
+	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
 ];
 
 const URL_GAME_HINT_KEYS = [
@@ -163,7 +165,7 @@ const URL_GAME_HINT_KEYS = [
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
 const PRESETS = [
 	{ id: 'career', label: 'career · standard', values: { mode: RULE_CAREER } },
-	{ id: 'careerAdv', label: 'careerAdv · explorer', values: { mode: RULE_CAREER_ADV, periodic: true, auction: true } },
+	{ id: 'careerAdv', label: 'careerAdv · explorer', values: { mode: RULE_CAREER_ADV, periodic: true, auctionAdv: true } },
 	{ id: 'career-fft', label: 'career · periodic FFT', values: { mode: RULE_CAREER, periodic: true } },
 	{ id: 'career-space', label: 'career · space start', values: { mode: RULE_CAREER, startMode: GravityGame.START_SPACE } },
 	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
@@ -310,7 +312,9 @@ function presetMatchesLive(preset) {
 	const rosterOn = Boolean(want.mode === RULE_CAREER_ADV || (expExplorerEl && expExplorerEl.checked));
 	const wantRoster = want.mode === RULE_CAREER_ADV ? true : want.explorerRoster;
 	const auctionOn = want.mode === RULE_CAREER_ADV ? game.auction !== false : Boolean(game.auction);
-	const wantAuction = want.mode === RULE_CAREER_ADV ? want.auction !== false : Boolean(want.auction);
+	const wantAuction = want.mode === RULE_CAREER_ADV
+		? (preset.values.auction !== undefined ? preset.values.auction !== false : want.auctionAdv !== false)
+		: Boolean(want.auction);
 	const startMatch = want.mode === RULE_CAREER_ADV || game.startMode === want.startMode;
 	return startMatch &&
 		corruptOn === want.permanentCorruption &&
@@ -493,7 +497,10 @@ function applyGameplaySettings(values, options = {}) {
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
 		const wantAuction = target.mode === RULE_CAREER_ADV
-			? target.auction !== false : Boolean(target.auction);
+			? (values.auction !== undefined ? values.auction !== false : target.auctionAdv !== false)
+			: Boolean(target.auction);
+		if (target.mode === RULE_CAREER_ADV) target.auctionAdv = wantAuction;
+		else target.auction = wantAuction;
 		game.auction = wantAuction;
 		if (expAuctionEl) expAuctionEl.checked = wantAuction;
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = Boolean(target.permanentCorruption);
@@ -572,7 +579,7 @@ function primeStoredGameplay() {
 		game.explorerRoster = Boolean(stored.explorerRoster);
 		if (expExplorerEl) expExplorerEl.checked = game.explorerRoster;
 		game.auction = stored.mode === RULE_CAREER_ADV
-			? (hasStoredSetting('auction') ? Boolean(stored.auction) : true)
+			? Boolean(stored.auctionAdv)
 			: Boolean(stored.auction);
 		if (expAuctionEl) expAuctionEl.checked = game.auction;
 	} finally {

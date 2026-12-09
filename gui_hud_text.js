@@ -458,6 +458,24 @@ function setEvacuationOption(career, offer, busy, evacuating) {
 }
 
 function setLaunchState(blocked, exitWarning) {
+	if (careerAuctionActive()) {
+		const auctionLots = game.galaxy && game.galaxy.auction ? game.galaxy.auction.lots.length : 0;
+		const text = 'planet auction open · ' + auctionLots + ' lot' + (auctionLots === 1 ? '' : 's');
+		if (launchState !== 2097152 || launchNote !== text) {
+			launchState = 2097152;
+			launchNote = text;
+			launchRepairCents = -1;
+			hideLaunchMenu();
+			hidePlanetActions();
+			launchRepairBtn.hidden = launchOnlyBtn.hidden = true;
+			launchButton.value = '';
+			launchButton.disabled = true;
+			launchButton.classList.remove('exitWarning', 'costly');
+			launchButton.textContent = text;
+			launchButton.title = 'Bid, buy now, or pass lots in the career auction panel before launching';
+		}
+		return;
+	}
 	if (canImpulse()) {
 		/* the impulse loop is pause-first: the context button only offers the
 		 * burn while it is armed; pause / resume uses the game clock button and Space */
@@ -666,6 +684,7 @@ function launchRideTitle(career) {
 
 function statusText() {
 	if (careerPlanning) return 'preparing the map · open H for search progress';
+	if (careerAuctionActive()) return 'planet rights auction · claim or pass lots';
 	if (!precalcFieldReady) {
 		return 'preparing gravity field · ' + Math.floor(precalcFieldProgress * 100) + ' %';
 	}

@@ -87,9 +87,16 @@ function realSecText(sec) {
 
 function refreshCareerWaitUi(career, ended) {
 	const busy = careerWaitBusy();
-	careerWaitBtn.disabled = replay.on || careerActionReplay.active || busy || ended || turret.pending ||
+	const auctionOpen = careerAuctionActive();
+	careerWaitBtn.disabled = replay.on || careerActionReplay.active || auctionOpen || busy || ended || turret.pending ||
 		activeSim().status === STATUS_FLYING;
 	careerWaitBtn.classList.toggle('on', busy);
+	if (auctionOpen) {
+		careerWaitBtn.textContent = 'wait · auction';
+		careerWaitBtn.title = 'Settle or pass the planet rights auction before advancing the game clock';
+		if (careerWaitInfoEl) careerWaitInfoEl.hidden = true;
+		return;
+	}
 	if (replay.on) {
 		careerWaitBtn.title = 'The career recording is read-only';
 		if (careerWaitInfoEl) careerWaitInfoEl.hidden = true;
@@ -750,6 +757,12 @@ function careerBuyShip() {
 function careerAct(data) {
 	if (!careerRule() || careerInputLocked()) return;
 	const act = data.act;
+	if (careerAuctionActive() && act !== 'careerTab' && act !== 'auctionBid' &&
+		act !== 'auctionBuy' && act !== 'auctionPass' && act !== 'auctionSettle' &&
+		act !== 'auctionClose' && act !== 'auctionPreview') {
+		careerNotice('finish or pass the planet rights auction before starting career operations');
+		return false;
+	}
 	if (act === 'fleetEnabled') {
 		if (replay.on || !game.career || typeof data.enabled !== 'boolean') return false;
 		expFleetEl.checked = data.enabled;
@@ -792,7 +805,7 @@ function careerAct(data) {
 	if (careerWaitBusy() || activeSim().status === STATUS_FLYING ||
 		(turret.pending && !sportSlotAct)) return;
 	if (act === 'auctionBid' || act === 'auctionBuy' ||
-		act === 'auctionSettle' || act === 'auctionClose' ||
+		act === 'auctionSettle' || act === 'auctionPass' || act === 'auctionClose' ||
 		act === 'auctionPreview') {
 		return handleAuctionAct(career, data);
 	}

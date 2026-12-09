@@ -53,17 +53,26 @@ function ensureExplorerScan(fresh) {
 	return explorerScanState;
 }
 
+function focusAuctionPanel() {
+	if (!careerAuctionActive()) return;
+	if (careerHudEl && careerHudEl.classList.contains('folded')) {
+		setPanelFold(careerFoldBtn, careerHudEl, false);
+	}
+	if (leftHudEl) leftHudEl.scrollTop = 0;
+}
+
 function initCareerAuction() {
 	explorerScanState = null;
 	if (!careerAdvRule() && !game.explorerRoster && !auctionEnabledForRun()) return;
 	const scan = ensureExplorerScan(true);
 	/* Run one fast synchronous slice so top low-G lots already carry reach
 	 * metrics on frame 0 without stalling the main thread */
-	if (scan) scan.step(6);
+	if (scan) scan.step(3.5);
 	if (!auctionEnabledForRun()) return;
 	const masks = auctionMasks();
 	const strengths = mode === MODE_PORTS ? portPlanetStrength : planetStrength;
 	GravityGame.startAuction(game.galaxy, tradeSim, planetMask, strengths, scan, masks.humanMask);
+	focusAuctionPanel();
 }
 
 function syncAuctionFreezeAfterClose() {
@@ -71,12 +80,30 @@ function syncAuctionFreezeAfterClose() {
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
 	refreshCareerClockUi();
+	commsInvalidate();
 }
 
 function tickExplorerAuction(dtSec) {
 	if (!careerRule()) return;
+	let newlyScannedOpenLot = false;
 	if (explorerScanState && !explorerScanState.done) {
+		const auction = game.galaxy && game.galaxy.auction;
+		let unScannedBefore = 0;
+		if (auction && auction.active) {
+			for (let i = 0; i < auction.lots.length; i++) {
+				const e = explorerScanState.entryFor(auction.lots[i].planet);
+				if (e && !e.scanned) unScannedBefore += 1;
+			}
+		}
 		explorerScanState.step(AUCTION_SCAN_BUDGET_MS);
+		if (unScannedBefore > 0 && auction && auction.active) {
+			let unScannedAfter = 0;
+			for (let i = 0; i < auction.lots.length; i++) {
+				const e = explorerScanState.entryFor(auction.lots[i].planet);
+				if (e && !e.scanned) unScannedAfter += 1;
+			}
+			newlyScannedOpenLot = unScannedAfter < unScannedBefore;
+		}
 	}
 	if (!careerAuctionActive() || replay.on || careerActionReplay.active) return;
 	const masks = auctionMasks();
@@ -92,7 +119,8 @@ function tickExplorerAuction(dtSec) {
 		syncAuctionFreezeAfterClose();
 	}
 	if (dtSec > 0) recordCareerAction('auctionStep', { dt: dtSec });
-	if (changed || wasActive !== game.galaxy.auction.active) {
+	if (changed || newlyScannedOpenLot || wasActive !== game.galaxy.auction.active) {
+		commsInvalidate();
 		refreshGameUi();
 		careerRecordingCapture(true);
 	} else {
@@ -140,6 +168,8 @@ function auctionBlockHtml(career) {
 		' · HQ ' + (career.hq >= 0 ? planetName(career.hq) : 'unassigned') + '</div>';
 
 	const isBotSeat = slotIsBot(career.index);
+	const canPass = !isBotSeat && !(auction.withdrawn && auction.withdrawn[career.index]) &&
+		!auction.lots.some(lot => lot.highBidder === career.index);
 	for (let i = 0; i < auction.lots.length; i++) {
 		const lot = auction.lots[i];
 		const entry = scan ? scan.entryFor(lot.planet) : null;
@@ -167,16 +197,16 @@ function auctionBlockHtml(career) {
 			(canBid ? '' : ' disabled') + '>bid ' + minBid.toFixed(2) + '</button>' +
 			'<button class="miniBtn" data-act="auctionBuy" data-planet="' + lot.planet + '"' +
 			(canBuy ? '' : ' disabled') + '>buy ' + lot.buyNowPrice.toFixed(2) + '</button>' +
-			(entry && entry.bestShot
-				? '<button class="miniBtn" data-act="auctionPreview" data-planet="' + lot.planet +
-					'" title="preview best starter EMC-1 shot from ' + planetName(lot.planet) + '">preview</button>'
-				: '') +
+			'<button class="miniBtn" data-act="auctionPreview" data-planet="' + lot.planet +
+				'" title="preview best starter EMC-1 shot from ' + planetName(lot.planet) + '">preview</button>' +
 			'</div></div>';
 	}
 
 	html += '<div class="actions">' +
 		'<button class="miniBtn" data-act="auctionSettle" title="pass on current lot(s) and resolve bot bids immediately"' +
 		(isBotSeat ? ' disabled' : '') + '>pass / settle lot</button>' +
+		'<button class="miniBtn" data-act="auctionPass" title="withdraw from remaining lots; settle your leading bids first"' +
+		(canPass ? '' : ' disabled') + '>pass remaining auction</button>' +
 		'<button class="miniBtn" data-act="auctionClose" title="award current high bids and start career clock">' +
 		'finish auction</button></div>';
 
@@ -194,13 +224,19 @@ function auctionBlockHtml(career) {
 function previewAuctionPlanet(planet) {
 	const scan = ensureExplorerScan(false);
 	if (!scan) return false;
-	const entry = scan.entryFor(planet);
+	const entry = typeof scan.ensurePlanet === 'function'
+		? scan.ensurePlanet(planet) : scan.entryFor(planet);
 	if (!entry || !entry.bestShot) {
-		careerNotice('no landed starter shot scanned yet from ' + planetName(planet));
+		careerNotice('no landed starter shot found from ' + planetName(planet));
 		return false;
 	}
 	const shot = entry.bestShot;
 	selected = planet;
+	const sim = activeSim();
+	if (sim && typeof sim.predictFull === 'function') {
+		sim.predictFull(planet, GravityGame.angleOf(shot.angleU), GravityGame.speedOf(shot.speedU),
+			Math.min(GravityGame.CAP_SECONDS, shot.steps * GravitySim.DT + 0.2));
+	}
 	careerNotice(planetName(planet) + ' starter EMC-1 best: → ' + planetName(shot.body) +
 		' · ' + Math.round(GravityGame.speedOf(shot.speedU)) + ' px/s · ' +
 		shot.flybys + ' visits');
@@ -234,6 +270,19 @@ function handleAuctionAct(career, data) {
 		recordCareerAction('act', { act, planet, amount });
 		careerNotice((act === 'auctionBuy' ? 'bought ' : 'bid on ') + planetName(planet) +
 			' · ' + amount.toFixed(2) + ' cr');
+		careerChanged();
+		return true;
+	}
+	if (act === 'auctionPass') {
+		if (!GravityGame.passAuctionPlayer(career, {
+			scan: explorerScanState, strengths, botMask: masks.botMask, humanMask: masks.humanMask
+		})) {
+			careerNotice('settle your leading bids before passing the remaining auction');
+			return false;
+		}
+		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
+		recordCareerAction('act', { act: 'auctionPass' });
+		careerNotice(careerAuctionActive() ? 'passed remaining auction' : 'auction complete · clock ready');
 		careerChanged();
 		return true;
 	}

@@ -65,7 +65,8 @@
 			cursor: 0,
 			lots: [],
 			history: [],
-			passed: []
+			passed: [],
+			withdrawn: []
 		};
 	}
 
@@ -190,6 +191,7 @@
 		auction.lots = [];
 		auction.history = [];
 		auction.passed = new Array(galaxy.actors.length).fill(false);
+		auction.withdrawn = new Array(galaxy.actors.length).fill(false);
 		refillLots(galaxy, auction, strengths, humanMask === undefined ? 1 : humanMask);
 		return auction;
 	}
@@ -263,7 +265,9 @@
 		}
 		/* Reset pass flags when new single-lot rounds open after board transition */
 		if (auction.lots.length === 0) {
-			for (let i = 0; i < auction.passed.length; i++) auction.passed[i] = false;
+			for (let i = 0; i < auction.passed.length; i++) {
+				auction.passed[i] = Boolean(auction.withdrawn && auction.withdrawn[i]);
+			}
 		}
 		if (!deferRefill) refillLots(galaxy, auction, strengths, humanMask);
 	}
@@ -272,6 +276,7 @@
 		const galaxy = career && career.galaxy;
 		const auction = galaxy && galaxy.auction;
 		if (!auction || !auction.active) return 'auction closed';
+		if (auction.withdrawn && auction.withdrawn[career.index]) return 'already passed the auction';
 		if (starWorld(career, planet) || emptyWorld(career, planet)) return 'not an auctionable planet';
 		const lot = auction.lots.find(l => l.planet === planet);
 		if (!lot) return 'planet is not on the block';
@@ -362,13 +367,15 @@
 	}
 
 	/* Deterministic bot valuation for `lot` using `ExplorerScan` + persona/seed
-	 * jitter (`0.8.21` §3). Bots keep an operating reserve after their first HQ
-	 * so they don't bankrupt themselves before t = 0, while competing briskly
-	 * for low-G well-connected worlds. */
+	 * jitter (`0.8.21` §3). Ensures `lot.planet`'s scan passes are complete on
+	 * demand so bot bids never depend on wall-clock background scan progress. */
 	function botLotMaxBid(career, lot, scan) {
 		const K = lot.floorPrice;
 		const g = lot.grav;
-		const entry = scan ? scan.entryFor(lot.planet) : null;
+		const entry = scan
+			? (typeof scan.ensurePlanet === 'function'
+				? scan.ensurePlanet(lot.planet) : scan.entryFor(lot.planet))
+			: null;
 		const reachBonus = entry
 			? Math.min(1.6, entry.settledReachCount * 0.22 + entry.flybyCount * 0.05 +
 				(entry.escapeBearings > 0 ? 0.25 : -0.8))
@@ -448,8 +455,63 @@
 		return false;
 	}
 
+	function anyHumanActionableOnBoard(galaxy, auction, humanMask) {
+		for (let s = 0; s < galaxy.actors.length; s++) {
+			if (!(humanMask & (1 << s))) continue;
+			if (auction.passed[s]) continue;
+			const actor = galaxy.actors[s];
+			for (let j = 0; j < auction.lots.length; j++) {
+				const lot = auction.lots[j];
+				if (lot.highBidder === s) return true;
+				if (auctionAvailablePurse(actor, lot.planet) + 1e-9 >= auctionMinNextBid(lot)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	function fastSettleWhenHumansIdle(galaxy, auction, scan, strengths, botMask, humanMask) {
+		if (!auction.active || auction.lots.length === 0) return false;
+		if (anyHumanActionableOnBoard(galaxy, auction, humanMask)) return false;
+		let changed = false;
+		let guard = 0;
+		while (auction.active && guard++ < 64 &&
+			stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {
+			changed = true;
+		}
+		while (auction.active && auction.lots.length > 0) {
+			if (anyHumanActionableOnBoard(galaxy, auction, humanMask)) break;
+			let subGuard = 0;
+			while (auction.active && subGuard++ < 64 &&
+				stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {}
+			if (auction.lots.length > 0) {
+				settleLot(galaxy, 0, strengths, humanMask);
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	/* Withdraw one player without forfeiting an outstanding bid. */
+	function passAuctionPlayer(career, opts) {
+		const galaxy = career && career.galaxy;
+		const auction = galaxy && galaxy.auction;
+		if (!auction || !auction.active || (auction.withdrawn && auction.withdrawn[career.index])) return false;
+		if (auction.lots.some(lot => lot.highBidder === career.index)) return false;
+		if (!auction.withdrawn) auction.withdrawn = new Array(galaxy.actors.length).fill(false);
+		auction.withdrawn[career.index] = true;
+		const humanMask = opts && opts.humanMask !== undefined ? opts.humanMask : 1;
+		const botMask = opts && opts.botMask !== undefined ? opts.botMask : ~1;
+		const strengths = opts && opts.strengths || null;
+		passAuction(career, strengths, humanMask);
+		fastSettleWhenHumansIdle(galaxy, auction, opts && opts.scan || null, strengths, botMask, humanMask);
+		return true;
+	}
+
 	/* Advance auction timers and deterministic bot bidding by `dtSec` real
-	 * seconds (independent of paused career `clockSteps`, which stays 0). */
+	 * seconds in exact event order (next bot tick vs earliest lot expiry) so
+	 * outcomes are invariant to frame slicing. */
 	function stepAuction(galaxy, dtSec, opts) {
 		const auction = galaxy && galaxy.auction;
 		if (!auction || !auction.active) return false;
@@ -457,81 +519,42 @@
 		const strengths = opts && opts.strengths ? opts.strengths : null;
 		const botMask = opts && opts.botMask !== undefined ? opts.botMask : ~1;
 		const humanMask = opts && opts.humanMask !== undefined ? opts.humanMask : 1;
-		const step = Math.max(0, Math.min(600, Number(dtSec) || 0));
-		if (step <= 0) return false;
+		let rem = Math.max(0, Math.min(600, Number(dtSec) || 0));
+		if (rem <= 0) return false;
 
 		let changed = false;
-		if (botMask) {
-			auction.botClockSec += step;
-			while (auction.active && auction.botClockSec >= AUCTION_BOT_TICK_SEC) {
-				auction.botClockSec -= AUCTION_BOT_TICK_SEC;
+		let guard = 0;
+		while (auction.active && rem > 1e-12 && guard++ < 4096) {
+			const nextBot = botMask
+				? Math.max(0, AUCTION_BOT_TICK_SEC - auction.botClockSec)
+				: Infinity;
+			let nextExp = Infinity;
+			for (let i = 0; i < auction.lots.length; i++) {
+				if (auction.lots[i].timerSec < nextExp) nextExp = auction.lots[i].timerSec;
+			}
+			nextExp = Math.max(0, nextExp);
+			const slice = Math.min(rem, nextBot, nextExp);
+			rem -= slice;
+			if (botMask) auction.botClockSec += slice;
+			for (let i = 0; i < auction.lots.length; i++) {
+				auction.lots[i].timerSec -= slice;
+			}
+			if (botMask && auction.botClockSec + 1e-11 >= AUCTION_BOT_TICK_SEC) {
+				auction.botClockSec = Math.max(0, auction.botClockSec - AUCTION_BOT_TICK_SEC);
 				if (stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) changed = true;
 			}
-		}
-
-		const expiring = [];
-		for (let i = 0; i < auction.lots.length; i++) {
-			const lot = auction.lots[i];
-			lot.timerSec -= step;
-			if (lot.timerSec <= 1e-9) expiring.push(lot);
-		}
-		for (let i = 0; i < expiring.length; i++) {
-			const idx = auction.lots.indexOf(expiring[i]);
-			if (idx >= 0) {
-				settleLot(galaxy, idx, strengths, humanMask, true);
-				changed = true;
-			}
-		}
-		if (expiring.length > 0) refillLots(galaxy, auction, strengths, humanMask);
-
-		/* If no human has any affordable bid left and all bots are done bidding
-		 * on the current board, fast-settle open lots so no one waits 300s idle */
-		if (auction.active && auction.lots.length > 0) {
-			let anyHumanCanAct = false;
-			for (let s = 0; s < galaxy.actors.length; s++) {
-				if (!(humanMask & (1 << s))) continue;
-				if (auction.passed[s]) continue;
-				const actor = galaxy.actors[s];
-				for (let j = 0; j < auction.lots.length; j++) {
-					const lot = auction.lots[j];
-					if (lot.highBidder === s) { anyHumanCanAct = true; break; }
-					if (auctionAvailablePurse(actor, lot.planet) + 1e-9 >= auctionMinNextBid(lot)) {
-						anyHumanCanAct = true;
-						break;
-					}
-				}
-				if (anyHumanCanAct) break;
-			}
-			if (!anyHumanCanAct) {
-				/* Drain remaining bot counter-bids on current board then settle */
-				let guard = 0;
-				while (auction.active && guard++ < 64 &&
-					stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {
+			if (auction.active && auction.lots.length > 0) {
+				let expired = false;
+				for (let i = 0; i < auction.lots.length;) {
+					if (auction.lots[i].timerSec > 1e-9) { i++; continue; }
+					settleLot(galaxy, i, strengths, humanMask, true);
+					expired = true;
 					changed = true;
 				}
-				while (auction.active && auction.lots.length > 0) {
-					/* Stop auto-settling if refilled lots become actionable again */
-					let humanBack = false;
-					for (let s = 0; s < galaxy.actors.length; s++) {
-						if (!(humanMask & (1 << s)) || auction.passed[s]) continue;
-						const actor = galaxy.actors[s];
-						for (let j = 0; j < auction.lots.length; j++) {
-							if (auctionAvailablePurse(actor, auction.lots[j].planet) + 1e-9 >=
-								auctionMinNextBid(auction.lots[j])) {
-								humanBack = true;
-								break;
-							}
-						}
-					}
-					if (humanBack) break;
-					let subGuard = 0;
-					while (auction.active && subGuard++ < 64 &&
-						stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {}
-					if (auction.lots.length > 0) {
-						settleLot(galaxy, 0, strengths, humanMask);
-						changed = true;
-					}
-				}
+				if (expired) refillLots(galaxy, auction, strengths, humanMask);
+			}
+			if (fastSettleWhenHumansIdle(galaxy, auction, scan, strengths, botMask, humanMask)) {
+				changed = true;
 			}
 		}
 		return changed;
@@ -577,6 +600,7 @@
 		auctionBidRefusal,
 		placeAuctionBid,
 		passAuction,
+		passAuctionPlayer,
 		settleCurrentAuctionBoard,
 		closeAuction,
 		botLotMaxBid,

@@ -16,6 +16,7 @@ const RETURN_TOW = Object.freeze({ id: 'return-tow' });
 /* 0.7.47 WS3/WS4: the unfair-roster warning and the seat-search report */
 const FAIR_ROSTER = Object.freeze({ id: 'fair-roster' });
 const FAIR_SEARCH = Object.freeze({ id: 'fair-search' });
+const AUCTION_OPEN = Object.freeze({ id: 'auction-open' });
 const commsOfferedTows = new WeakSet();
 const commsWarnedEpisodes = new WeakMap();
 
@@ -115,6 +116,20 @@ const COMMS_HANDLERS = Object.freeze({
 	},
 	'fair-load-saves'() {
 		loadFairSaveRecord(commsState.loadSaveValue);
+	},
+	'auction-bid-best'(snapshot) {
+		if (!snapshot || snapshot.auctionBestPlanet < 0) return;
+		focusAuctionPanel();
+		careerAct({ act: 'auctionBid', planet: snapshot.auctionBestPlanet });
+	},
+	'auction-buy-best'(snapshot) {
+		if (!snapshot || snapshot.auctionBestPlanet < 0) return;
+		focusAuctionPanel();
+		careerAct({ act: 'auctionBuy', planet: snapshot.auctionBestPlanet });
+	},
+	'auction-pass'() {
+		focusAuctionPanel();
+		careerAct({ act: 'auctionPass' });
 	}
 });
 
@@ -130,7 +145,7 @@ function commsFindingKey(reason, planet) {
 	if (!reason) return '';
 	if (reason === ENDGAME_WARNING) return reason.id + '|' + commsState.career.recoveryEpisode;
 	/* Keep the call stable while its live report changes. */
-	if (reason === FAIR_SEARCH) return reason.id;
+	if (reason === FAIR_SEARCH || reason === AUCTION_OPEN) return reason.id;
 	if (reason === FAIR_ROSTER) {
 		const report = rosterFairnessReport();
 		return reason.id + '|P' + report.players + '|N' + report.planets;
@@ -169,6 +184,7 @@ function commsActiveFinding(career) {
 	 * the live finding; the career's own gates do not apply yet */
 	if (careerPlanning) return FAIR_SEARCH;
 	if (career.ended !== GravityGame.CAREER_OPEN) return null;
+	if (careerAuctionActive()) return playerIsBot() ? null : AUCTION_OPEN;
 	/* WS3: an unfair roster is the finding before the run's own gates */
 	if (!rosterFairnessReport().ok) return FAIR_ROSTER;
 	if (career.recoverySteps >= GravityGame.ENDGAME_WARNING_STEPS) return ENDGAME_WARNING;
@@ -263,7 +279,7 @@ function commsTick() {
 		commsState.callKey = '';
 		commsState.callReason = null;
 		commsState.snapshotDirty = true;
-		if (commsState.open && reason === FAIR_SEARCH) commsAsk(FAIR_SEARCH.id);
+		if (commsState.open && (reason === FAIR_SEARCH || reason === AUCTION_OPEN)) commsAsk(reason.id);
 		else if (commsState.open && commsState.exchanges.length &&
 			commsState.exchanges[commsState.exchanges.length - 1].id === FAIR_SEARCH.id) {
 			commsAsk(CommsCopy.H_META_ID);
@@ -275,7 +291,7 @@ function commsTick() {
 		commsWarnedEpisodes.set(career, career.recoveryEpisode);
 		commsAsk(reason.id);
 	}
-	if (key && !commsState.open && !commsState.callKey && (reason === FAIR_SEARCH || second !== commsState.lastCallSecond) &&
+	if (key && !commsState.open && !commsState.callKey && (reason === FAIR_SEARCH || reason === AUCTION_OPEN || second !== commsState.lastCallSecond) &&
 		(reason === ENDGAME_WARNING ? unwarned :
 			reason === RETURN_TOW || (!commsState.seen[key] && !commsState.dismissed[key]))) {
 		commsState.callKey = key;
@@ -354,7 +370,7 @@ function commsOpen() {
 	if (commsState.open) return;
 	const reason = commsState.callReason;
 	const topic = careerPlanning ? FAIR_SEARCH.id : reason && (reason === RETURN_TOW || reason === ENDGAME_WARNING ||
-		reason === FAIR_SEARCH || reason === FAIR_ROSTER)
+		reason === FAIR_SEARCH || reason === FAIR_ROSTER || reason === AUCTION_OPEN)
 		? reason.id : CommsCopy.H_META_ID;
 	commsState.open = true;
 	commsState.collapsed = false;
@@ -456,6 +472,7 @@ function commsEndgameText() {
 function commsReasonText(reason) {
 	if (!reason) return '';
 	if (reason === ENDGAME_WARNING) return commsEndgameText();
+	if (reason === AUCTION_OPEN) return 'Planet auction open: bid for an HQ or pass and start at Capital.';
 	if (reason === FAIR_SEARCH) {
 		const report = seatSearchReport();
 		return 'Preparing the map · search pass ' + (report.tier + 1) + ' · ' +

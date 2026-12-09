@@ -20,6 +20,7 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
 const OrbitWorld = require('../orbit_world.js');
 const OrbitSim = require('../orbit_sim.js');
 const OrbitTech = require('../orbit_tech.js');
@@ -97,6 +98,12 @@ function buildExplorerWorld(seed, universe = 32) {
 		strengths: w1.strengths,
 		fresh: true
 	});
+	scanSliced.step(0);
+	assert.ok(scanSliced.capital.rayCursor > 0 && scanSliced.capital.rayCursor < ExplorerScan.ANGLES * ExplorerScan.SPEEDS,
+		'zero budget yields partway through a planet, not after a whole fan');
+	const target = scanSliced.candidates[0].planet;
+	assert.deepStrictEqual(scanSliced.ensurePlanet(target).bestShot, scanDrain.entryFor(target).bestShot,
+		'on-demand completion is independent of background scan progress');
 	let slices = 0;
 	while (!scanSliced.done) {
 		scanSliced.step(0.2);
@@ -106,11 +113,11 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.deepStrictEqual(
 		scanSliced.candidates.map(c => ({
 			p: c.planet, g: c.g, cap: c.speedCap,
-			reach: c.reachable, fly: c.flybyOnly, esc: c.escapeBearings
+			reach: c.reachable, fly: c.flybyOnly, esc: c.escapeBearings, best: c.bestShot
 		})),
 		scanDrain.candidates.map(c => ({
 			p: c.planet, g: c.g, cap: c.speedCap,
-			reach: c.reachable, fly: c.flybyOnly, esc: c.escapeBearings
+			reach: c.reachable, fly: c.flybyOnly, esc: c.escapeBearings, best: c.bestShot
 		})),
 		'sliced scan matches drain() bit-for-bit'
 	);
@@ -125,6 +132,24 @@ function buildExplorerWorld(seed, universe = 32) {
 		strengths: w1.strengths
 	});
 	assert.strictEqual(cached, scanSliced, 'ExplorerScan reuses cached scan');
+
+	const frozen = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: w1.sim, strengths: w1.strengths, fresh: true });
+	const frozenPlanet = frozen.candidates[0].planet;
+	const expected = scanDrain.entryFor(frozenPlanet).bestShot;
+	const otherSim = new GravitySim(w1.sim.worldW + 100, w1.sim.worldH);
+	otherSim.setPeriodic(true);
+	const otherScan = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: otherSim, strengths: w1.strengths });
+	assert.notStrictEqual(otherScan, frozen, 'different field dimensions do not share a cache entry');
+	otherScan.step(0);
+	w1.trade.step(10);
+	w1.market.star[frozenPlanet] = 1;
+	assert.deepStrictEqual(frozen.ensurePlanet(frozenPlanet).bestShot, expected,
+		'a fan keeps its initial positions and world roles when the live world changes');
+	const afterChange = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: w1.sim, strengths: w1.strengths });
+	assert.notStrictEqual(afterChange, frozen, 'time and role changes invalidate the cached scan');
 }
 
 /* 2. Buy-Now curve & Auction core mechanics (`N`-then-`1`, multi-planet EMC-1, timers) */
@@ -197,7 +222,9 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(actors[0].hq, p0, 'actor 0 HQ set to first won planet');
 	assert.strictEqual(actors[1].hq, p1, 'actor 1 HQ set to first won planet');
 	assert.strictEqual(actors[2].hq, p2, 'actor 2 HQ set to first won planet');
-	assert.strictEqual(auction.lots.length, 1, 'transitions to 1-at-a-time once every company has >= 1 planet');
+	assert.ok(auction.lots.length <= 3, 'existing lots remain open during transition');
+	GravityGame.stepAuction(galaxy, 301, { scan, strengths: w.strengths, botMask: 0, humanMask });
+	assert.strictEqual(auction.lots.length, 1, 'opens one at a time after existing lots settle');
 	/* Natural planet gravity preserved on won HQ (even if > HQ_GRAVITY_MAX elsewhere) */
 	assert.strictEqual(w.strengths[p0], GravityGame.planetGravity(42, p0));
 
@@ -241,14 +268,20 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.ok(ctx.document.getElementById('careerAuction').innerHTML.includes('planet rights auction'),
 		'auction UI block rendered in career drawer');
 
+	/* Capture a long auction slice for action replay as well as normal frame slices. */
+	ctx.eval('tickExplorerAuction(2)');
+
 	/* Human bids on top lot via careerAct, saves mid-auction, then closes auction to claim lead */
 	const firstLotPlanet = ctx.eval('game.galaxy.auction.lots[0].planet');
 	const bidOk = ctx.eval(`careerAct({ act: 'auctionBid', planet: ${firstLotPlanet} })`);
 	assert.strictEqual(bidOk, true, 'human auctionBid succeeds');
 
 	/* Save & restore mid-auction via SavedMap */
-	const midSave = ctx.eval('GravityMaps.runRecord(mapRunInfo())');
+	const midSave = ctx.eval('saveRunState()');
+	assert.ok(midSave, 'saveRunState supports an unseated auction');
 	assert.ok(midSave.state.auction && midSave.state.auction.active, 'SavedMap captures live auction');
+	assert.strictEqual(ctx.eval("careerAct({ act: 'auctionPass' })"), false,
+		'passing the auction cannot forfeit a leading bid');
 
 	assert.strictEqual(ctx.eval(`careerAct({ act: 'auctionClose' })`), true);
 	assert.strictEqual(ctx.eval('careerAuctionActive()'), false, 'auction closed');
@@ -256,7 +289,10 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(ctx.eval('game.career.pads[game.career.hq].catapult.id'), 'EMC-1');
 
 	/* Capture CareerActions log & CareerReplay movie after auction resolution */
-	const actionsText = ctx.eval('CareerActions.encode(careerActionsPayload())');
+	const payload = ctx.eval('careerActionsPayload()');
+	payload.gravity = Array.from(ctx.eval('planetBaseStrength.slice(0, 32)'));
+	assert.strictEqual(Math.max(...payload.gravity), 5, 'recorded field includes five-g stars');
+	const actionsText = ctx.CareerActions.encode(payload);
 	const snap = ctx.eval('careerRecordingSnapshot()');
 	const movie = ctx.CareerReplay.create(snap);
 	assert.strictEqual(ctx.CareerReplay.valid(movie), true, 'post-auction CareerReplay valid');
@@ -264,15 +300,19 @@ function buildExplorerWorld(seed, universe = 32) {
 	/* Replay the recorded CareerActions from scratch and verify identical HQ & purse */
 	const expectedHq = ctx.eval('game.career.hq');
 	const expectedPurse = ctx.eval('game.career.ledger.purse');
+	const expectedHistory = JSON.stringify(ctx.eval('game.galaxy.auction.history'));
 	const replayPage = loadPage({ search: '?mode=careerAdv&seed=42' });
 	const rCtx = replayPage.context;
 	const decodedActions = rCtx.CareerActions.decode(actionsText);
 	assert.ok(decodedActions, 'CareerActions decodes careerAdv auction log');
 	assert.strictEqual(rCtx.eval('startCareerActionsReplay')(decodedActions), true,
 		'startCareerActionsReplay boots careerAdv auction log');
+	assert.strictEqual(rCtx.eval('careerPaused'), true, 'replay holds the auction clock');
 	replayPage.runFrames(10, 16);
 	assert.strictEqual(rCtx.eval('careerAuctionActive()'), false);
 	assert.strictEqual(rCtx.eval('careerActionReplay.skipped'), 0, 'all auction inputs replayed');
+	assert.strictEqual(JSON.stringify(rCtx.eval('game.galaxy.auction.history')), expectedHistory,
+		'long auction slices replay identical bot and human awards');
 	assert.strictEqual(rCtx.eval('game.career.hq'), expectedHq, 'CareerActions replay reproduces won HQ');
 	assert.strictEqual(rCtx.eval('game.career.ledger.purse'), expectedPurse,
 		'CareerActions replay reproduces post-auction purse');
@@ -280,6 +320,8 @@ function buildExplorerWorld(seed, universe = 32) {
 	/* Restore mid-auction SavedMap record */
 	assert.strictEqual(rCtx.eval('startMapRecord')(midSave), true, 'restores mid-auction SavedMap');
 	assert.strictEqual(rCtx.eval('careerAuctionActive()'), true, 'restored run is back in active auction');
+	assert.strictEqual(rCtx.eval('slotPaused[0]'), midSave.state.slotPaused[0],
+		'restored auction preserves the player pause beneath the auction freeze');
 }
 
 /* 4. `?mode=careerAdv&au=0` skips auction; `?mode=career&start=capital&au=1` enables it */
@@ -294,6 +336,71 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(pageClassicAu.context.eval('careerAuctionActive()'), true,
 		'classic career + start=capital + au=1 opens planet rights auction');
 	assert.ok(pageClassicAu.context.GravityScene.shareUrl().includes('au=1'), 'shareUrl carries au=1');
+
+	const capital = loadPage({ search: '?mode=career&seed=42&start=capital' });
+	const unseatedSave = capital.context.eval('saveRunState()');
+	assert.strictEqual(unseatedSave.seats.length, capital.context.eval('slotCount()'));
+	assert.strictEqual(capital.context.eval('startMapRecord')(unseatedSave), true,
+		'an ordinary unseated Capital run can be saved and restored');
+}
+
+/* Start UX, explicit withdrawal and slice-independent bidding. */
+{
+	const markup = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+	assert.ok(markup.indexOf('id="careerAuction"') < markup.indexOf('class="careerTabs"'),
+		'auction panel appears above the career tabs');
+	const page = loadPage({ search: '?mode=careerAdv&seed=42', storage: {} });
+	const ctx = page.context;
+	ctx.eval("applyPreset('career'); setPanelFold(careerFoldBtn, careerHudEl, true); setPlayMode('careerAdv')");
+	page.runFrames(2, 16);
+	assert.strictEqual(ctx.eval('careerAuctionActive()'), true, 'classic preset does not disable explorer auction');
+	assert.strictEqual(ctx.eval("$('careerHud').classList.contains('folded')"), false);
+	assert.strictEqual(ctx.eval("$('careerAuction').hidden"), false);
+	assert.strictEqual(ctx.eval("$('helperScan').disabled && $('helperProfit').disabled"), true);
+	ctx.eval('helperStartBroad(); helperStartProfit(false)');
+	assert.strictEqual(ctx.eval('armed'), false, 'helpers cannot arm a shot during the auction');
+	assert.strictEqual(ctx.eval("careerAct({act: 'fleetEnabled', enabled: true})"), false,
+		'career operations remain locked');
+	const first = ctx.eval('game.galaxy.auction.lots[0].planet');
+	assert.strictEqual(ctx.eval("careerAct({act: 'auctionPreview', planet: " + first + "})"), true);
+	assert.ok(ctx.eval('activeSim().predCount') >= 2, 'preview produces a trajectory');
+	page.runFrames(2, 16);
+	assert.ok(ctx.eval('activeSim().predCount') >= 2, 'auction preview survives the frame loop');
+	assert.match(ctx.eval("$('launch').textContent"), /auction/i);
+	page.fireWindow('keydown', { code: 'Space', target: { tagName: 'BODY' }, preventDefault() {} });
+	assert.strictEqual(ctx.eval('careerPaused'), true, 'keyboard cannot release the auction freeze');
+	assert.strictEqual(ctx.eval('commsState.callKey'), 'auction-open');
+	assert.strictEqual(ctx.eval('CommsCopy.validateCopy().length'), 0);
+	page.click('commsButton');
+	assert.match(page.elements.get('commsAnswer').textContent, /HQ/);
+	assert.match(page.elements.get('commsAnswer').textContent, /Capital/);
+	const initialPurse = ctx.eval('game.career.ledger.purse');
+	const capital = ctx.eval('game.career.at');
+	assert.strictEqual(ctx.eval("commsRunAction('auction-pass')"), true);
+	assert.strictEqual(ctx.eval('careerAuctionActive()'), false, 'pass lets bots finish remaining lots');
+	assert.strictEqual(ctx.eval('game.career.at'), capital);
+	assert.strictEqual(ctx.eval('game.career.hq'), -1);
+	assert.strictEqual(ctx.eval('game.career.ledger.purse'), initialPurse);
+	const payload = ctx.eval('careerActionsPayload()');
+	const other = loadPage({ search: '?mode=careerAdv&seed=42' });
+	assert.strictEqual(other.context.eval('startCareerActionsReplay')(payload), true);
+	other.runFrames(2, 16);
+	assert.strictEqual(other.context.eval('careerActionReplay.skipped'), 0, 'withdrawal replays');
+	assert.strictEqual(JSON.stringify(other.context.eval('game.galaxy.auction.history')),
+		JSON.stringify(ctx.eval('game.galaxy.auction.history')));
+}
+
+{
+	function result(slices) {
+		const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+		const ctx = page.context;
+		ctx.eval('for (let i = 0; i < ' + slices + '; i++) GravityGame.stepAuction(game.galaxy, ' +
+			(20 / slices) + ', { scan: explorerScanState, strengths: planetStrength, ...auctionMasks() })');
+		return JSON.parse(ctx.eval('JSON.stringify({ lots: game.galaxy.auction.lots.map(l => ' +
+			'[l.planet, l.highBid, l.highBidder, l.bidCount, Math.round(l.timerSec * 1000000)]), ' +
+			'history: game.galaxy.auction.history, purses: game.galaxy.actors.map(a => a.ledger.purse) })'));
+	}
+	assert.deepStrictEqual(result(1), result(200), 'one large slice and many small slices yield the same auction');
 }
 
 console.log('EXPLORER AUCTION TEST OK');

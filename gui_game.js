@@ -463,7 +463,8 @@ function playFairSearchAsIs() {
  * already planning is judged: a saved-map boot or a no-HQ start owns its
  * opening, so the roster is not the deciding factor. */
 function rosterFairnessReport() {
-	if (!careerRule() || careerPlanning || game.startMode !== GravityGame.START_PLANET ||
+	if (!careerRule() || careerPlanning || game.rule === RULE_CAREER_ADV ||
+		game.explorerRoster || game.startMode !== GravityGame.START_PLANET ||
 		!tradeSim.world || !planetMask) {
 		return { ok: true, planets: planetCount, players: playerCountShown() };
 	}
@@ -659,13 +660,13 @@ function setPlayMode(next) {
 	if (!hasStoredSetting('universe') || game.planetUniverse === planetUniverseDefault(game.rule)) {
 		game.planetUniverse = 0;
 	}
-	/* switching to careerAdv turns auction on by default unless stored as off */
-	if (next === RULE_CAREER_ADV && !hasStoredSetting('auction')) {
-		game.auction = true;
-		if (expAuctionEl) expAuctionEl.checked = true;
-	} else if (next === RULE_CAREER && !hasStoredSetting('auction')) {
-		game.auction = false;
-		if (expAuctionEl) expAuctionEl.checked = false;
+	/* each career rule keeps its own auction toggle preference */
+	if (next === RULE_CAREER_ADV) {
+		game.auction = readSetting('auctionAdv');
+		if (expAuctionEl) expAuctionEl.checked = game.auction;
+	} else if (next === RULE_CAREER) {
+		game.auction = readSetting('auction');
+		if (expAuctionEl) expAuctionEl.checked = game.auction;
 	}
 	cancelCareerPlanning();
 	saveSetting('mode', next);

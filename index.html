@@ -114,6 +114,7 @@
 	</div>
 	<div id="careerBox" hidden>
 		<p id="careerReplayHint" class="runHint" hidden>Replay is read-only. Select a scoreboard row to inspect that company.</p>
+		<div id="careerAuction" class="careerBlock careerAuction" hidden></div>
 		<div class="careerTabs" role="tablist" aria-label="career sections">
 			<button id="careerUpgradesTab" class="careerTab on" data-act="careerTab" data-tab="upgrades"
 				role="tab" aria-selected="true" aria-controls="careerUpgrades">upgrades</button>
@@ -123,7 +124,6 @@
 				role="tab" aria-selected="false" aria-controls="careerSciencePanel" tabindex="-1">science</button>
 		</div>
 		<div id="careerUpgrades" role="tabpanel" aria-labelledby="careerUpgradesTab">
-			<div id="careerAuction" class="careerBlock" hidden></div>
 			<div id="careerFleet" class="careerBlock" hidden></div>
 			<label class="ctl careerPick" title="planet whose pad the shop builds on">planet
 				<select id="careerPlanet" aria-label="build planet"></select>

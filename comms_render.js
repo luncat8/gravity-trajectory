@@ -138,6 +138,7 @@
 		/* 0.7.47 WS4/WS3: the opening search and an unfair roster outrank the
 		 * run's own gates while they are the live finding */
 		if (snapshot.searchActive) return 'fair-search';
+		if (snapshot.auctionActive) return 'auction-open';
 		if (snapshot.rosterOk === false) return 'fair-roster';
 		if (snapshot.returnTow) return 'return-tow';
 		if (snapshot.reasons.length > 0) return 'leave';

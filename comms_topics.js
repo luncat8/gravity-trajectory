@@ -103,6 +103,27 @@
 			when: 'search-active',
 			enabled: 'search-active',
 			costly: false
+		}),
+		'auction-bid-best': Object.freeze({
+			id: 'auction-bid-best',
+			label: 'bid {auctionBestTag} · {auctionBestBid}',
+			when: 'auction-has-lot',
+			enabled: 'can-auction-bid',
+			costly: true
+		}),
+		'auction-buy-best': Object.freeze({
+			id: 'auction-buy-best',
+			label: 'buy now {auctionBestTag} · {auctionBestBuy}',
+			when: 'auction-has-lot',
+			enabled: 'can-auction-buy',
+			costly: true
+		}),
+		'auction-pass': Object.freeze({
+			id: 'auction-pass',
+			label: 'pass remaining auction',
+			when: 'auction-open',
+			enabled: 'auction-can-pass',
+			costly: false
 		})
 	});
 
@@ -609,6 +630,42 @@
 			refWhen: null,
 			chips: Object.freeze([]),
 			actions: Object.freeze(['fair-play-as-is', 'fair-load-saves'])
+		}),
+
+		/* 0.8.21: planet rights auction opening advisory */
+		'auction-open': Object.freeze({
+			id: 'auction-open',
+			ask: 'planet auction?',
+			rank: 1,
+			when: 'auction-open',
+			steps: Object.freeze(['non-career', 'career-ended']),
+			lines: Object.freeze([
+				Object.freeze({
+					text: 'Planet rights auction is open ({auctionLots} active lots) while the career clock holds. Purse: {purse}.',
+					when: 'auction-open'
+				}),
+				Object.freeze({
+					text: 'Consider bidding on a low-gravity planet as your HQ; preview its starter routes first: winning installs a full-battery {starterCatapultId} rail; your ship stays at Capital.',
+					when: 'auction-no-hq'
+				}),
+				Object.freeze({
+					text: 'HQ claimed on {hqTag} ({padCount} pads). Keep spare credits for repairs, fees and upgrades, or pass the remaining lots to start flying.',
+					when: 'auction-has-hq'
+				}),
+				Object.freeze({
+					text: 'Lowest-gravity open lot: {auctionBestTag} ({auctionBestGrav}) · next bid {auctionBestBid} · buy now {auctionBestBuy}. Inspect all open lots in the career auction panel on the left.',
+					when: 'auction-has-lot'
+				}),
+				Object.freeze({
+					text: 'If you pass every lot, your ship starts on {planetTag} and can build an HQ later.',
+					when: 'auction-no-hq'
+				})
+			]),
+			lookAhead: Object.freeze([]),
+			ref: Object.freeze([]),
+			refWhen: null,
+			chips: Object.freeze([]),
+			actions: Object.freeze(['auction-bid-best', 'auction-buy-best', 'auction-pass'])
 		})
 	});
 

@@ -214,6 +214,7 @@ function mapRunInfo() {
 		chars: game.chars || null,
 		fft: periodicMode,
 		er: Boolean(game.explorerRoster),
+		au: Boolean(game.auction),
 		pg: cargoSim.precalc,
 		startMode: game.startMode,
 		rate: scene.trade.speed,
@@ -242,12 +243,12 @@ function mapRunInfo() {
 	};
 }
 
-function mapsReady(what) {
+function mapsReady(what, allowUnseated = false) {
 	if (!game.on || !careerRule()) {
 		mapNotice('a career run is needed to ' + what);
 		return false;
 	}
-	if (!game.galaxy.mapSeats || game.galaxy.mapSeats.length === 0) {
+	if (!allowUnseated && (!game.galaxy.mapSeats || game.galaxy.mapSeats.length === 0)) {
 		mapNotice('this run has no planned opening to ' + what);
 		return false;
 	}
@@ -310,13 +311,15 @@ function careerAtRest() {
 }
 
 function saveRunState() {
-	if (!mapsReady('save its state')) return null;
+	if (!mapsReady('save its state', true)) return null;
 	const why = careerAtRest();
 	if (why) {
 		mapNotice('cannot save: ' + why);
 		return null;
 	}
 	const record = GravityMaps.runRecord(mapRunInfo());
+	if (record.seats.length === 0) record.seats = record.state.careers.map(career => career.hq);
+	record.state.slotPaused = slotPaused.slice(0, slotCount());
 	const index = mapAppend(record);
 	return mapSaved(record, index);
 }
@@ -367,7 +370,9 @@ function applyRunRecord(record) {
 		playAcc = record.state.page.playAcc || 0;
 		playerBotSyncNeeded = record.state.page.sync === true;
 	}
-	for (let s = 0; s < slotCount(); s++) slotPaused[s] = false;
+	for (let s = 0; s < slotCount(); s++) {
+		slotPaused[s] = Boolean(record.state.slotPaused && record.state.slotPaused[s]);
+	}
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
 	/* the restored pads and HQs decide the field, not the fresh run's defaults */
@@ -385,7 +390,19 @@ function applyRunRecord(record) {
 		bot.attachFleet(game.career, tradeSim);
 		if (expFleetEl) expFleetEl.checked = game.career.fleetUnlocked;
 	}
+	if (careerAdvRule() || game.explorerRoster || careerAuctionActive()) {
+		/* The saved field can differ from the fresh run that was started to load it. */
+		explorerScanState = null;
+		ensureExplorerScan(false);
+		focusAuctionPanel();
+	}
+	if (careerAuctionActive()) {
+		careerPaused = true;
+		careerPauseNow = performance.now();
+		if (scene.setFrozen) scene.setFrozen(true);
+	}
 	dirty = true;
+	commsInvalidate();
 	refreshCareerClockUi();
 	refreshGameUi();
 	refreshSelected();

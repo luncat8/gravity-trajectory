@@ -257,9 +257,11 @@ function validCareerActions(data) {
 		const needed = Math.max(universe, maxActive + 1);
 		if (!Array.isArray(data.gravity) || data.gravity.length < needed ||
 			data.gravity.length > cap) return false;
+		const maxG = Math.max(PlanetGravity.MAX,
+			typeof ExplorerRoster !== 'undefined' ? ExplorerRoster.STAR_GRAVITY : 5);
 		for (let i = 0; i < data.gravity.length; i++) {
 			const g = data.gravity[i];
-			if (!Number.isFinite(g) || g < PlanetGravity.MIN || g > PlanetGravity.MAX) return false;
+			if (!Number.isFinite(g) || g < PlanetGravity.MIN || g > maxG) return false;
 		}
 	}
 	let last = 0;
@@ -418,7 +420,7 @@ function applyCareerAction(entry) {
 	if (entry.slot >= slotCount()) return false;
 	if (entry.type !== 'controller' && entry.type !== 'cancelLaunch' && entry.slot !== activeSlotIndex()) selectSlot(entry.slot);
 	if (entry.type === 'auctionStep') {
-		if (!careerAuctionActive() || !Number.isFinite(entry.dt) || entry.dt <= 0 || entry.dt > 0.1) return false;
+		if (!careerAuctionActive() || !Number.isFinite(entry.dt) || entry.dt <= 0 || entry.dt > 600) return false;
 		const masks = auctionMasks();
 		GravityGame.stepAuction(game.galaxy, entry.dt, {
 			scan: explorerScanState, strengths: mode === MODE_PORTS ? portPlanetStrength : planetStrength,

@@ -85,15 +85,25 @@
 		return Math.hypot(dx, dy);
 	}
 
-	function makeKey(seed, periodic, mask, strengths, gs, fs) {
+	function makeKey(seed, periodic, mask, strengths, gs, fs, tradeT, market, sourceSim) {
 		let h = Math.imul((seed >>> 0) ^ (periodic ? 0x9e37 : 0x1357), 0x01000193) >>> 0;
 		h = Math.imul(h ^ Math.round(gs * 1000), 0x01000193) >>> 0;
 		h = Math.imul(h ^ Math.round(fs * 1000), 0x85ebca6b) >>> 0;
+		h = Math.imul(h ^ Math.round((tradeT || 0) * 120), 0x01000193) >>> 0;
+		if (sourceSim) {
+			h = Math.imul(h ^ Math.round(sourceSim.worldW), 0x01000193) >>> 0;
+			h = Math.imul(h ^ Math.round(sourceSim.worldH), 0x01000193) >>> 0;
+			h = Math.imul(h ^ (sourceSim.precalc ? 1 : 0), 0x01000193) >>> 0;
+		}
+		const capPlanet = market ? market.capitalPlanet : -1;
+		const arfPlanet = market ? market.arfPlanet : -1;
+		h = Math.imul(h ^ (((capPlanet + 2) << 8) ^ (arfPlanet + 2)), 0x85ebca6b) >>> 0;
 		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
 			const m = !mask || mask[p] ? 1 : 0;
 			if (!m) continue;
 			const g = strengths ? Math.round(strengths[p] * 10000) | 0 : 10000;
-			h = Math.imul(h ^ ((p + 1) * 257 + g), 0x01000193) >>> 0;
+			const role = market ? ((market.star[p] ? 1 : 0) | (market.empty[p] ? 2 : 0)) : 0;
+			h = Math.imul(h ^ ((p + 1) * 257 + g * 4 + role), 0x01000193) >>> 0;
 		}
 		return seed + ':' + (periodic ? 'p' : 'c') + ':' + (h >>> 0);
 	}
@@ -126,6 +136,7 @@
 			nearestLightDist,
 			scanned: false,
 			pass: 0,
+			rayCursor: 0,
 			reachableCount: 0,
 			settledReachCount: 0,
 			flybyCount: 0,
@@ -136,70 +147,10 @@
 		};
 	}
 
-	function scanPlanetPass(state, entry, passIndex) {
-		const sim = state.sim;
-		const market = state.market;
-		const mask = state.mask;
+	function flushScratchToEntry(state, entry) {
 		const p = entry.planet;
-		const cap = entry.speedCap;
-		if (cap < GravitySim.SPEED_MIN + 1e-9) {
-			entry.scanned = true;
-			entry.pass = passIndex + 1;
-			return;
-		}
-		hitScratch.fill(0);
-		flyScratch.fill(0);
-		for (let i = 0; i < entry.reachable.length; i++) hitScratch[entry.reachable[i]] = 1;
-		for (let i = 0; i < entry.flybyOnly.length; i++) flyScratch[entry.flybyOnly[i]] = 1;
-
-		const span = Math.max(0, cap - GravitySim.SPEED_MIN);
-		const phaseOff = passIndex === 0 ? 0 : (TAU / (ANGLES * 2));
-		let bestScore = entry.bestShot ? entry.bestShot.score : -Infinity;
-		let escapes = entry.escapeBearings;
-
-		for (let si = 0; si < SPEEDS; si++) {
-			const frac = SPEEDS === 1 ? 1 : (si + 1) / SPEEDS;
-			const speed = GravitySim.SPEED_MIN + span * (0.25 + 0.75 * frac);
-			const speedU = GravityGame.speedUnits(speed);
-			const snapSpeed = GravityGame.speedOf(speedU);
-			for (let ai = 0; ai < ANGLES; ai++) {
-				const rawAngle = (ai / ANGLES) * TAU + phaseOff;
-				const angleU = GravityGame.angleUnits(rawAngle % TAU);
-				const snapAngle = GravityGame.angleOf(angleU);
-				sim.predictFast(p, snapAngle, snapSpeed, HORIZON);
-				const endBody = sim.predReason === GravitySim.END_IMPACT ? sim.predBody : -1;
-				if (endBody !== p) escapes += 1;
-				for (let k = 0; k < sim.predLogCount; k++) {
-					const v = sim.predLogPlanet[k];
-					if (v >= 0 && v !== p && (!mask || mask[v])) flyScratch[v] = 1;
-				}
-				if (endBody >= 0 && endBody !== p && (!mask || mask[endBody])) {
-					if (!market || !market.star[endBody]) {
-						hitScratch[endBody] = 1;
-						const settled = !market || (!market.empty[endBody] && !market.star[endBody]);
-						const destG = state.strengths ? state.strengths[endBody] : 1;
-						const score = (settled ? 10 : 2) - Math.max(0, destG - 0.8) * 2.5 +
-							sim.predLogCount * 0.6 - sim.predSteps * 0.0002;
-						if (score > bestScore) {
-							bestScore = score;
-							entry.bestShot = {
-								origin: p,
-								body: endBody,
-								angleU,
-								speedU,
-								steps: sim.predSteps,
-								length: Math.round(sim.predLength),
-								flybys: sim.predLogCount,
-								settled,
-								score
-							};
-						}
-					}
-				}
-			}
-		}
-
-		entry.escapeBearings = escapes;
+		const mask = state.mask;
+		const market = state.market;
 		entry.reachable.length = 0;
 		entry.flybyOnly.length = 0;
 		let settledCount = 0;
@@ -215,24 +166,121 @@
 		entry.reachableCount = entry.reachable.length;
 		entry.settledReachCount = settledCount;
 		entry.flybyCount = entry.flybyOnly.length;
+	}
+
+	/* Returns true when `entry` finishes `passIndex`; false if interrupted by
+	 * `deadline` with `entry.rayCursor` saved so the next slice resumes cleanly. */
+	function scanPlanetPass(state, entry, passIndex, deadline) {
+		const sim = state.sim;
+		const market = state.market;
+		const mask = state.mask;
+		const p = entry.planet;
+		const cap = entry.speedCap;
+		const totalRays = SPEEDS * ANGLES;
+		if (cap < GravitySim.SPEED_MIN + 1e-9) {
+			entry.rayCursor = 0;
+			entry.scanned = true;
+			entry.pass = passIndex + 1;
+			return true;
+		}
+		hitScratch.fill(0);
+		flyScratch.fill(0);
+		for (let i = 0; i < entry.reachable.length; i++) hitScratch[entry.reachable[i]] = 1;
+		for (let i = 0; i < entry.flybyOnly.length; i++) flyScratch[entry.flybyOnly[i]] = 1;
+
+		const span = Math.max(0, cap - GravitySim.SPEED_MIN);
+		const phaseOff = passIndex === 0 ? 0 : (TAU / (ANGLES * 2));
+		let bestScore = entry.bestShot ? entry.bestShot.score : -Infinity;
+		let escapes = entry.escapeBearings;
+		let ray = entry.rayCursor || 0;
+		let raysThisSlice = 0;
+
+		while (ray < totalRays) {
+			const si = Math.floor(ray / ANGLES);
+			const ai = ray - si * ANGLES;
+			const frac = SPEEDS === 1 ? 1 : (si + 1) / SPEEDS;
+			const speed = GravitySim.SPEED_MIN + span * (0.25 + 0.75 * frac);
+			const speedU = GravityGame.speedUnits(speed);
+			const snapSpeed = GravityGame.speedOf(speedU);
+			const rawAngle = (ai / ANGLES) * TAU + phaseOff;
+			const angleU = GravityGame.angleUnits(rawAngle % TAU);
+			const snapAngle = GravityGame.angleOf(angleU);
+			sim.predictFast(p, snapAngle, snapSpeed, HORIZON);
+			const endBody = sim.predReason === GravitySim.END_IMPACT ? sim.predBody : -1;
+			if (endBody !== p) escapes += 1;
+			for (let k = 0; k < sim.predLogCount; k++) {
+				const v = sim.predLogPlanet[k];
+				if (v >= 0 && v !== p && (!mask || mask[v])) flyScratch[v] = 1;
+			}
+			if (endBody >= 0 && endBody !== p && (!mask || mask[endBody])) {
+				if (!market || !market.star[endBody]) {
+					hitScratch[endBody] = 1;
+					const settled = !market || (!market.empty[endBody] && !market.star[endBody]);
+					const destG = state.strengths ? state.strengths[endBody] : 1;
+					const score = (settled ? 10 : 2) - Math.max(0, destG - 0.8) * 2.5 +
+						sim.predLogCount * 0.6 - sim.predSteps * 0.0002;
+					if (score > bestScore) {
+						bestScore = score;
+						entry.bestShot = {
+							origin: p,
+							body: endBody,
+							angleU,
+							speedU,
+							steps: sim.predSteps,
+							length: Math.round(sim.predLength),
+							flybys: sim.predLogCount,
+							settled,
+							score
+						};
+					}
+				}
+			}
+			ray += 1;
+			raysThisSlice += 1;
+			if (deadline !== Infinity && (raysThisSlice & 1) === 0 && ray < totalRays && nowMs() >= deadline) {
+				entry.escapeBearings = escapes;
+				entry.rayCursor = ray;
+				flushScratchToEntry(state, entry);
+				return false;
+			}
+		}
+
+		entry.escapeBearings = escapes;
+		entry.rayCursor = 0;
+		flushScratchToEntry(state, entry);
 		entry.scanned = true;
 		entry.pass = passIndex + 1;
+		return true;
 	}
 
 	function create(opts) {
-		const trade = opts.trade;
-		const world = (opts.world || (trade && trade.world));
-		const market = opts.market || null;
+		const liveTrade = opts.trade;
+		const world = opts.world || (liveTrade && liveTrade.world);
+		const liveMarket = opts.market || null;
 		const mask = opts.mask || null;
 		const sourceSim = opts.sim || null;
 		const strengths = opts.strengths || null;
 		const gs = sourceSim && Number.isFinite(sourceSim.gravityScale) ? sourceSim.gravityScale : 1;
 		const fs = sourceSim && Number.isFinite(sourceSim.forceScale) ? sourceSim.forceScale : 1;
 		const periodic = Boolean(sourceSim ? sourceSim.periodic : (world && world.periodic));
-		const key = makeKey(world ? world.seed : 1, periodic, mask, strengths, gs, fs);
+		const tradeT = liveTrade && Number.isFinite(liveTrade.t) ? liveTrade.t : 0;
+		const key = makeKey(world ? world.seed : 1, periodic, mask, strengths, gs, fs, tradeT, liveMarket, sourceSim);
 		const hit = cache.get(key);
 		if (hit && !opts.fresh) return hit;
 
+		/* A sliced fan must describe one field even if the live world moves or a
+		 * colony changes while it is in progress. */
+		const trade = {
+			world, periodic: liveTrade.periodic, t: tradeT, planetCount: liveTrade.planetCount,
+			planetX: liveTrade.planetX.slice(), planetY: liveTrade.planetY.slice(),
+			planetR: liveTrade.planetR.slice(), orbitRX: liveTrade.orbitRX.slice(),
+			orbitRY: liveTrade.orbitRY.slice(), orbitTiltCos: liveTrade.orbitTiltCos.slice(),
+			orbitTiltSin: liveTrade.orbitTiltSin.slice()
+		};
+		const market = liveMarket ? {
+			capitalPlanet: liveMarket.capitalPlanet, arfPlanet: liveMarket.arfPlanet,
+			star: liveMarket.star.slice(), empty: liveMarket.empty.slice()
+		} : null;
 		const sim = ensureProbe(trade, sourceSim, strengths, mask);
 		const mass = starterShipMass();
 		const cat = OrbitTech.CATAPULTS[0];
@@ -301,6 +349,16 @@
 		});
 
 		const queue = capitalEntry ? [capitalEntry, ...candidates] : candidates.slice();
+		const probeConfig = {
+			worldW: sim.worldW, worldH: sim.worldH, periodic: sim.periodic,
+			precalc: sim.precalc, gravityScale: gs, forceScale: fs
+		};
+		function activateProbe() {
+			state.sim = ensureProbe(state.trade, probeConfig, state.strengths, state.mask);
+		}
+		function targetPasses(item) {
+			return item === capitalEntry || item.g <= LIGHT_G_MAX ? state.maxPasses : 1;
+		}
 		const state = {
 			key,
 			seed,
@@ -322,15 +380,7 @@
 				if (state.done) return true;
 				const limit = budgetMs === undefined ? 4 : budgetMs;
 				const deadline = nowMs() + Math.max(0, limit);
-				/* Re-install this scan's field in case another scan used probeSim */
-				ensureProbe(state.trade, {
-					worldW: state.sim.worldW,
-					worldH: state.sim.worldH,
-					periodic: state.sim.periodic,
-					precalc: state.sim.precalc,
-					gravityScale: gs,
-					forceScale: fs
-				}, state.strengths, state.mask);
+				activateProbe();
 				do {
 					if (state.cursor >= queue.length) {
 						state.pass += 1;
@@ -340,12 +390,26 @@
 						}
 						state.cursor = 0;
 					}
-					const item = queue[state.cursor++];
-					/* Pass 1 refines only low-G or unclaimed candidates */
-					if (state.pass > 0 && item !== capitalEntry && item.g > LIGHT_G_MAX) continue;
-					scanPlanetPass(state, item, state.pass);
+					const item = queue[state.cursor];
+					if (item.pass > state.pass || (state.pass > 0 && targetPasses(item) <= state.pass)) {
+						state.cursor += 1;
+						continue;
+					}
+					if (!scanPlanetPass(state, item, state.pass, deadline)) break;
+					state.cursor += 1;
 				} while (!state.done && nowMs() < deadline);
 				return state.done;
+			},
+			ensurePlanet(planet) {
+				const item = byPlanet[planet];
+				if (!item) return null;
+				const needed = targetPasses(item);
+				if (item.pass >= needed) return item;
+				activateProbe();
+				while (item.pass < needed) {
+					scanPlanetPass(state, item, item.pass, Infinity);
+				}
+				return item;
 			},
 			drain() {
 				while (!state.done) state.step(50);
@@ -357,7 +421,9 @@
 			progress() {
 				const total = queue.length * state.maxPasses;
 				if (total <= 0 || state.done) return 1;
-				return Math.min(1, (state.pass * queue.length + state.cursor) / total);
+				const cur = state.cursor < queue.length ? queue[state.cursor] : null;
+				const sub = cur && cur.rayCursor > 0 ? cur.rayCursor / (SPEEDS * ANGLES) : 0;
+				return Math.min(1, (state.pass * queue.length + state.cursor + sub) / total);
 			}
 		};
 

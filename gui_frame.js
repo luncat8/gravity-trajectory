@@ -184,7 +184,7 @@ function frame(now) {
 			dirty = false;
 			autoSkip = interval - 1;
 		}
-	} else if (sim.predCount > 0) {
+	} else if (sim.predCount > 0 && !careerAuctionActive()) {
 		sim.predCount = 0;
 		predGain = 0;
 	}

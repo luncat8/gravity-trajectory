@@ -259,6 +259,7 @@ function flightActionState() {
  * is blocked by that fact alone */
 function flightWhyText() {
 	if (!careerRule() || replay.on || playerIsBot()) return '';
+	if (careerAuctionActive()) return 'claim an HQ or pass lots in the career auction panel';
 	const career = playerCareer();
 	if (career.ended !== GravityGame.CAREER_OPEN) return '';
 	const sim = activeSim();
@@ -285,6 +286,7 @@ function flightStateText() {
 	const sim = activeSim();
 	const career = careerRule() ? activeCareer() : null;
 	if (replay.on) return 'replay';
+	if (careerAuctionActive()) return 'planet auction';
 	if (career && career.ended !== GravityGame.CAREER_OPEN) return 'career over';
 	if (burnArmed) return 'burn armed';
 	if (burnAiming) return 'aiming impulse';
