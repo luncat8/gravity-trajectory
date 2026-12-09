@@ -606,6 +606,12 @@ function finishCareerActionsReplay() {
 	playback.pending = [];
 	playback.expected = [];
 	if (playback.watch < slotCount()) selectSlot(playback.watch);
+	/* the recorded pause state was released so the replay could run; a
+	 * finished replay never re-enters that sharing, so its verdict stands */
+	const auction = game.galaxy && game.galaxy.auction;
+	if (auction && auction.active && auction.opening) {
+		slotPaused[playback.watch < slotCount() ? playback.watch : 0] = true;
+	}
 	syncCareerPause();
 	refreshGameUi();
 	const reached = game.clockSteps === playback.endStep;

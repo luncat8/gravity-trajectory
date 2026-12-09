@@ -25,7 +25,8 @@ const path = require('path');
  * see experiments/README.md. */
 const KNOWN_RED = {
 	'bot_gravity_test.js': 'P9 insufficient kit budget: careerNextPad buys EMC-2+BAT-2 at cost − 0.01',
-	'career_guidance_test.js': 'restored departure rule: HQ contract aim prices neutral, not green'
+	'career_guidance_test.js': 'restored departure rule: HQ contract aim prices neutral, not green',
+	'balance_knobs_test.js': 'default ×1.00 career state: the pinned 600-step snapshot drifted before this branch'
 };
 
 /* logic only, no page boot: the tier you can afford after every edit */

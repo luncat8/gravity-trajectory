@@ -222,6 +222,24 @@
 		return auction;
 	}
 
+	/* Ticks until the board next changes on its own: the earliest lot close,
+	 * or the next listing while the pool waits. The page's `wait · auction`
+	 * fast-forwards exactly this span, so an idle human never sits through a
+	 * `300 s` inactivity window; bot rounds alone are not a board event. */
+	function auctionNextEventTicks(auction) {
+		if (!auction || !auction.active) return 0;
+		let next = Infinity;
+		for (let i = 0; i < auction.lots.length; i++) {
+			const timer = Math.max(0, auction.lots[i].timerTicks);
+			if (timer < next) next = timer;
+		}
+		if (!auction.opening && auction.lots.length === 0 &&
+			auction.cursor < auction.queue.length) {
+			next = Math.min(next, Math.max(0, auction.nextLotTicks));
+		}
+		return next === Infinity ? 0 : Math.floor(next);
+	}
+
 	/* Total already committed on open lots where `actorIndex` is the high bidder */
 	function auctionCommitted(galaxy, actorIndex, excludePlanet) {
 		const auction = galaxy && galaxy.auction;
@@ -604,6 +622,7 @@
 		auctionWindowTicks,
 		createAuctionRecord,
 		startAuction,
+		auctionNextEventTicks,
 		auctionCommitted,
 		auctionAvailablePurse,
 		auctionMinNextBid,

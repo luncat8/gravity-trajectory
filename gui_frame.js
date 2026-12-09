@@ -116,7 +116,10 @@ function frame(now) {
 	const dt = Math.min(0.1, rawMs / 1000);
 	lastFrame = now;
 
-	if (careerWaitBusy()) careerWaitTick(now);
+	if (careerWaitBusy()) {
+		if (careerWaitAnim.kind === 'auction') auctionWaitTick(now);
+		else careerWaitTick(now);
+	}
 	/* a paused or freshly loaded career reads the current OBS ranges too */
 	if (game.on) GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	tickCareerPlanning();

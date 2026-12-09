@@ -2,10 +2,11 @@
  * Fog of war (`0.8.21` §4): a company's permanent body reveal for the human
  * view; physics never reads it. A body is revealed for good once it is the
  * Capital, carries one of the company's pads, is where its ship is landed,
- * or its centre comes inside a reveal circle: `R_BASE` around every owned pad
- * (the rail's built-in sensor), `R_BASE × obsReach` around every ship and
- * `R_RADAR` around the HQ with the radar facility. No allocation per call;
- * a periodic world measures by the minimum image.
+ * is listed on the planet rights auction (market information), or its centre
+ * comes inside a reveal circle: `R_BASE` around the Capital and every owned
+ * pad, `R_BASE × obsReach` around every ship and `R_RADAR` around the HQ with
+ * the radar facility. No allocation per call; a periodic world measures by the
+ * minimum image.
  *
  * `field` is the view of the bodies a call reads:
  * `{ count, planetX, planetY, mask, periodic, width, height }`.
@@ -60,10 +61,16 @@
 		return revealCircle(revealed, field, x, y, R_BASE * OrbitTech.obsReach(ship));
 	}
 
-	/* what the company knows without its ships moving: the Capital, its
-	 * landed planet, its pads and their sensor circles, the HQ radar */
+	/* what the company knows without its ships moving: the Capital and the
+	 * sensor circle it gives every company, its landed planet, its pads and
+	 * their sensor circles, the HQ radar, plus the auction lots it can bid on */
 	function revealCompany(revealed, field, career) {
-		let fresh = revealBody(revealed, field, career.capitalPlanet) + revealBody(revealed, field, career.at);
+		let fresh = revealBody(revealed, field, career.capitalPlanet);
+		if (career.capitalPlanet >= 0 && inPlay(field, career.capitalPlanet)) {
+			fresh += revealCircle(revealed, field,
+				field.planetX[career.capitalPlanet], field.planetY[career.capitalPlanet], R_BASE);
+		}
+		fresh += revealBody(revealed, field, career.at);
 		for (let p = 0; p < field.count; p++) {
 			const pad = career.pads[p];
 			if (!pad || pad.catapult === null) continue;
@@ -76,6 +83,16 @@
 		return fresh;
 	}
 
+	/* A planet on the auction board is public market information: the board
+	 * names it, so it clears under fog for every company, lot planet and its
+	 * `R_BASE` circle, the neighbourhood its own `nearest neighbor` readout
+	 * talks about. Nothing else on the board clears. */
+	function revealLot(revealed, field, planet) {
+		if (!inPlay(field, planet)) return 0;
+		return revealBody(revealed, field, planet) +
+			revealCircle(revealed, field, field.planetX[planet], field.planetY[planet], R_BASE);
+	}
+
 	/* bodies in play the company has not seen yet */
 	function unknownCount(revealed, field) {
 		let count = 0;
@@ -86,7 +103,8 @@
 	}
 
 	const ExplorerFog = {
-		R_BASE, R_RADAR, create, revealBody, revealCircle, revealShip, revealCompany, unknownCount
+		R_BASE, R_RADAR, create, revealBody, revealCircle, revealShip, revealCompany,
+		revealLot, unknownCount
 	};
 
 	if (node) module.exports = ExplorerFog;

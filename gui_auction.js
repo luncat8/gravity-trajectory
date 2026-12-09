@@ -123,7 +123,14 @@ function initCareerAuction() {
 	focusAuctionPanel();
 }
 
+/* The opening ended: the career clock starts now, so every human seat auto-
+ * pauses the way a landing does, following the `pause at landing` setting
+ * (bots never hold the clock). A finished action replay is halted instead:
+ * its verdict stands on a frozen world. */
 function syncAuctionFreezeAfterClose() {
+	if (pauseOnLanding && !careerActionReplay.active) {
+		for (let s = 0; s < slotCount(); s++) slotPaused[s] = !slotIsBot(s);
+	}
 	careerPaused = otherPlayerPaused(-1);
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
@@ -164,7 +171,11 @@ function stepExplorerScan() {
 function tickExplorerAuction(dtSec) {
 	if (!careerRule()) return;
 	let changed = stepExplorerScan();
-	if (careerAuctionActive() && !replay.on && !careerActionReplay.active) {
+	/* A halted action replay freezes its board: the recording ended inside the
+	 * opening, and the idle lot countdown would otherwise keep ticking in real
+	 * seconds under a finished verdict */
+	const haltedReplay = careerActionReplay.active || careerActionReplay.halted;
+	if (careerAuctionActive() && !replay.on && !haltedReplay) {
 		auctionTickCarry += dtSec * GravityGame.AUCTION_TICKS_PER_SEC;
 		let ticks = Math.floor(auctionTickCarry);
 		auctionTickCarry -= ticks;
@@ -312,6 +323,81 @@ function previewAuctionPlanet(planet) {
 	careerNotice(planetName(planet) + ' starter EMC-1 best: → ' + planetName(shot.body) +
 		' · ' + Math.round(GravityGame.speedOf(shot.speedU)) + ' px/s · ' +
 		shot.flybys + ' visits');
+	hudAt = -Infinity;
+	return true;
+}
+
+/* Waits for the next lot event: `wait · auction` fast-forwards the auction
+ * clock to the next board change (an earliest lot close, or the next listing
+ * while the pool waits), so an idle human never sits through a `300 s`
+ * inactivity window; the career clock stays held at 0. A fallback only exists
+ * when no lot timer can be reached (an opening with lots held at 0 ticks):
+ * then settling the board is the only way forward. */
+function auctionNextEventGoal() {
+	const auction = game.galaxy && game.galaxy.auction;
+	if (!auction || !auction.active) return null;
+	const events = GravityGame.auctionNextEventTicks(auction);
+	if (events > 0) return { kind: 'next', until: auction.clockTicks + events };
+	if (auction.lots.length > 0) return { kind: 'settle' };
+	return null;
+}
+
+/* the human releases the auction board and the bots finish the lots; the
+ * board's own `pass remaining auction` finishes its lots at once, so this
+ * fallback (no lot timer left to wait for) always settles them */
+function finishAuctionByPass() {
+	const opts = auctionOptions();
+	if (!GravityGame.settleCurrentAuctionBoard(game.galaxy, opts)) return false;
+	if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
+	recordCareerAction('act', { act: 'auctionSettle' });
+	careerNotice(careerAuctionActive() ? 'settled open lot(s)' : 'auction complete · clock ready');
+	careerChanged();
+	return true;
+}
+
+/* The eased auction fast-forward a firing frame runs; `wait · auction` starts
+ * it, and it ends on the target tick or the moment the board is no longer a
+ * held opening. The career clock is never touched. */
+function auctionWaitTick(now) {
+	const anim = careerWaitAnim;
+	if (anim === null || anim.kind !== 'auction') return;
+	/* the career clock is held by the auction itself, not by a player pause,
+	 * so this fast-forward runs while `careerPaused` stays true */
+	const dt = now - anim.last;
+	anim.last = now;
+	if (dt > 0) anim.credit += dt < WAIT_FRAME_MS ? dt : WAIT_FRAME_MS;
+	anim.credit = Math.min(anim.credit, CAREER_WAIT_MS);
+	const p = anim.credit < CAREER_WAIT_MS ? anim.credit / CAREER_WAIT_MS : 1;
+	const tick = p < 1
+		? Math.min(anim.until - 1, anim.from + Math.round(easeInOut(p) * (anim.until - anim.from)))
+		: anim.until;
+	const auction = game.galaxy && game.galaxy.auction;
+	if (auction && auction.active && auction.clockTicks < tick) {
+		if (GravityGame.stepAuction(game.galaxy, tick - auction.clockTicks, auctionOptions())) auctionDirty = true;
+	}
+	careerWaitProgress(p);
+	if (p >= 1 || !careerAuctionActive()) careerWaitFinish();
+}
+
+/* one press settles the fallback case: passing lets the bots finish the lots */
+function auctionWait() {
+	const goal = auctionNextEventGoal();
+	if (!goal) return false;
+	if (goal.kind === 'settle') return finishAuctionByPass();
+	if (careerWaitBusy()) return false;
+	careerWaitAnim = {
+		slot: activeSlotIndex(),
+		kind: 'auction',
+		from: game.galaxy.auction.clockTicks,
+		until: goal.until,
+		span: Math.max(1, goal.until - game.galaxy.auction.clockTicks),
+		pct: -1,
+		credit: 0,
+		last: performance.now()
+	};
+	careerWaitBtn.disabled = true;
+	careerWaitBtn.classList.add('on');
+	careerWaitProgress(0);
 	hudAt = -Infinity;
 	return true;
 }

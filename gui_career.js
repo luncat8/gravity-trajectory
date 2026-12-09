@@ -88,13 +88,20 @@ function realSecText(sec) {
 function refreshCareerWaitUi(career, ended) {
 	const busy = careerWaitBusy();
 	const auctionOpen = careerAuctionActive();
-	careerWaitBtn.disabled = replay.on || careerActionReplay.active || auctionOpen || busy || ended || turret.pending ||
+	const auctionWait = auctionOpen && auctionNextEventGoal() !== null;
+	careerWaitBtn.disabled = replay.on || careerActionReplay.active ||
+		(auctionOpen && !auctionWait) || busy || ended || turret.pending ||
 		activeSim().status === STATUS_FLYING;
 	careerWaitBtn.classList.toggle('on', busy);
 	if (auctionOpen) {
 		careerWaitBtn.textContent = 'wait · auction';
-		careerWaitBtn.title = 'Settle or pass the planet rights auction before advancing the game clock';
-		if (careerWaitInfoEl) careerWaitInfoEl.hidden = true;
+		careerWaitBtn.title = auctionWait
+			? 'Fast-forward the auction clock to the next lot event; the career clock stays paused'
+			: 'Settle or pass the planet rights auction before advancing the game clock';
+		if (careerWaitInfoEl) {
+			careerWaitInfoEl.hidden = true;
+			careerWaitInfoEl.textContent = '';
+		}
 		return;
 	}
 	if (replay.on) {
@@ -454,7 +461,19 @@ function careerWaitProgress(p) {
 	const pct = Math.round(p * 100);
 	if (pct === careerWaitAnim.pct) return;
 	careerWaitAnim.pct = pct;
-	const evac = careerWaitAnim.kind === 'evac';
+	const kind = careerWaitAnim.kind;
+	if (kind === 'auction') {
+		careerWaitBtn.textContent = 'auction · ' + pct + ' %';
+		if (careerWaitInfoEl) {
+			careerWaitInfoEl.hidden = false;
+			careerWaitInfoEl.className = 'careerLine dim';
+			careerWaitInfoEl.textContent = 'auction fast-forward · ' + pct + ' % · ' +
+				careerWaitAnim.span + ' auction s to the next lot event · career clock paused';
+			careerWaitInfoEl.title = 'Lot timers count up to 300 s each; this press skips to the next settle or listing';
+		}
+		return;
+	}
+	const evac = kind === 'evac';
 	careerWaitBtn.textContent = evac ? 'evacuating · ' + pct + ' %' : 'waiting · ' + pct + ' %';
 	const career = careerWaitAnim.career;
 	const pad = career.pads[careerWaitAnim.planet];
@@ -495,6 +514,18 @@ function careerWaitProgress(p) {
 function careerWaitFinish() {
 	const anim = careerWaitAnim;
 	careerWaitAnim = null;
+	if (anim.kind === 'auction') {
+		/* the auction fast-forward never moved the career clock and never owes
+		 * a landing pause: it ends on its target tick or a closed opening */
+		careerWaitBtn.classList.remove('on');
+		careerWaitBtn.disabled = false;
+		auctionDirty = true;
+		refreshGameUi();
+		careerNotice(careerAuctionActive()
+			? 'auction fast-forwarded · clock still paused'
+			: 'auction opening complete · clock ready');
+		return;
+	}
 	const career = anim.career;
 	if (pauseOnLanding && !careerActionReplay.active) setCareerPaused(true, anim.slot);
 	if (anim.kind === 'evac') {
@@ -759,7 +790,7 @@ function careerAct(data) {
 	const act = data.act;
 	if (careerAuctionActive() && act !== 'careerTab' && act !== 'auctionBid' &&
 		act !== 'auctionBuy' && act !== 'auctionPass' && act !== 'auctionSettle' &&
-		act !== 'auctionClose' && act !== 'auctionPreview') {
+		act !== 'auctionClose' && act !== 'auctionPreview' && act !== 'wait') {
 		careerNotice('finish or pass the planet rights auction before starting career operations');
 		return false;
 	}
@@ -803,6 +834,8 @@ function careerAct(data) {
 		act === 'auctionPreview') {
 		return handleAuctionAct(career, data);
 	}
+	/* while the opening holds the clock, wait fast-forwards the auction only */
+	if (act === 'wait' && careerAuctionActive()) return auctionWait();
 	/* the eased world clock owns the career for its 2 s; a queued barrel locks
 	 * ship/shop state except entering or withdrawing from the parallel race */
 	const sportSlotAct = (act === 'accept' || act === 'drop') &&

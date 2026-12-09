@@ -30,6 +30,7 @@ const OrbitTech = require('../orbit_tech.js');
 const GravitySim = require('../gravity_sim.js');
 const GravityGame = require('../gravity_game.js');
 const ExplorerScan = require('../explorer_scan.js');
+const vm = require('vm');
 const { loadPage } = require('./dom_stub.js');
 
 const TPS = GravityGame.AUCTION_TICKS_PER_SEC;
@@ -526,6 +527,71 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(auctionJson(fullReplay), auctionJson(page), 'the running-career auction replays exactly');
 	assert.strictEqual(fullReplay.context.eval('JSON.stringify(careerRecordingSnapshot().state.careers)'),
 		ctx.eval('JSON.stringify(careerRecordingSnapshot().state.careers)'), 'company states match');
+}
+
+/* Waiting out the board: `wait · auction` fast-forwards the auction clock to
+ * the next lot event (a `300 s` inactivity window is five real minutes of
+ * held career clock otherwise), the career clock never moves, the finished
+ * fast-forward is no recorded input, and a finished opening auto-pauses the
+ * human seats when `pause at landing` is on. */
+{
+	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const ctx = page.context;
+	const get = code => vm.runInContext(code, ctx);
+	page.runFrames(10, 50);
+	const goal = get('auctionNextEventGoal()');
+	const clock = get('game.galaxy.auction.clockTicks');
+	assert.strictEqual(goal.kind, 'next', 'an open lot gives a timed target');
+	assert.strictEqual(goal.until - clock, get('Math.min(...game.galaxy.auction.lots.map(l => l.timerTicks))'),
+		'the target is the earliest lot close');
+	assert.strictEqual(get("$('careerWait').disabled"), false, 'wait is enabled while the opening holds');
+	assert.strictEqual(get("$('careerWait').textContent"), 'wait · auction');
+	assert.strictEqual(get("careerAct({act: 'wait'})"), true, 'wait starts the auction fast-forward');
+	assert.strictEqual(get('careerWaitAnim.kind'), 'auction');
+	page.runFrames(2, 50);
+	assert.match(page.elements.get('careerWait').textContent, /^auction · \d+ %$/);
+	assert.match(page.elements.get('careerWaitInfo').textContent, /auction fast-forward/);
+	page.runFrames(300, 50);
+	assert.strictEqual(get('careerWaitBusy()'), false, 'the fast-forward finishes');
+	assert.strictEqual(get('game.clockSteps'), 0, 'the career clock never moved');
+	assert.ok(get('game.galaxy.auction.clockTicks') >= goal.until, 'the auction clock reached the event');
+	assert.strictEqual(ctx.eval('careerActionsPayload()').actions.filter(a => a.act === 'wait').length, 0,
+		'fast-forwarded auction time records no input');
+	assert.strictEqual(get("careerAct({act: 'auctionClose'})"), true);
+	assert.strictEqual(get('careerAuctionActive()'), false);
+	assert.strictEqual(get('careerPaused'), true, 'finishing auto-pauses the human (pause at landing on)');
+	assert.strictEqual(get('slotPaused[0]'), true);
+
+	const off = loadPage({ search: '?mode=careerAdv&seed=42', storage: { 'gravity.pauseOnLanding': '0' } });
+	const offCtx = off.context;
+	assert.strictEqual(vm.runInContext('pauseOnLanding', offCtx), false);
+	vm.runInContext("careerAct({act: 'auctionClose'})", offCtx);
+	assert.strictEqual(vm.runInContext('careerPaused', offCtx), false, 'the setting off starts the clock');
+	off.runFrames(5, 50);
+	assert.ok(vm.runInContext('game.clockSteps', offCtx) > 0, 'the career clock runs');
+}
+
+/* A recording that ended inside the opening replays to its verdict and then
+ * freezes: the idle lot countdown must not keep ticking in real seconds. */
+{
+	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const ctx = page.context;
+	page.runFrames(10, 50);
+	const mid = vm.runInContext('careerActionsPayload()', ctx);
+	assert.strictEqual(mid.steps, 0);
+	assert.ok(mid.at > 0, 'the copy in the opening carries its tick');
+	const replayPage = loadPage({ search: '?mode=lab&seed=7' });
+	const rCtx = replayPage.context;
+	assert.strictEqual(vm.runInContext('startCareerActionsReplay', rCtx)(mid), true);
+	replayPage.runFrames(4, 16);
+	assert.strictEqual(vm.runInContext('careerActionReplay.active', rCtx), false);
+	assert.match(replayPage.elements.get('careerMsg').textContent, /history matches/);
+	assert.strictEqual(vm.runInContext('careerAuctionActive()', rCtx), true, 'the recording ended inside the opening');
+	const frozen = vm.runInContext('game.galaxy.auction.clockTicks', rCtx);
+	replayPage.runFrames(60, 50);
+	assert.strictEqual(vm.runInContext('game.galaxy.auction.clockTicks', rCtx), frozen,
+		'no real-second auction tick after the verdict');
+	assert.strictEqual(vm.runInContext('careerPaused', rCtx), true, 'the verdict stands on a frozen world');
 }
 
 console.log('EXPLORER AUCTION TEST OK');

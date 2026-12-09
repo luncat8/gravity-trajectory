@@ -373,9 +373,32 @@ const explorerFogField = {
 	periodic: false, width: OrbitSim.WORLD_W, height: OrbitSim.WORLD_H
 };
 
+/* the live field and the auction board the reveal calls read; the auction
+ * clock steps before the frame draws, so every listing clears for every
+ * company at the next `updateExplorerReveals` call */
+function syncExplorerFogField() {
+	const world = tradeSim.world;
+	explorerFogField.count = world.planetX.length;
+	explorerFogField.planetX = world.planetX;
+	explorerFogField.planetY = world.planetY;
+	explorerFogField.mask = planetMask;
+	explorerFogField.periodic = periodicMode;
+	explorerFogField.width = tradeSim.worldW;
+	explorerFogField.height = tradeSim.worldH;
+	explorerFogField.auction = game.galaxy ? game.galaxy.auction : null;
+	return explorerFogField;
+}
+
 function revealExplorerCareer(career, sim) {
 	if (!career || !career.revealed) return;
 	ExplorerFog.revealCompany(career.revealed, explorerFogField, career);
+	/* every open lot is public to every company while the board runs */
+	const auction = explorerFogField.auction;
+	if (auction && auction.active) {
+		for (let i = 0; i < auction.lots.length; i++) {
+			ExplorerFog.revealLot(career.revealed, explorerFogField, auction.lots[i].planet);
+		}
+	}
 	if (sim && sim.status === STATUS_FLYING) {
 		ExplorerFog.revealShip(career.revealed, explorerFogField,
 			sim.cargo.x, sim.cargo.y, career.ship);
@@ -391,12 +414,7 @@ function revealExplorerCareer(career, sim) {
 
 function updateExplorerReveals() {
 	if (!careerAdvRule()) return;
-	const world = tradeSim.world;
-	explorerFogField.count = world.planetX.length;
-	explorerFogField.planetX = world.planetX;
-	explorerFogField.planetY = world.planetY;
-	explorerFogField.mask = planetMask;
-	explorerFogField.periodic = periodicMode;
+	syncExplorerFogField();
 	for (let i = 0; i < game.galaxy.actors.length; i++) {
 		const career = game.galaxy.actors[i];
 		const sim = i === 0 ? cargoSim : bot.rivals[i - 1] && bot.rivals[i - 1].sim;

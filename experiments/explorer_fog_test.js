@@ -38,6 +38,24 @@ assert.strictEqual(shown(), '1110000', 'Capital, HQ pad and the body just inside
 assert.strictEqual(ExplorerFog.revealCompany(revealed, field, career), 0, 'a reveal is permanent, not counted twice');
 assert.strictEqual(ExplorerFog.unknownCount(revealed, field), 3, 'an out-of-play body is never unknown');
 
+/* the Capital gives every company its own sensor circle, beyond the body */
+const capital = ExplorerFog.create();
+const capitalCareer = {
+	capitalPlanet: 1, at: -1, hq: -1, radar: false,
+	pads: [noPad, noPad, noPad, noPad, noPad, noPad, noPad]
+};
+assert.strictEqual(ExplorerFog.revealCompany(capital, field, capitalCareer), 2,
+	'P1 and the body inside its R_BASE circle, no pad anywhere');
+assert.strictEqual(capital[2], 1, 'the Capital clears its own neighbourhood');
+assert.strictEqual(capital[3], 0, 'a body beyond R_BASE stays hidden at the Capital');
+
+/* an auction lot is market information: its planet and R_BASE circle clear */
+const lot = ExplorerFog.create();
+assert.strictEqual(ExplorerFog.revealLot(lot, field, 2), 3, 'the listed body and both bodies beside it');
+assert.strictEqual(lot[4], 0, 'the lot circle is R_BASE, not more');
+assert.strictEqual(ExplorerFog.revealLot(lot, field, 2), 0, 'a lot reveal is permanent too');
+assert.strictEqual(ExplorerFog.revealLot(lot, field, 5), 0, 'an out-of-play body never clears');
+
 /* a landed ship reveals its planet */
 career.at = 3;
 assert.strictEqual(ExplorerFog.revealCompany(revealed, field, career), 1);
@@ -86,5 +104,47 @@ assert.notStrictEqual(newlyVisited, undefined, 'test has an undiscovered body');
 player.at = newlyVisited;
 page.context.updateExplorerReveals();
 assert.strictEqual(player.revealed[newlyVisited], 1, 'page update records a newly landed discovery');
+
+/* the auction board clears for every company: the listed body and the bodies
+ * inside its `R_BASE` circle, measured on the live periodic field before the
+ * page's own reveal pass runs */
+const fogOpen = loadPage({ search: '?mode=careerAdv&seed=42' });
+const fogCtx = fogOpen.context;
+const fogGame = fogCtx.GravityScene.game;
+const company = fogGame.career;
+const world = fogCtx.OrbitScene.sim.world;
+const live = {
+	count: world.planetX.length, planetX: world.planetX,
+	planetY: world.planetY, mask: fogGame.market.planetMask,
+	periodic: true, width: fogCtx.OrbitScene.sim.worldW, height: fogCtx.OrbitScene.sim.worldH
+};
+assert.strictEqual(company.revealed[company.capitalPlanet], 1);
+const lots = fogGame.galaxy.auction.lots.map(lot => lot.planet);
+assert.ok(lots.length > 0);
+const cleared = new Uint8Array(live.count);
+for (const lotPlanet of lots) {
+	cleared[lotPlanet] = 1;
+	for (let q = 0; q < live.count; q++) {
+		if (!live.mask[q] || q === lotPlanet) continue;
+		const dx = fogCtx.worldDeltaX(live.planetX[q] - live.planetX[lotPlanet]);
+		const dy = fogCtx.worldDeltaY(live.planetY[q] - live.planetY[lotPlanet]);
+		if (Math.hypot(dx, dy) < R_BASE) cleared[q] = 1;
+	}
+}
+for (let c = 0; c < fogGame.galaxy.actors.length; c++) {
+	const actor = fogGame.galaxy.actors[c];
+	assert.strictEqual(actor.capitalPlanet, company.capitalPlanet, 'every company starts at the Capital');
+	for (const lotPlanet of lots) {
+		assert.strictEqual(actor.revealed[lotPlanet], 1, 'company ' + c + ' sees lot P' + lotPlanet);
+	}
+	for (let p = 0; p < live.count; p++) {
+		if (!live.mask[p] || p === actor.capitalPlanet || p === actor.at) continue;
+		const dx = fogCtx.worldDeltaX(live.planetX[p] - live.planetX[actor.capitalPlanet]);
+		const dy = fogCtx.worldDeltaY(live.planetY[p] - live.planetY[actor.capitalPlanet]);
+		const expected = Math.hypot(dx, dy) < R_BASE || cleared[p] === 1;
+		assert.strictEqual(Boolean(actor.revealed[p]), expected,
+			'company ' + c + ': the Capital and lot circles decide P' + p);
+	}
+}
 
 console.log('EXPLORER FOG TEST OK · R_BASE ' + R_BASE + ' · R_RADAR ' + R_RADAR);

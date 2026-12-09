@@ -65,9 +65,9 @@ disagree; see [problem terms](#problem-terms)).
 - **game clock (world clock)** — the career's shared clock; it pauses for player holds and, by default, at each landing · `gui_game.js` `stepCareerGame`, `game_flight.js` `careerAdvance` · `code`
 - **orbit rate** — trade minutes per game second; it moves the trade sky and the moving ports · 0.125…12; `?rate=` in career/shared links, `?speed=` otherwise · `gravity_game.js` `RATE_MIN`/`RATE_MAX`, `gravity_sim.js` `tradeMinutes`, `gui_settings.js` `tradeSpeed` · `code`
 - **pad second** — the solar recharge clock · 30 pad seconds per game second · `gravity_sim.js` `SUN_SEC_PER_GAME_SEC` · `code`
-- **wait** — fast-forward control · 60 game seconds = 1800 pad seconds, eased over a nominal 2 real seconds · `gravity_sim.js` `WAIT_SEC`, `WAIT_PAD_SEC`, `gui_tables.js` `CAREER_WAIT_MS` · `code`
+- **wait** — fast-forward control · 60 game seconds = 1800 pad seconds, eased over a nominal 2 real seconds; while the auction opening holds it fast-forwards the **auction** clock to the next lot event instead (`wait · auction`, career clock stays 0) · `gravity_sim.js` `WAIT_SEC`, `WAIT_PAD_SEC`, `gui_tables.js` `CAREER_WAIT_MS`, `gui_auction.js` `auctionWait` · `code` · `0.8.21-plan-explorer-career.md` §3
 - **colony year** — the colony economy's growth unit · 0.25 colony years per integration step · `orbit_econ.js` `BASE_DT` · `code`
-- **auction clock (auction tick)** — the planet rights auction's integer time · 480 ticks per auction second: real seconds during the opening (career clock held at 0), one tick per career step after it (60 s = 240 game s) · `game_auction.js` `AUCTION_TICKS_PER_SEC`, `stepAuction`, `clockTicks`; `gui_game.js` `advanceCareerWorld` · `code` · `0.8.21-plan-explorer-career.md` §3
+- **auction clock (auction tick)** — the planet rights auction's integer time · 480 ticks per auction second: real seconds during the opening (career clock held at 0), one tick per career step after it (60 s = 240 game s) · `game_auction.js` `AUCTION_TICKS_PER_SEC`, `stepAuction`, `clockTicks`, `auctionNextEventTicks`; `gui_game.js` `advanceCareerWorld`; `gui_auction.js` `auctionWait` · `code` · `0.8.21-plan-explorer-career.md` §3
 
 ## money
 
@@ -192,7 +192,7 @@ disagree; see [problem terms](#problem-terms)).
 Terms defined only in design documents; nothing below is implemented.
 
 - **careerAdv** — a 32-planet career with FFT wrap, half-empty worlds, gas atmosphere, an auction and a hidden map · `drafts/adv-explorer-career.md` · `0.8.21-plan-explorer-career.md` · `planned`
-- **fog of war (reveal, revealed bodies)** — a company's permanent knowledge of bodies for the human view: the Capital, its pads (+`R_BASE` sensor circles), its landed planet, ship circles (`R_BASE × obsReach`) and the HQ radar (`R_RADAR`); physics never reads it · `R_BASE` 260 px, `R_RADAR` 750 px · `explorer_fog.js` `revealCompany`, `revealShip` · `code` (model only, not wired into the page yet) · `0.8.21-plan-explorer-career.md` §4
+- **fog of war (reveal, revealed bodies)** — a company's permanent knowledge of bodies for the human view: the Capital (+its `R_BASE` sensor circle), its pads, its landed planet, ship circles (`R_BASE × obsReach`) and the HQ radar (`R_RADAR`); while the auction runs every open lot clears its planet and `R_BASE` circle too; physics never reads it · `R_BASE` 260 px, `R_RADAR` 750 px · `explorer_fog.js` `revealCompany`, `revealShip`, `revealLot` · `code` (model only; the page view boundary is still open) · `0.8.21-plan-explorer-career.md` §4
 - **fuel collector** — gas-atmosphere fuel collection in flight · 20–30 cr, 20 % of an FT-1 fill per fly-through · `drafts/fuel-collector.md` · `0.8.21-plan-explorer-career.md` §5 · `planned`
 - **ship battery** — a ship battery at 10× less capacity than a pad battery, with solar and transfer variants · `drafts/new/battery-on-ship.md` · `draft`
 - **OBS-0.5 satellite** — a half-power observation satellite · `drafts/observation-satellite.md` · `0.8.21-plan-explorer-career.md` · `planned`
