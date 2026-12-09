@@ -1,4 +1,4 @@
-/* Sparse careers re-fly the opening and inputs, and verify the selected history. */
+/* Sparse careers re-fly the opening and inputs, and verify every company's history. */
 'use strict';
 
 const assert = require('assert');
@@ -60,12 +60,15 @@ const live = loadPage({ search: mapSearch(42) });
 queue(live, 1.1, 50);
 until(live, 'cargoSim.status === STATUS_FLYING');
 const first = capture(live);
-assert(first.text.length < 1200, 'a quick recording stays pasteable: ' + first.text.length);
+/* FORMAT 5 adds the rivals' rows; YOU's own recording keeps its old budget */
+const youOnly = live.context.CareerActions.encode({ ...first.data, events: first.data.events.filter(e => e[1] === 0) });
+assert(youOnly.length < 1200, 'a quick recording stays pasteable: ' + youOnly.length);
+assert(first.text.length < 2000, 'and with every company observed: ' + first.text.length);
 assert.strictEqual(first.data.seed, 42);
 assert.strictEqual(first.data.actions[0].type, 'launch');
 const actualFire = first.data.actions.find(a => a.type === 'fireQueued');
 assert(actualFire, 'actual firing is recorded');
-assert.strictEqual(first.data.events[0][2], 'fire');
+assert.strictEqual(first.data.events.find(e => e[1] === 0)[2], 'fire', "YOU's first observation is the fire");
 assert(actualFire.step > first.data.actions[0].step, 'barrel delayed the real launch');
 verify(first.text, live, 0);
 
@@ -111,7 +114,8 @@ assert.deepStrictEqual(Array.from(record.data.actions.filter(a => a.act === 'bui
 assert(record.data.events.some(e => e[1] === 0 && e[2] === 'land' && e[0] === handoverStep));
 assert(record.data.events.some(e => e[2] === 'plan' && /score.*fee/.test(e[3])));
 assert(record.data.events.some(e => e[2] === 'queue' && e[3].includes('barrel in')));
-assert(record.data.events.every(e => e[1] === 0), 'only the selected row gets detailed observations');
+assert.deepStrictEqual([...new Set(record.data.events.map(e => e[1]))].sort(), [0, 1, 2],
+	'every company is observed, not only the selected row');
 handover.click('botLog');
 const log = handover.clipboardText;
 assert.match(log, /checked players: YOU/);
@@ -134,7 +138,8 @@ crews.runFrames(60, 16);
 get(crews, 'selectSlot(0)');
 const shared = capture(crews);
 assert(shared.data.actions.some(a => a.slot === 1 && a.type === 'launch'));
-assert(shared.data.events.every(e => e[1] === 0));
+assert(shared.data.events.some(e => e[1] === 1 && e[2] === 'fire'),
+	'the hand-flown rival is observed while row 0 is selected');
 verify(shared.text, crews, 0, 62);
 get(crews, 'selectSlot(1)');
 const rival = capture(crews);
@@ -200,15 +205,32 @@ assert.strictEqual(expansion.data.actions.find(a => a.type === 'playerCount').pl
 assert(expansion.data.events.some(e => e[2] === 'start'));
 verify(expansion.text, expanded, 3);
 
-/* Report divergence instead of calling a mismatched history verified. */
-const wrong = JSON.parse(JSON.stringify(record.data));
-const changed = wrong.events.find(e => e[2] === 'fire');
-changed[6] += 1;
-const diverged = open(handover.context.CareerActions.encode(wrong));
-until(diverged, '!careerActionReplay.active', 80);
-assert.match(diverged.elements.get('careerMsg').textContent, new RegExp('history differs at step ' + changed[0]));
-wrong.events[0][1] = 1;
-assert.strictEqual(get(open(handover.context.CareerActions.encode(wrong), 'not a valid replay'), 'game.on'), false);
+/* Report divergence instead of calling a mismatched history verified, and
+ * name the company: a rival's history is checked while YOU is selected. */
+for (const row of [0, 1]) {
+	const wrong = JSON.parse(JSON.stringify(record.data));
+	const changed = wrong.events.find(e => e[1] === row && e[2] === 'fire');
+	changed[6] += 1;
+	const diverged = open(handover.context.CareerActions.encode(wrong));
+	until(diverged, '!careerActionReplay.active', 80);
+	assert.match(diverged.elements.get('careerMsg').textContent,
+		new RegExp(['YOU', 'R1'][row] + ' history differs at step ' + changed[0] + ' · expected fire'));
+}
+for (const row of [get(handover, 'MAX_PLAYERS'), -2]) {
+	const outside = JSON.parse(JSON.stringify(record.data));
+	outside.events[0][1] = row;
+	assert.strictEqual(get(open(handover.context.CareerActions.encode(outside), 'not a valid replay'), 'game.on'), false);
+}
+/* FORMAT 4 observed the selected row only: it still opens and verifies that
+ * row, and an event of another row is a tampered recording */
+const legacy = JSON.parse(JSON.stringify(record.data));
+legacy.v = 4;
+legacy.events = legacy.events.filter(e => e[1] === legacy.watch);
+const legacyRun = open(handover.context.CareerActions.encode(legacy));
+until(legacyRun, '!careerActionReplay.active', 80);
+assert.match(legacyRun.elements.get('careerMsg').textContent, /YOU history matches/);
+legacy.events[0][1] = 1;
+assert.strictEqual(get(open(handover.context.CareerActions.encode(legacy), 'not a valid replay'), 'game.on'), false);
 
 /* Cancelling a barrel queue is a shared mutation even when zero time passed. */
 const cancelled = loadPage({ search: mapSearch(42) });
@@ -283,7 +305,7 @@ verify(capture(colony).text, colony, 0);
 {
 	const castLive = loadPage({ search: '?seed=12&mode=career&chars=builder,emissary' });
 	const cast = capture(castLive);
-	assert.strictEqual(cast.data.v, 4, 'FORMAT 4 carries the cast');
+	assert.strictEqual(cast.data.v, 5, 'FORMAT 5 carries the cast');
 	assert.strictEqual(cast.data.chars, 'builder,emissary', 'the override rides along');
 	assert.deepStrictEqual(Array.from(cast.data.cast), ['uniform', 'builder', 'emissary'],
 		'the opening assigned cast rides along');
@@ -296,4 +318,4 @@ verify(capture(colony).text, colony, 0);
 }
 
 console.log('CAREER ACTIONS OK · ' + first.text.length + ' chars for a first launch, ' + record.text.length +
-	' chars for the handover · exact steps, human and bot history, shared inputs, waits and a founding');
+	' chars for the handover · exact steps, every company history, shared inputs, waits and a founding');

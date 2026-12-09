@@ -122,7 +122,7 @@ function careerLogEvent(entry) {
 	if (event === 'fire') motion = ' · angle ' + b.toFixed(3);
 	if (event === 'burn') motion = ' · angle ' + b.toFixed(3) + ' · flight step ' + a;
 	if (event === 'land' && b !== END_IMPACT) motion = ' · ' + (b === END_EXIT ? 'left the map' : 'flight limit');
-	return careerLogRow(step, slotName(slot), event, detail + motion);
+	return careerLogRow(step, careerEventRowName(slot), event, detail + motion);
 }
 
 function careerLogAction(entry) {
@@ -156,7 +156,8 @@ function careerLogText(actors) {
 		lines.push(careerLogRow(first, slotName(slot), careerRecording.restored ? 'resume' : 'start',
 			'HQ P' + start.seats[slot] + ' · ' + controller));
 	}
-	const entries = careerHistory.filter(entry => Array.isArray(entry) ? slots.includes(entry[1])
+	const entries = careerHistory.filter(entry => Array.isArray(entry)
+		? slots.includes(entry[1]) || entry[1] === CAREER_WORLD_SLOT
 		: (slots.includes(entry.slot) || CAREER_SHARED_ACTIONS.has(entry.type)) &&
 			entry.type !== 'fireQueued' && entry.type !== 'bookTrace');
 	entries.sort((a, b) => (a.step ?? a[0]) - (b.step ?? b[0]));

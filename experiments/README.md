@@ -107,7 +107,7 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 | `gravity_gui`/`gui_*.js` page state | the one page test for the area (`politics_gui_test`, `obs_fragile_gui_test`, `career_pause_test`, `profit_monotonic_test`, …) |
 | saved maps: `saved_map.js`, `gui_maps.js`, the `?map=` boot, the map picker | `saved_map_test` |
 | `planet_gravity.js`, the map-generator helper page (`map_gen.js`, `map_fields.js`) | `map_gen_test` |
-| compact career playback and bot history | `career_actions_test`, `career_history_seed_test` (handover), `career_evacuation_test` (reported P8 returns and tow) |
+| compact career playback and bot history | `career_actions_test`, `career_history_seed_test` (handover), `career_evacuation_test` (reported P8 returns and tow); to investigate a pasted replay, `replay_inspect.js <file> [--at=STEP] [--log]` prints the verdict, every company's state and the bot log (a tool, not a test) |
 | full career save, clipboard fallback and H calls | `career_replay_test` |
 | remembered view checkboxes: `trails`, `clean render` (`gravity.trails`, `gravity.cleanRender`) | `view_prefs_test` |
 | `orbit_weather` natural field and the shared space wind; career weather preview (`gui_weather.js`, `gravity.weatherView`) | `space_weather_field_test` (incl. wind legs, front across the wind), `space_weather_motion_test` (prototype, incl. light vs heavy rebel debris), `space_weather_view_test` (page); `space_weather_view_bench` for rebuild costs |

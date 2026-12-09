@@ -13,8 +13,11 @@ const careerRecording = {
 const careerHistory = [];
 const careerActionReplay = {
 	active: false, applying: false, pending: [], index: 0, skipped: 0,
-	endStep: 0, watch: 0, halted: false, expected: []
+	endStep: 0, endAt: undefined, watch: 0, all: false, halted: false, expected: []
 };
+/* the observed-history row of the world itself (auction listings), beside
+ * one row per company */
+const CAREER_WORLD_SLOT = -1;
 
 function careerInputLocked() {
 	return careerActionReplay.active && !careerActionReplay.applying;
@@ -24,9 +27,23 @@ function recordsCareerHistory() {
 	return careerRecording.record && careerRule() && !replay.on && !careerRecording.loading;
 }
 
+/* The auction opening holds the career clock at 0 and runs on the auction
+ * clock alone, so an input there also carries the auction tick it happened at. */
+function careerAuctionStamp() {
+	const auction = game.galaxy && game.galaxy.auction;
+	return auction && game.clockSteps === 0 ? auction.clockTicks : undefined;
+}
+
 function recordCareerAction(type, data, slot = activeSlotIndex()) {
 	if (!recordsCareerHistory() || careerActionReplay.active) return;
-	careerHistory.push({ step: game.clockSteps, slot: slot, type: type, ...data });
+	const entry = { step: game.clockSteps, slot: slot, type: type, ...data };
+	const at = careerAuctionStamp();
+	if (at !== undefined) entry.at = at;
+	careerHistory.push(entry);
+}
+
+function recordCareerEvent(slot, decision, detail) {
+	if (recordsCareerHistory()) careerHistory.push([game.clockSteps, slot, decision, detail]);
 }
 
 /* The HUD still uses its recent bot trace. Keep the sparse events separately
@@ -85,6 +102,7 @@ function careerRecordingReset(restored = false) {
 	careerRecording.revision = bot.traceRevision;
 	careerRecording.wall = performance.now();
 	careerRecording.dirty = false;
+	logAuctionBoard();
 }
 
 function careerRecordingMark() {
@@ -162,13 +180,23 @@ function careerEventsFor(slot) {
 		.sort((a, b) => a[0] - b[0]);
 }
 
+/* the observed rows: the world, every company now, and any row the
+ * recording observed (a company removed mid-run still has its history) */
+function careerEventRows(events) {
+	const rows = new Set([CAREER_WORLD_SLOT]);
+	for (let slot = 0; slot < slotCount(); slot++) rows.add(slot);
+	for (const event of events) rows.add(event[1]);
+	return [...rows].sort((a, b) => a - b);
+}
+
 function careerActionsPayload() {
-	const watch = activeSlotIndex();
+	const at = careerAuctionStamp();
 	return {
 		v: CareerActions.FORMAT, ...careerOpening(careerRecording.record.start),
-		steps: game.clockSteps, watch: watch,
+		steps: game.clockSteps, watch: activeSlotIndex(),
+		...(at !== undefined ? { at: at } : {}),
 		actions: careerHistory.filter(entry => !Array.isArray(entry)),
-		events: careerEventsFor(watch)
+		events: careerHistory.filter(entry => Array.isArray(entry)).sort((a, b) => a[0] - b[0])
 	};
 }
 
@@ -218,7 +246,7 @@ function validActionSeats(data) {
 }
 
 function validCareerActions(data) {
-	if (!data || (data.v !== CareerActions.FORMAT && data.v !== CareerActions.LEGACY_FORMAT) ||
+	if (!data || !CareerActions.DECODE_FORMATS.includes(data.v) ||
 		!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff ||
 		!Number.isSafeInteger(data.steps) || data.steps < 0 ||
 		!Number.isFinite(data.rate) || data.rate < 0.125 || data.rate > 12 ||
@@ -239,6 +267,7 @@ function validCareerActions(data) {
 		!Array.isArray(data.seats) || data.seats.length !== data.players.length ||
 		!validActionSeats(data) ||
 		!Number.isFinite(data.targetPay) || !Number.isInteger(data.watch) || data.watch < 0 || data.watch >= MAX_PLAYERS ||
+		(data.at !== undefined && (!Number.isSafeInteger(data.at) || data.at < 0)) ||
 		!validCastPayload(data) ||
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
 	const replayPeriodic = data.fft === true;
@@ -265,16 +294,25 @@ function validCareerActions(data) {
 		}
 	}
 	let last = 0;
+	let lastAt = 0;
 	for (const entry of data.actions) {
 		if (!entry || !Number.isInteger(entry.step) || entry.step < last || entry.step > data.steps ||
 			!Number.isInteger(entry.slot) || entry.slot < 0 || entry.slot >= MAX_PLAYERS ||
 			typeof entry.type !== 'string') return false;
+		/* an opening tick comes with the held clock and never runs backwards */
+		if (entry.at !== undefined && (entry.step !== 0 || !Number.isSafeInteger(entry.at) ||
+			entry.at < lastAt || (data.at !== undefined && entry.at > data.at))) return false;
+		if (entry.at !== undefined) lastAt = entry.at;
 		last = entry.step;
 	}
+	const all = CareerActions.observesAll(data);
 	last = 0;
 	for (const event of data.events) {
+		const row = event && event[1];
 		if (!Array.isArray(event) || !Number.isInteger(event[0]) || event[0] < last || event[0] > data.steps ||
-			event[1] !== data.watch || typeof event[2] !== 'string' || typeof event[3] !== 'string' ||
+			(all ? !Number.isInteger(row) || row < CAREER_WORLD_SLOT || row >= MAX_PLAYERS
+				: row !== data.watch) ||
+			typeof event[2] !== 'string' || typeof event[3] !== 'string' ||
 			event.length !== (CAREER_MOVES.has(event[2]) ? 7 : 4) ||
 			!event.slice(4).every(Number.isFinite)) return false;
 		last = event[0];
@@ -325,7 +363,9 @@ function startCareerActionsReplay(data) {
 	careerActionReplay.active = true;
 	careerActionReplay.pending = data.actions;
 	careerActionReplay.endStep = data.steps;
+	careerActionReplay.endAt = data.at;
 	careerActionReplay.watch = data.watch;
+	careerActionReplay.all = CareerActions.observesAll(data);
 	careerActionReplay.expected = data.events;
 	if (data.watch < slotCount()) selectSlot(data.watch);
 	slotPaused.fill(false);
@@ -419,16 +459,6 @@ function applyCareerCredit(entry) {
 function applyCareerAction(entry) {
 	if (entry.slot >= slotCount()) return false;
 	if (entry.type !== 'controller' && entry.type !== 'cancelLaunch' && entry.slot !== activeSlotIndex()) selectSlot(entry.slot);
-	if (entry.type === 'auctionStep') {
-		if (!game.galaxy || !game.galaxy.auction || !game.galaxy.auction.active || !Number.isFinite(entry.dt) || entry.dt <= 0 || entry.dt > 600) return false;
-		const masks = auctionMasks();
-		GravityGame.stepAuction(game.galaxy, entry.dt, {
-			scan: explorerScanState, strengths: mode === MODE_PORTS ? portPlanetStrength : planetStrength,
-			botMask: masks.botMask, humanMask: masks.humanMask
-		});
-		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
-		return true;
-	}
 	if (entry.type === 'launch') return applyCareerLaunch(entry);
 	if (entry.type === 'fireQueued') return tickTurret();
 	if (entry.type === 'burn') return applyCareerBurn(entry);
@@ -484,6 +514,23 @@ function applyCareerAction(entry) {
 	return false;
 }
 
+/* the longest opening span one replay call runs while waiting for a close */
+const REPLAY_OPENING_TICKS = 600 * GravityGame.AUCTION_TICKS_PER_SEC;
+
+/* The opening holds the career clock at 0, so a replay runs its auction
+ * clock to each input's recorded tick, or, with no tick, until it closes. */
+function replayOpening(at) {
+	if (!careerAuctionActive()) return;
+	const auction = game.galaxy.auction;
+	if (at !== undefined) GravityGame.stepAuction(game.galaxy, at - auction.clockTicks, auctionOptions());
+	/* the pool is finite, so an opening left alone always ends */
+	for (let i = 0; at === undefined && i < 64 && careerAuctionActive(); i++) {
+		GravityGame.stepAuction(game.galaxy, REPLAY_OPENING_TICKS, auctionOptions());
+	}
+	if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
+	auctionDirty = true;
+}
+
 /* A step is settled (including landings) before any external inputs at it. */
 function applyCareerActionsDue() {
 	const playback = careerActionReplay;
@@ -493,6 +540,7 @@ function applyCareerActionsDue() {
 	while (playback.index < playback.pending.length) {
 		const entry = playback.pending[playback.index];
 		if (entry.step > game.clockSteps) break;
+		replayOpening(entry.at);
 		playback.index += 1;
 		applied = true;
 		careerHistory.push(entry);
@@ -506,18 +554,53 @@ function applyCareerActionsDue() {
 		}
 	}
 	if (applied && selected !== activeSlotIndex() && selected < slotCount()) selectSlot(selected);
+	/* after its last input the opening runs to the recording's end tick, or to
+	 * its close when the recording goes on past step 0 */
+	if (game.clockSteps === 0) replayOpening(playback.endStep === 0 ? playback.endAt : undefined);
 	if (game.clockSteps >= playback.endStep && !careerWaitBusy()) finishCareerActionsReplay();
+}
+
+function careerEventRowName(slot) {
+	return slot === CAREER_WORLD_SLOT ? 'world' : slotName(slot);
+}
+
+function careerEventSummary(event) {
+	return event ? event[2] + ' · ' + event[3] : 'nothing';
+}
+
+/* The first divergence of one row: the index of its first mismatching event,
+ * or -1 when the row matches. */
+function careerRowDivergence(actual, expected) {
+	let i = 0;
+	while (i < actual.length && i < expected.length && JSON.stringify(actual[i]) === JSON.stringify(expected[i])) i++;
+	return i === actual.length && i === expected.length ? -1 : i;
+}
+
+/* Compare the observed rows and name the earliest divergence: every row for
+ * a FORMAT 5 recording, the watched row for an older one. */
+function careerReplayVerdict(playback) {
+	const rows = playback.all ? careerEventRows(playback.expected) : [playback.watch];
+	let first = null;
+	let events = 0;
+	for (const row of rows) {
+		const actual = careerEventsFor(row);
+		const expected = playback.expected.filter(event => event[1] === row).sort((a, b) => a[0] - b[0]);
+		events += expected.length;
+		const i = careerRowDivergence(actual, expected);
+		if (i < 0) continue;
+		const step = Math.min(actual[i]?.[0] ?? Infinity, expected[i]?.[0] ?? Infinity);
+		if (!first || step < first.step) first = { row, step, actual: actual[i], expected: expected[i] };
+	}
+	const who = playback.all ? 'every company' : slotName(playback.watch);
+	if (!first) return { same: true, text: who + ' history matches (' + events + ' events)' };
+	return { same: false, text: careerEventRowName(first.row) + ' history differs at step ' + first.step +
+		(playback.all ? ' · expected ' + careerEventSummary(first.expected) +
+			' · replayed ' + careerEventSummary(first.actual) : '') };
 }
 
 function finishCareerActionsReplay() {
 	const playback = careerActionReplay;
-	const actual = careerEventsFor(playback.watch);
-	const expected = playback.expected;
-	let i = 0;
-	while (i < actual.length && i < expected.length && JSON.stringify(actual[i]) === JSON.stringify(expected[i])) i++;
-	const same = i === actual.length && i === expected.length;
-	const step = Math.min(actual[i]?.[0] ?? Infinity, expected[i]?.[0] ?? Infinity);
-	const name = slotName(playback.watch);
+	const verdict = careerReplayVerdict(playback);
 	playback.active = false;
 	playback.halted = true;
 	playback.pending = [];
@@ -527,9 +610,8 @@ function finishCareerActionsReplay() {
 	refreshGameUi();
 	const reached = game.clockSteps === playback.endStep;
 	const result = !reached ? 'world stopped before step ' + playback.endStep
-		: !same ? 'history differs at step ' + step
-		: playback.skipped ? 'could not reproduce all inputs' : 'history matches (' + actual.length + ' events)';
-	careerNotice('career replay · step ' + game.clockSteps + ' · ' + name + ' ' + result +
+		: !verdict.same || !playback.skipped ? verdict.text : 'could not reproduce all inputs';
+	careerNotice('career replay · step ' + game.clockSteps + ' · ' + result +
 		(playback.skipped ? ' · ' + playback.skipped + ' inputs skipped' : ''));
 }
 

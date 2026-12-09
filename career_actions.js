@@ -1,16 +1,23 @@
-/* Career opening + timed inputs + the selected player’s observed events. */
+/* Career opening + timed inputs + every company's observed events. */
 'use strict';
 
 (function (global) {
 	const PREFIX = 'GRAVITY_ACTIONS:';
-	/* 0.8.2: FORMAT 4 carries the cast override (`chars`) and the opening
-	 * assigned cast (`cast`). FORMAT 3 is the pre-persona shape: still
-	 * decoded (legacy replays open), but it owns no cast, so its seats draw
-	 * the seeded personas on load — the recording's rivals fly characters
-	 * the original run never had (documented compat break). */
-	const FORMAT = 4;
-	const LEGACY_FORMAT = 3;
-	const DECODE_FORMATS = [FORMAT, LEGACY_FORMAT];
+	/* FORMAT 5 observes every company (and the world row: auction listings),
+	 * so a replay verifies the whole table and names the first divergence;
+	 * `watch` is only the row the replay ends on. Auction inputs are the human
+	 * acts alone, stamped with the auction tick (`at`) while the opening holds
+	 * the career clock at 0. FORMAT 4 added the cast override (`chars`) and the
+	 * opening assigned cast (`cast`) but observed only `watch`; FORMAT 3 owns
+	 * no cast, so its seats draw the seeded personas on load (documented compat
+	 * break). Both still open and verify the one row they observed. */
+	const FORMAT = 5;
+	const DECODE_FORMATS = [FORMAT, 4, 3];
+
+	/* every row is observed, not only `watch` */
+	function observesAll(data) {
+		return data.v >= FORMAT;
+	}
 
 	function encode(payload) {
 		return PREFIX + JSON.stringify(payload);
@@ -33,7 +40,8 @@
 	global.CareerActions = {
 		PREFIX: PREFIX,
 		FORMAT: FORMAT,
-		LEGACY_FORMAT: LEGACY_FORMAT,
+		DECODE_FORMATS: DECODE_FORMATS,
+		observesAll: observesAll,
 		encode: encode,
 		decode: decode
 	};

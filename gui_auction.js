@@ -3,8 +3,10 @@
  *   - Runs `ExplorerScan` in bounded frame slices (`<= 4 ms` per frame)
  *   - Renders the live auction board inside `#careerAuction` during the paused opening and the running career
  *   - Handles human Bid (+0.10 / floor), Buy Now, Pass / Settle Lot, Preview
- *     best launch trajectory, and Skip / Finish Opening, recording deterministic
- *     `CareerActions` entries so action replays and full saves match bit-for-bit
+ *     best launch trajectory, and Skip / Finish Opening
+ *   - Drives the auction clock: real seconds during the opening, one tick per
+ *     career step after it. Only the human acts are recorded (stamped with the
+ *     opening's tick); listings, bids and wins are observed events
  *
  * Part of the gui family: flat global script, no IIFE, no build, file:// friendly.
  */
@@ -14,6 +16,11 @@
 let explorerScanState = null;
 const AUCTION_SCAN_BUDGET_MS = 3.5;
 const careerAuctionEl = $('careerAuction');
+/* the opening's real time not yet worth a whole auction tick */
+let auctionTickCarry = 0;
+/* a career step changed the board; the next frame redraws it */
+let auctionDirty = false;
+const auctionStepOpts = { scan: null, strengths: null, botMask: 0, humanMask: 0 };
 
 function auctionEnabledForRun() {
 	if (!careerRule()) return false;
@@ -26,15 +33,55 @@ function careerAuctionActive() {
 		game.galaxy.auction.active && game.galaxy.auction.opening);
 }
 
-function auctionMasks() {
-	let botMask = 0;
-	let humanMask = 0;
+/* the scan, field and seat masks every auction call reads; one shared
+ * object, so the per-step call allocates nothing */
+function auctionOptions() {
+	const opts = auctionStepOpts;
+	opts.scan = explorerScanState;
+	opts.strengths = mode === MODE_PORTS ? portPlanetStrength : planetStrength;
+	opts.botMask = 0;
+	opts.humanMask = 0;
 	const n = game.galaxy ? game.galaxy.actors.length : 0;
 	for (let s = 0; s < n; s++) {
-		if (slotIsBot(s)) botMask |= 1 << s;
-		else humanMask |= 1 << s;
+		if (slotIsBot(s)) opts.botMask |= 1 << s;
+		else opts.humanMask |= 1 << s;
 	}
-	return { botMask, humanMask };
+	return opts;
+}
+
+function auctionSeconds(ticks) {
+	return Math.ceil(Math.max(0, ticks) / GravityGame.AUCTION_TICKS_PER_SEC);
+}
+
+/* what the auction did, as observed events: a company's bids and wins on
+ * its own row, listings and the opening's close on the world row */
+function recordAuctionEvent(kind, actor, lot) {
+	const slot = actor < 0 ? CAREER_WORLD_SLOT : actor;
+	if (kind === 'close') {
+		const auction = game.galaxy.auction;
+		recordCareerEvent(slot, kind, 'opening closed · ' + (auction.queue.length - auction.cursor) + ' planets left');
+		return;
+	}
+	const planet = 'P' + lot.planet;
+	let detail = planet;
+	if (kind === 'lot') {
+		detail += ' · g ' + lot.grav.toFixed(2) + ' · floor ' + lot.floorPrice.toFixed(2) +
+			' · buy ' + lot.buyNowPrice.toFixed(2);
+	} else if (kind === 'bid') {
+		detail += ' · ' + lot.highBid.toFixed(2) + (lot.highBid >= lot.buyNowPrice - 1e-9 ? ' · buy now' : '');
+	} else if (kind === 'won') {
+		detail += ' · ' + lot.highBid.toFixed(2) + ' · ' + lot.bidCount + (lot.bidCount === 1 ? ' bid' : ' bids') +
+			(game.galaxy.actors[actor].hq === lot.planet ? ' · HQ' : '');
+	} else if (kind === 'requeued') detail += ' · back in queue';
+	recordCareerEvent(slot, kind, detail);
+}
+GravityGame.onAuctionEvent = recordAuctionEvent;
+
+/* the board as a recording starts: the lots already open */
+function logAuctionBoard() {
+	const auction = game.galaxy && game.galaxy.auction;
+	if (!auction || !auction.active) return;
+	for (let i = 0; i < auction.lots.length; i++) recordAuctionEvent('lot', -1, auction.lots[i]);
 }
 
 function ensureExplorerScan(fresh) {
@@ -62,15 +109,15 @@ function focusAuctionPanel() {
 
 function initCareerAuction() {
 	explorerScanState = null;
+	auctionTickCarry = 0;
 	if (!careerAdvRule() && !game.explorerRoster && !auctionEnabledForRun()) return;
 	const scan = ensureExplorerScan(true);
 	/* Run one fast synchronous slice so top low-G lots already carry reach
 	 * metrics on frame 0 without stalling the main thread */
 	if (scan) scan.step(3.5);
 	if (!auctionEnabledForRun()) return;
-	const masks = auctionMasks();
-	const strengths = mode === MODE_PORTS ? portPlanetStrength : planetStrength;
-	GravityGame.startAuction(game.galaxy, tradeSim, planetMask, strengths, scan, masks.humanMask);
+	const opts = auctionOptions();
+	GravityGame.startAuction(game.galaxy, tradeSim, planetMask, opts.strengths, scan, opts.humanMask);
 	focusAuctionPanel();
 }
 
@@ -82,61 +129,66 @@ function syncAuctionFreezeAfterClose() {
 	commsInvalidate();
 }
 
+function unscannedLots(auction) {
+	if (!auction || !auction.active) return 0;
+	let count = 0;
+	for (let i = 0; i < auction.lots.length; i++) {
+		const entry = explorerScanState.entryFor(auction.lots[i].planet);
+		if (entry && !entry.scanned) count += 1;
+	}
+	return count;
+}
+
+/* one budgeted scan slice; true when it finished scanning an open lot */
+function stepExplorerScan() {
+	if (!explorerScanState || explorerScanState.done) return false;
+	const auction = game.galaxy && game.galaxy.auction;
+	const before = unscannedLots(auction);
+	explorerScanState.step(AUCTION_SCAN_BUDGET_MS);
+	return unscannedLots(auction) < before;
+}
+
+/* The frame's share of the auction: the opening runs on real seconds while
+ * the career clock holds at 0 (a replay advances it to the recorded ticks
+ * instead); the running career steps it in advanceCareerWorld. */
 function tickExplorerAuction(dtSec) {
 	if (!careerRule()) return;
-	let newlyScannedOpenLot = false;
-	if (explorerScanState && !explorerScanState.done) {
-		const auction = game.galaxy && game.galaxy.auction;
-		let unScannedBefore = 0;
-		if (auction && auction.active) {
-			for (let i = 0; i < auction.lots.length; i++) {
-				const e = explorerScanState.entryFor(auction.lots[i].planet);
-				if (e && !e.scanned) unScannedBefore += 1;
-			}
-		}
-		explorerScanState.step(AUCTION_SCAN_BUDGET_MS);
-		if (unScannedBefore > 0 && auction && auction.active) {
-			let unScannedAfter = 0;
-			for (let i = 0; i < auction.lots.length; i++) {
-				const e = explorerScanState.entryFor(auction.lots[i].planet);
-				if (e && !e.scanned) unScannedAfter += 1;
-			}
-			newlyScannedOpenLot = unScannedAfter < unScannedBefore;
+	let changed = stepExplorerScan();
+	if (careerAuctionActive() && !replay.on && !careerActionReplay.active) {
+		auctionTickCarry += dtSec * GravityGame.AUCTION_TICKS_PER_SEC;
+		const ticks = Math.floor(auctionTickCarry);
+		auctionTickCarry -= ticks;
+		if (GravityGame.stepAuction(game.galaxy, ticks, auctionOptions())) changed = true;
+		if (!careerAuctionActive()) {
+			syncAuctionFreezeAfterClose();
+			changed = true;
 		}
 	}
-	if (!game.galaxy || !game.galaxy.auction || !game.galaxy.auction.active ||
-		replay.on || careerActionReplay.active || (!careerAuctionActive() && careerPaused)) return;
-	const masks = auctionMasks();
-	const strengths = mode === MODE_PORTS ? portPlanetStrength : planetStrength;
-	const wasActive = careerAuctionActive();
-	const changed = GravityGame.stepAuction(game.galaxy, dtSec, {
-		scan: explorerScanState,
-		strengths,
-		botMask: masks.botMask,
-		humanMask: masks.humanMask
-	});
-	if (wasActive && !careerAuctionActive()) {
-		syncAuctionFreezeAfterClose();
-	}
-	if (dtSec > 0) recordCareerAction('auctionStep', { dt: dtSec });
-	if (changed || newlyScannedOpenLot || wasActive !== careerAuctionActive()) {
-		commsInvalidate();
-		refreshGameUi();
-		careerRecordingCapture(true);
-	} else {
-		/* Keep countdown timer text fresh on HUD throttle */
+	if (!changed && !auctionDirty) {
 		syncAuctionTimersDom();
+		return;
 	}
+	auctionDirty = false;
+	commsInvalidate();
+	refreshGameUi();
+	careerRecordingCapture(true);
+}
+
+/* after the opening the auction clock is the career clock: one tick a step */
+function stepCareerAuction() {
+	const auction = game.galaxy.auction;
+	if (!auction || !auction.active || auction.opening) return;
+	if (GravityGame.stepAuction(game.galaxy, 1, auctionOptions())) auctionDirty = true;
 }
 
 function syncAuctionTimersDom() {
 	if (!careerAuctionEl || careerAuctionEl.hidden || !game.galaxy || !game.galaxy.auction || !game.galaxy.auction.active) return;
 	const waiting = $('auctionNextTimer');
-	if (waiting) waiting.textContent = Math.ceil(Math.max(0, game.galaxy.auction.nextLotSec)) + 's';
+	if (waiting) waiting.textContent = auctionSeconds(game.galaxy.auction.nextLotTicks) + 's';
 	const lots = game.galaxy.auction.lots;
 	for (let i = 0; i < lots.length; i++) {
 		const el = $('auctionTimer' + lots[i].planet);
-		if (el) el.textContent = Math.ceil(Math.max(0, lots[i].timerSec)) + 's';
+		if (el) el.textContent = auctionSeconds(lots[i].timerTicks) + 's';
 	}
 }
 
@@ -168,7 +220,7 @@ function auctionBlockHtml(career) {
 		(auction.opening ? 'clock paused' : 'career live') + scanPct + '</div>';
 	if (!auction.opening && auction.lots.length === 0) {
 		html += '<div class="careerLine dim">next planet in <span id="auctionNextTimer">' +
-			Math.ceil(auction.nextLotSec) + 's</span></div>';
+			auctionSeconds(auction.nextLotTicks) + 's</span></div>';
 	}
 	html += '<div class="careerLine dim">purse ' + career.ledger.purse.toFixed(2) + ' cr' +
 		(committed > 0 ? ' · committed ' + committed.toFixed(2) + ' · free ' + avail.toFixed(2) : '') +
@@ -197,7 +249,7 @@ function auctionBlockHtml(career) {
 			'<div class="careerLine"><b>' + planetName(lot.planet) + '</b> · g ' +
 			(lot.grav > 0 ? '+' : '') + lot.grav.toFixed(2) + ' · ' + leader +
 			' · <span id="auctionTimer' + lot.planet + '">' +
-			Math.ceil(Math.max(0, lot.timerSec)) + 's</span></div>' +
+			auctionSeconds(lot.timerTicks) + 's</span></div>' +
 			'<div class="careerLine dim">' + scanInfo + '</div>' +
 			'<div class="actions">' +
 			'<button class="miniBtn" data-act="auctionBid" data-planet="' + lot.planet + '"' +
@@ -253,8 +305,7 @@ function previewAuctionPlanet(planet) {
 
 function handleAuctionAct(career, data) {
 	const act = data.act;
-	const masks = auctionMasks();
-	const strengths = mode === MODE_PORTS ? portPlanetStrength : planetStrength;
+	const opts = auctionOptions();
 	if (act === 'auctionPreview') {
 		return previewAuctionPlanet(Number(data.planet));
 	}
@@ -270,7 +321,7 @@ function handleAuctionAct(career, data) {
 			careerNotice(refusal);
 			return false;
 		}
-		if (!GravityGame.placeAuctionBid(career, planet, amount, strengths, masks.humanMask)) {
+		if (!GravityGame.placeAuctionBid(career, planet, amount, opts.strengths, opts.humanMask)) {
 			return false;
 		}
 		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
@@ -281,9 +332,7 @@ function handleAuctionAct(career, data) {
 		return true;
 	}
 	if (act === 'auctionPass') {
-		if (!GravityGame.passAuctionPlayer(career, {
-			scan: explorerScanState, strengths, botMask: masks.botMask, humanMask: masks.humanMask
-		})) {
+		if (!GravityGame.passAuctionPlayer(career, opts)) {
 			careerNotice('settle your leading bids before passing the remaining auction');
 			return false;
 		}
@@ -294,12 +343,7 @@ function handleAuctionAct(career, data) {
 		return true;
 	}
 	if (act === 'auctionSettle') {
-		if (!GravityGame.settleCurrentAuctionBoard(game.galaxy, {
-			scan: explorerScanState,
-			strengths,
-			botMask: masks.botMask,
-			humanMask: masks.humanMask
-		})) return false;
+		if (!GravityGame.settleCurrentAuctionBoard(game.galaxy, opts)) return false;
 		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
 		recordCareerAction('act', { act: 'auctionSettle' });
 		careerNotice(careerAuctionActive() ? 'settled open lot(s)' : 'auction complete · clock ready');
@@ -307,7 +351,7 @@ function handleAuctionAct(career, data) {
 		return true;
 	}
 	if (act === 'auctionClose') {
-		if (!GravityGame.closeAuction(game.galaxy, strengths, masks.humanMask)) return false;
+		if (!GravityGame.closeAuction(game.galaxy, opts.strengths, opts.humanMask)) return false;
 		syncAuctionFreezeAfterClose();
 		recordCareerAction('act', { act: 'auctionClose' });
 		careerNotice('opening complete · next planet in 60s');

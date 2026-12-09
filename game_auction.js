@@ -4,7 +4,14 @@
  * then `1` lot at a time, `1.0 × EMC-1` floor, `+0.10` cr step, `5–20×`
  * gravity Buy-Now curve, `300 s / 10 s / 5 s` inactivity timers, rotating
  * turn priority, deterministic bot valuation over `ExplorerScan`, and
- * `EMC-1 + SP-1 + BAT-1` installation on every won planet.
+ * `EMC-1 + SP-1 + BAT-1` installation on every won planet. After the opening
+ * the remaining pool opens one lot at a time, `60 s` after the previous one.
+ *
+ * Time runs on an integer auction clock, so any slicing of the same span
+ * gives the same auction and a replay needs no frame times: one tick is one
+ * career step at the ×4 pace the economy is priced at (`DT / 4` real s). The
+ * opening, with the career clock held at 0, turns real seconds into ticks;
+ * the running career adds one tick per step.
  *
  * Part of GravityGame (load order: PARTS in gravity_game.js).
  */
@@ -19,10 +26,17 @@
 	} = inner;
 
 	const AUCTION_BID_STEP = 0.10;
+	const AUCTION_TICKS_PER_SEC = 480;
 	const AUCTION_TIMER_OPEN_SEC = 300;
 	const AUCTION_TIMER_TWO_SEC = 10;
 	const AUCTION_TIMER_FAST_SEC = 5;
-	const AUCTION_BOT_TICK_SEC = 0.8;
+	const AUCTION_NEXT_LOT_SEC = 60;
+	const OPEN_TICKS = AUCTION_TIMER_OPEN_SEC * AUCTION_TICKS_PER_SEC;
+	const TWO_TICKS = AUCTION_TIMER_TWO_SEC * AUCTION_TICKS_PER_SEC;
+	const FAST_TICKS = AUCTION_TIMER_FAST_SEC * AUCTION_TICKS_PER_SEC;
+	const NEXT_LOT_TICKS = AUCTION_NEXT_LOT_SEC * AUCTION_TICKS_PER_SEC;
+	/* a bot bidding round every 0.8 s */
+	const BOT_TICKS = 384;
 	const AUCTION_SALT = 0x455320;
 
 	/* Base starter rail cost `K = EMC-1.buildCost` (3.04 cr at padScale 1),
@@ -48,11 +62,16 @@
 		return round2(K * auctionBuyNowFactor(g));
 	}
 
-	function auctionTimerForBids(bidCount, allHumansPassed) {
-		if (allHumansPassed) return AUCTION_TIMER_FAST_SEC;
-		if (bidCount >= 3) return AUCTION_TIMER_FAST_SEC;
-		if (bidCount === 2) return AUCTION_TIMER_TWO_SEC;
-		return AUCTION_TIMER_OPEN_SEC;
+	/* a lot's inactivity close window in ticks, by its bid count */
+	function auctionWindowTicks(bidCount, allHumansPassed) {
+		if (allHumansPassed || bidCount >= 3) return FAST_TICKS;
+		return bidCount === 2 ? TWO_TICKS : OPEN_TICKS;
+	}
+
+	/* what the auction did, for the page's observed history: `kind`, the
+	 * company index (-1 for the board itself) and the lot */
+	function auctionEvent(kind, actor, lot) {
+		if (GravityGame.onAuctionEvent) GravityGame.onAuctionEvent(kind, actor, lot);
 	}
 
 	function createAuctionRecord() {
@@ -60,9 +79,10 @@
 			active: false,
 			done: false,
 			opening: true,
-			nextLotSec: 0,
+			clockTicks: 0,
+			nextLotTicks: 0,
 			roundSerial: 0,
-			botClockSec: 0,
+			botClockTicks: 0,
 			queue: [],
 			cursor: 0,
 			lots: [],
@@ -100,8 +120,8 @@
 			highBid: 0,
 			highBidder: -1,
 			bidCount: 0,
-			timerSec: AUCTION_TIMER_OPEN_SEC,
-			windowSec: AUCTION_TIMER_OPEN_SEC
+			timerTicks: OPEN_TICKS,
+			windowTicks: OPEN_TICKS
 		};
 	}
 
@@ -115,7 +135,7 @@
 
 	function refillLots(galaxy, auction, strengths, humanMask) {
 		if (!auction.active) return;
-		if (!auction.opening && auction.nextLotSec > 0) return;
+		if (!auction.opening && auction.nextLotTicks > 0) return;
 		const n = Math.max(1, galaxy.actors.length);
 		const phaseSingle = everyCompanyHasPlanet(galaxy, auction);
 		if (phaseSingle && auction.lots.length > 0) return;
@@ -126,10 +146,10 @@
 			if (GravityGame.claimOwner(galaxy, p) >= 0) continue;
 			const g = strengths ? strengths[p] : GravityGame.planetGravity(galaxy.seed, p);
 			const lot = createLot(p, g, K);
-			const fast = allHumansPassed(auction, humanMask);
-			lot.windowSec = auctionTimerForBids(0, fast);
-			lot.timerSec = lot.windowSec;
+			lot.windowTicks = auctionWindowTicks(0, allHumansPassed(auction, humanMask));
+			lot.timerTicks = lot.windowTicks;
 			auction.lots.push(lot);
+			auctionEvent('lot', -1, lot);
 		}
 		if (auction.lots.length === 0 && auction.cursor >= auction.queue.length) {
 			auction.active = false;
@@ -188,9 +208,10 @@
 		auction.active = true;
 		auction.done = false;
 		auction.opening = true;
-		auction.nextLotSec = 0;
+		auction.clockTicks = 0;
+		auction.nextLotTicks = 0;
 		auction.roundSerial = 0;
-		auction.botClockSec = 0;
+		auction.botClockTicks = 0;
 		auction.queue = buildAuctionQueue(galaxy, trade, mask, strengths, scan);
 		auction.cursor = 0;
 		auction.lots = [];
@@ -228,45 +249,44 @@
 			: round2(Math.min(lot.buyNowPrice, lot.highBid + AUCTION_BID_STEP));
 	}
 
-	/* Award `lot` to `winnerIndex` (or pass unsold if `winnerIndex < 0`). Every
-	 * won planet gets `EMC-1 + SP-1 + BAT-1` installed (`0.8.21` §3 & §10), and
-	 * the company's first won planet becomes its `hq` without altering gravity. */
+	function hasWinner(galaxy, lot) {
+		return lot.highBidder >= 0 && lot.highBidder < galaxy.actors.length;
+	}
+
+	/* The leader pays its bid and gets `EMC-1 + SP-1 + BAT-1` on the planet
+	 * (`0.8.21` §3 & §10); its first won planet becomes its `hq`, natural
+	 * gravity kept. */
+	function awardLot(galaxy, auction, lot) {
+		const index = lot.highBidder;
+		const winner = galaxy.actors[index];
+		const paid = winner.cheat === CHEAT_COMMUNISM ? 0 : lot.highBid;
+		winner.ledger.purse = round2(Math.max(0, winner.ledger.purse - paid));
+		winner.buildSpent = round2((winner.buildSpent || 0) + paid);
+		fitPad(winner, lot.planet, OrbitTech.CATAPULTS[0],
+			OrbitTech.PANELS[0], OrbitTech.BATTERIES[0]);
+		if (winner.hq < 0) {
+			winner.hq = lot.planet;
+			if (Array.isArray(galaxy.mapSeats) && index < galaxy.mapSeats.length) {
+				galaxy.mapSeats[index] = lot.planet;
+			}
+		}
+		syncCareerNetwork(winner);
+		inner.checkEnded(winner);
+		auction.history.push({
+			planet: lot.planet, grav: lot.grav, winner: index, price: lot.highBid, bids: lot.bidCount
+		});
+		auctionEvent('won', index, lot);
+	}
+
+	/* Close lot `lotIndex`: the leader wins it, an unbid lot leaves unsold. */
 	function settleLot(galaxy, lotIndex, strengths, humanMask, deferRefill) {
 		const auction = galaxy.auction;
 		const lot = auction.lots[lotIndex];
 		auction.lots.splice(lotIndex, 1);
-		const winnerIdx = lot.highBidder;
-		const paid = lot.highBid;
-		if (winnerIdx >= 0 && winnerIdx < galaxy.actors.length) {
-			const winner = galaxy.actors[winnerIdx];
-			const actualCost = winner.cheat === CHEAT_COMMUNISM ? 0 : paid;
-			winner.ledger.purse = round2(Math.max(0, winner.ledger.purse - actualCost));
-			winner.buildSpent = round2((winner.buildSpent || 0) + actualCost);
-			fitPad(winner, lot.planet, OrbitTech.CATAPULTS[0],
-				OrbitTech.PANELS[0], OrbitTech.BATTERIES[0]);
-			if (winner.hq < 0) {
-				winner.hq = lot.planet;
-				if (Array.isArray(galaxy.mapSeats) && winnerIdx < galaxy.mapSeats.length) {
-					galaxy.mapSeats[winnerIdx] = lot.planet;
-				}
-			}
-			syncCareerNetwork(winner);
-			inner.checkEnded(winner);
-			auction.history.push({
-				planet: lot.planet,
-				grav: lot.grav,
-				winner: winnerIdx,
-				price: paid,
-				bids: lot.bidCount
-			});
-		} else {
-			auction.history.push({
-				planet: lot.planet,
-				grav: lot.grav,
-				winner: -1,
-				price: 0,
-				bids: 0
-			});
+		if (hasWinner(galaxy, lot)) awardLot(galaxy, auction, lot);
+		else {
+			auction.history.push({ planet: lot.planet, grav: lot.grav, winner: -1, price: 0, bids: 0 });
+			auctionEvent('unsold', -1, lot);
 		}
 		/* Reset pass flags when new single-lot rounds open after board transition */
 		if (auction.lots.length === 0) {
@@ -274,7 +294,9 @@
 				auction.passed[i] = Boolean(auction.withdrawn && auction.withdrawn[i]);
 			}
 		}
-		if (!auction.opening && auction.lots.length === 0 && auction.cursor < auction.queue.length) auction.nextLotSec = 60;
+		if (!auction.opening && auction.lots.length === 0 && auction.cursor < auction.queue.length) {
+			auction.nextLotTicks = NEXT_LOT_TICKS;
+		}
 		if (!deferRefill) refillLots(galaxy, auction, strengths, humanMask);
 	}
 
@@ -312,13 +334,13 @@
 		lot.highBidder = career.index;
 		lot.bidCount += 1;
 		auction.passed[career.index] = false;
+		auctionEvent('bid', career.index, lot);
 		if (bid >= lot.buyNowPrice - 1e-9) {
 			settleLot(galaxy, idx, strengths, humanMask);
 			return true;
 		}
-		const fast = allHumansPassed(auction, humanMask);
-		lot.windowSec = auctionTimerForBids(lot.bidCount, fast);
-		lot.timerSec = lot.windowSec;
+		lot.windowTicks = auctionWindowTicks(lot.bidCount, allHumansPassed(auction, humanMask));
+		lot.timerTicks = lot.windowTicks;
 		return true;
 	}
 
@@ -330,53 +352,37 @@
 		if (allHumansPassed(auction, humanMask)) {
 			for (let i = 0; i < auction.lots.length; i++) {
 				const lot = auction.lots[i];
-				if (lot.timerSec > AUCTION_TIMER_FAST_SEC) {
-					lot.timerSec = AUCTION_TIMER_FAST_SEC;
-					lot.windowSec = AUCTION_TIMER_FAST_SEC;
+				if (lot.timerTicks > FAST_TICKS) {
+					lot.timerTicks = FAST_TICKS;
+					lot.windowTicks = FAST_TICKS;
 				}
 			}
 		}
 		return true;
 	}
 
+	/* End the opening: leaders win their lots, unbid lots go back to the
+	 * queue, and the rest of the pool follows one lot at a time. */
 	function closeAuction(galaxy, strengths, humanMask) {
 		const auction = galaxy && galaxy.auction;
 		if (!auction || !auction.active) return false;
-		/* Settle any currently led lots to their leaders, pass unbid lots, and close */
 		while (auction.lots.length > 0) {
-			const lot = auction.lots[0];
-			auction.lots.splice(0, 1);
-			if (lot.highBidder >= 0 && lot.highBidder < galaxy.actors.length) {
-				const winner = galaxy.actors[lot.highBidder];
-				const actualCost = winner.cheat === CHEAT_COMMUNISM ? 0 : lot.highBid;
-				winner.ledger.purse = round2(Math.max(0, winner.ledger.purse - actualCost));
-				winner.buildSpent = round2((winner.buildSpent || 0) + actualCost);
-				fitPad(winner, lot.planet, OrbitTech.CATAPULTS[0],
-					OrbitTech.PANELS[0], OrbitTech.BATTERIES[0]);
-				if (winner.hq < 0) {
-					winner.hq = lot.planet;
-					if (Array.isArray(galaxy.mapSeats) && lot.highBidder < galaxy.mapSeats.length) {
-						galaxy.mapSeats[lot.highBidder] = lot.planet;
-					}
-				}
-				syncCareerNetwork(winner);
-				inner.checkEnded(winner);
-				auction.history.push({
-					planet: lot.planet, grav: lot.grav, winner: lot.highBidder,
-					price: lot.highBid, bids: lot.bidCount
-				});
-			} else {
+			const lot = auction.lots.shift();
+			if (hasWinner(galaxy, lot)) awardLot(galaxy, auction, lot);
+			else {
 				auction.queue.push(lot.planet);
+				auctionEvent('requeued', -1, lot);
 			}
 		}
 		auction.opening = false;
-		auction.nextLotSec = 60;
+		auction.nextLotTicks = NEXT_LOT_TICKS;
 		auction.passed.fill(false);
 		auction.withdrawn.fill(false);
 		if (auction.cursor >= auction.queue.length) {
 			auction.active = false;
 			auction.done = true;
 		}
+		auctionEvent('close', -1, null);
 		return true;
 	}
 
@@ -509,51 +515,45 @@
 		return true;
 	}
 
-	/* Advance auction timers and deterministic bot bidding by `dtSec` real
-	 * seconds in exact event order (next bot tick vs earliest lot expiry) so
-	 * outcomes are invariant to frame slicing. */
-	function stepAuction(galaxy, dtSec, opts) {
+	/* Advance the auction by `ticks` whole ticks in exact event order (next
+	 * bot round, earliest lot expiry, next lot), so any slicing of the same
+	 * span gives the same auction. A call never runs past the end of the
+	 * opening: the running career advances it from there. */
+	function stepAuction(galaxy, ticks, opts) {
 		const auction = galaxy && galaxy.auction;
-		if (!auction || !auction.active) return false;
+		if (!auction || !auction.active || !(ticks >= 1)) return false;
 		const scan = opts && opts.scan ? opts.scan : null;
 		const strengths = opts && opts.strengths ? opts.strengths : null;
 		const botMask = opts && opts.botMask !== undefined ? opts.botMask : ~1;
 		const humanMask = opts && opts.humanMask !== undefined ? opts.humanMask : 1;
-		let rem = Math.max(0, Math.min(600, Number(dtSec) || 0));
-		if (rem <= 0) return false;
-
+		const opening = auction.opening;
+		let rem = Math.floor(ticks);
 		let changed = false;
-		let guard = 0;
-		while (auction.active && rem > 1e-12 && guard++ < 4096) {
-			const nextBot = botMask
-				? Math.max(0, AUCTION_BOT_TICK_SEC - auction.botClockSec)
-				: Infinity;
+		while (auction.active && auction.opening === opening && rem > 0) {
+			const nextBot = botMask ? BOT_TICKS - auction.botClockTicks : Infinity;
 			let nextExp = Infinity;
 			for (let i = 0; i < auction.lots.length; i++) {
-				if (auction.lots[i].timerSec < nextExp) nextExp = auction.lots[i].timerSec;
+				if (auction.lots[i].timerTicks < nextExp) nextExp = auction.lots[i].timerTicks;
 			}
-			nextExp = Math.max(0, nextExp);
-			const nextLot = !auction.opening && auction.lots.length === 0
-				? Math.max(0, auction.nextLotSec) : Infinity;
-			const slice = Math.min(rem, nextBot, nextExp, nextLot);
+			const nextLot = !auction.opening && auction.lots.length === 0 ? auction.nextLotTicks : Infinity;
+			const slice = Math.max(0, Math.min(rem, nextBot, nextExp, nextLot));
 			rem -= slice;
-			if (botMask) auction.botClockSec += slice;
-			if (nextLot !== Infinity) auction.nextLotSec = Math.max(0, auction.nextLotSec - slice);
-			for (let i = 0; i < auction.lots.length; i++) {
-				auction.lots[i].timerSec -= slice;
-			}
-			if (nextLot !== Infinity && auction.nextLotSec <= 1e-9) {
+			auction.clockTicks += slice;
+			if (botMask) auction.botClockTicks += slice;
+			if (nextLot !== Infinity) auction.nextLotTicks -= slice;
+			for (let i = 0; i < auction.lots.length; i++) auction.lots[i].timerTicks -= slice;
+			if (nextLot !== Infinity && auction.nextLotTicks <= 0) {
 				refillLots(galaxy, auction, strengths, humanMask);
 				changed = true;
 			}
-			if (botMask && auction.botClockSec + 1e-11 >= AUCTION_BOT_TICK_SEC) {
-				auction.botClockSec = Math.max(0, auction.botClockSec - AUCTION_BOT_TICK_SEC);
+			if (botMask && auction.botClockTicks >= BOT_TICKS) {
+				auction.botClockTicks -= BOT_TICKS;
 				if (stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) changed = true;
 			}
 			if (auction.active && auction.lots.length > 0) {
 				let expired = false;
 				for (let i = 0; i < auction.lots.length;) {
-					if (auction.lots[i].timerSec > 1e-9) { i++; continue; }
+					if (auction.lots[i].timerTicks > 0) { i++; continue; }
 					settleLot(galaxy, i, strengths, humanMask, true);
 					expired = true;
 					changed = true;
@@ -592,13 +592,16 @@
 
 	Object.assign(GravityGame, {
 		AUCTION_BID_STEP,
+		AUCTION_TICKS_PER_SEC,
 		AUCTION_TIMER_OPEN_SEC,
 		AUCTION_TIMER_TWO_SEC,
 		AUCTION_TIMER_FAST_SEC,
+		AUCTION_NEXT_LOT_SEC,
+		onAuctionEvent: null,
 		auctionBaseCost,
 		auctionBuyNowFactor,
 		auctionBuyNowPrice,
-		auctionTimerForBids,
+		auctionWindowTicks,
 		createAuctionRecord,
 		startAuction,
 		auctionCommitted,

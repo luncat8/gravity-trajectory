@@ -58,8 +58,8 @@ for (const handover of [false, true]) {
 	const text = live.clipboardText;
 	const data = live.context.CareerActions.decode(text);
 	assert.equal(data.steps, ENDPOINT);
-	assert.equal(data.events.filter(e => e[2] === 'fire').length, flights);
-	assert.equal(data.events.filter(e => e[2] === 'land').length,
+	assert.equal(data.events.filter(e => e[1] === 0 && e[2] === 'fire').length, flights);
+	assert.equal(data.events.filter(e => e[1] === 0 && e[2] === 'land').length,
 		flights - Number(get(live, 'cargoSim.status === STATUS_FLYING')));
 
 	const replay = loadPage({ search: '?mode=lab&seed=7' });

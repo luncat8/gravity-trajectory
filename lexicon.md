@@ -67,6 +67,7 @@ disagree; see [problem terms](#problem-terms)).
 - **pad second** — the solar recharge clock · 30 pad seconds per game second · `gravity_sim.js` `SUN_SEC_PER_GAME_SEC` · `code`
 - **wait** — fast-forward control · 60 game seconds = 1800 pad seconds, eased over a nominal 2 real seconds · `gravity_sim.js` `WAIT_SEC`, `WAIT_PAD_SEC`, `gui_tables.js` `CAREER_WAIT_MS` · `code`
 - **colony year** — the colony economy's growth unit · 0.25 colony years per integration step · `orbit_econ.js` `BASE_DT` · `code`
+- **auction clock (auction tick)** — the planet rights auction's integer time · 480 ticks per auction second: real seconds during the opening (career clock held at 0), one tick per career step after it (60 s = 240 game s) · `game_auction.js` `AUCTION_TICKS_PER_SEC`, `stepAuction`, `clockTicks`; `gui_game.js` `advanceCareerWorld` · `code` · `0.8.21-plan-explorer-career.md` §3
 
 ## money
 
@@ -168,7 +169,8 @@ disagree; see [problem terms](#problem-terms)).
 - **saved run** — a `kind: 'run'` record capturing a career at rest · `saved_map.js` `runRecord`, `captureState` · `code`
 - **designed field** — a `kind: 'field'` record with explicit planet gravity values, kept in `map_fields.js` · `planet_gravity.js` `arm`, `saved_map.js` `GravityMaps.applyField` · `code`
 - **link codec** — shareable URL parameters for world, mode, players, bots, cheats, scales, map and gift budgets; view settings stay local · `gui_settings.js` `buildShareUrl`, `gravity_game.js` `encodeLink`, `decodeLink` · `code`
-- **replay / save** — `#game=` shot replay, `GRAVITY_ACTIONS:` compact career replay, `gravity-career:` full save timeline · `gui_share.js`, `career_actions.js` `PREFIX`, `career_replay.js` `PREFIX`, `gravity_game.js` `encodeShot` · `code`
+- **replay / save** — `#game=` shot replay, `GRAVITY_ACTIONS:` compact career replay (FORMAT 5: opening, timed human inputs, every company's observed events), `gravity-career:` full save timeline · `gui_share.js`, `career_actions.js` `PREFIX`, `FORMAT`, `career_replay.js` `PREFIX`, `gravity_game.js` `encodeShot`; investigate with `experiments/replay_inspect.js` · `code`
+- **observed events (history rows, world row)** — the compact replay's verification record: `[step, row, decision, detail…]`, one row per company plus the world row (−1: auction listings, the opening's close); a FORMAT 5 replay checks every row and names the first divergence, FORMAT 3/4 only `watch` · `gui_career_replay.js` `CAREER_WORLD_SLOT`, `careerReplayVerdict`, `career_actions.js` `observesAll` · `code`
 - **preset** — a built-in `mode + settings` combination · 16 presets; reset strips URL overrides and clears saved settings · `gui_settings.js` `PRESETS`, `PRESET_RESET` · `code`
 - **lite** — a performance profile with saved-map boot, still backdrop, muted sound and no postcards; it never changes the run · `&lite=1` · `gui_lite.js` `applyLite` · `code` · `drafts/lite-version.md`
 - **settings registry** — `localStorage` persistence for gameplay and viewer settings; a world URL overrides gameplay settings for that session only · `gui_settings.js` `SETTINGS_DEFS` · `code`

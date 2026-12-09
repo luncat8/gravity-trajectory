@@ -1084,6 +1084,8 @@ function careerPlayerBotLaunch() {
 function advanceCareerWorld() {
 	tradeSim.advanceTo(tradeSim.t + DT * scene.trade.speed);
 	cargoSim.fieldT = tradeSim.t;
+	/* the rivals below already see what the auction settled on this step */
+	stepCareerAuction();
 	/* pending hand-flown barrels keep their slot: the gun must not place a
 	 * company while its queued shot is still waiting to fire */
 	let handQueued = 0;

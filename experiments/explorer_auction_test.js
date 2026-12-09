@@ -14,6 +14,9 @@
  *     all-bot fast resolution, and human `pass / settle` + `finish auction`
  *   - `clockSteps = 0` hold while active, `?au=0` / `?au=1` URL composition,
  *     and `SavedMap` + `CareerActions` + `CareerReplay` roundtrips
+ *   - the integer auction clock: exact slicing, real seconds in the opening,
+ *     one tick per career step after it, only stamped human acts recorded,
+ *     observed listings/bids/wins, mid-opening and running-career replays
  *
  * Run: node experiments/explorer_auction_test.js
  */
@@ -28,6 +31,8 @@ const GravitySim = require('../gravity_sim.js');
 const GravityGame = require('../gravity_game.js');
 const ExplorerScan = require('../explorer_scan.js');
 const { loadPage } = require('./dom_stub.js');
+
+const TPS = GravityGame.AUCTION_TICKS_PER_SEC;
 
 function buildExplorerWorld(seed, universe = 32) {
 	const trade = new OrbitSim(seed, { periodic: true });
@@ -191,7 +196,7 @@ function buildExplorerWorld(seed, universe = 32) {
 	const auction = GravityGame.startAuction(galaxy, w.trade, w.mask, w.strengths, scan, humanMask);
 	assert.strictEqual(auction.active, true);
 	assert.strictEqual(auction.lots.length, 3, 'opens N=3 lots while companies lack HQs');
-	assert.strictEqual(auction.lots[0].timerSec, 300, 'initial inactivity timer is 300 s');
+	assert.strictEqual(auction.lots[0].timerTicks, 300 * TPS, 'initial inactivity timer is 300 s');
 
 	const p0 = auction.lots[0].planet;
 	const p1 = auction.lots[1].planet;
@@ -199,16 +204,16 @@ function buildExplorerWorld(seed, universe = 32) {
 
 	/* Lot opened with 0 bids: 300 s; 1st bid placed: 300 s; 2nd bid: 10 s; 3rd+ bid: 5 s */
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[0], p0, 3.04, w.strengths, humanMask), true);
-	assert.strictEqual(auction.lots[0].timerSec, 300, '1st bid resets inactivity timer to 300 s');
+	assert.strictEqual(auction.lots[0].timerTicks, 300 * TPS, '1st bid resets inactivity timer to 300 s');
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[1], p0, 3.14, w.strengths, humanMask), true);
-	assert.strictEqual(auction.lots[0].timerSec, 10, '2nd bid drops inactivity timer to 10 s');
+	assert.strictEqual(auction.lots[0].timerTicks, 10 * TPS, '2nd bid drops inactivity timer to 10 s');
 
 	/* Leading bidder cannot overbid themselves below Buy-Now */
 	assert.ok(GravityGame.auctionBidRefusal(actors[1], p0, 3.24).includes('already leading'));
 
 	/* 3rd bid drops inactivity timer to 5 s; committed purse guard prevents > 9.12 */
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[0], p0, 3.24, w.strengths, humanMask), true);
-	assert.strictEqual(auction.lots[0].timerSec, 5, '3rd+ bid drops inactivity timer to 5 s');
+	assert.strictEqual(auction.lots[0].timerTicks, 5 * TPS, '3rd+ bid drops inactivity timer to 5 s');
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[0], p1, 3.04, w.strengths, humanMask), true);
 	assert.strictEqual(GravityGame.auctionBidRefusal(actors[0], p2, 3.04), 'purse too small',
 		'3.24 + 3.04 = 6.28 committed leaves 2.84 < 3.04');
@@ -217,13 +222,13 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[2], p2, 3.04, w.strengths, humanMask), true);
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[1], p1, 3.14, w.strengths, humanMask), true);
 	/* Advance 301s so p0 (5s), p1 (10s), and p2 (300s) all settle */
-	GravityGame.stepAuction(galaxy, 301, { scan, strengths: w.strengths, botMask: 0, humanMask });
+	GravityGame.stepAuction(galaxy, 301 * TPS, { scan, strengths: w.strengths, botMask: 0, humanMask });
 
 	assert.strictEqual(actors[0].hq, p0, 'actor 0 HQ set to first won planet');
 	assert.strictEqual(actors[1].hq, p1, 'actor 1 HQ set to first won planet');
 	assert.strictEqual(actors[2].hq, p2, 'actor 2 HQ set to first won planet');
 	assert.ok(auction.lots.length <= 3, 'existing lots remain open during transition');
-	GravityGame.stepAuction(galaxy, 301, { scan, strengths: w.strengths, botMask: 0, humanMask });
+	GravityGame.stepAuction(galaxy, 301 * TPS, { scan, strengths: w.strengths, botMask: 0, humanMask });
 	assert.strictEqual(auction.lots.length, 1, 'opens one at a time after existing lots settle');
 	/* Natural planet gravity preserved on won HQ (even if > HQ_GRAVITY_MAX elsewhere) */
 	assert.strictEqual(w.strengths[p0], GravityGame.planetGravity(42, p0));
@@ -231,7 +236,7 @@ function buildExplorerWorld(seed, universe = 32) {
 	/* Multi-planet claim: actor 0 wins a second planet and gets EMC-1 + SP-1 + BAT-1 on BOTH */
 	const pNext = auction.lots[0].planet;
 	assert.strictEqual(GravityGame.placeAuctionBid(actors[0], pNext, 3.04, w.strengths, humanMask), true);
-	GravityGame.stepAuction(galaxy, 301, { scan, strengths: w.strengths, botMask: 0, humanMask });
+	GravityGame.stepAuction(galaxy, 301 * TPS, { scan, strengths: w.strengths, botMask: 0, humanMask });
 
 	assert.strictEqual(actors[0].hq, p0, 'HQ stays first won planet');
 	for (const wonPlanet of [p0, pNext]) {
@@ -246,7 +251,7 @@ function buildExplorerWorld(seed, universe = 32) {
 	/* Settle remainder with bots active until auction finishes cleanly */
 	let guard = 0;
 	while (auction.active && guard++ < 50) {
-		if (!auction.lots.length) GravityGame.stepAuction(galaxy, 60, { scan, strengths: w.strengths, botMask, humanMask });
+		if (!auction.lots.length) GravityGame.stepAuction(galaxy, 60 * TPS, { scan, strengths: w.strengths, botMask, humanMask });
 		else GravityGame.settleCurrentAuctionBoard(galaxy, {
 			scan, strengths: w.strengths, botMask, humanMask
 		});
@@ -288,10 +293,6 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(ctx.eval('careerAuctionActive()'), false, 'auction closed');
 	assert.strictEqual(ctx.eval('game.galaxy.auction.active'), true, 'auction continues after opening');
 	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 0);
-	ctx.eval('GravityGame.stepAuction(game.galaxy, 59, { botMask: 0, humanMask: 1 })');
-	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 0, 'delay before next lot');
-	ctx.eval('GravityGame.stepAuction(game.galaxy, 1, { botMask: 0, humanMask: 1 })');
-	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 1, 'one lot opens after 60 seconds');
 	assert.strictEqual(ctx.eval('game.career.hq'), firstLotPlanet, 'player won HQ in auction');
 	assert.strictEqual(ctx.eval('game.career.pads[game.career.hq].catapult.id'), 'EMC-1');
 
@@ -318,6 +319,8 @@ function buildExplorerWorld(seed, universe = 32) {
 	replayPage.runFrames(10, 16);
 	assert.strictEqual(rCtx.eval('careerAuctionActive()'), false);
 	assert.strictEqual(rCtx.eval('careerActionReplay.skipped'), 0, 'all auction inputs replayed');
+	assert.match(replayPage.elements.get('careerMsg').textContent, /every company history matches/,
+		'listings, bot bids and awards replay on every row');
 	assert.strictEqual(JSON.stringify(rCtx.eval('game.galaxy.auction.history')), expectedHistory,
 		'long auction slices replay identical bot and human awards');
 	assert.strictEqual(rCtx.eval('game.career.hq'), expectedHq, 'CareerActions replay reproduces won HQ');
@@ -329,6 +332,12 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(rCtx.eval('careerAuctionActive()'), true, 'restored run is back in active auction');
 	assert.strictEqual(rCtx.eval('slotPaused[0]'), midSave.state.slotPaused[0],
 		'restored auction preserves the player pause beneath the auction freeze');
+
+	/* the 60 s cadence after the opening, in auction ticks */
+	ctx.eval('GravityGame.stepAuction(game.galaxy, 59 * GravityGame.AUCTION_TICKS_PER_SEC, { botMask: 0, humanMask: 1 })');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 0, 'delay before next lot');
+	ctx.eval('GravityGame.stepAuction(game.galaxy, GravityGame.AUCTION_TICKS_PER_SEC, { botMask: 0, humanMask: 1 })');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 1, 'one lot opens after 60 seconds');
 }
 
 /* 4. `?mode=careerAdv&au=0` skips auction; `?mode=career&start=capital&au=1` enables it */
@@ -397,17 +406,86 @@ function buildExplorerWorld(seed, universe = 32) {
 		JSON.stringify(ctx.eval('game.galaxy.auction.history')));
 }
 
+/* Integer ticks: one slice, even slices and uneven slices give one auction. */
 {
-	function result(slices) {
+	function result(sizes) {
 		const page = loadPage({ search: '?mode=careerAdv&seed=42' });
 		const ctx = page.context;
-		ctx.eval('for (let i = 0; i < ' + slices + '; i++) GravityGame.stepAuction(game.galaxy, ' +
-			(20 / slices) + ', { scan: explorerScanState, strengths: planetStrength, ...auctionMasks() })');
-		return JSON.parse(ctx.eval('JSON.stringify({ lots: game.galaxy.auction.lots.map(l => ' +
-			'[l.planet, l.highBid, l.highBidder, l.bidCount, Math.round(l.timerSec * 1000000)]), ' +
+		ctx.eval('const total = 20 * GravityGame.AUCTION_TICKS_PER_SEC; const sizes = ' + JSON.stringify(sizes) + ';' +
+			'for (let t = 0, i = 0; t < total; i++) { const n = Math.min(sizes[i % sizes.length], total - t);' +
+			' GravityGame.stepAuction(game.galaxy, n, auctionOptions()); t += n; }');
+		return JSON.parse(ctx.eval('JSON.stringify({ clock: game.galaxy.auction.clockTicks, ' +
+			'bot: game.galaxy.auction.botClockTicks, lots: game.galaxy.auction.lots.map(l => ' +
+			'[l.planet, l.highBid, l.highBidder, l.bidCount, l.timerTicks]), ' +
 			'history: game.galaxy.auction.history, purses: game.galaxy.actors.map(a => a.ledger.purse) })'));
 	}
-	assert.deepStrictEqual(result(1), result(200), 'one large slice and many small slices yield the same auction');
+	const whole = result([20 * TPS]);
+	assert.strictEqual(whole.clock, 20 * TPS);
+	assert.deepStrictEqual(result([48]), whole, 'one large slice and many small slices yield the same auction');
+	assert.deepStrictEqual(result([1, 7, 383, 13, 1000]), whole, 'uneven slices yield the same auction');
+}
+
+/* The auction clock: the opening runs on real seconds, the running career
+ * adds one tick per step, and a replay needs only the stamped human acts. */
+{
+	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const ctx = page.context;
+	const ended = env => {
+		for (let i = 0; i < 4000 && env.context.eval('careerActionReplay.active'); i++) {
+			env.context.eval('playAcc = 0; stepGame(performance.now(), (240 + 0.25) * DT / playScale())');
+		}
+		return !env.context.eval('careerActionReplay.active');
+	};
+	const auctionJson = env => env.context.eval('JSON.stringify(game.galaxy.auction)');
+	page.runFrames(20, 50);
+	assert.strictEqual(ctx.eval('game.galaxy.auction.clockTicks'), TPS, 'a real second of opening is an auction second');
+	const planet = ctx.eval('game.galaxy.auction.lots[0].planet');
+	assert.strictEqual(ctx.eval('careerAct({ act: \'auctionBid\', planet: ' + planet + ' })'), true);
+	page.runFrames(7, 50);
+	const mid = ctx.eval('careerActionsPayload()');
+	assert.strictEqual(mid.at, ctx.eval('game.galaxy.auction.clockTicks'), 'a copy in the opening carries its tick');
+	assert.ok(mid.actions.length === 1 && mid.actions[0].act === 'auctionBid' && mid.actions[0].at === TPS,
+		'the stamped human bid is the only input: ' + JSON.stringify(mid.actions));
+	assert.ok(mid.events.some(e => e[1] === -1 && e[2] === 'lot'), 'listings are observed on the world row');
+	assert.ok(mid.events.some(e => e[1] === 0 && e[2] === 'bid'), 'the human bid is observed');
+	const midReplay = loadPage({ search: '?mode=careerAdv&seed=42' });
+	assert.strictEqual(midReplay.context.eval('startCareerActionsReplay')(mid), true);
+	midReplay.runFrames(1, 16);
+	assert.strictEqual(midReplay.context.eval('careerActionReplay.active'), false);
+	assert.match(midReplay.elements.get('careerMsg').textContent, /step 0 · every company history matches/);
+	assert.strictEqual(auctionJson(midReplay), auctionJson(page), 'the replayed opening stops on the copied tick');
+
+	assert.strictEqual(ctx.eval('careerAct({ act: \'auctionClose\' })'), true);
+	const closeTick = ctx.eval('game.galaxy.auction.clockTicks');
+	assert.strictEqual(ctx.eval('careerPaused'), true, 'the landed human holds the career after the opening');
+	page.runFrames(40, 50);
+	assert.strictEqual(ctx.eval('game.galaxy.auction.clockTicks'), closeTick, 'a paused career holds the auction clock');
+	ctx.eval('setCareerPaused(false)');
+	for (let i = 0; i < 4000 && ctx.eval('game.galaxy.auction.lots.length') === 0; i++) page.runFrames(1, 50);
+	const listed = ctx.eval('careerHistory.filter(e => Array.isArray(e) && e[1] === CAREER_WORLD_SLOT && e[2] === \'lot\').at(-1)');
+	assert.strictEqual(listed[0], GravityGame.AUCTION_NEXT_LOT_SEC * TPS,
+		'the next lot opens 60 s at x4 after the close: on career step 28800');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.clockTicks'), closeTick + ctx.eval('game.clockSteps'),
+		'one auction tick per career step');
+	const next = ctx.eval('game.galaxy.auction.lots[0].planet');
+	assert.strictEqual(ctx.eval('careerAct({ act: \'auctionBid\', planet: ' + next + ' })'), true,
+		'the board takes bids while the career runs');
+	page.runFrames(60, 50);
+	const full = ctx.eval('careerActionsPayload()');
+	assert.strictEqual(full.at, undefined, 'a copy after step 0 needs no auction tick');
+	assert.ok(full.actions.some(a => a.act === 'auctionBid' && a.step > 0 && a.at === undefined));
+	assert.ok(full.actions.every(a => a.type === 'act'), 'no per-frame auction records: ' +
+		JSON.stringify(full.actions.map(a => a.type)));
+	const fullReplay = loadPage({ search: '?mode=lab&seed=7' });
+	fullReplay.elements.get('replayInput').value = ctx.CareerActions.encode(full);
+	fullReplay.click('replayLoad');
+	assert.strictEqual(fullReplay.elements.get('replayLoadNote').textContent, 'replay opened');
+	assert.ok(ended(fullReplay), 'the replay reaches the copied step');
+	assert.strictEqual(fullReplay.context.eval('careerActionReplay.skipped'), 0);
+	assert.match(fullReplay.elements.get('careerMsg').textContent, /every company history matches/);
+	assert.strictEqual(auctionJson(fullReplay), auctionJson(page), 'the running-career auction replays exactly');
+	assert.strictEqual(fullReplay.context.eval('JSON.stringify(careerRecordingSnapshot().state.careers)'),
+		ctx.eval('JSON.stringify(careerRecordingSnapshot().state.careers)'), 'company states match');
 }
 
 console.log('EXPLORER AUCTION TEST OK');

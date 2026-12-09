@@ -562,8 +562,8 @@ assert.match(stranded.elements.get('commsAnswer').textContent, /purse/i,
 	assert.deepStrictEqual(Array.from(actionsData.cast),
 		['uniform', 'builder', 'emissary'],
 		'the actions payload carries the opening cast');
-	assert.strictEqual(castPage.context.CareerActions.FORMAT, 4,
-		'FORMAT 4 carries the cast');
+	assert.strictEqual(castPage.context.CareerActions.FORMAT, 5,
+		'FORMAT 5 carries the cast');
 }
 
 console.log('CAREER REPLAY OK · shared timeline, long import, selected bot logs, Helper calls');
