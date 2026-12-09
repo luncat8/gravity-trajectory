@@ -158,7 +158,7 @@ const GAMEPLAY_KEYS = [
 const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
-	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'au', 'fft', 'bt',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'au', 'fg', 'fft', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
@@ -421,6 +421,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	if (game.on && game.rule === RULE_CAREER_ADV && game.auction === false) params.set('au', '0');
 	else if (game.on && game.rule === RULE_CAREER && game.auction === true) params.set('au', '1');
 	else params.delete('au');
+	/* fog default: on in careerAdv, off in career; only the other value is written */
+	if (game.on && game.rule === RULE_CAREER_ADV && game.fog === false) params.set('fg', '0');
+	else if (game.on && game.rule === RULE_CAREER && game.fog === true) params.set('fg', '1');
+	else params.delete('fg');
 	const giftParams = [['ga', giftAll], ['gb', giftBot], ['gh', giftHuman]];
 	for (const [key, value] of giftParams) {
 		if (game.on && careerRule() && value > 0) params.set(key, String(value));

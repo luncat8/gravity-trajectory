@@ -218,6 +218,11 @@
 		} else if (info.rule === GravityGame.RULE_CAREER && info.au === true) {
 			fields.au = true;
 		}
+		if (info.rule === GravityGame.RULE_CAREER_ADV && info.fg === false) {
+			fields.fg = false;
+		} else if (info.rule === GravityGame.RULE_CAREER && info.fg === true) {
+			fields.fg = true;
+		}
 		if (!fields.fft && (info.pg === true || info.precalc === true ||
 			(info.cargo && info.cargo.precalc))) fields.pg = true;
 		/* start-gift budgets [all, bot, human]; absent = no gifts */

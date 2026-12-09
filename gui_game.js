@@ -716,6 +716,8 @@ function setPlayMode(next) {
 		game.planetUniverse = 0;
 	}
 	/* each career rule keeps its own auction toggle preference */
+	/* fog of war defaults on in careerAdv and off in classic career */
+	game.fog = next === RULE_CAREER_ADV;
 	if (next === RULE_CAREER_ADV) {
 		game.auction = readSetting('auctionAdv');
 		if (expAuctionEl) expAuctionEl.checked = game.auction;

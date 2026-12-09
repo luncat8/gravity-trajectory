@@ -488,7 +488,7 @@ function makeAimSlot() {
  */
 const game = { on: false, seed: 0, fixedRate: false, rule: RULE_TOUR, bot: BOT_NORMAL,
 	player: PLAYER_USER, cheat: null, chars: null, playerCount: 0, planetUniverse: 0,
-	startMode: GravityGame.START_PLANET, explorerRoster: false,
+	startMode: GravityGame.START_PLANET, explorerRoster: false, fog: false,
 	gravityScale: 1, forceScale: 1, spaceWearScale: 1, padScale: 1, rotScale: 1, payScale: 1, harvestTick: false,
 	giftAll: 0, giftBot: 0, giftHuman: 0,
 	shots: [], steps: 0, clockSteps: 0, doneSteps: -1, length: 0, farthest: 0,

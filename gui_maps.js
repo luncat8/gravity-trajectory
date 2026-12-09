@@ -215,6 +215,7 @@ function mapRunInfo() {
 		fft: periodicMode,
 		er: Boolean(game.explorerRoster),
 		au: Boolean(game.auction),
+		fg: Boolean(game.fog),
 		pg: cargoSim.precalc,
 		startMode: game.startMode,
 		rate: scene.trade.speed,
@@ -625,6 +626,7 @@ function startMapRecord(record) {
 	if (expExplorerEl) expExplorerEl.checked = game.explorerRoster;
 	game.auction = rule === RULE_CAREER_ADV ? record.au !== false : record.au === true;
 	if (expAuctionEl) expAuctionEl.checked = game.auction;
+	game.fog = rule === RULE_CAREER_ADV ? record.fg !== false : record.fg === true;
 	/* a start/field record owns its seats, so it forces a planet start; a saved
 	 * `run` record preserves its own `startMode` (e.g. `careerAdv` auction) */
 	game.startMode = record.kind === 'run' && record.startMode

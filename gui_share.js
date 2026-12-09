@@ -335,15 +335,16 @@ function loadSearchParams() {
 	const afFlag = readUrlBool(params, 'af', true);
 	const erFlag = readUrlBool(params, 'er', false);
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
+	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
 	if (htFlag === null || pcFlag === null || afFlag === null ||
-		erFlag === null || auRaw === null) return false;
+		erFlag === null || auRaw === null || fgRaw === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('af') ||
-		params.has('er') || params.has('au') || params.has('cheat') || params.has('ws') ||
+		params.has('er') || params.has('au') || params.has('fg') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
 	const shouldGame = modeParam === 'game' || gameParam === '1' || modeRule !== null ||
@@ -387,6 +388,7 @@ function loadSearchParams() {
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
 		game.auction = false;
+		game.fog = false;
 		setExperimentScales(gsNum, fsNum, false, wsNum, psNum, rsNum, ysNum);
 		setGiftBudgets(gifts[0], gifts[1], gifts[2]);
 		if (seedNum !== tradeSim.seed || topologyChanged) {
@@ -469,6 +471,11 @@ function loadSearchParams() {
 		: (ruleStr === RULE_CAREER ? Boolean(auRaw) : false);
 	game.auction = auFlag;
 	if (expAuctionEl) expAuctionEl.checked = auFlag;
+	/* fog of war (0.8.21 §4): careerAdv defaults on, career opts in with fg=1;
+	 * the flag only persists until the zero-leak view boundary lands */
+	game.fog = ruleStr === RULE_CAREER_ADV
+		? (fgRaw === undefined ? true : fgRaw)
+		: (ruleStr === RULE_CAREER ? Boolean(fgRaw) : false);
 	if (speedStr !== null) scene.setSpeed(rateNum);
 	else scene.setSpeed(scene.trade.speedDefault);
 	setExperimentScales(gsNum, fsNum, isCareerUrl && htFlag,

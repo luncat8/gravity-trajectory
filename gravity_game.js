@@ -254,8 +254,13 @@ const STATS_SAMPLES = 256;
 				? (game.auction === false ? '&au=0' : '')
 				: (game.auction === true ? '&au=1' : ''))
 			: '';
+		const fogPart = isCareer
+			? (game.rule === RULE_CAREER_ADV
+				? (game.fog === false ? '&fg=0' : '')
+				: (game.fog === true ? '&fg=1' : ''))
+			: '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
-			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart +
+			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
@@ -319,7 +324,7 @@ const STATS_SAMPLES = 256;
 	}
 
 	/* Returns { seed, rate, rule, bot, player, cheat, gravityScale, forceScale,
-	 * spaceWearScale, harvestTick, giftAll, giftBot, giftHuman, auction, shots, end, length } or null. */
+	 * spaceWearScale, harvestTick, giftAll, giftBot, giftHuman, auction, fog, shots, end, length } or null. */
 	function decodeLink(text) {
 		const params = new URLSearchParams(String(text).replace(/^#/, ''));
 		if (params.get('game') !== String(FORMAT)) return null;
@@ -367,6 +372,9 @@ const STATS_SAMPLES = 256;
 		const auText = params.get('au');
 		if (auText !== null && auText !== '1' && auText !== '0') return null;
 		const auction = auText === null ? rule.name === RULE_CAREER_ADV : auText === '1';
+		const fogText = params.get('fg');
+		if (fogText !== null && fogText !== '1' && fogText !== '0') return null;
+		const fog = fogText === null ? rule.name === RULE_CAREER_ADV : fogText === '1';
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
 		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
@@ -396,7 +404,7 @@ const STATS_SAMPLES = 256;
 			gravityScale: gravityScale, forceScale: forceScale, spaceWearScale: spaceWearScale,
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,
 			giftAll: giftAll, giftBot: giftBot, giftHuman: giftHuman,
-			auction: auction,
+			auction: auction, fog: fog,
 			shots: shots, end: end, length: length };
 	}
 

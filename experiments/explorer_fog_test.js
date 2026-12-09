@@ -147,4 +147,25 @@ for (let c = 0; c < fogGame.galaxy.actors.length; c++) {
 	}
 }
 
+/* the `fg` flag: careerAdv defaults on, classic career opts in with fg=1, and
+ * the share URL writes only the value that differs from the mode default */
+{
+	const adv = loadPage({ search: '?mode=careerAdv&seed=42' });
+	assert.strictEqual(adv.context.GravityScene.game.fog, true, 'careerAdv fog defaults on');
+	assert.ok(!adv.context.GravityScene.shareUrl().includes('fg='), 'default fog is not written');
+
+	const advOff = loadPage({ search: '?mode=careerAdv&seed=42&fg=0' });
+	assert.strictEqual(advOff.context.GravityScene.game.fog, false, 'fg=0 disables fog in careerAdv');
+	assert.ok(advOff.context.GravityScene.shareUrl().includes('fg=0'), 'shareUrl carries fg=0');
+
+	const classic = loadPage({ search: '?mode=career&seed=42' });
+	assert.strictEqual(classic.context.GravityScene.game.fog, false, 'classic career fog defaults off');
+	const classicOn = loadPage({ search: '?mode=career&seed=42&fg=1' });
+	assert.strictEqual(classicOn.context.GravityScene.game.fog, true, 'fg=1 opts classic career in');
+	assert.ok(classicOn.context.GravityScene.shareUrl().includes('fg=1'), 'shareUrl carries fg=1');
+
+	const lab = loadPage({ search: '?mode=lab&fg=1' });
+	assert.strictEqual(lab.context.GravityScene.game.fog, false, 'fog stays off outside a career');
+}
+
 console.log('EXPLORER FOG TEST OK · R_BASE ' + R_BASE + ' · R_RADAR ' + R_RADAR);
