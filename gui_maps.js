@@ -594,16 +594,22 @@ function startMapRecord(record) {
 			? (Number.isInteger(record.players) && record.players >= 1 && record.players <= MAX_PLAYERS
 				? record.players : defaultPlayers)
 			: 1;
-		const homes = isCareerRecord ? planFieldOpening(record, wanted, gs, fs, ps, ys) : [0];
-		if (!homes) {
-			if (prevField) PlanetGravity.arm(prevField.values, prevField.seed);
-			else PlanetGravity.disarm();
-			activeFieldMap = prevMap;
-			mapNotice('no fair opening in this field');
-			return false;
+		/* careerAdv skips the fair-start gate (0.8.21): the auction picks homes. */
+		if (isCareerRecord && rule !== RULE_CAREER_ADV) {
+			const homes = planFieldOpening(record, wanted, gs, fs, ps, ys);
+			if (!homes) {
+				if (prevField) PlanetGravity.arm(prevField.values, prevField.seed);
+				else PlanetGravity.disarm();
+				activeFieldMap = prevMap;
+				mapNotice('no fair opening in this field');
+				return false;
+			}
+			plannedCount = homes.length;
+			plannedLive = true;
+		} else {
+			plannedCount = wanted;
+			plannedLive = false;
 		}
-		plannedCount = homes.length;
-		plannedLive = isCareerRecord;
 	} else {
 		GravityMaps.applyField(record);
 		GravityMaps.arm(record);
@@ -622,7 +628,8 @@ function startMapRecord(record) {
 	/* a start/field record owns its seats, so it forces a planet start; a saved
 	 * `run` record preserves its own `startMode` (e.g. `careerAdv` auction) */
 	game.startMode = record.kind === 'run' && record.startMode
-		? record.startMode : GravityGame.START_PLANET;
+		? record.startMode
+		: (rule === RULE_CAREER_ADV ? GravityGame.START_AUCTION : GravityGame.START_PLANET);
 	/* a record owns its cast (0.8.2): its override replaces the page URL's */
 	game.chars = GravityGame.ruleIsCareer(rule) && typeof record.chars === 'string' &&
 		GravityBot.parseCharacterCast(record.chars) ? record.chars : null;

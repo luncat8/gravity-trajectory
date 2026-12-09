@@ -61,6 +61,7 @@ function copyLink() {
 		giftAll: game.giftAll,
 		giftBot: game.giftBot,
 		giftHuman: game.giftHuman,
+		auction: game.auction,
 		shots: game.shots,
 		visited: routeRule() ? routePlan.visits : cargoSim.visitedCount,
 		steps: scoreSteps(),
@@ -205,22 +206,27 @@ function loadLink(hash = location.hash) {
 			refreshPresetUi();
 			return false;
 		}
-		loadingUrl = true;
-		clearMapField();
-		setPeriodicMode(Boolean(link.periodic), false);
-		game.planetUniverse = 0;
-		game.playerCount = 0;
-		game.startMode = GravityGame.START_PLANET;
-		syncStartRadios();
-		if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
-		if (expFleetEl) expFleetEl.checked = true;
-		if (expExplorerEl) expExplorerEl.checked = false;
-		game.explorerRoster = false;
-		scene.setSpeed(link.rate);
-		setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
-			link.spaceWearScale, link.padScale, link.rotScale, link.payScale);
-		setGiftBudgets(link.giftAll, link.giftBot, link.giftHuman);
-		startGame(link.seed, true, link.rule, link.bot, link.player, link.cheat);
+	loadingUrl = true;
+	clearMapField();
+	setPeriodicMode(Boolean(link.periodic), false);
+	game.planetUniverse = 0;
+	game.playerCount = 0;
+	game.startMode = GravityGame.START_PLANET;
+	syncStartRadios();
+	if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
+	if (expFleetEl) expFleetEl.checked = true;
+	if (expExplorerEl) expExplorerEl.checked = false;
+	game.explorerRoster = false;
+	/* careerAdv auction is enabled by default (0.8.21); hash links may also
+	 * carry an explicit au flag */
+	game.auction = link.rule === RULE_CAREER_ADV ? link.auction !== false : link.auction === true;
+	if (expAuctionEl) expAuctionEl.checked = game.auction;
+	game.chars = null;
+	scene.setSpeed(link.rate);
+	setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
+		link.spaceWearScale, link.padScale, link.rotScale, link.payScale);
+	setGiftBudgets(link.giftAll, link.giftBot, link.giftHuman);
+	startGame(link.seed, true, link.rule, link.bot, link.player, link.cheat);
 		setSource(MODE_PLANETS, true);
 		if (link.shots.length > 0) startReplay(link.shots, link.end, link.length);
 		loadingUrl = false;

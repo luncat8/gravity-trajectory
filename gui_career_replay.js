@@ -143,6 +143,7 @@ function copyCareerReplay() {
 		padScale: game.padScale, rotScale: game.rotScale, payScale: game.payScale,
 		harvestTick: game.harvestTick,
 		giftAll: game.giftAll, giftBot: game.giftBot, giftHuman: game.giftHuman,
+		auction: game.auction,
 		shots: []
 	});
 	const url = location.href.split('#')[0] + '#' + head + '&replay=' + encoded;
