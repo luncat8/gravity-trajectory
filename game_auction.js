@@ -59,6 +59,8 @@
 		return {
 			active: false,
 			done: false,
+			opening: true,
+			nextLotSec: 0,
 			roundSerial: 0,
 			botClockSec: 0,
 			queue: [],
@@ -113,10 +115,11 @@
 
 	function refillLots(galaxy, auction, strengths, humanMask) {
 		if (!auction.active) return;
+		if (!auction.opening && auction.nextLotSec > 0) return;
 		const n = Math.max(1, galaxy.actors.length);
 		const phaseSingle = everyCompanyHasPlanet(galaxy, auction);
 		if (phaseSingle && auction.lots.length > 0) return;
-		const targetOpen = phaseSingle ? 1 : n;
+		const targetOpen = !auction.opening || phaseSingle ? 1 : n;
 		const K = auctionBaseCost();
 		while (auction.lots.length < targetOpen && auction.cursor < auction.queue.length) {
 			const p = auction.queue[auction.cursor++];
@@ -184,6 +187,8 @@
 		const auction = galaxy.auction || (galaxy.auction = createAuctionRecord());
 		auction.active = true;
 		auction.done = false;
+		auction.opening = true;
+		auction.nextLotSec = 0;
 		auction.roundSerial = 0;
 		auction.botClockSec = 0;
 		auction.queue = buildAuctionQueue(galaxy, trade, mask, strengths, scan);
@@ -269,6 +274,7 @@
 				auction.passed[i] = Boolean(auction.withdrawn && auction.withdrawn[i]);
 			}
 		}
+		if (!auction.opening && auction.lots.length === 0 && auction.cursor < auction.queue.length) auction.nextLotSec = 60;
 		if (!deferRefill) refillLots(galaxy, auction, strengths, humanMask);
 	}
 
@@ -359,10 +365,18 @@
 					planet: lot.planet, grav: lot.grav, winner: lot.highBidder,
 					price: lot.highBid, bids: lot.bidCount
 				});
+			} else {
+				auction.queue.push(lot.planet);
 			}
 		}
-		auction.active = false;
-		auction.done = true;
+		auction.opening = false;
+		auction.nextLotSec = 60;
+		auction.passed.fill(false);
+		auction.withdrawn.fill(false);
+		if (auction.cursor >= auction.queue.length) {
+			auction.active = false;
+			auction.done = true;
+		}
 		return true;
 	}
 
@@ -472,25 +486,11 @@
 	}
 
 	function fastSettleWhenHumansIdle(galaxy, auction, scan, strengths, botMask, humanMask) {
-		if (!auction.active || auction.lots.length === 0) return false;
+		if (!auction.active || !auction.opening || auction.lots.length === 0) return false;
 		if (anyHumanActionableOnBoard(galaxy, auction, humanMask)) return false;
-		let changed = false;
 		let guard = 0;
-		while (auction.active && guard++ < 64 &&
-			stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {
-			changed = true;
-		}
-		while (auction.active && auction.lots.length > 0) {
-			if (anyHumanActionableOnBoard(galaxy, auction, humanMask)) break;
-			let subGuard = 0;
-			while (auction.active && subGuard++ < 64 &&
-				stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {}
-			if (auction.lots.length > 0) {
-				settleLot(galaxy, 0, strengths, humanMask);
-				changed = true;
-			}
-		}
-		return changed;
+		while (guard++ < 64 && stepBotsOnce(galaxy, scan, strengths, botMask, humanMask)) {}
+		return closeAuction(galaxy, strengths, humanMask);
 	}
 
 	/* Withdraw one player without forfeiting an outstanding bid. */
@@ -533,11 +533,18 @@
 				if (auction.lots[i].timerSec < nextExp) nextExp = auction.lots[i].timerSec;
 			}
 			nextExp = Math.max(0, nextExp);
-			const slice = Math.min(rem, nextBot, nextExp);
+			const nextLot = !auction.opening && auction.lots.length === 0
+				? Math.max(0, auction.nextLotSec) : Infinity;
+			const slice = Math.min(rem, nextBot, nextExp, nextLot);
 			rem -= slice;
 			if (botMask) auction.botClockSec += slice;
+			if (nextLot !== Infinity) auction.nextLotSec = Math.max(0, auction.nextLotSec - slice);
 			for (let i = 0; i < auction.lots.length; i++) {
 				auction.lots[i].timerSec -= slice;
+			}
+			if (nextLot !== Infinity && auction.nextLotSec <= 1e-9) {
+				refillLots(galaxy, auction, strengths, humanMask);
+				changed = true;
 			}
 			if (botMask && auction.botClockSec + 1e-11 >= AUCTION_BOT_TICK_SEC) {
 				auction.botClockSec = Math.max(0, auction.botClockSec - AUCTION_BOT_TICK_SEC);

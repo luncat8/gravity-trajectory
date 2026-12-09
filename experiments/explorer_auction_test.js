@@ -246,7 +246,8 @@ function buildExplorerWorld(seed, universe = 32) {
 	/* Settle remainder with bots active until auction finishes cleanly */
 	let guard = 0;
 	while (auction.active && guard++ < 50) {
-		GravityGame.settleCurrentAuctionBoard(galaxy, {
+		if (!auction.lots.length) GravityGame.stepAuction(galaxy, 60, { scan, strengths: w.strengths, botMask, humanMask });
+		else GravityGame.settleCurrentAuctionBoard(galaxy, {
 			scan, strengths: w.strengths, botMask, humanMask
 		});
 	}
@@ -285,6 +286,12 @@ function buildExplorerWorld(seed, universe = 32) {
 
 	assert.strictEqual(ctx.eval(`careerAct({ act: 'auctionClose' })`), true);
 	assert.strictEqual(ctx.eval('careerAuctionActive()'), false, 'auction closed');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.active'), true, 'auction continues after opening');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 0);
+	ctx.eval('GravityGame.stepAuction(game.galaxy, 59, { botMask: 0, humanMask: 1 })');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 0, 'delay before next lot');
+	ctx.eval('GravityGame.stepAuction(game.galaxy, 1, { botMask: 0, humanMask: 1 })');
+	assert.strictEqual(ctx.eval('game.galaxy.auction.lots.length'), 1, 'one lot opens after 60 seconds');
 	assert.strictEqual(ctx.eval('game.career.hq'), firstLotPlanet, 'player won HQ in auction');
 	assert.strictEqual(ctx.eval('game.career.pads[game.career.hq].catapult.id'), 'EMC-1');
 

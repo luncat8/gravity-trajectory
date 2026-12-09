@@ -420,7 +420,7 @@ function applyCareerAction(entry) {
 	if (entry.slot >= slotCount()) return false;
 	if (entry.type !== 'controller' && entry.type !== 'cancelLaunch' && entry.slot !== activeSlotIndex()) selectSlot(entry.slot);
 	if (entry.type === 'auctionStep') {
-		if (!careerAuctionActive() || !Number.isFinite(entry.dt) || entry.dt <= 0 || entry.dt > 600) return false;
+		if (!game.galaxy || !game.galaxy.auction || !game.galaxy.auction.active || !Number.isFinite(entry.dt) || entry.dt <= 0 || entry.dt > 600) return false;
 		const masks = auctionMasks();
 		GravityGame.stepAuction(game.galaxy, entry.dt, {
 			scan: explorerScanState, strengths: mode === MODE_PORTS ? portPlanetStrength : planetStrength,

@@ -1,10 +1,9 @@
 /*
  * Planet rights auction UI & sliced candidate-scan driver (`0.8.21` §2 & §3):
  *   - Runs `ExplorerScan` in bounded frame slices (`<= 4 ms` per frame)
- *   - Renders the live auction board inside `#careerAuction` while holding the
- *     career world clock paused at `clockSteps = 0`
+ *   - Renders the live auction board inside `#careerAuction` during the paused opening and the running career
  *   - Handles human Bid (+0.10 / floor), Buy Now, Pass / Settle Lot, Preview
- *     best launch trajectory, and Skip / Finish Auction, recording deterministic
+ *     best launch trajectory, and Skip / Finish Opening, recording deterministic
  *     `CareerActions` entries so action replays and full saves match bit-for-bit
  *
  * Part of the gui family: flat global script, no IIFE, no build, file:// friendly.
@@ -24,7 +23,7 @@ function auctionEnabledForRun() {
 
 function careerAuctionActive() {
 	return Boolean(careerRule() && game.galaxy && game.galaxy.auction &&
-		game.galaxy.auction.active);
+		game.galaxy.auction.active && game.galaxy.auction.opening);
 }
 
 function auctionMasks() {
@@ -105,21 +104,22 @@ function tickExplorerAuction(dtSec) {
 			newlyScannedOpenLot = unScannedAfter < unScannedBefore;
 		}
 	}
-	if (!careerAuctionActive() || replay.on || careerActionReplay.active) return;
+	if (!game.galaxy || !game.galaxy.auction || !game.galaxy.auction.active ||
+		replay.on || careerActionReplay.active || (!careerAuctionActive() && careerPaused)) return;
 	const masks = auctionMasks();
 	const strengths = mode === MODE_PORTS ? portPlanetStrength : planetStrength;
-	const wasActive = game.galaxy.auction.active;
+	const wasActive = careerAuctionActive();
 	const changed = GravityGame.stepAuction(game.galaxy, dtSec, {
 		scan: explorerScanState,
 		strengths,
 		botMask: masks.botMask,
 		humanMask: masks.humanMask
 	});
-	if (wasActive && !game.galaxy.auction.active) {
+	if (wasActive && !careerAuctionActive()) {
 		syncAuctionFreezeAfterClose();
 	}
 	if (dtSec > 0) recordCareerAction('auctionStep', { dt: dtSec });
-	if (changed || newlyScannedOpenLot || wasActive !== game.galaxy.auction.active) {
+	if (changed || newlyScannedOpenLot || wasActive !== careerAuctionActive()) {
 		commsInvalidate();
 		refreshGameUi();
 		careerRecordingCapture(true);
@@ -130,7 +130,9 @@ function tickExplorerAuction(dtSec) {
 }
 
 function syncAuctionTimersDom() {
-	if (!careerAuctionEl || careerAuctionEl.hidden || !careerAuctionActive()) return;
+	if (!careerAuctionEl || careerAuctionEl.hidden || !game.galaxy || !game.galaxy.auction || !game.galaxy.auction.active) return;
+	const waiting = $('auctionNextTimer');
+	if (waiting) waiting.textContent = Math.ceil(Math.max(0, game.galaxy.auction.nextLotSec)) + 's';
 	const lots = game.galaxy.auction.lots;
 	for (let i = 0; i < lots.length; i++) {
 		const el = $('auctionTimer' + lots[i].planet);
@@ -162,7 +164,12 @@ function auctionBlockHtml(career) {
 	const avail = GravityGame.auctionAvailablePurse(career);
 	const committed = GravityGame.auctionCommitted(galaxy, career.index);
 	const scanPct = scan && !scan.done ? ' · scan ' + Math.round(scan.progress() * 100) + '%' : '';
-	let html = '<div class="careerHead">planet rights auction · clock paused' + scanPct + '</div>';
+	let html = '<div class="careerHead">planet rights auction · ' +
+		(auction.opening ? 'clock paused' : 'career live') + scanPct + '</div>';
+	if (!auction.opening && auction.lots.length === 0) {
+		html += '<div class="careerLine dim">next planet in <span id="auctionNextTimer">' +
+			Math.ceil(auction.nextLotSec) + 's</span></div>';
+	}
 	html += '<div class="careerLine dim">purse ' + career.ledger.purse.toFixed(2) + ' cr' +
 		(committed > 0 ? ' · committed ' + committed.toFixed(2) + ' · free ' + avail.toFixed(2) : '') +
 		' · HQ ' + (career.hq >= 0 ? planetName(career.hq) : 'unassigned') + '</div>';
@@ -202,7 +209,7 @@ function auctionBlockHtml(career) {
 			'</div></div>';
 	}
 
-	html += '<div class="actions">' +
+	if (auction.opening) html += '<div class="actions">' +
 		'<button class="miniBtn" data-act="auctionSettle" title="pass on current lot(s) and resolve bot bids immediately"' +
 		(isBotSeat ? ' disabled' : '') + '>pass / settle lot</button>' +
 		'<button class="miniBtn" data-act="auctionPass" title="withdraw from remaining lots; settle your leading bids first"' +
@@ -303,7 +310,7 @@ function handleAuctionAct(career, data) {
 		if (!GravityGame.closeAuction(game.galaxy, strengths, masks.humanMask)) return false;
 		syncAuctionFreezeAfterClose();
 		recordCareerAction('act', { act: 'auctionClose' });
-		careerNotice('auction closed · career ready');
+		careerNotice('opening complete · next planet in 60s');
 		careerChanged();
 		return true;
 	}

@@ -798,17 +798,17 @@ function careerAct(data) {
 		}
 		return careerResearch();
 	}
+	if (act === 'auctionBid' || act === 'auctionBuy' ||
+		act === 'auctionSettle' || act === 'auctionPass' || act === 'auctionClose' ||
+		act === 'auctionPreview') {
+		return handleAuctionAct(career, data);
+	}
 	/* the eased world clock owns the career for its 2 s; a queued barrel locks
 	 * ship/shop state except entering or withdrawing from the parallel race */
 	const sportSlotAct = (act === 'accept' || act === 'drop') &&
 		Number(data.slot) === GravityGame.COMPETE_SLOT;
 	if (careerWaitBusy() || activeSim().status === STATUS_FLYING ||
 		(turret.pending && !sportSlotAct)) return;
-	if (act === 'auctionBid' || act === 'auctionBuy' ||
-		act === 'auctionSettle' || act === 'auctionPass' || act === 'auctionClose' ||
-		act === 'auctionPreview') {
-		return handleAuctionAct(career, data);
-	}
 	if (careerAuctionActive()) {
 		careerNotice('finish or pass the planet rights auction before starting career operations');
 		return false;
