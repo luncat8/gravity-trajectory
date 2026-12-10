@@ -471,11 +471,11 @@ function loadSearchParams() {
 		: (ruleStr === RULE_CAREER ? Boolean(auRaw) : false);
 	game.auction = auFlag;
 	if (expAuctionEl) expAuctionEl.checked = auFlag;
-	/* fog of war (0.8.21 §4): careerAdv defaults on, career opts in with fg=1;
-	 * the flag only persists until the zero-leak view boundary lands */
+	/* fog of war (0.8.21 §4): careerAdv defaults on, career opts in with fg=1 */
 	game.fog = ruleStr === RULE_CAREER_ADV
 		? (fgRaw === undefined ? true : fgRaw)
 		: (ruleStr === RULE_CAREER ? Boolean(fgRaw) : false);
+	if (expFogEl) expFogEl.checked = game.fog;
 	if (speedStr !== null) scene.setSpeed(rateNum);
 	else scene.setSpeed(scene.trade.speedDefault);
 	setExperimentScales(gsNum, fsNum, isCareerUrl && htFlag,

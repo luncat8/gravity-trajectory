@@ -218,6 +218,9 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	}
 	tradeSim.setEmptyMask(null);
 	if (scene.setStarMask) scene.setStarMask(null);
+	/* a fresh world re-hides everything until the first reveal pass runs */
+	if (scene.setFogMask) scene.setFogMask(null);
+	fogViewKey = '';
 	scene.reset(seed, true);
 	scene.setGameClock(true);
 	if (careerRule()) {
@@ -390,36 +393,181 @@ function syncExplorerFogField() {
 }
 
 function revealExplorerCareer(career, sim) {
-	if (!career || !career.revealed) return;
-	ExplorerFog.revealCompany(career.revealed, explorerFogField, career);
+	if (!career || !career.revealed) return 0;
+	let changed = ExplorerFog.revealCompany(career.revealed, explorerFogField, career);
 	/* every open lot is public to every company while the board runs */
 	const auction = explorerFogField.auction;
 	if (auction && auction.active) {
 		for (let i = 0; i < auction.lots.length; i++) {
-			ExplorerFog.revealLot(career.revealed, explorerFogField, auction.lots[i].planet);
+			changed += ExplorerFog.revealLot(career.revealed, explorerFogField, auction.lots[i].planet);
 		}
 	}
 	if (sim && sim.status === STATUS_FLYING) {
-		ExplorerFog.revealShip(career.revealed, explorerFogField,
+		changed += ExplorerFog.revealShip(career.revealed, explorerFogField,
 			sim.cargo.x, sim.cargo.y, career.ship);
 	}
 	for (let i = 0; i < career.fleet.length; i++) {
 		const ship = career.fleet[i];
 		if (ship.sim.status === STATUS_FLYING) {
-			ExplorerFog.revealShip(career.revealed, explorerFogField,
+			changed += ExplorerFog.revealShip(career.revealed, explorerFogField,
 				ship.sim.cargo.x, ship.sim.cargo.y, ship.ship);
 		}
 	}
+	return changed;
 }
 
 function updateExplorerReveals() {
-	if (!careerAdvRule()) return;
+	if (!careerRule() || !game.fog) return;
 	syncExplorerFogField();
+	let changed = 0;
 	for (let i = 0; i < game.galaxy.actors.length; i++) {
 		const career = game.galaxy.actors[i];
 		const sim = i === 0 ? cargoSim : bot.rivals[i - 1] && bot.rivals[i - 1].sim;
-		revealExplorerCareer(career, sim);
+		changed += revealExplorerCareer(career, sim);
 	}
+	/* discoveries are the only events that re-mask the view and rebuild the
+	 * fog prediction field: at most one body per call, ≤ 32 per run */
+	if (changed > 0) fogRevision++;
+	syncFogView();
+}
+
+/* ── 0.8.21 §4 phase 3: the zero-leak information boundary ──
+ *
+ * `fogViewCareer()` is the human company the page is pointed at; while fog is
+ * on, its `revealed` array is the one visibility list every layer reads:
+ * `fogHidden(p)` (exported by orbit_view.js) hides the body from the space
+ * view, trade layers, pills, hover, shop and book, and `fogPredMask` /
+ * `fogStrength` carry the same boundary into the aim and helper prediction.
+ * Live flight physics never reads any of it: only the prediction field swaps,
+ * and only while the viewed ship is not flying. */
+
+let fogRevision = 0;
+let fogViewKey = '';
+let fogPredMask = null;   /* Uint8Array: planetMask && revealed — sim prediction mask */
+let fogStrength = null;   /* Float64Array: prediction gravity, 0 at unrevealed bodies */
+let fogPredSim = null;    /* the sim currently carrying the fog prediction field */
+
+function fogViewCareer() {
+	if (!careerRule() || !game.on || !game.fog) return null;
+	const career = activeCareer();
+	return career && career.revealed ? career : null;
+}
+
+/* rebuild the prediction mask + strength from the viewing company's reveals;
+ * fresh arrays each call so a sim's setPlanetMask/setField sees the new refs.
+ * Only called from syncFogView, i.e. on fog/slot/discovery events */
+function syncFogMasks() {
+	const career = fogViewCareer();
+	if (!career) {
+		fogPredMask = null;
+		fogStrength = null;
+		return false;
+	}
+	const mask = new Uint8Array(PLANETS);
+	const str = new Float64Array(PLANETS);
+	for (let i = 0; i < PLANETS; i++) {
+		if (planetMask[i] && career.revealed[i]) {
+			mask[i] = 1;
+			str[i] = planetStrength[i];
+		}
+	}
+	fogPredMask = mask;
+	fogStrength = str;
+	return true;
+}
+
+/* the field/potential overlay renders the fog-masked field while fog is on,
+ * so gravity wells of undiscovered bodies never paint; its grid is rebuilt
+ * only when syncFogView runs (discovery events), never per frame */
+function syncFogViewSim() {
+	if (!fogViewCareer() || !fogPredMask) return;
+	const cap = tradeSim.planetCount || PLANETS;
+	fogViewSim.setWorldSize(tradeSim.worldW, tradeSim.worldH);
+	fogViewSim.setPeriodic(periodicMode, null);
+	fogViewSim.setPlanets(cap, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
+		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
+		tradeSim.reportScale2);
+	fogViewSim.setPlanetMask(fogPredMask);
+	fogViewSim.setField(activePlanetExtent(), tradeSim.planetR, fogStrength, fillPlanets, true);
+	fogViewSim.setScales(cargoSim.gravityScale, cargoSim.forceScale);
+	fogViewSim.fieldT = cargoSim.fieldT;
+	fogViewSim.fieldRate = cargoSim.fieldRate;
+}
+
+function fogFieldSim() {
+	return fogViewCareer() ? fogViewSim : cargoSim;
+}
+
+/* push the current reveal state into every layer: the space view's fog mask,
+ * the overlay sim, the shop planet dropdown and — if a prediction is live —
+ * the masked prediction field itself. Key-checked, so the frame pump may
+ * call it every frame without rebuilding anything */
+function syncFogView(force) {
+	const career = fogViewCareer();
+	const key = (career ? 'c' + activeSlotIndex() : 'off') + '/' + fogRevision;
+	if (!force && key === fogViewKey) return;
+	fogViewKey = key;
+	const on = syncFogMasks();
+	if (scene.setFogMask) scene.setFogMask(on ? career.revealed : null);
+	if (on) syncFogViewSim();
+	/* the picker re-lists every in-play body when fog lifts too */
+	if (game.on && careerRule()) fillCareerPlanets(activeCareer());
+	if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
+	if (fogPredSim && on) {
+		fogPredSim.setPlanetMask(fogPredMask);
+		fogPredSim.setField(activePlanetExtent(), tradeSim.planetR,
+			fogStrength, fillPlanets, true);
+	}
+	dirty = true;
+	hudAt = -Infinity;
+}
+
+/* the aim/helper prediction runs on the revealed field only while the viewed
+ * human ship is parked; in flight the sim keeps the true world so stepOne,
+ * predictFlight and the burn preview all stay on full physics */
+function fogPredictActive() {
+	if (!fogViewCareer()) return false;
+	if (!game.on || slotIsBot(activeSlotIndex())) return false;
+	if (activeSim().status === STATUS_FLYING) return false;
+	return mode === MODE_PLANETS;
+}
+
+function fogPreviewActive() {
+	return fogPredSim !== null;
+}
+
+function fogSwapIn(sim) {
+	sim._fogSaved = {
+		mask: sim.planetMask, count: sim.bodyCount, bodyR: sim.bodyR,
+		strength: sim.strength, fill: sim.fillField, stat: sim.fieldStatic
+	};
+	fogPredSim = sim;
+	sim.setPlanetMask(fogPredMask);
+	sim.setField(activePlanetExtent(), tradeSim.planetR, fogStrength, fillPlanets, true);
+}
+
+function fogSwapOut(sim) {
+	const saved = sim._fogSaved;
+	if (!saved) return;
+	sim._fogSaved = null;
+	sim.setPlanetMask(saved.mask);
+	sim.setField(saved.count, saved.bodyR, saved.strength, saved.fill, saved.stat);
+}
+
+/* called from the frame pump before any game step: cheap when nothing changed */
+function syncFogPrediction() {
+	const want = fogPredictActive();
+	const sim = activeSim();
+	if (want && fogPredSim === sim) return;
+	if (!want && fogPredSim === null) return;
+	if (fogPredSim && fogPredSim !== sim) fogSwapOut(fogPredSim);
+	if (want) fogSwapIn(sim);
+	else {
+		fogSwapOut(fogPredSim);
+		fogPredSim = null;
+	}
+	dirty = true;
+	hudAt = -Infinity;
 }
 
 /* the common tail after seats and the first career exist */
@@ -454,6 +602,8 @@ function finishCareerStart(seed) {
 	cheatPanelApply();
 	initCareerAuction();
 	updateExplorerReveals();
+	syncFogView(true);
+	syncFogPrediction();
 	if (careerAuctionActive()) {
 		careerPaused = true;
 		careerPauseNow = performance.now();
@@ -716,8 +866,10 @@ function setPlayMode(next) {
 		game.planetUniverse = 0;
 	}
 	/* each career rule keeps its own auction toggle preference */
-	/* fog of war defaults on in careerAdv and off in classic career */
-	game.fog = next === RULE_CAREER_ADV;
+	/* fog of war: each career rule keeps its own remembered toggle
+	 * (default on in careerAdv, off in classic career) */
+	game.fog = next === RULE_CAREER_ADV ? readSetting('fogAdv') : readSetting('fog');
+	if (expFogEl) expFogEl.checked = game.fog;
 	if (next === RULE_CAREER_ADV) {
 		game.auction = readSetting('auctionAdv');
 		if (expAuctionEl) expAuctionEl.checked = game.auction;
@@ -1055,6 +1207,8 @@ function stopGame() {
 	cargoSim.setLaunchNetwork(null, null);
 	tradeSim.setEmptyMask(null);
 	if (scene.setStarMask) scene.setStarMask(null);
+	if (scene.setFogMask) scene.setFogMask(null);
+	fogViewKey = '';
 	resetAllRouteBest();
 	updateRuleHelp(selectedHelpRule());
 	scene.setGameClock(false);
@@ -1192,7 +1346,7 @@ function advanceCareerOneStep() {
 		refreshGameUi();
 	}
 	advanceCareerWorld();
-	if (careerAdvRule() && game.clockSteps % 60 === 0) updateExplorerReveals();
+	if (careerRule() && game.fog && game.clockSteps % 60 === 0) updateExplorerReveals();
 	if (!flying && game.career && game.career.ended === GravityGame.CAREER_OPEN) {
 		let dirtyTasks = medicSlot !== null &&
 			(medicSlot.kind !== medicKindBefore || medicSlot.patients !== medicPatientsBefore);

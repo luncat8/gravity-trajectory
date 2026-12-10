@@ -9,6 +9,7 @@
 'use strict';
 
 const assert = require('assert');
+const vm = require('vm');
 const OrbitTech = require('../orbit_tech.js');
 const ExplorerFog = require('../explorer_fog.js');
 const { loadPage } = require('./dom_stub.js');
@@ -166,6 +167,180 @@ for (let c = 0; c < fogGame.galaxy.actors.length; c++) {
 
 	const lab = loadPage({ search: '?mode=lab&fg=1' });
 	assert.strictEqual(lab.context.GravityScene.game.fog, false, 'fog stays off outside a career');
+}
+
+/* fog also lands in classic career when it opts in with fg=1 */
+{
+	const classic = loadPage({ search: '?mode=career&seed=42&fg=1' });
+	const runC = expr => vm.runInContext(expr, classic.context);
+	assert.strictEqual(runC('game.fog'), true, 'classic career fg=1 turns fog on');
+	classic.runFrames(4, 16.7);
+	const careerC = runC('game.career');
+	const maskC = runC('planetMask');
+	const hiddenC = [];
+	for (let p = 0; p < maskC.length; p++) if (maskC[p] && !careerC.revealed[p]) hiddenC.push(p);
+	if (hiddenC.length > 0) {
+		assert.strictEqual(runC('fogHidden(' + hiddenC[0] + ')'), true,
+			'classic career fg=1 hides undiscovered bodies');
+		assert.strictEqual(runC('OrbitScene.planetInPlay(' + hiddenC[0] + ')'), false);
+		assert.strictEqual(runC('planetAt(tradeSim.planetX[' + hiddenC[0] + '], tradeSim.planetY[' + hiddenC[0] + '])'), -1);
+	}
+}
+
+/* ── Phase 3 (0.8.21 §4): the zero-leak boundary, the fog-masked prediction
+ * field vs true-world flight physics, and the UI toggle, on a live page ── */
+{
+	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const run = expr => vm.runInContext(expr, page.context);
+	const career = run('game.career');
+	const mask = run('planetMask');
+	const px = run('tradeSim.planetX');
+	const py = run('tradeSim.planetY');
+	const capital = career.capitalPlanet;
+	const hidden = [];
+	for (let p = 0; p < mask.length; p++) if (mask[p] && !career.revealed[p]) hidden.push(p);
+	assert.ok(hidden.length >= 3, 'fog leaves several bodies undiscovered at the start');
+	const dist = p => run('Math.hypot(worldDeltaX(tradeSim.planetX[' + p + '] - tradeSim.planetX[' + capital + ']),' +
+		' worldDeltaY(tradeSim.planetY[' + p + '] - tradeSim.planetY[' + capital + ']))');
+	const near = hidden.slice().sort((a, b) => dist(a) - dist(b))[0];
+	const hiddenPortBody = hidden.find(p => run('tradeSim.planetPort[' + p + ']') >= 0);
+	const nameRe = p => new RegExp('P' + p + '(?![0-9])');
+
+	page.runFrames(6, 16.7);
+
+	/* 1. zero-leak boundary: view, hit tests, hover, trade layers, shop */
+	assert.strictEqual(run('fogHidden(' + near + ')'), true);
+	for (const p of hidden) {
+		assert.strictEqual(run('planetAt(tradeSim.planetX[' + p + '], tradeSim.planetY[' + p + '])'), -1,
+			'planetAt ignores hidden P' + p);
+		assert.strictEqual(run('bodyAt(cargoSim.bodyX[' + p + '], cargoSim.bodyY[' + p + '])'), -1,
+			'bodyAt ignores hidden P' + p);
+		assert.strictEqual(run('OrbitScene.planetInPlay(' + p + ')'), false,
+			'the space view hides P' + p);
+	}
+	if (hiddenPortBody !== undefined) {
+		const port = run('tradeSim.planetPort[' + hiddenPortBody + ']');
+		assert.ok(port >= 0);
+		assert.strictEqual(run('OrbitScene.portInPlay(' + port + ')'), false,
+			'a trade port on a hidden body is not drawn (stations/links/routes/ships)');
+	}
+	/* hovering the hidden body selects and names nothing */
+	const sp = page.planetScreen(near);
+	page.calls.texts.length = 0;
+	page.fireWindow('pointermove', {
+		clientX: sp.x, clientY: sp.y, target: page.elements.get('c'), shiftKey: false
+	});
+	page.runFrames(2, 16.7);
+	assert.notStrictEqual(run('hoverBody'), near, 'a hidden body is not hoverable');
+	for (const p of hidden) {
+		assert.ok(!page.calls.texts.some(t => nameRe(p).test(t)),
+			'no painted text names hidden P' + p + ' · got: ' + page.calls.texts.join(' | '));
+	}
+	/* the shop / launch-book planet picker offers no hidden body */
+	const shopHtml = page.elements.get('careerPlanet').innerHTML;
+	for (const p of hidden) {
+		assert.ok(!shopHtml.includes('value="' + p + '"'), 'the #careerPlanet dropdown hides P' + p);
+	}
+	assert.ok(shopHtml.includes('value="' + capital + '"'), 'the Capital stays an option');
+
+	/* 2. fog-masked prediction while parked; true field in flight and for bots */
+	assert.strictEqual(run('cargoSim.status'), 0, 'the ship starts landed');
+	page.runFrames(2, 16.7);
+	assert.strictEqual(run('fogPreviewActive()'), true, 'the fog prediction field is swapped in while parked');
+	assert.strictEqual(run('cargoSim.strength[' + near + ']'), 0, 'a hidden body carries no gravity in the preview');
+	assert.strictEqual(run('cargoSim.planetMask[' + near + ']'), 0, 'a hidden body cannot be visited in the preview');
+	assert.notStrictEqual(run('cargoSim.strength[' + capital + ']'), 0, 'a revealed body keeps its gravity');
+	run('helperAttachWorld()');
+	assert.strictEqual(run('helperProbe.planetMask[' + near + ']'), 0, 'the helper probe is fog-masked');
+	assert.strictEqual(run('helperProbe.strength[' + near + ']'), 0);
+	assert.notStrictEqual(run('bot.probe.strength[' + near + ']'), 0, 'bots plan on the true world');
+
+	/* aiming straight at a hidden body: the true field lands there, the fog
+	 * preview cannot even see it */
+	const origin = run('game.career.at');
+	const speed = run('speedCeiling(' + origin + ')');
+	let direct = -1;
+	for (const p of hidden.slice().sort((a, b) => dist(a) - dist(b)).slice(0, 8)) {
+		const ang = run('Math.atan2(worldDeltaY(tradeSim.planetY[' + p + '] - tradeSim.planetY[' + origin + ']),' +
+			' worldDeltaX(tradeSim.planetX[' + p + '] - tradeSim.planetX[' + origin + ']))');
+		run('cargoSim.predict(' + origin + ', ' + ang + ', ' + speed + ', 400)');
+		const fogEnd = run('cargoSim.predReason === END_IMPACT ? cargoSim.predBody : -1');
+		const trueEnd = run('(() => { const s = new GravitySim(tradeSim.worldW, tradeSim.worldH);' +
+			's.setPeriodic(periodicMode, null);' +
+			's.setPlanets(tradeSim.planetCount, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,' +
+			' tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2);' +
+			's.setPlanetMask(planetMask);' +
+			's.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);' +
+			's.setScales(cargoSim.gravityScale, cargoSim.forceScale);' +
+			's.predict(' + origin + ', ' + ang + ', ' + speed + ', 400);' +
+			'return s.predReason === END_IMPACT ? s.predBody : -1; })()');
+		if (trueEnd === p) {
+			direct = p;
+			assert.notStrictEqual(fogEnd, p, 'the fog preview does not land on the hidden P' + p);
+			assert.strictEqual(run('cargoSim.strength[' + p + ']'), 0);
+			break;
+		}
+	}
+	assert.notStrictEqual(direct, -1, 'some direct shot lands on a hidden body in the true field');
+
+	/* in flight the sim keeps the true world: live physics is never masked */
+	run('cargoSim.status = 1'); /* STATUS_FLYING */
+	run('syncFogPrediction()');
+	assert.strictEqual(run('fogPreviewActive()'), false, 'flying restores the true field');
+	assert.notStrictEqual(run('cargoSim.strength[' + near + ']'), 0, 'a hidden body pulls the live flight');
+	run('cargoSim.status = 0'); /* parked again */
+	run('syncFogPrediction()');
+	assert.strictEqual(run('fogPreviewActive()'), true);
+	assert.strictEqual(run('cargoSim.strength[' + near + ']'), 0);
+
+	/* the fog grid rebuilds on discovery only, never per frame */
+	const solves0 = run('GravityFFT.solves');
+	page.runFrames(30, 16.7);
+	const solves1 = run('GravityFFT.solves');
+	assert.strictEqual(solves1, solves0, 'no FFT rebuild per frame while nothing is discovered');
+	career.at = near; /* landing on the body reveals it */
+	run('updateExplorerReveals()');
+	assert.strictEqual(career.revealed[near], 1, 'landing on a body reveals it');
+	page.runFrames(5, 16.7);
+	const solves2 = run('GravityFFT.solves');
+	assert.ok(solves2 >= solves1, 'a discovery may rebuild the fog field');
+	page.runFrames(30, 16.7);
+	assert.strictEqual(run('GravityFFT.solves'), solves2, 'after a discovery the grid is stable across frames');
+	assert.strictEqual(run('fogHidden(' + near + ')'), false, 'the discovered body is shown now');
+	assert.strictEqual(run('OrbitScene.planetInPlay(' + near + ')'), true);
+	assert.strictEqual(run('cargoSim.strength[' + near + ']'), run('planetStrength[' + near + ']'),
+		'a discovered body pulls the preview too');
+
+	/* the HUD names the fog state */
+	page.runFrames(2, 16.7);
+	const tagText = page.elements.get('bodyTag').textContent;
+	assert.ok(/fog preview · \d+ unknown/.test(tagText), 'the HUD shows the fog preview tag: ' + tagText);
+
+	/* 3. the UI toggle lifts the boundary live, no restart */
+	const other = hidden.find(p => p !== near);
+	const fogBox = page.elements.get('expFog');
+	assert.strictEqual(fogBox.checked, true, 'fog is on by default in careerAdv');
+	page.toggle('expFog');
+	assert.strictEqual(run('game.fog'), false, 'the toggle flips the flag');
+	page.runFrames(3, 16.7);
+	assert.strictEqual(run('fogHidden(' + other + ')'), false, 'toggle off shows every body');
+	assert.strictEqual(run('OrbitScene.planetInPlay(' + other + ')'), true);
+	assert.strictEqual(run('fogPreviewActive()'), false, 'toggle off restores the true prediction field');
+	assert.notStrictEqual(run('cargoSim.strength[' + other + ']'), 0);
+	assert.ok(page.elements.get('careerPlanet').innerHTML.includes('value="' + other + '"'),
+		'toggle off lists the body in the shop dropdown');
+	page.toggle('expFog');
+	page.runFrames(3, 16.7);
+	assert.strictEqual(run('game.fog'), true);
+	assert.strictEqual(run('fogHidden(' + other + ')'), true, 'toggle on hides it again');
+	assert.strictEqual(run('OrbitScene.planetInPlay(' + other + ')'), false);
+	assert.strictEqual(run('fogPreviewActive()'), true);
+	assert.strictEqual(run('cargoSim.strength[' + other + ']'), 0);
+	assert.ok(!page.elements.get('careerPlanet').innerHTML.includes('value="' + other + '"'),
+		'toggle on hides it from the shop dropdown again');
+	page.calls.texts.length = 0;
+	page.runFrames(3, 16.7);
+	assert.ok(!page.calls.texts.some(t => nameRe(other).test(t)), 'no painted text names P' + other + ' again');
 }
 
 console.log('EXPLORER FOG TEST OK · R_BASE ' + R_BASE + ' · R_RADAR ' + R_RADAR);

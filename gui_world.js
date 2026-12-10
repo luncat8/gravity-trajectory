@@ -42,12 +42,19 @@ function pickMaxDistStart(seed) {
 	return 0;
 }
 
-/* a uniform draw over the run's in-play planets */
+/* a uniform draw over the run's in-play planets (0.8.21 §4: over the revealed
+ * ones while fog is on, so a helper scan never targets a hidden body) */
 function randomActivePlanet() {
 	const cap = planetUniverseCap();
-	let pick = Math.floor(Math.random() * planetCount);
+	let total = 0;
 	for (let i = 0; i < cap; i++) {
-		if (!planetMask[i]) continue;
+		if (!planetMask[i] || fogHidden(i)) continue;
+		total++;
+	}
+	if (total <= 0) return -1;
+	let pick = Math.floor(Math.random() * total);
+	for (let i = 0; i < cap; i++) {
+		if (!planetMask[i] || fogHidden(i)) continue;
 		if (pick === 0) return i;
 		pick -= 1;
 	}
@@ -222,6 +229,26 @@ function onAuctionToggleChange() {
 	} else {
 		syncSeedUrl();
 	}
+	refreshPresetUi();
+}
+
+/* 0.8.21 §4: the fog of war toggle is a live view-layer switch — no restart.
+ * Turning it on seeds the reveal state from the current position at once;
+ * turning it off lifts every mask and restores the true prediction field. */
+function onFogToggleChange() {
+	if (careerInputLocked() || replay.on) {
+		if (expFogEl) expFogEl.checked = Boolean(game.fog);
+		return;
+	}
+	const want = Boolean(expFogEl && expFogEl.checked);
+	if (want === Boolean(game.fog)) return;
+	game.fog = want;
+	const currentMode = game.on ? game.rule : selectedHelpRule();
+	saveSetting(currentMode === RULE_CAREER_ADV ? 'fogAdv' : 'fog', want);
+	if (game.on && careerRule()) updateExplorerReveals();
+	syncFogView(true);
+	syncFogPrediction();
+	syncSeedUrl();
 	refreshPresetUi();
 }
 

@@ -144,11 +144,25 @@
 	let planetMask = null;
 	/* lone-star bodies (`careerAdv` / `explorerRoster`): bright stellar disc, no moons/orbits */
 	let starMask = null;
+	/*
+	 * 0.8.21 §4 fog of war: the viewing company's revealed array (or null when
+	 * fog is off). Unrevealed bodies — including undiscovered lone stars — are
+	 * not in play for any drawn layer: planets, orbits, moons, stations,
+	 * links, routes, builders, ships, hover cards and trade traffic.
+	 */
+	let fogMask = null;
 
 	/* ── universe mask ── planet/port/ship in-play tests */
 
 	function planetInPlay(planet) {
-		return planet < sim.world.planetCount && (!planetMask || planetMask[planet] === 1);
+		return planet < sim.world.planetCount && (!planetMask || planetMask[planet] === 1) &&
+			!fogHidden(planet);
+	}
+	/* the shared zero-leak test (0.8.21 §4): a body the viewing human company
+	 * has not revealed yet is hidden everywhere, not just here */
+	function fogHidden(planet) {
+		return fogMask !== null && planet >= 0 && planet < fogMask.length &&
+			!fogMask[planet];
 	}
 	function isStarBody(planet) {
 		return starMask !== null && starMask[planet] === 1;
@@ -161,6 +175,10 @@
 	}
 	function setStarMask(mask) {
 		starMask = mask || null;
+		stillDirty = true;
+	}
+	function setFogMask(mask) {
+		fogMask = mask || null;
 		stillDirty = true;
 	}
 
@@ -1314,7 +1332,11 @@
 		hudAt = now;
 		clockEl.textContent = formatClock(sim.t);
 		let active = 0;
-		for (let p = 0; p < sim.world.planetCount; p++) if (planetInPlay(p)) active++;
+		for (let p = 0; p < sim.world.planetCount; p++) {
+			/* the trade HUD counts the run's universe, not the fog-revealed
+			 * subset: the body count is not a per-body leak */
+			if (!planetMask || planetMask[p] === 1) active++;
+		}
 		portsEl.textContent = sim.portCount + ' / ' + active;
 		shipsEl.textContent = sim.shipCount;
 		deliveredEl.textContent = Math.round(sim.delivered);
@@ -1532,6 +1554,9 @@
 	/* read-only world facts for the visual trips: effective planet strengths */
 	TradeVisuals.setFacts({ planetG: planetG });
 
+	/* the shared fog test for the gui layer (loaded after this file) */
+	root.fogHidden = fogHidden;
+
 	root.OrbitScene = {
 		sim: sim,
 		view: view,
@@ -1543,6 +1568,11 @@
 		planetG: planetG,
 		setPlanetMask: setPlanetMask,
 		setStarMask: setStarMask,
+		setFogMask: setFogMask,
+		fogHidden: fogHidden,
+		/* test hooks: the fog boundary gates every drawn trade layer */
+		planetInPlay: planetInPlay,
+		portInPlay: portInPlay,
 		reset: resetWorld,
 		settle: settleWorld,
 		setStill,

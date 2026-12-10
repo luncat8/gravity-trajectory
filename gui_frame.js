@@ -124,6 +124,11 @@ function frame(now) {
 	if (game.on) GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	tickCareerPlanning();
 	tickExplorerAuction(dt);
+	/* 0.8.21 §4: the fog boundary syncs before any physics — the prediction
+	 * field swap must land before stepGame steps a flying sim, and both calls
+	 * are key-checked no-ops unless a fog/slot/discovery event happened */
+	syncFogView();
+	syncFogPrediction();
 	/* the classic precalc law: no physics until every live grid is ready */
 	let fieldReady = pumpPrecalc(PRECALC_FRAME_MS);
 	if (game.on && fieldReady) stepGame(now, dt);

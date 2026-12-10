@@ -66,9 +66,11 @@ function drawRivalsWorld(now) {
 			ctx.setLineDash(NO_DASH);
 			ctx.stroke();
 		}
-		/* rival base diamond when parked at a planet */
+		/* rival base diamond when parked at a planet (0.8.21 §4: not on an
+		 * unrevealed body — the diamond would give its position away) */
 		const rivalEvacuating = r.career && r.career.evacuating;
-		if (!rivalEvacuating && sim.status !== STATUS_FLYING && r.basePlanet >= 0) {
+		if (!rivalEvacuating && sim.status !== STATUS_FLYING && r.basePlanet >= 0 &&
+			!fogHidden(r.basePlanet)) {
 			const br = tradeSim.planetR[r.basePlanet] + (6 + rIdx * 3.5) * px;
 			forWorldWraps(tradeSim.planetX[r.basePlanet], tradeSim.planetY[r.basePlanet], br, br, (bx, by) => {
 				ctx.beginPath();
@@ -173,7 +175,7 @@ function pillTopY(planet) {
 
 /* a plate must stay clear of the pill of the planet it names */
 function overPill(planet, x, y, width, height) {
-	if (planet < 0 || !planetMask[planet]) return false;
+	if (planet < 0 || !planetMask[planet] || fogHidden(planet)) return false;
 	let x0 = tradeSim.planetX[planet] * view.scale + view.offX - PILL_W * 0.5;
 	if (x0 < 4) x0 = 4;
 	else if (x0 > window.innerWidth - 42 - PILL_W + 38) x0 = window.innerWidth - 42 - PILL_W + 38;
@@ -190,7 +192,8 @@ function drawPlanetProfits() {
 	const capital = careerRule() ? game.career.capitalPlanet : -1;
 	const arf = careerRule() ? game.career.arfPlanet : -1;
 	for (let i = 0; i < PLANETS; i++) {
-		if (!planetMask[i]) continue;
+		/* 0.8.21 §4: no profit/rot/gravity pill on an unrevealed body */
+		if (!planetMask[i] || fogHidden(i)) continue;
 		const isCapital = i === capital;
 		const isArf = i === arf;
 		/* what this ship's visit would pay: nothing on a quiet planet, nothing
@@ -287,7 +290,7 @@ function drawCareerEmc() {
 	 * barrel does not rotate then */
 	const seconds = game.clockSteps * DT;
 	for (let p = 0; p < PLANETS; p++) {
-		if (!planetMask[p] || game.market.nonTrade[p]) continue;
+		if (!planetMask[p] || game.market.nonTrade[p] || fogHidden(p)) continue;
 		const owner = GravityGame.claimOwner(galaxy, p);
 		const x = tradeSim.planetX[p];
 		const y = tradeSim.planetY[p];
@@ -431,6 +434,9 @@ function drawRivalTags() {
 	for (let rIdx = 0; rIdx < bot.count; rIdx++) {
 		const r = bot.rivals[rIdx];
 		const flying = r.sim.status === STATUS_FLYING;
+		/* 0.8.21 §4: a parked rival's tag sits on its base planet, so it hides
+		 * with the body; a flying ship is a physical object in revealed space */
+		if (!flying && (r.basePlanet < 0 || fogHidden(r.basePlanet))) continue;
 		const wx = flying ? r.sim.cargo.x : tradeSim.planetX[r.basePlanet];
 		const wy = flying ? r.sim.cargo.y : tradeSim.planetY[r.basePlanet];
 		let x = wx * view.scale + view.offX + (flying ? 8 : -11 + rIdx * 22);
@@ -514,7 +520,7 @@ function drawFleetWorld() {
 			});
 			continue;
 		}
-		if (f.at >= 0) {
+		if (f.at >= 0 && !fogHidden(f.at)) {
 			const br = tradeSim.planetR[f.at] + (8 + i * 3.5) * px;
 			forWorldWraps(tradeSim.planetX[f.at], tradeSim.planetY[f.at], br, br, (bx, by) => {
 				ctx.beginPath();
@@ -546,6 +552,7 @@ function drawFleetTags() {
 		const f = fleet[i];
 		if (f.at < 0 && f.sim.status !== STATUS_FLYING && !f.evacuating) continue;
 		const flying = f.sim.status === STATUS_FLYING || f.evacuating;
+		if (!flying && (f.at < 0 || fogHidden(f.at))) continue;
 		const wx = flying ? f.sim.cargo.x : tradeSim.planetX[f.at];
 		const wy = flying ? f.sim.cargo.y : tradeSim.planetY[f.at];
 		let x = wx * view.scale + view.offX + (flying ? 8 : 11);

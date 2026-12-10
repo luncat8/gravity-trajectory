@@ -155,6 +155,7 @@ const expHarvestEl = $('expHarvest');
 const expFleetEl = $('expFleet');
 const expExplorerEl = $('expExplorer');
 const expAuctionEl = $('expAuction');
+const expFogEl = $('expFog');
 const expPeriodicEl = $('expPeriodic');
 const expPeriodicLabelEl = $('expPeriodicLabel');
 const expPeriodicDefaultTitle = expPeriodicLabelEl ? expPeriodicLabelEl.title : '';
@@ -461,6 +462,9 @@ const photoCareer = new Uint8Array(PHOTO_CAREER.length);
 
 /* user helper tools: background candidate search reusing GravitySim slicing */
 const helperProbe = new GravitySim(OrbitSim.WORLD_W, OrbitSim.WORLD_H);
+/* 0.8.21 §4: the field/potential overlay's fog-masked copy of the world
+ * (gui_game.js syncs it on discovery events only) */
+const fogViewSim = new GravitySim(OrbitSim.WORLD_W, OrbitSim.WORLD_H);
 const helperState = {
 	active: false, mode: '', goal: 'score', candidates: null, index: 0,
 	best: null, bestScore: -Infinity, horizon: 60, startedAt: 0,
@@ -711,6 +715,7 @@ if (expHarvestEl) expHarvestEl.addEventListener('change', onHarvestChange);
 if (expFleetEl) expFleetEl.addEventListener('change', onFleetChange);
 if (expExplorerEl) expExplorerEl.addEventListener('change', onExplorerRosterChange);
 if (expAuctionEl) expAuctionEl.addEventListener('change', onAuctionToggleChange);
+if (expFogEl) expFogEl.addEventListener('change', onFogToggleChange);
 if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {

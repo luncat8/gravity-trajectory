@@ -154,7 +154,9 @@ function draw(now) {
 		if (fieldRenderer.backend() === 'lost') fieldLost();
 		else {
 			const prevDiv = fieldRenderer.scaleDiv();
-			fieldRenderer.render(cargoSim, view, window.innerWidth, window.innerHeight,
+			/* 0.8.21 §4: while fog is on the gravity overlay renders the
+			 * fog-masked copy, so hidden wells never paint */
+			fieldRenderer.render(fogFieldSim(), view, window.innerWidth, window.innerHeight,
 				emaFrameMs > FPS_DROP_MS);
 			if (fieldRenderer.scaleDiv() !== prevDiv) refreshViewUi();
 		}
@@ -233,7 +235,8 @@ function formatClock(label, seconds) {
 }
 
 function endText(reason, body) {
-	if (reason === END_IMPACT) return 'impact ' + planetName(body);
+	/* 0.8.21 §4: a trace that ends on an unrevealed body does not name it */
+	if (reason === END_IMPACT) return 'impact ' + (fogHidden(body) ? 'unknown body' : planetName(body));
 	if (reason === END_EXIT) return 'left field';
 	if (reason === END_TIME) return 'time cap';
 	if (reason === END_TRUNCATED) return 'budget cap';
@@ -275,6 +278,15 @@ function updateLiveHud() {
 	if (hoverBody >= 0 && !aiming) {
 		tag = 'hover ' + bodyName(hoverBody) + ' · ' + strengthText(hoverBody);
 	} else if (selected >= 0) tag = selectedLabel;
+	/* 0.8.21 §4: the fog tag says which prediction field the aim runs on and
+	 * how much of the map is still unknown */
+	const fogCareer = fogViewCareer();
+	if (fogCareer) {
+		syncExplorerFogField();
+		const unknown = ExplorerFog.unknownCount(fogCareer.revealed, explorerFogField);
+		tag += ' · ' + (fogPreviewActive() ? 'fog preview' : 'fog horizon') +
+			' · ' + unknown + ' unknown';
+	}
 	if (tag !== hudTagText) {
 		hudTagText = tag;
 		bodyTagEl.textContent = tag;

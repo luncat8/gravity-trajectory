@@ -590,7 +590,9 @@ function fillCareerPlanets(career) {
 	const picked = careerPickPlanet();
 	let html = '';
 	for (let i = 0; i < PLANETS; i++) {
-		if (!planetMask[i]) continue;
+		/* 0.8.21 §4: an unrevealed body is not an option in the shop/launch
+		 * planet picker — the dropdown would name and locate it */
+		if (!planetMask[i] || fogHidden(i)) continue;
 		const pad = career.pads[i];
 		/* the cap comes before the gear id so a narrow picker clips the tier,
 		 * not the answer to "can the ship leave this planet?" */

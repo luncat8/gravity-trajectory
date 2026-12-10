@@ -141,25 +141,31 @@ function helperAttachWorld() {
 	/* the helper searches visits with the flown ship's OBS reach */
 	sim.syncObsReach();
 	helperProbe.setObsReach(sim.obsReach);
-	let maskChanged = !helperMaskSynced || helperProbe.planetMask !== planetMask;
+	/* 0.8.21 §4: while fog is on for the viewed human, the helper scans on the
+	 * revealed field only — hidden bodies carry no gravity and no visits, so
+	 * no scan candidate or price can leak them. Bots keep their true probes. */
+	const hFog = fogViewCareer() !== null && !slotIsBot(activeSlotIndex());
+	const hMask = hFog && fogPredMask ? fogPredMask : planetMask;
+	const hStrength = hFog && fogStrength ? fogStrength : sim.strength;
+	let maskChanged = !helperMaskSynced || helperProbe.planetMask !== hMask;
 	if (!maskChanged) {
 		for (let i = 0; i < cap; i++) {
-			if (helperMaskSnap[i] !== planetMask[i]) { maskChanged = true; break; }
+			if (helperMaskSnap[i] !== hMask[i]) { maskChanged = true; break; }
 		}
 	}
 	if (planetsChanged || maskChanged) {
-		for (let i = 0; i < cap; i++) helperMaskSnap[i] = planetMask[i];
+		for (let i = 0; i < cap; i++) helperMaskSnap[i] = hMask[i];
 		helperMaskSynced = true;
-		helperProbe.setPlanetMask(planetMask);
+		helperProbe.setPlanetMask(hMask);
 	}
 	helperProbe.setScales(sim.gravityScale, sim.forceScale);
 	if (periodicChanged ||
 		helperProbe.bodyCount !== sim.bodyCount ||
 		helperProbe.bodyR !== sim.bodyR ||
-		helperProbe.strength !== sim.strength ||
+		helperProbe.strength !== hStrength ||
 		helperProbe.fillField !== sim.fillField ||
 		helperProbe.fieldStatic !== sim.fieldStatic) {
-		helperProbe.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
+		helperProbe.setField(sim.bodyCount, sim.bodyR, hStrength, sim.fillField, sim.fieldStatic);
 	} else if (!sim.fieldStatic) {
 		helperProbe.refreshField();
 	}
@@ -562,7 +568,7 @@ function helperMakeProfit(origin, count, requireEmc) {
 	const span = Math.max(0, cap - SPEED_MIN);
 	const near = [];
 	for (let p = 0; p < PLANETS; p++) {
-		if (!planetMask[p]) continue;
+		if (!planetMask[p] || fogHidden(p)) continue;
 		if (p === origin || career.pads[p].catapult !== null ||
 			!GravityGame.planetBuildable(career, p)) continue;
 		const dx = worldDeltaX(tradeSim.planetX[p] - tradeSim.planetX[origin]);
@@ -737,7 +743,8 @@ function helperMakeQuest(origin, count) {
 	const span = Math.max(0, cap - SPEED_MIN);
 	for (let t = 0; t < targets.length && out.length < count; t++) {
 		const planet = targets[t];
-		if (planet < 0 || planet >= PLANETS || planet === origin || !planetMask[planet]) continue;
+		if (planet < 0 || planet >= PLANETS || planet === origin ||
+			!planetMask[planet] || fogHidden(planet)) continue;
 		const angle = Math.atan2(
 			worldDeltaY(tradeSim.planetY[planet] - tradeSim.planetY[origin]),
 			worldDeltaX(tradeSim.planetX[planet] - tradeSim.planetX[origin])
@@ -778,7 +785,7 @@ function helperPlanStopBodies(career, origin) {
 			target = task.aboard > 0 ? career.capitalPlanet : task.to;
 		}
 		if (target >= 0 && target < PLANETS && target !== origin && planetMask[target] &&
-			!stops.includes(target)) {
+			!fogHidden(target) && !stops.includes(target)) {
 			stops.push(target);
 		}
 	}

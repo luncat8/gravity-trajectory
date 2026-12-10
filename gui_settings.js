@@ -108,6 +108,8 @@ const SETTINGS_DEFS = {
 	explorerRoster: boolField('gravity.explorerRoster', false),
 	auction: boolField('gravity.auction', false),
 	auctionAdv: boolField('gravity.auctionAdv', true),
+	fog: boolField('gravity.fog', false),
+	fogAdv: boolField('gravity.fogAdv', true),
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
 	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
 	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
@@ -151,7 +153,7 @@ const GAMEPLAY_KEYS = [
 	'mode', 'periodic', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
-	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'auctionAdv',
+	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
 ];
 
@@ -315,6 +317,10 @@ function presetMatchesLive(preset) {
 	const wantAuction = want.mode === RULE_CAREER_ADV
 		? (preset.values.auction !== undefined ? preset.values.auction !== false : want.auctionAdv !== false)
 		: Boolean(want.auction);
+	const fogOn = want.mode === RULE_CAREER_ADV ? game.fog !== false : Boolean(game.fog);
+	const wantFog = want.mode === RULE_CAREER_ADV
+		? (preset.values.fog !== undefined ? preset.values.fog !== false : want.fogAdv !== false)
+		: Boolean(want.fog);
 	const startMatch = want.mode === RULE_CAREER_ADV || game.startMode === want.startMode;
 	return startMatch &&
 		corruptOn === want.permanentCorruption &&
@@ -327,6 +333,7 @@ function presetMatchesLive(preset) {
 		fleetOn === want.fleet &&
 		rosterOn === wantRoster &&
 		auctionOn === wantAuction &&
+		fogOn === wantFog &&
 		giftAll === want.giftAll && giftBot === want.giftBot && giftHuman === want.giftHuman;
 }
 
@@ -507,6 +514,13 @@ function applyGameplaySettings(values, options = {}) {
 		else target.auction = wantAuction;
 		game.auction = wantAuction;
 		if (expAuctionEl) expAuctionEl.checked = wantAuction;
+		const wantFog = target.mode === RULE_CAREER_ADV
+			? (values.fog !== undefined ? values.fog !== false : target.fogAdv !== false)
+			: Boolean(target.fog);
+		if (target.mode === RULE_CAREER_ADV) target.fogAdv = wantFog;
+		else target.fog = wantFog;
+		game.fog = wantFog;
+		if (expFogEl) expFogEl.checked = wantFog;
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = Boolean(target.permanentCorruption);
 		cheatPanelSet(target.cheat);
 		game.startMode = GravityGame.START_MODES[target.startMode] ? target.startMode : GravityGame.START_PLANET;
@@ -586,6 +600,10 @@ function primeStoredGameplay() {
 			? Boolean(stored.auctionAdv)
 			: Boolean(stored.auction);
 		if (expAuctionEl) expAuctionEl.checked = game.auction;
+		game.fog = stored.mode === RULE_CAREER_ADV
+			? Boolean(stored.fogAdv)
+			: Boolean(stored.fog);
+		if (expFogEl) expFogEl.checked = game.fog;
 	} finally {
 		applyingSettings = prevApplying;
 	}

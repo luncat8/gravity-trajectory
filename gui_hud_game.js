@@ -100,6 +100,11 @@ function refreshGameUi() {
 		expAuctionEl.disabled = experimentLock || !canAuction;
 		expAuctionEl.checked = Boolean(game.auction);
 	}
+	if (expFogEl) {
+		/* the fog toggle is a live view-layer switch, available in every career */
+		expFogEl.disabled = experimentLock || !career;
+		expFogEl.checked = Boolean(game.fog);
+	}
 	if (expPeriodicEl) {
 		expPeriodicEl.disabled = experimentLock || route;
 		const tip = route

@@ -386,7 +386,7 @@ function planetAt(wx, wy) {
 	let best = -1;
 	let bestD2 = Infinity;
 	for (let i = 0; i < PLANETS; i++) {
-		if (!planetMask[i]) continue;
+		if (!planetMask[i] || fogHidden(i)) continue;
 		const dx = worldDeltaX(tradeSim.planetX[i] - wx);
 		const dy = worldDeltaY(tradeSim.planetY[i] - wy);
 		const d2 = dx * dx + dy * dy;
@@ -404,6 +404,12 @@ function bodyAt(wx, wy) {
 	let best = -1;
 	let bestD2 = Infinity;
 	for (let i = 0; i < cargoSim.bodyCount; i++) {
+		/* 0.8.21 §4: an unrevealed body is not hoverable or selectable, in
+		 * either source mode (a port hides with its planet) */
+		if (mode === MODE_PORTS) {
+			const planet = fieldPortPlanet[i];
+			if (planet >= 0 && fogHidden(planet)) continue;
+		} else if (fogHidden(i)) continue;
 		const dx = worldDeltaX(cargoSim.bodyX[i] - wx);
 		const dy = worldDeltaY(cargoSim.bodyY[i] - wy);
 		const d2 = dx * dx + dy * dy;
@@ -550,6 +556,12 @@ function setBodyStrength(body, value) {
 	if (!cargoSim.setStrength(body, value)) return false;
 	if (careerRule() && game.on) recordCareerAction('gravity', { body: body, value: cargoSim.strength[body] });
 	cancelHelperForChange('gravity');
+	/* while the fog prediction field is swapped in, cargoSim.strength is the
+	 * masked copy: keep the true vector in step so the swap restores it */
+	if (fogPreviewActive() && body >= 0 && body < PLANETS) {
+		planetStrength[body] = value;
+		if (fogStrength) fogStrength[body] = fogHidden(body) ? 0 : value;
+	}
 	if (mode === MODE_PORTS && body >= 0 && body < cargoSim.bodyCount) {
 		portPlanetStrength[fieldPortPlanet[body]] = cargoSim.strength[body];
 	} else if (mode === MODE_PLANETS) {

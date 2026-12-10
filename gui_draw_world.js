@@ -90,7 +90,8 @@ function drawSystemVisits(now) {
 	SYS_DASH[0] = 5 * px;
 	SYS_DASH[1] = 5 * px;
 	for (let i = 0; i < PLANETS; i++) {
-		if (!planetMask[i]) continue;
+		/* 0.8.21 §4: no visit outline on an unrevealed body */
+		if (!planetMask[i] || fogHidden(i)) continue;
 		const inside = liveHarvestMask[i] === 1;
 		const willVisit = inside || (activePred &&
 			(game.on ? predHarvestMask[i] === 1 : sim.predVisit[i] === 1));
@@ -130,7 +131,7 @@ function drawJammers() {
 	JAM_DASH[1] = 4 * px;
 	ctx.lineWidth = 1.3 * px;
 	for (let i = 0; i < PLANETS; i++) {
-		if (!planetMask[i] || !jammer[i]) continue;
+		if (!planetMask[i] || !jammer[i] || fogHidden(i)) continue;
 		const reach = field ? 0 : GravityGame.jammerReach(tradeSim, i);
 		const r = tradeSim.planetR[i] + 7 * px;
 		const span = reach > r ? reach : r;
@@ -167,6 +168,7 @@ function drawDebrisSources() {
 		const level = field.level[i];
 		if (level <= 0) continue;
 		const p = field.planet[i];
+		if (fogHidden(p)) continue;
 		const raised = level > field.natural[i];
 		const r = tradeSim.planetR[p] + 11 * px;
 		ctx.setLineDash(raised ? NO_DASH : DEBRIS_DASH);
@@ -417,6 +419,12 @@ function drawWells() {
 	REPEL_DASH[0] = 4 * px;
 	REPEL_DASH[1] = 7 * px;
 	for (let i = 0; i < cargoSim.bodyCount; i++) {
+		/* 0.8.21 §4: a well ring is drawn at the body's position, so an
+		 * unrevealed body's gravity never shows — not even while flying */
+		if (mode === MODE_PORTS) {
+			const planet = fieldPortPlanet[i];
+			if (planet >= 0 && fogHidden(planet)) continue;
+		} else if (fogHidden(i)) continue;
 		const g = cargoSim.strength[i] * cargoSim.gravityScale;
 		const mag = g < 0 ? -g : g;
 		if (mag < 0.02) continue;
@@ -445,6 +453,10 @@ function drawSigns() {
 	ctx.lineCap = 'round';
 	ctx.setLineDash(NO_DASH);
 	for (let i = 0; i < cargoSim.bodyCount; i++) {
+		if (mode === MODE_PORTS) {
+			const planet = fieldPortPlanet[i];
+			if (planet >= 0 && fogHidden(planet)) continue;
+		} else if (fogHidden(i)) continue;
 		const g = cargoSim.strength[i];
 		if (g > -0.02 && g < 0.02) continue;
 		let arm = cargoSim.bodyR[i] * 0.6;
@@ -723,6 +735,9 @@ function drawRadar() {
 		if (record.predCount < 2) continue;
 		/* the gate hides the dashed path and its ghost chevron together */
 		if (!radarRecordShown(record)) continue;
+		/* 0.8.21 §4: a radar ghost is a true-world trace — it is not drawn
+		 * onto an unrevealed landing body while fog is on */
+		if (record.body >= 0 && fogHidden(record.body)) continue;
 		const colour = radarGhostColour(record);
 		drawRadarPath(record, colour, px);
 	}
@@ -851,7 +866,7 @@ function drawRadarLabels() {
 		const flying = record.predCount >= 2;
 		if (!flying) {
 			const parkedAt = record.career && record.career.at >= 0 ? record.career.at : -1;
-			if (parkedAt < 0 || !radarRecordShown(record)) continue;
+			if (parkedAt < 0 || fogHidden(parkedAt) || !radarRecordShown(record)) continue;
 			let x = record.x * view.scale + view.offX;
 			let y = record.y * view.scale + view.offY -
 				(tradeSim.planetR[parkedAt] * view.scale + 18);
