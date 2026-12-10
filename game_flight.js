@@ -12,7 +12,8 @@
 	'use strict';
 	const {
 		GravitySim, OrbitEcon, OrbitTech, CAREER, TASK_COMPETE, TASK_MEDIC, TASK_ACCEPTED,
-		TASK_LOADED, CAREER_OPEN, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, releaseEnergy,
+		TASK_LOADED, CAREER_OPEN, CAREER_STAR_BURN, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL,
+		releaseEnergy, starWorld,
 		round2, pay, careerShipUsable, setShipCondition, refitShip, careerPadSeconds,
 		careerPadMinutes, launchWear, spaceWear, impulseWear, landingWear, careerWearAt, evacTarget,
 		canEvacuate, evacuationCost, evacuationSecondsForPaid, openFlight, endFlight, padAt,
@@ -223,12 +224,15 @@ function careerAdvanceShip(career, steps, flightStep) {
 }
 
 	/* a landing settles contracts; a vessel that left the map or timed out is
-	 * lost in space (at = -1) and only an evacuation brings it back */
+	 * lost in space (at = -1) and only an evacuation brings it back. A contact
+	 * with a lone star (0.8.21 §6) is no landing at all: the vessel burns up. */
 	function careerEndFlight(career, sim, trade, step) {
 		career.plannedLanding = -1;
 		career.visitIncome += endFlight(career.ledger);
 		career.flownPx += sim.flightLength;
-		const landed = sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0;
+		const impact = sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0;
+		const burned = impact && starWorld(career, sim.endBody);
+		const landed = impact && !burned;
 		if (landed) settleLanding(career, sim, sim.endBody, step);
 		/* after the settlement, so the landing that used the last of the ship
 		 * still reports; an exit, timeout or abort is not a landing */
@@ -236,6 +240,7 @@ function careerAdvanceShip(career, steps, flightStep) {
 			setShipCondition(career, career.ship.condition - landingWear(career) *
 				careerWearAt(career, sim.cargo.x, sim.cargo.y));
 		}
+		if (burned) return starBurn(career, sim);
 		/* the one max-distance attempt ended with this flight, win or not */
 		career.sportShot = false;
 	career.at = landed ? sim.endBody : -1;
@@ -264,6 +269,28 @@ function careerAdvanceShip(career, steps, flightStep) {
 	sportGunStep(career, sim, step, false);
 	return checkEnded(career);
 }
+
+	/*
+	 * A star contact (0.8.21 §6): the vessel is gone. A fleet ship or an
+	 * uncrewed scout is written off and the company flies on — the caller
+	 * removes its record. The flagship carries the crew, so the company ends:
+	 * CAREER_STAR_BURN, no pad claim, no landing settlement, nothing salvaged.
+	 */
+	function starBurn(career, sim) {
+		career.sportShot = false;
+		career.flying = false;
+		setCommercial(career, -1);
+		career.at = -1;
+		career.stranded = true;
+		returnLandingVisits.delete(career);
+		if (career.fleetShip) return CAREER_OPEN;
+		setShipCondition(career, 0);
+		/* a closed company has no one left to read the map */
+		career.satellite = null;
+		career.burnBody = sim.endBody;
+		career.ended = CAREER_STAR_BURN;
+		return career.ended;
+	}
 
 	/* Evacuation is a paid, clock-driven ride, not a flight or an instant placeShip.
 	 * Headless callers (bench/tests) omit runStep to complete synchronously. */
@@ -357,6 +384,6 @@ function careerAdvanceShip(career, steps, flightStep) {
 
 	Object.assign(GravityGame, {
 		ENDGAME_LIMIT_STEPS, advanceEvacuation, settleMedic, careerBeginFlight, careerBurn,
-		modeBurn, careerAdvance, careerAdvanceShip, careerEndFlight, evacuate
+		modeBurn, careerAdvance, careerAdvanceShip, careerEndFlight, starBurn, evacuate
 	});
 });

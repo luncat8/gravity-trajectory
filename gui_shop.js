@@ -12,8 +12,9 @@
 function careerRuleText() {
 	const career = activeCareer();
 	const pads = career.padCount + ' / ' + planetCount + ' pads';
-	if (career.ended === GravityGame.CAREER_BROKE) return 'career · broke · ' + pads;
-	if (career.ended === GravityGame.CAREER_COMPLETE) return 'career · complete';
+	const tag = GravityGame.careerEndedTag(career);
+	if (tag === 'broke') return 'career · broke · ' + pads;
+	if (tag) return 'career · ' + tag;
 	return 'career · ' + pads + (career.cheat ? ' · ' + career.cheat : '');
 }
 
@@ -21,8 +22,8 @@ function careerRuleText() {
  * row so the rule name stays on one line */
 function careerScoreTag() {
 	const career = activeCareer();
-	if (career.ended === GravityGame.CAREER_BROKE) return 'career · broke';
-	if (career.ended === GravityGame.CAREER_COMPLETE) return 'career · complete';
+	const tag = GravityGame.careerEndedTag(career);
+	if (tag) return 'career · ' + tag;
 	return 'career' + (career.cheat ? ' · ' + career.cheat : '');
 }
 
@@ -239,8 +240,8 @@ function careerTagText() {
 	const where = at < 0 ? 'lost in space'
 		: at === career.hq ? 'HQ ' + planetName(at)
 		: 'at ' + planetName(at) + ' · HQ ' + planetName(career.hq);
-	const state = career.ended === GravityGame.CAREER_BROKE ? ' · broke'
-		: career.ended === GravityGame.CAREER_COMPLETE ? ' · complete' : '';
+	const tag = GravityGame.careerEndedTag(career);
+	const state = tag ? ' · ' + tag : '';
 	return where + state;
 }
 
@@ -1026,6 +1027,16 @@ function shopBlockHtml(career) {
 		(collectorReason ? ' disabled' : '') + '>' +
 		(career.ship.fuelCollector ? 'stow collector' : 'fit collector') + '</button>' +
 		(collectorReason ? ' · ' + collectorReason : '') + '</div>';
+	/* 0.8.21 §7: the scout is a single-use observation satellite launched from
+	 * the rail this ship is sitting on, flying the aim already laid down */
+	const satReason = GravityGame.satelliteRefusal(career);
+	html += '<div class="careerLine">' + OrbitTech.SATELLITE.id + ' Scout · ' +
+		OrbitTech.SATELLITE.mass.toFixed(1) + ' t · ' +
+		careerCost(career, OrbitTech.SATELLITE.cost).toFixed(2) + ' cr ' +
+		'<button class="miniBtn" data-act="launchSat" title="' +
+		(satReason || 'fly the current aim · reveals the map along its path, one landing only') + '"' +
+		(satReason ? ' disabled' : '') + '>launch scout</button>' +
+		(satReason ? ' · ' + satReason : '') + '</div>';
 	for (let i = 0; i < PART_ROWS.length; i++) {
 		const row = PART_ROWS[i];
 		html += partRowHtml(career, row);

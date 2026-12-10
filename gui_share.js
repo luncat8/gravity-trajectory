@@ -228,6 +228,10 @@ function loadLink(hash = location.hash) {
 	game.atmos = link.rule === RULE_CAREER_ADV ? link.atmos !== false : link.atmos === true;
 	GravityGame.setAtmosphereRule(game.atmos);
 	if (expAtmosEl) expAtmosEl.checked = game.atmos;
+	/* OBS-dt continuous observation (0.8.21 §7): same rule-keyed default */
+	game.obsDt = link.rule === RULE_CAREER_ADV ? link.obsDt !== false : link.obsDt === true;
+	GravityGame.setObsDtRule(game.obsDt);
+	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	game.chars = null;
 	scene.setSpeed(link.rate);
 	setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
@@ -344,8 +348,10 @@ function loadSearchParams() {
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
 	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
 	const atRaw = params.has('at') ? readUrlBool(params, 'at', false) : undefined;
+	const odRaw = params.has('od') ? readUrlBool(params, 'od', false) : undefined;
 	if (htFlag === null || pcFlag === null || afFlag === null ||
-		erFlag === null || auRaw === null || fgRaw === null || atRaw === null) return false;
+		erFlag === null || auRaw === null || fgRaw === null || atRaw === null ||
+		odRaw === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
@@ -493,6 +499,12 @@ function loadSearchParams() {
 		: (ruleStr === RULE_CAREER ? Boolean(atRaw) : false);
 	GravityGame.setAtmosphereRule(game.atmos);
 	if (expAtmosEl) expAtmosEl.checked = game.atmos;
+	/* OBS-dt (0.8.21 §7): careerAdv defaults on, career opts in with od=1 */
+	game.obsDt = ruleStr === RULE_CAREER_ADV
+		? (odRaw === undefined ? true : odRaw)
+		: (ruleStr === RULE_CAREER ? Boolean(odRaw) : false);
+	GravityGame.setObsDtRule(game.obsDt);
+	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	if (speedStr !== null) scene.setSpeed(rateNum);
 	else scene.setSpeed(scene.trade.speedDefault);
 	setExperimentScales(gsNum, fsNum, isCareerUrl && htFlag,

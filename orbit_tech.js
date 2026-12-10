@@ -130,6 +130,27 @@
 	 * `refitMass`/`shipMass` price its tons. Needs a tank to serve. */
 	const FUEL_COLLECTOR = { id: 'FC-1', mass: 10, cost: 24 };
 
+	/* SAT-1 reconnaissance satellite (0.8.21 §7): a single-use, uncrewed scout
+	 * — 0.1 × the dry starter ship's mass, so an EMC-1 throws it far, a 0.2 ×
+	 * hull that wears five times as fast, and a half-power `OBS-0.5` whose
+	 * 0.5 × port-orbit reach is the reveal circle it flies. It claims no pad,
+	 * earns nothing and is consumed on any flight end (game_career.js). */
+	const SATELLITE = { id: 'SAT-1', mass: 1.0, cost: 2.0, hull: 0.2, obsStrength: 0.5 };
+	const SAT_OBS = {
+		id: 'OBS-0.5', tier: 1, strength: SATELLITE.obsStrength,
+		mass: 0, fitted: true, buildCost: 0
+	};
+
+	/* the flying scout: no hold, no engine, no tank — nothing to burn or scoop,
+	 * one ton of hull and the half-power device */
+	function satelliteShip() {
+		return {
+			hold: HOLDS[0], engine: null, tank: TANKS[0], obs: SAT_OBS,
+			cargoTons: 0, fuelKg: 0, mass: SATELLITE.mass,
+			condition: 1, satellite: true
+		};
+	}
+
 	/* stock records with a research family: cost = share of the research from the
 	 * initial point, keyed by the family's spec fields in MERIT order; tier 0 is
 	 * the bare "none" record and stays free */
@@ -225,6 +246,9 @@
 	}
 
 	function shipStrength(ship, science) {
+		/* an uncrewed scout has no crew pool and no slot parts: its pool is the
+		 * hull share the draft fixes (0.2 × the base hull), so it wears 5× */
+		if (ship.satellite) return HULL_BASE * SATELLITE.hull;
 		return refitStrength(ship, science, null, null);
 	}
 
@@ -441,7 +465,7 @@
 	const OrbitTech = {
 		SHIP_DRY_MASS, KWH_PER_T_V2, RAIL_M, BURN_SEC,
 		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, TANKS, HELPERS, TABLES,
-		COLONY_KIT, FUEL_COLLECTOR,
+		COLONY_KIT, FUEL_COLLECTOR, SATELLITE, SAT_OBS, satelliteShip,
 		KIND_CATAPULT, KIND_PANEL, KIND_BATTERY, KIND_HOLD, KIND_ENGINE, KIND_TANK, KIND_HELPER, KIND_OBS,
 		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS, HULL_BASE, HULL_MIN, HULL_SCIENCE_MAX,
 		partStrength, refitStrength, shipStrength,

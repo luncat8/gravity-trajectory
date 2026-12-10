@@ -3,8 +3,8 @@
  *   - 32-body periodic FFT default, natural planet gravity, and 5g lone stars
  *   - Capital auction opening (`hq === -1`, landed at Capital, `9.12` cr purse)
  *   - Lone stars retired from OrbitSim trade/ports, excluded from founding,
- *     building, politics rot, contracts, sport races, and bot targets, while
- *     still accruing and paying fly-by `OBS` visit profit
+ *     building, politics rot, contracts, sport races, and bot targets; they
+ *     pay no `OBS` visit profit (phase 5 retires the fly-by value)
  *   - Network completion (`coveredPlanets`) requires every non-star in-play
  *     planet (settling empty worlds first), never requiring a star pad
  *   - `er=1` composable career toggle, `careerAdv` preset, URL roundtrip,
@@ -79,9 +79,10 @@ const { loadPage } = require('./dom_stub.js');
 			assert.strictEqual(GravityGame.foundColony(career), false);
 			assert.match(GravityGame.foundRefusal(career), /not a colonizable world/);
 			career.at = prevAt;
-			/* Stars still accrue normal fly-by profit */
-			const flyby = GravityGame.planetProfit(market, p, 3600);
-			assert.ok(flyby > 0, `star ${p} accrues positive fly-by profit (${flyby})`);
+			/* §6 (0.8.21 phase 5): a star pays nothing — the fly-by value retired
+			 * with the port, and a contact burns the ship up instead */
+			assert.strictEqual(GravityGame.planetProfit(market, p, 3600), 0,
+				`star ${p} pays no fly-by profit`);
 		}
 		if (market.empty[p]) {
 			emptyCount++;

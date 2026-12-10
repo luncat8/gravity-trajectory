@@ -145,6 +145,7 @@
 			(snapshot.fft !== undefined && typeof snapshot.fft !== 'boolean') ||
 			(snapshot.er !== undefined && typeof snapshot.er !== 'boolean') ||
 			(snapshot.au !== undefined && typeof snapshot.au !== 'boolean') ||
+			(snapshot.od !== undefined && typeof snapshot.od !== 'boolean') ||
 			(snapshot.pg !== undefined && typeof snapshot.pg !== 'boolean') ||
 			(snapshot.fft && snapshot.pg)) return false;
 		const periodic = snapshot.fft === true;

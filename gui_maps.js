@@ -217,6 +217,7 @@ function mapRunInfo() {
 		au: Boolean(game.auction),
 		fg: Boolean(game.fog),
 		at: Boolean(game.atmos),
+		od: Boolean(game.obsDt),
 		pg: cargoSim.precalc,
 		startMode: game.startMode,
 		rate: scene.trade.speed,
@@ -632,6 +633,9 @@ function startMapRecord(record) {
 	game.atmos = rule === RULE_CAREER_ADV ? record.at !== false : record.at === true;
 	GravityGame.setAtmosphereRule(game.atmos);
 	if (expAtmosEl) expAtmosEl.checked = game.atmos;
+	game.obsDt = rule === RULE_CAREER_ADV ? record.od !== false : record.od === true;
+	GravityGame.setObsDtRule(game.obsDt);
+	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	/* a start/field record owns its seats, so it forces a planet start; a saved
 	 * `run` record preserves its own `startMode` (e.g. `careerAdv` auction) */
 	game.startMode = record.kind === 'run' && record.startMode

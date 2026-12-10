@@ -12,8 +12,11 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		GravitySim, OrbitWorld, OrbitTech, OrbitScience, STATS_SAMPLES, RULES, CHEAT_ENDGAME, CAREER,
-		BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, SALT_HQ, COMMERCIAL_PAD, specialPlanetsOn,
+		GravitySim, OrbitWorld, OrbitTech, OrbitScience, ExplorerFog, STATS_SAMPLES, RULES, CHEAT_ENDGAME,
+		CAREER, BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
+		COMMERCIAL_PAD,
+		specialPlanetsOn, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, padAt, padOwner, launchFee,
+		releaseEnergy, canPay,
 		price, round2, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
 		openFlight, planetInPlay, createLaunchBook, resetLaunchBook, createSportRecord,
 		setCommercial, refreshNetwork, syncCareerNetwork, returnLandingVisits, hqMask, pickHq,
@@ -34,6 +37,16 @@
 	const SPACE_START_OFFSET_PX = 22;
 	const CAREER_BROKE = 1;
 	const CAREER_COMPLETE = 2;
+
+	/* the one name of an ended career, read by the HUD, the bot log, the shop
+	 * status line and the comms facts */
+	function careerEndedTag(career) {
+		if (!career || career.ended === CAREER_OPEN) return '';
+		if (career.ended === CAREER_BROKE) return 'broke';
+		if (career.ended === CAREER_COMPLETE) return 'complete';
+		if (career.ended === CAREER_STAR_BURN) return 'burned up';
+		return 'over';
+	}
 	/* a bought fleet ship costs this much, flat (0.7.45) */
 	const FLEET_COST = 30;
 	const FLEET_RESERVE = 0;
@@ -156,6 +169,30 @@
 	 * owned gear and science) and flies itself from now on. No new planet, no
 	 * new scoreboard slot: planCareerExpansion, setPlanetUniverseSize,
 	 * MAX_PLAYERS and PLAYER_INDEX are untouched. */
+	/* one sim per ship, mirroring the flagship's numerical law so a bought or
+	 * uncrewed vessel flies the same field: periodic wrap, precalc snapshot,
+	 * planet mask, atmospheres, scales and the gravity field, with the launch
+	 * gate reading the ship's own fit. The fleet buy/restore and the satellite
+	 * all start here. */
+	function careerShipSim(career, trade, sim, ship) {
+		const shipSim = new GravitySim(sim.worldW, sim.worldH);
+		shipSim.setPeriodic(sim.periodic, sim);
+		shipSim.setPrecalc(sim.precalc, sim);
+		shipSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
+			trade.planetX, trade.planetY, trade.planetR,
+			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
+			trade.reportScale2);
+		shipSim.setPlanetMask(sim.planetMask);
+		shipSim.setAtmosphere(sim.atmosR);
+		shipSim.setScales(sim.gravityScale, sim.forceScale);
+		shipSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
+		GravitySim.readyPrecalc(shipSim);
+		shipSim.fieldT = trade.t;
+		shipSim.fieldRate = sim.fieldRate;
+		shipSim.setLaunchNetwork(career.launchPads, ship);
+		return shipSim;
+	}
+
 	function buyFleetShip(career, trade, sim, runStep) {
 		if (!career || !trade || !sim || fleetBuyRefusal(career, sim) !== '') return null;
 		const cost = price(career, FLEET_COST);
@@ -171,24 +208,7 @@
 			condition: 1
 		};
 		ship.mass = OrbitTech.shipMass(ship, 0);
-		const fleetSim = new GravitySim(sim.worldW, sim.worldH);
-		fleetSim.setPeriodic(sim.periodic, sim);
-		/* the fleet sim mirrors the flagship's numerical law: with precalc on it
-		 * adopts the owner's grid snapshot for its own flights */
-		fleetSim.setPrecalc(sim.precalc, sim);
-		fleetSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
-			trade.planetX, trade.planetY, trade.planetR,
-			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
-			trade.reportScale2);
-		fleetSim.setPlanetMask(sim.planetMask);
-		fleetSim.setAtmosphere(sim.atmosR);
-		fleetSim.setScales(sim.gravityScale, sim.forceScale);
-		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
-		GravitySim.readyPrecalc(fleetSim);
-		fleetSim.fieldT = trade.t;
-		fleetSim.fieldRate = sim.fieldRate;
-		/* the launch gate reads the fleet ship's own fit, not the flagship's */
-		fleetSim.setLaunchNetwork(career.launchPads, ship);
+		const fleetSim = careerShipSim(career, trade, sim, ship);
 		/* purchases depart from the inhabited world where they were bought */
 		fleetSim.relocate(career.at);
 		const gapPhase = career.fleetSeq * FLEET_PHASE;
@@ -257,24 +277,7 @@
 			condition: s.condition != null ? s.condition : 1
 		};
 		ship.mass = OrbitTech.shipMass(ship, 0);
-		const fleetSim = new GravitySim(sim.worldW, sim.worldH);
-		fleetSim.setPeriodic(sim.periodic, sim);
-		/* the restored fleet sim mirrors the flagship's numerical law as well */
-		fleetSim.setPrecalc(sim.precalc, sim);
-		fleetSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
-			trade.planetX, trade.planetY, trade.planetR,
-			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
-			trade.reportScale2);
-		fleetSim.setPlanetMask(sim.planetMask);
-		fleetSim.setAtmosphere(sim.atmosR);
-		fleetSim.setScales(sim.gravityScale, sim.forceScale);
-		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
-		GravitySim.readyPrecalc(fleetSim);
-		fleetSim.fieldT = trade.t;
-		fleetSim.fieldRate = sim.fieldRate;
-		/* the launch gate and standing position are re-derived from the saved
-		 * fit and at; the unpack pass then writes the saved flight keys */
-		fleetSim.setLaunchNetwork(career.launchPads, ship);
+		const fleetSim = careerShipSim(career, trade, sim, ship);
 		fleetSim.relocate(saved.at != null ? saved.at : career.hq);
 		const id = saved.id != null ? saved.id : career.fleetSeq + 1;
 		const record = {
@@ -322,6 +325,105 @@
 		career.fleet.push(record);
 		if (id > career.fleetSeq) career.fleetSeq = id;
 		return record;
+	}
+
+	/* ── reconnaissance satellite (0.8.21 §7) ───────────────────────────
+	 * A single-use, uncrewed scout bought and thrown in one act: it launches
+	 * from the rail under the flagship (paying its energy and fee for one ton),
+	 * flies on the true field, reveals the fog along the way, and is consumed
+	 * by any flight end. It claims no pad, is no company vessel (the flagship's
+	 * at/flying/stranded never move) and earns nothing — the run only pays for
+	 * the map. */
+
+	function satelliteRefusal(career) {
+		if (!career || career.ended !== CAREER_OPEN) return 'career closed';
+		if (career.satellite) return 'the scout from the last launch is still flying';
+		if (career.at < 0) return 'land on an inhabited world to launch a scout';
+		if (career.arrested || career.evacuating) return 'ship unavailable';
+		if (emptyWorld(career, career.at) || starWorld(career, career.at)) {
+			return 'no rail under an uninhabited world or a star';
+		}
+		if (padAt(career, career.at).catapult === null) return 'no rail here';
+		if (!canPay(career, OrbitTech.SATELLITE.cost)) return 'purse too small';
+		return '';
+	}
+
+	/*
+	 * Buy and launch in one human act (the recorded act carries the aim, so a
+	 * replay throws the same scout). The pad spends its charge exactly like a
+	 * flagship launch — the commercial, imperial and rebel rails are kept
+	 * charged — and the fee is priced for the scout's own mass.
+	 */
+	function launchSatellite(career, trade, sim, angle, speed, runStep) {
+		if (!career || !trade || !sim || satelliteRefusal(career) !== '') return null;
+		const planet = career.at;
+		const pad = padAt(career, planet);
+		const owner = padOwner(career, planet);
+		const ship = OrbitTech.satelliteShip();
+		const cost = price(career, OrbitTech.SATELLITE.cost);
+		const energy = OrbitTech.launchEnergy(ship.mass, pad.catapult, speed);
+		const freeRail = owner === OWNER_COMMERCIAL || owner === OWNER_CAPITAL || owner === OWNER_REBEL;
+		if (!freeRail) {
+			if (pad.chargeKwh + 1e-9 < energy) return null;
+			pad.chargeKwh -= energy;
+			releaseEnergy(pad, energy);
+		}
+		const fee = launchFee(career, planet, speed, ship.mass);
+		if (!Number.isFinite(fee)) return null;
+		career.ledger.purse -= cost + fee;
+		career.buildSpent += cost;
+		career.feesPaid += fee;
+		if (!freeRail && owner !== career.index) {
+			const host = career.galaxy.actors[owner];
+			host.ledger.purse += fee;
+			host.taxEarned += fee;
+			career.taxPaid += fee;
+		}
+		const satSim = careerShipSim(career, trade, sim, ship);
+		satSim.relocate(planet);
+		satSim.launch(planet, angle, speed);
+		const record = {
+			career: career, ship: ship, sim: satSim, from: planet,
+			launchStep: Number.isFinite(runStep) ? runStep : 0, angle: angle, speed: speed
+		};
+		career.satellite = record;
+		inner.checkEnded(career);
+		return record;
+	}
+
+	/*
+	 * One step of every scout in the galaxy. `field` is the fog view (its
+	 * planet positions and play mask); a null field still flies the scout, it
+	 * just reveals nothing. Returns how many bodies the step revealed; each
+	 * consumed scout is pushed onto `endedOut` (a reusable caller array) so the
+	 * page can print the notice.
+	 */
+	function stepSatellites(galaxy, runStep, field, endedOut) {
+		if (!galaxy || !galaxy.actors) return 0;
+		let fresh = 0;
+		for (let i = 0; i < galaxy.actors.length; i++) {
+			const record = galaxy.actors[i].satellite;
+			if (!record) continue;
+			const sim = record.sim;
+			sim.stepOne();
+			if (field) fresh += ExplorerFog.revealShip(record.career.revealed, field,
+				sim.cargo.x, sim.cargo.y, record.ship);
+			if (sim.status !== GravitySim.STATUS_FLYING) {
+				/* any end consumes the scout: a planet impact, a star burn-up or
+				 * the flight clock cap. The impact zone is revealed wider than the
+				 * sensor — the reason the run paid for it */
+				if (field) {
+					fresh += ExplorerFog.revealCircle(record.career.revealed, field,
+						sim.cargo.x, sim.cargo.y, ExplorerFog.R_BASE);
+				}
+				record.career.satellite = null;
+				record.endBody = sim.endBody;
+				record.endReason = sim.endReason;
+				record.endStep = runStep;
+				if (endedOut) endedOut.push(record);
+			}
+		}
+		return fresh;
 	}
 
 	/* `ledger` is the purse shared with the page's score rows; pads and ship
@@ -471,6 +573,9 @@
 		/* the live fleet ship during a stepFleet swap; null on the flagship */
 		fleetShip: null,
 		fleetTasks: fleetTasks,
+		/* the single-use reconnaissance satellite in flight (0.8.21 §7): a
+		 * record with its own sim, consumed on any flight end; live, never saved */
+		satellite: null,
 		/* the one reusable save slot for the flagship's swapped-out context */
 		contextBase: { inside: new Uint8Array(GravitySim.MAX_BODIES) }
 	};
@@ -697,6 +802,8 @@
 	career.fleetSpent = 0;
 	career.fleetUnlocked = true;
 	career.fleetShip = null;
+	career.satellite = null;
+	career.burnBody = -1;
 	refreshBoard(career, trade, 0);
 }
 
@@ -955,12 +1062,14 @@
 		career.recoverySteps = -1;
 		if (career.cheat === null && career.padCount >= career.planetCount - coveredPlanets(career)) {
 			career.ended = CAREER_COMPLETE;
+			career.satellite = null;
 		}
 		return career.ended;
 	}
 
 	function liquidateCareer(career) {
 		career.ended = CAREER_BROKE;
+		career.satellite = null;
 		const pads = career.galaxy ? career.galaxy.commercialPads :
 			(career.commercialPads = Array(OrbitWorld.PLANETS).fill(null));
 		for (let p = 0; p < career.pads.length; p++) {
@@ -984,9 +1093,11 @@
 		ENDGAME_WARNING_STEPS, capitalCovered, joinGalaxy, installStockUpgrades,
 		FLEET_COST, FLEET_RESERVE, FLEET_GAP, createFlightBlock, saveCareerContext,
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
-		restoreFleetShip
+		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,
+		launchSatellite, stepSatellites
 	});
 	Object.assign(inner, {
-		placeShip, checkEnded, liquidateCareer
+		placeShip, checkEnded, liquidateCareer, careerShipSim, satelliteRefusal,
+		launchSatellite, stepSatellites
 	});
 });

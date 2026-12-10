@@ -11,8 +11,9 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		GravitySim, OrbitWorld, OrbitEcon, PlanetGravity, ExplorerRoster, MONEY, estScratch, BRIBE_OPEN,
-		COMMERCIAL_PAD, CAPITAL_VISIT_PAY, specialPlanetsOn, payScaleOf, planetGravity, OrbitWeather
+		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, PlanetGravity, ExplorerRoster, MONEY, estScratch,
+		BRIBE_OPEN, COMMERCIAL_PAD, CAPITAL_VISIT_PAY, specialPlanetsOn, payScaleOf, planetGravity,
+		OrbitWeather
 	} = inner;
 
 	/*
@@ -365,6 +366,8 @@
 		/* an uninhabited world has no market: it pays nothing until founded,
 		 * while its clock still stamps like any other visit */
 		if (market.empty[planet] === 1) return 0;
+		/* a lone star is a hazard, not a port (0.8.21 §6): no visit profit */
+		if (market.star[planet] === 1) return 0;
 		if (planet === market.capitalPlanet) return CAPITAL_VISIT_PAY;
 		if (planet === market.arfPlanet) return 0;
 		const pay = planetProfitAtStep(lastStep, at, market.k);
@@ -405,7 +408,10 @@
 			/* the ship carries a fitted observation device (refitShip keeps it) */
 			reports: true,
 			inside: new Uint8Array(GravitySim.MAX_BODIES),
-			entered: new Int32Array(GravitySim.MAX_BODIES)
+			entered: new Int32Array(GravitySim.MAX_BODIES),
+			/* worlds that came inside on this step (OBS-dt pays them from the
+			 * next one, so the trace's dwell trail and the live loop agree) */
+			fresh: new Uint8Array(GravitySim.MAX_BODIES)
 		};
 	}
 
@@ -418,6 +424,7 @@
 		ledger.lastPlanet = -1;
 		ledger.reports = true;
 		ledger.inside.fill(0);
+		ledger.fresh.fill(0);
 	}
 
 	/* deducts the launch fee and marks the launch base as already inside so departure pays 0 */
@@ -601,9 +608,21 @@
 		return gained;
 	}
 
-	/* advances one step of system-entry harvesting for either the player or a rival */
+	/*
+	 * advances one step of harvesting for either the player or a rival. The
+	 * inside mask is always updated: it is what both laws read. Under OBS-dt the
+	 * world pays only while the ship stays inside, so an entry — and a landing —
+	 * pays nothing at all (0.8.21 §7).
+	 */
 	function stepHarvest(ledger, market, sim, runStep) {
 		const count = sim.stepInsideAt(sim.cargo.x, sim.cargo.y, ledger.inside, ledger.entered);
+		if (obsDtOn) {
+			const fresh = ledger.fresh;
+			for (let i = 0; i < count; i++) fresh[ledger.entered[i]] = 1;
+			const dwelled = harvestDwell(ledger, market, sim, runStep, OrbitTech.obsReach(sim.ship));
+			for (let i = 0; i < count; i++) fresh[ledger.entered[i]] = 0;
+			return dwelled;
+		}
 		let gained = 0;
 		for (let i = 0; i < count; i++) {
 			gained += harvestPlanet(ledger, market, ledger.entered[i], runStep);
@@ -664,6 +683,40 @@
 		return total;
 	}
 
+	/* OBS-dt dwell pricing: the same `dwellStep` the live flight runs, against
+	 * the estimate's stamp copy, so a trace prices the exact income */
+	function dwellPayLog(market, planet, baseStep, from, to, reportUntil, total, strength) {
+		for (let s = from; s <= to; s++) {
+			if (reportUntil !== undefined && s >= reportUntil) break;
+			total += dwellStep(market, planet, baseStep + s, estScratch, strength);
+		}
+		return total;
+	}
+
+	/*
+	 * The OBS-dt walk: an entry pays nothing, a row pays one dwell step for each
+	 * step the ship stayed inside after it. The live loop skips the entry step
+	 * too (a world that just came inside pays from the next step), and a spawn
+	 * row (`s0 === 0`) pays steps 1 .. dwell, so live and trace agree step for
+	 * step.
+	 */
+	function walkDwellLog(market, baseStep, planets, steps, count, ledger, reportUntil, landing, dwells, strength) {
+		let total = 0;
+		for (let i = 0; i < count; i++) {
+			const planet = planets[i];
+			const s0 = steps[i];
+			const dwell = dwells !== undefined ? dwells[i] : 0;
+			if (landing !== undefined && planet === landing.body && s0 > 0) {
+				landing.value = planetProfitAt(market, planet, baseStep + s0, estScratch[planet]);
+			}
+			if (dwell < 1 || !dwellReports(ledger, market, planet)) continue;
+			if (reportUntil !== undefined && (market.quiet[planet] || s0 >= reportUntil)) continue;
+			total = dwellPayLog(market, planet, baseStep, s0 === 0 ? 1 : s0 + 1,
+				s0 + dwell, reportUntil, total, strength);
+		}
+		return total;
+	}
+
 	function walkProfitLog(market, baseStep, planets, steps, count, ledger, reportUntil, landing, dwells) {
 		const ticks = harvestMode === HARVEST_TICK;
 		let total = 0;
@@ -698,16 +751,131 @@
 		return total;
 	}
 
-	function estimateProfitLog(market, baseStep, planets, steps, count, ledger, reportUntil, landing, dwells) {
+	/* `strength` is the flying ship's OBS reach; omitted it is the live ship's
+	 * device (a trace on behalf of the company's own ship) */
+	function estimateProfitLog(market, baseStep, planets, steps, count, ledger, reportUntil, landing, dwells, strength) {
 		if (count === 0) return 0;
 		estScratch.set(market.lastVisitStep);
+		if (obsDtOn) {
+			return walkDwellLog(market, baseStep, planets, steps, count, ledger,
+				reportUntil, landing, dwells, strength === undefined ? 1 : strength);
+		}
 		return walkProfitLog(market, baseStep, planets, steps, count, ledger, reportUntil, landing, dwells);
 	}
 
 	/* exact predicted harvest along a traced probe, dwell trail included */
 	function estimateProfit(market, baseStep, sim, ledger, reportUntil, landing) {
 		return estimateProfitLog(market, baseStep, sim.predLogPlanet, sim.predLogStep,
-			sim.predLogCount, ledger, reportUntil, landing, sim.predLogDwell);
+			sim.predLogCount, ledger, reportUntil, landing, sim.predLogDwell,
+			OrbitTech.obsReach(sim.ship));
+	}
+
+	/*
+	 * OBS-dt-1 continuous observation (0.8.21 §7): with the rule on, a visit
+	 * stops paying a lump sum and a fitted device earns per game second spent
+	 * inside a world's report ellipse instead.
+	 *
+	 * One dwell second pays `OBS_DT_SHARE · strength · V`, a share of the
+	 * world's live accrued value V, and drains `OBS_DT_DRAIN` of that income
+	 * from V (the stamp walks back along the growth curve, so a later visitor
+	 * finds what the observer left). Income is therefore bounded by
+	 * `V / OBS_DT_DRAIN` per world, not by V — which is what makes the drafted
+	 * anchor reachable: one ship-wear cycle (100 game s, 2 cr repair) on a
+	 * neglected world (V = MONEY.cap = 4) pays 8.11 cr = 2 × EMC-1 (3.04) + the
+	 * repair (2) + 0.03, measured on the live law (experiments/explorer_star_obs_sat_test.js);
+	 * a clean world pays 1.2 cr over the same cycle and a 3 s fly-by 0.63 cr. The
+	 * e-folding time of V is `1 / (OBS_DT_SHARE · OBS_DT_DRAIN)` ≈ 36 game s, so
+	 * most of a world's value is converted inside one wear cycle; the long-run
+	 * asymptote is the growth rate over the drain (`k / OBS_DT_DRAIN` ≈ 5.6 cr/min,
+	 * less than a flight's visits and paid for in wear).
+	 * Rot decays continuously while the device reports, so watching a rotten
+	 * world is also the cheap way to clean it.
+	 */
+	const OBS_DT_SHARE = 0.055;
+	const OBS_DT_DRAIN = 0.5;
+	const OBS_DT_CORRUPTION_DECAY = OrbitEcon.CORRUPTION_REPORT_RATE;
+	let obsDtOn = false;
+
+	function setObsDtRule(on) {
+		obsDtOn = Boolean(on);
+		return obsDtOn;
+	}
+
+	function obsDtRule() {
+		return obsDtOn;
+	}
+
+	/* the market half of the dwell gate: an inhabited, settled, unquiet world.
+	 * The specials keep their entry pay and a hazard pays nothing at all. */
+	function dwellPlace(market, planet) {
+		return planet >= 0 && planet !== market.capitalPlanet && planet !== market.arfPlanet &&
+			market.empty[planet] !== 1 && market.star[planet] !== 1 && market.quiet[planet] !== 1;
+	}
+
+	/* a world the continuous device can report on: a `dwellPlace` the ship's own
+	 * device still answers for (fitted and unbroken) — the same gate the entry
+	 * visit uses */
+	function dwellReports(ledger, market, planet) {
+		return dwellPlace(market, planet) && visitReports(ledger, market, planet);
+	}
+
+	/* the stamp that leaves `residual` of the value accrued at `at` (inverse of
+	 * planetProfitAtStep; a float step, so the clock keeps sub-step precision) */
+	function drainedStep(market, at, residual) {
+		if (!(residual > 0)) return at;
+		const cap = MONEY.cap;
+		const kept = residual < cap ? residual : cap * (1 - 1e-12);
+		const age = -(cap / market.k) * Math.log1p(-kept / cap);
+		return at - age / GravitySim.DT;
+	}
+
+	/* one dwell step against the stamps in `stamps` — the market's clock live,
+	 * the estimate's scratch copy inside a trace — so prediction and the flight
+	 * that follows it price the very same pay and drain */
+	function dwellStep(market, planet, at, stamps, strength) {
+		const base = planetProfitAtStep(stamps[planet], at, market.k);
+		if (!(base > 0)) return 0;
+		const pay = base * OBS_DT_SHARE * strength * GravitySim.DT;
+		stamps[planet] = drainedStep(market, at, base - pay * OBS_DT_DRAIN);
+		const age = politicsSeconds(market, at) - politicsSeconds(market, market.rebelSinceStep[planet]);
+		return pay * (market.rebel[planet] ? OrbitEcon.flybyMultiplier(age) : 1) * payScaleOf();
+	}
+
+	/* the live dwell of one step: every reported world the ship is inside pays,
+	 * and its rot decays; never bumps `market.stamp` — a per-step stamp would
+	 * invalidate every rival's sliced plan (harvestStay makes the same call) */
+	function harvestDwell(ledger, market, sim, runStep, strength) {
+		if (!(strength > 0) || !ledger.reports) return 0;
+		const covered = ledger.inside;
+		const count = sim.planetCount;
+		let gained = 0;
+		const fresh = ledger.fresh;
+		for (let p = 0; p < count; p++) {
+			if (!covered[p] || fresh[p] || !dwellReports(ledger, market, p)) continue;
+			const pay = dwellStep(market, p, runStep, market.lastVisitStep, strength);
+			if (pay <= 0) continue;
+			if (market.corruption[p] > market.corruptionFloor[p]) {
+				market.corruption[p] = Math.max(market.corruptionFloor[p],
+					market.corruption[p] - OBS_DT_CORRUPTION_DECAY * GravitySim.DT);
+			}
+			ledger.purse += pay;
+			ledger.shotGain += pay;
+			gained += pay;
+		}
+		return gained;
+	}
+
+	/* the device's live rate on a world at `runStep` (cr per game second), what
+	 * the planet pill prints in OBS-dt mode; the caller passes the ship whose
+	 * device reports (0 without a fitted one) */
+	function dwellRate(market, planet, runStep, ship) {
+		/* no rule, no payable world, no fitted device or a dead ship reports nothing */
+		if (!obsDtOn || !dwellPlace(market, planet) ||
+			!ship || !ship.obs || !ship.obs.fitted || !(ship.condition > 0)) return 0;
+		const strength = OrbitTech.obsReach(ship);
+		if (!(strength > 0)) return 0;
+		const base = planetProfitAtStep(market.lastVisitStep[planet], runStep, market.k);
+		return base > 0 ? base * OBS_DT_SHARE * strength * payScaleOf() : 0;
 	}
 
 	/* the generated universe is always PLANET_MAX planets; a run plays a subset.
@@ -763,7 +931,8 @@
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii
+		setAtmosphereRule, atmosphereOn, atmosphereRadii,
+		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 	Object.assign(inner, {
 		createMarket, resetMarket, applyMarketSpecials, politicsSeconds, rebelRail,
@@ -771,6 +940,7 @@
 		walkProfitLog, estimateProfitLog, applyMarketUniverse, planetInPlay, colonyInPlay,
 		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii
+		setAtmosphereRule, atmosphereOn, atmosphereRadii,
+		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 });

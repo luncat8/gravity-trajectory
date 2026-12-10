@@ -877,6 +877,10 @@ function setPlayMode(next) {
 	game.atmos = next === RULE_CAREER_ADV ? readSetting('atmosAdv') : readSetting('atmos');
 	GravityGame.setAtmosphereRule(game.atmos);
 	if (expAtmosEl) expAtmosEl.checked = game.atmos;
+	/* OBS-dt continuous observation (0.8.21 §7): same per-rule remembered toggle */
+	game.obsDt = next === RULE_CAREER_ADV ? readSetting('obsDtAdv') : readSetting('obsDt');
+	GravityGame.setObsDtRule(game.obsDt);
+	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	if (next === RULE_CAREER_ADV) {
 		game.auction = readSetting('auctionAdv');
 		if (expAuctionEl) expAuctionEl.checked = game.auction;
@@ -1316,6 +1320,33 @@ function advanceCareerWorld() {
 	bot.stepFleet(game.clockSteps, game.market, tradeSim, scene.trade.speed);
 }
 
+/* 0.8.21 §7: the scout flies its own trajectory on the world clock — it is no
+ * company vessel, so it moves even while the flagship sits on a pad. Every
+ * discovery along the path re-masks the view; any flight end consumes it. */
+const satelliteEnded = [];
+
+function stepCareerSatellite() {
+	if (!game.career || !game.career.satellite) return;
+	const field = game.fog ? syncExplorerFogField() : null;
+	if (GravityGame.stepSatellites(game.galaxy, game.clockSteps, field, satelliteEnded) > 0) {
+		fogRevision++;
+		syncFogView();
+	}
+	if (!satelliteEnded.length) return;
+	for (let i = 0; i < satelliteEnded.length; i++) {
+		const record = satelliteEnded[i];
+		if (record.endReason === GravitySim.END_IMPACT && !GravityGame.starWorld(record.career, record.endBody)) {
+			careerNotice('scout down on ' + planetName(record.endBody) + ' · map revealed');
+		} else if (record.endReason === GravitySim.END_IMPACT) {
+			careerNotice('scout burned up in a star · map revealed');
+		} else {
+			careerNotice('scout lost · ' + (record.endReason === GravitySim.END_TIME ? 'time cap' : 'flight ended'));
+		}
+	}
+	satelliteEnded.length = 0;
+	careerChanged();
+}
+
 function advanceCareerOneStep() {
 	const flying = cargoSim.status === STATUS_FLYING;
 	let manualRivals = 0;
@@ -1333,6 +1364,7 @@ function advanceCareerOneStep() {
 	const moves = flying && cargoSim.liveSteps < cargoSim.stepLimit;
 	GravityGame.careerAdvance(game.career, 1, moves);
 	if (flying) cargoSim.stepOne();
+	stepCareerSatellite();
 	if (game.career && game.career.evacuating) {
 		const arrived = !GravityGame.advanceEvacuation(game.career, cargoSim, game.clockSteps, tradeSim);
 		if (arrived) endGameEvacuation(0);

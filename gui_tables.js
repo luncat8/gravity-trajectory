@@ -186,11 +186,21 @@ const PROFIT_ROT_START_CENTS = Math.round(OrbitEcon.CORRUPTION_PROFIT_START * 10
 const PROFIT_ROT_MID_CENTS = Math.round((OrbitEcon.CORRUPTION_PROFIT_START + OrbitEcon.CORRUPTION_PROFIT_FULL) * 50);
 /* special-planet pills (0.5.11): the Capital levies a fixed entry fee, A.R.F.
  * pays nothing. Cached so draw() stays 0-alloc. */
+/* OBS-dt pills (0.8.21 §7) print the device's live cr per game second, and a
+ * rate is not a small integer: cents are quantised into a cached table so the
+ * per-frame paint allocates nothing (a heavy device under `pay ×` tops out
+ * below 1 cr/s; anything higher clamps) */
+const OBS_DT_RATE_CENTS = 100;
+const OBS_DT_RATE_STRINGS = new Array(OBS_DT_RATE_CENTS + 1);
+for (let c = 0; c <= OBS_DT_RATE_CENTS; c++) {
+	OBS_DT_RATE_STRINGS[c] = (c / 100).toFixed(2) + '/s';
+}
 const CAPITAL_PROFIT_TEXT = GravityGame.CAPITAL_VISIT_PAY.toFixed(2);
 const EMPTY_PROFIT_TEXT = 'empty';
 const CAPITAL_TAG = 'CAPITAL';
 const ARF_TAG = 'A.R.F.';
-const STAR_TAG = 'STAR';
+/* a lone star (0.8.21 §6) pays nothing and burns up whatever touches it */
+const STAR_TAG = 'STAR \u00b7 HAZARD';
 /* political pills (0.5.12): a rebellion and the rot that feeds it. Both are
  * cached per integer so draw() stays 0-alloc. */
 const REBEL_TAG = 'REBELLION';

@@ -458,8 +458,7 @@
 		return Object.freeze(Object.assign(snap, {
 			careerMode: true,
 			ended: ended,
-			endedTag: ended === GravityGame.CAREER_BROKE ? 'broke'
-				: ended === GravityGame.CAREER_COMPLETE ? 'complete' : '',
+			endedTag: GravityGame.careerEndedTag(career),
 			planet: at,
 			hq: career.hq,
 			capitalPlanet: career.capitalPlanet,

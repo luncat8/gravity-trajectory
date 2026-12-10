@@ -103,7 +103,7 @@
 		const flying = p.sim && p.sim.status === STATUS_FLYING;
 		let state = 'ready';
 		if (career.ended !== GravityGame.CAREER_OPEN) {
-			state = career.ended === GravityGame.CAREER_BROKE ? 'broke' : 'complete';
+			state = GravityGame.careerEndedTag(career);
 		} else if (flying) state = 'flying';
 		else if (step < p.readyStep) {
 			state = p.waitTries > 0 ? 'sitting ' + p.waitTries + '/' + CAREER_SIT_TRIES : 'gap';
@@ -183,10 +183,9 @@
 		if (GravityGame.ruleIsCareer(this.rule)) {
 			const career = r.career;
 			if (!career) return 'no company';
-			if (career.ended === GravityGame.CAREER_BROKE) {
-				return 'broke · career over';
+			if (career.ended !== GravityGame.CAREER_OPEN) {
+				return GravityGame.careerEndedTag(career) + ' · career over';
 			}
-			if (career.ended !== GravityGame.CAREER_OPEN) return 'complete';
 			if (career.evacuating) return 'evacuating · ' +
 				Math.max(0, (career.evacUntilStep - runStep) * GravitySim.DT).toFixed(1) + ' s';
 			if (career.at < 0) {
@@ -311,10 +310,20 @@
 	};
 
 	GravityBot.prototype.traceCareerLanding = function (career, sim, step) {
-		this.traceAdd(careerTraceIndex(career), 'land', (career.at < 0 ? 'lost in space' : 'P' + career.at) +
+		this.traceAdd(careerTraceIndex(career), 'land', careerLandingText(career, sim) +
 			' · purse ' + career.ledger.purse.toFixed(2) + ' · ' + career.padCount + ' pads',
 			step, [career.at, sim.endReason, sim.liveSteps]);
 	};
+
+	/* where the flight ended, in the words every log uses: a lone star says so
+	 * instead of passing for an anonymous impact (0.8.21 §6) */
+	function careerLandingText(career, sim) {
+		if (sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0 &&
+			GravityGame.starWorld(career, sim.endBody)) {
+			return 'P' + sim.endBody + ' · burned up in a star';
+		}
+		return career.at < 0 ? 'lost in space' : 'P' + career.at;
+	}
 	GravityBot.TRACE_MAX = TRACE_MAX;
 
 	Object.assign(inner, {

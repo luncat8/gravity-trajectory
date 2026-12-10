@@ -112,6 +112,8 @@ const SETTINGS_DEFS = {
 	fogAdv: boolField('gravity.fogAdv', true),
 	atmos: boolField('gravity.atmos', false),
 	atmosAdv: boolField('gravity.atmosAdv', true),
+	obsDt: boolField('gravity.obsDt', false),
+	obsDtAdv: boolField('gravity.obsDtAdv', true),
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
 	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
 	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
@@ -156,14 +158,15 @@ const GAMEPLAY_KEYS = [
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'auctionAdv', 'fog', 'fogAdv',
-	'atmos', 'atmosAdv',
+	'atmos', 'atmosAdv', 'obsDt', 'obsDtAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
 ];
 
 const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
-	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'au', 'fg', 'at', 'fft', 'bt',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'au', 'fg', 'at', 'od',
+	'fft', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
@@ -331,6 +334,11 @@ function presetMatchesLive(preset) {
 		? (preset.values.atmosAdv !== undefined ? preset.values.atmosAdv !== false
 			: (preset.values.atmos !== undefined ? preset.values.atmos !== false : want.atmosAdv !== false))
 		: Boolean(want.atmos);
+	const obsDtOn = want.mode === RULE_CAREER_ADV ? game.obsDt !== false : Boolean(game.obsDt);
+	const wantObsDt = want.mode === RULE_CAREER_ADV
+		? (preset.values.obsDtAdv !== undefined ? preset.values.obsDtAdv !== false
+			: (preset.values.obsDt !== undefined ? preset.values.obsDt !== false : want.obsDtAdv !== false))
+		: Boolean(want.obsDt);
 	const startMatch = want.mode === RULE_CAREER_ADV || game.startMode === want.startMode;
 	return startMatch &&
 		corruptOn === want.permanentCorruption &&
@@ -345,6 +353,7 @@ function presetMatchesLive(preset) {
 		auctionOn === wantAuction &&
 		fogOn === wantFog &&
 		atmosOn === wantAtmos &&
+		obsDtOn === wantObsDt &&
 		giftAll === want.giftAll && giftBot === want.giftBot && giftHuman === want.giftHuman;
 }
 
@@ -447,6 +456,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	if (game.on && game.rule === RULE_CAREER_ADV && game.atmos === false) params.set('at', '0');
 	else if (game.on && game.rule === RULE_CAREER && game.atmos === true) params.set('at', '1');
 	else params.delete('at');
+	/* OBS-dt continuous observation (0.8.21 §7): same rule-keyed default */
+	if (game.on && game.rule === RULE_CAREER_ADV && game.obsDt === false) params.set('od', '0');
+	else if (game.on && game.rule === RULE_CAREER && game.obsDt === true) params.set('od', '1');
+	else params.delete('od');
 	const giftParams = [['ga', giftAll], ['gb', giftBot], ['gh', giftHuman]];
 	for (const [key, value] of giftParams) {
 		if (game.on && careerRule() && value > 0) params.set(key, String(value));
@@ -552,6 +565,16 @@ function applyGameplaySettings(values, options = {}) {
 		game.atmos = wantAtmos;
 		GravityGame.setAtmosphereRule(wantAtmos);
 		if (expAtmosEl) expAtmosEl.checked = wantAtmos;
+		/* OBS-dt continuous observation (0.8.21 §7): same rule-keyed precedence */
+		const wantObsDt = target.mode === RULE_CAREER_ADV
+			? (values.obsDtAdv !== undefined ? values.obsDtAdv !== false
+				: (values.obsDt !== undefined ? values.obsDt !== false : target.obsDtAdv !== false))
+			: Boolean(target.obsDt);
+		if (target.mode === RULE_CAREER_ADV) target.obsDtAdv = wantObsDt;
+		else target.obsDt = wantObsDt;
+		game.obsDt = wantObsDt;
+		GravityGame.setObsDtRule(wantObsDt);
+		if (expObsDtEl) expObsDtEl.checked = wantObsDt;
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = Boolean(target.permanentCorruption);
 		cheatPanelSet(target.cheat);
 		game.startMode = GravityGame.START_MODES[target.startMode] ? target.startMode : GravityGame.START_PLANET;
@@ -640,6 +663,11 @@ function primeStoredGameplay() {
 			: Boolean(stored.atmos);
 		GravityGame.setAtmosphereRule(game.atmos);
 		if (expAtmosEl) expAtmosEl.checked = game.atmos;
+		game.obsDt = stored.mode === RULE_CAREER_ADV
+			? Boolean(stored.obsDtAdv)
+			: Boolean(stored.obsDt);
+		GravityGame.setObsDtRule(game.obsDt);
+		if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	} finally {
 		applyingSettings = prevApplying;
 	}

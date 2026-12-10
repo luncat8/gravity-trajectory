@@ -145,6 +145,8 @@ function copyCareerReplay() {
 		giftAll: game.giftAll, giftBot: game.giftBot, giftHuman: game.giftHuman,
 		auction: game.auction,
 		fog: game.fog,
+		atmos: game.atmos,
+		obsDt: game.obsDt,
 		shots: []
 	});
 	const url = location.href.split('#')[0] + '#' + head + '&replay=' + encoded;
@@ -163,6 +165,7 @@ function careerOpening(start) {
 		...(start.au !== undefined ? { au: start.au } : {}),
 		...(start.fg !== undefined ? { fg: start.fg } : {}),
 		...(start.at !== undefined ? { at: start.at } : {}),
+		...(start.od !== undefined ? { od: start.od } : {}),
 		...(start.fft ? { fft: true } : {}),
 		...(start.pg ? { pg: true } : {}),
 		players: start.state.run.slots.slice(0, start.seats.length),
@@ -272,6 +275,7 @@ function validCareerActions(data) {
 		!validActionSeats(data) ||
 		!Number.isFinite(data.targetPay) || !Number.isInteger(data.watch) || data.watch < 0 || data.watch >= MAX_PLAYERS ||
 		(data.at !== undefined && (!Number.isSafeInteger(data.at) || data.at < 0)) ||
+		(data.od !== undefined && typeof data.od !== 'boolean') ||
 		!validCastPayload(data) ||
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
 	const replayPeriodic = data.fft === true;
@@ -358,6 +362,10 @@ function startCareerActionsReplay(data) {
 	game.atmos = data.rule === RULE_CAREER_ADV ? data.at !== false : data.at === true;
 	GravityGame.setAtmosphereRule(game.atmos);
 	if (expAtmosEl) expAtmosEl.checked = game.atmos;
+	/* OBS-dt continuous observation (0.8.21 §7) rides the replay opening */
+	game.obsDt = data.rule === RULE_CAREER_ADV ? data.od !== false : data.od === true;
+	GravityGame.setObsDtRule(game.obsDt);
+	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	startGame(data.seed, true, data.rule === RULE_CAREER_ADV ? RULE_CAREER_ADV : RULE_CAREER, data.bot, data.players[0], data.cheat);
 	for (let i = 0; data.cast && i < data.cast.length; i++) {
 		const career = i === 0 ? bot.careerPlayer.career : bot.rivals[i - 1].career;

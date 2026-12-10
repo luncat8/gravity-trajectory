@@ -191,6 +191,10 @@ function drawPlanetProfits() {
 	const maxX = window.innerWidth - 42;
 	const capital = careerRule() ? game.career.capitalPlanet : -1;
 	const arf = careerRule() ? game.career.arfPlanet : -1;
+	/* OBS-dt (0.8.21 §7): the pill prints what a second of observation earns on
+	 * the viewed company's own device, not what an entry visit would pay */
+	const obsDt = careerRule() && GravityGame.obsDtRule();
+	const obsShip = obsDt ? activeCareer().ship : null;
 	for (let i = 0; i < PLANETS; i++) {
 		/* 0.8.21 §4: no profit/rot/gravity pill on an unrevealed body */
 		if (!planetMask[i] || fogHidden(i)) continue;
@@ -246,6 +250,17 @@ function drawPlanetProfits() {
 			: rotGrowing ? 'rgba(255, 207, 110, 0.42)'
 			: cents >= 50 ? 'rgba(142, 240, 192, 0.28)'
 			: null;
+		/* the OBS-dt rate string replaces the visit string; specials and hazards
+		 * keep their own labels, and a quiet or device-less readout pays 0 */
+		let rateText = PROFIT_STRINGS[cents];
+		if (obsDt && !isCapital && !isArf && !star && !empty) {
+			let rateCents = 0;
+			if (reports) {
+				rateCents = Math.round(GravityGame.dwellRate(game.market, i, step, obsShip) * 100);
+				if (rateCents > OBS_DT_RATE_CENTS) rateCents = OBS_DT_RATE_CENTS;
+			}
+			rateText = OBS_DT_RATE_STRINGS[rateCents];
+		}
 		plate(x, y, width, height, border);
 		ctx.fillStyle = isCapital ? GOLD
 			: empty ? (onRoute ? '#9effbe' : 'rgba(148, 172, 196, 0.62)')
@@ -258,7 +273,7 @@ function drawPlanetProfits() {
 			: cents >= 14 ? 'rgba(210, 230, 246, 0.86)'
 			: 'rgba(128, 156, 184, 0.52)';
 		ctx.fillText(isCapital ? CAPITAL_PROFIT_TEXT
-			: empty ? EMPTY_PROFIT_TEXT : PROFIT_STRINGS[cents], x + width * 0.5, y + 7.5);
+			: empty ? EMPTY_PROFIT_TEXT : rateText, x + width * 0.5, y + 7.5);
 		ctx.fillStyle = g < 0 ? SIGN_NEG : g >= HEAVY_G ? SIGN_POS : 'rgba(210, 230, 246, 0.82)';
 		ctx.fillText(GRAVITY_STRINGS[gi], x + width * 0.5, y + 20.5);
 		if (star || isCapital || isArf || rebel || seized ||
@@ -537,6 +552,61 @@ function drawFleetWorld() {
 			});
 		}
 	}
+}
+
+/* 0.8.21 §7: the scout in flight. It is no company vessel, so it draws on its
+ * own: a small body with a cross-track panel line, the heading it flies, and
+ * the sensor circle it clears in the fog. */
+const SCOUT_TAG = 'SCOUT';
+const SCOUT_DASH = new Float64Array(2);
+
+function drawCareerSatellite() {
+	const record = game.career ? game.career.satellite : null;
+	if (!record || record.sim.status !== STATUS_FLYING) return;
+	const px = 1 / view.scale;
+	const sim = record.sim;
+	const x = wrapWorldX(sim.cargo.x);
+	const y = wrapWorldY(sim.cargo.y);
+	const angle = Math.atan2(sim.cargo.vy, sim.cargo.vx);
+	const size = 3.2 * px;
+	const reach = ExplorerFog.R_BASE * OrbitTech.obsReach(record.ship);
+	SCOUT_DASH[0] = 3 * px;
+	SCOUT_DASH[1] = 5 * px;
+	ctx.setLineDash(SCOUT_DASH);
+	ctx.lineWidth = 1.05 * px;
+	ctx.strokeStyle = 'rgba(142, 240, 192, 0.26)';
+	forWorldWraps(x, y, reach, reach, (wx, wy) => {
+		ctx.beginPath();
+		ctx.arc(wx, wy, reach, 0, TAU);
+		ctx.stroke();
+	});
+	ctx.setLineDash(NO_DASH);
+	const nx = -Math.sin(angle) * size * 2.4;
+	const ny = Math.cos(angle) * size * 2.4;
+	forWorldWraps(x, y, size * 3, size * 3, (wx, wy) => {
+		ctx.strokeStyle = 'rgba(210, 230, 246, 0.92)';
+		ctx.lineWidth = 1.1 * px;
+		ctx.beginPath();
+		ctx.moveTo(wx + nx, wy + ny);
+		ctx.lineTo(wx - nx, wy - ny);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.arc(wx, wy, size, 0, TAU);
+		ctx.fillStyle = MINT;
+		ctx.fill();
+	});
+	let sx = x * view.scale + view.offX + 7;
+	let sy = y * view.scale + view.offY - 16;
+	if (sx < 4) sx = 4;
+	else if (sx > window.innerWidth - 40) sx = window.innerWidth - 40;
+	if (sy < 4) sy = 4;
+	else if (sy > window.innerHeight - 18) sy = window.innerHeight - 18;
+	ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	plate(sx, sy, 34, 13, MINT);
+	ctx.fillStyle = MINT;
+	ctx.fillText(SCOUT_TAG, sx + 17, sy + 7);
 }
 
 /* the fleet ships' screen-space tags, right after the rival tags */

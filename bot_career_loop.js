@@ -375,6 +375,12 @@
 		const career = f.career;
 		const had = career.visitIncome;
 		GravityGame.careerEndFlight(career, f.sim, trade, runStep);
+		/* a fleet ship that flew into a lone star is written off (0.8.21 §6):
+		 * the record leaves the array and the company flies on */
+		if (f.sim.endBody >= 0 && GravityGame.starWorld(career, f.sim.endBody)) {
+			this.careerFleetBurn(f, runStep);
+			return;
+		}
 		f.lastVisit = career.visitIncome - had;
 		f.basePlanet = career.at;
 		f.readyStep = runStep + CAREER_RIVAL_GAP + f.gapPhase;
@@ -384,6 +390,15 @@
 		this.traceAdd(f.index, 'land', 'P' + career.at +
 			' · +' + f.lastVisit.toFixed(2), runStep);
 		if (f.automatic) this.careerBetweenFlights(career, f.sim, runStep);
+	};
+
+	/* a bought ship burned up in a star: its queue and pad claim go back, the
+	 * record leaves the fleet, and the loss is a notice — never a company end */
+	GravityBot.prototype.careerFleetBurn = function (f, runStep) {
+		this.careerDropQueue(f);
+		const at = f.career.fleet.indexOf(f);
+		if (at >= 0) f.career.fleet.splice(at, 1);
+		this.traceAdd(f.index, 'fleet', 'burned up in a star', runStep);
 	};
 
 	/* Parking cancels a reservation, never an airborne ship's physics. */
@@ -431,7 +446,11 @@
 					GravityGame.careerWeatherWear(career, f.sim);
 					GravityGame.stepHarvest(career.ledger, market, f.sim, runStep);
 				}
-				if (f.sim.status !== STATUS_FLYING) this.careerFleetLand(f, trade, runStep);
+				if (f.sim.status !== STATUS_FLYING) {
+					this.careerFleetLand(f, trade, runStep);
+					/* a burned-up ship left the array: retry this index */
+					if (career.fleet.indexOf(f) < 0) { i--; continue; }
+				}
 			} else if (f.automatic && career.ended === GravityGame.CAREER_OPEN && career.recoverySteps < 0 &&
 				runStep >= f.readyStep) {
 				/* a written-off record leaves the array: retry this index */

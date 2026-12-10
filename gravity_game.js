@@ -70,6 +70,9 @@
 	const ExplorerRoster = typeof module !== 'undefined' && module.exports
 		? require('./explorer_roster.js')
 		: root.ExplorerRoster;
+	const ExplorerFog = typeof module !== 'undefined' && module.exports
+		? require('./explorer_fog.js')
+		: root.ExplorerFog;
 
 	const FORMAT = 1;
 	const ANGLE_STEPS = 1048576;
@@ -264,8 +267,14 @@ const STATS_SAMPLES = 256;
 				? (game.atmos === false ? '&at=0' : '')
 				: (game.atmos === true ? '&at=1' : ''))
 			: '';
+		const obsDtPart = isCareer
+			? (game.rule === RULE_CAREER_ADV
+				? (game.obsDt === false ? '&od=0' : '')
+				: (game.obsDt === true ? '&od=1' : ''))
+			: '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
-			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart + atmosPart +
+			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
+			atmosPart + obsDtPart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
@@ -383,6 +392,9 @@ const STATS_SAMPLES = 256;
 		const atmosText = params.get('at');
 		if (atmosText !== null && atmosText !== '1' && atmosText !== '0') return null;
 		const atmos = atmosText === null ? rule.name === RULE_CAREER_ADV : atmosText === '1';
+		const obsDtText = params.get('od');
+		if (obsDtText !== null && obsDtText !== '1' && obsDtText !== '0') return null;
+		const obsDt = obsDtText === null ? rule.name === RULE_CAREER_ADV : obsDtText === '1';
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
 		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
@@ -412,7 +424,7 @@ const STATS_SAMPLES = 256;
 			gravityScale: gravityScale, forceScale: forceScale, spaceWearScale: spaceWearScale,
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,
 			giftAll: giftAll, giftBot: giftBot, giftHuman: giftHuman,
-			auction: auction, fog: fog, atmos: atmos,
+			auction: auction, fog: fog, atmos: atmos, obsDt: obsDt,
 			shots: shots, end: end, length: length };
 	}
 
@@ -507,6 +519,9 @@ const STATS_SAMPLES = 256;
 	 * the payout is still unrealized: loaded cargo is not yet money in the purse */
 	const LEG_CREDIT = 0.35;
 	const CAREER_OPEN = 0;
+	/* the flagship flew into a lone star (0.8.21 §6): a loss, never a landing.
+	 * Lives here with CAREER_OPEN because game_flight reads it at load. */
+	const CAREER_STAR_BURN = 3;
 	const SALT_HQ = 0xca;
 	const SALT_TASK = 0xcb;
 	const SALT_BRIBE = 0xd0;
@@ -673,19 +688,19 @@ const STATS_SAMPLES = 256;
 		TOURIST_WEIGHT, FRAGILE_ACCEL, FRAGILE_SPEED, BOARD_SIZE, COMPETE_SLOT, MEDIC_SLOT,
 		SPORT_LENGTH, SPORT_MAXDIST, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,
 		TASK_ACCEPTED, TASK_LOADED, LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS,
-		LEG_CREDIT, CAREER_OPEN, COMMERCIAL_PAD, OWNER_COMMERCIAL, CAPITAL_PAD, OWNER_CAPITAL,
+		LEG_CREDIT, CAREER_OPEN, CAREER_STAR_BURN, COMMERCIAL_PAD, OWNER_COMMERCIAL, CAPITAL_PAD, OWNER_CAPITAL,
 		OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, reserveEnergy, releaseEnergy
 	};
 	const inner = {
 		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, OrbitScience, PlanetGravity,
-		OrbitDebris, OrbitDebrisShapes, OrbitWeather, ExplorerRoster, SPEED_STEPS,
+		OrbitDebris, OrbitDebrisShapes, OrbitWeather, ExplorerRoster, ExplorerFog, SPEED_STEPS,
 		CAP_SECONDS, CAP_STEPS, STATS_SAMPLES, RULES, RULE_CAREER, RULE_CAREER_ADV,
 		CHEAT_COMMUNISM, CHEAT_ENDGAME, MONEY,
 		EXPERIMENT, planetGravity, estScratch, BOOK_LOG_MAX, angleUnits, angleOf, speedOf,
 		BRIBE_OPEN, FRAGILE_SPEED, CAREER, COMPETE_SLOT, MEDIC_SLOT, BOARD_SIZE, SPORT_LENGTH,
 		SPORT_MAXDIST,
 		TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED, TASK_ACCEPTED, TASK_LOADED,
-		LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS, LEG_CREDIT, CAREER_OPEN, SALT_HQ,
+		LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS, LEG_CREDIT, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
 		SALT_TASK, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD, CAPITAL_VISIT_PAY,
 		CAPITAL_REFUND, OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, specialPlanetsOn, releaseEnergy, clearTask, price, canPay,
 		draw01, round2, pay, ruleIsCareer

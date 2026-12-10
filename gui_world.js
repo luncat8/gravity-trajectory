@@ -255,6 +255,29 @@ function onAtmosToggleChange() {
 	refreshPresetUi();
 }
 
+/* 0.8.21 §7: the OBS-dt toggle changes the income law, so it restarts the run
+ * like the atmosphere toggle — a mid-flight switch would re-price the very
+ * flight that produced its income. */
+function onObsDtToggleChange() {
+	if (careerInputLocked() || replay.on) {
+		if (expObsDtEl) expObsDtEl.checked = Boolean(game.obsDt);
+		return;
+	}
+	const want = Boolean(expObsDtEl && expObsDtEl.checked);
+	if (want === Boolean(game.obsDt)) return;
+	game.obsDt = want;
+	GravityGame.setObsDtRule(want);
+	const currentMode = game.on ? game.rule : selectedHelpRule();
+	saveSetting(currentMode === RULE_CAREER_ADV ? 'obsDtAdv' : 'obsDt', want);
+	if (game.on && careerRule()) {
+		cancelCareerPlanning();
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	} else {
+		syncSeedUrl();
+	}
+	refreshPresetUi();
+}
+
 /* 0.8.21 §4: the fog of war toggle is a live view-layer switch — no restart.
  * Turning it on seeds the reveal state from the current position at once;
  * turning it off lifts every mask and restores the true prediction field. */

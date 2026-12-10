@@ -53,6 +53,7 @@ const FAST = [
 	['periodic_sim_test.js', 0.5],
 	['explorer_roster_test.js', 0.5],
 	['explorer_fog_test.js', 0.1],
+	['explorer_star_obs_sat_test.js', 2.5],
 	['periodic_roster_test.js', 10],
 	['launch_reason_test.js', 0.2],
 	['comms_facts_test.js', 0.4],

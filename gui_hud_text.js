@@ -186,6 +186,7 @@ function draw(now) {
 	drawPortVelocities();
 	if (game.on && bot.count > 0) drawRivalsWorld(tickNow);
 	if (game.on && careerRule()) drawFleetWorld(tickNow);
+	if (game.on && careerRule()) drawCareerSatellite();
 	drawRadar();
 	drawPrediction();
 	drawTrail();

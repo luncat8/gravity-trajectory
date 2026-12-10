@@ -883,6 +883,30 @@ function careerAct(data) {
 		careerChanged();
 		return true;
 	}
+	/* OBS-dt scout (0.8.21 §7): a single-use satellite flies the aim the player
+	 * has already laid down, so the launch needs a live aim off this world */
+	if (act === 'launchSat') {
+		const reason = GravityGame.satelliteRefusal(career);
+		if (reason) { careerNotice(reason); return false; }
+		const replayed = data.angle !== undefined && data.speed !== undefined;
+		if (!replayed && (!armed || aimBody !== career.at)) {
+			careerNotice('aim a launch from this world first · the scout flies that shot');
+			return false;
+		}
+		const angle = replayed ? GravityGame.angleOf(Number(data.angle)) : aimAngle;
+		const speed = replayed ? GravityGame.speedOf(Number(data.speed)) : aimSpeed;
+		if (!GravityGame.launchSatellite(career, tradeSim, cargoSim, angle, speed, game.clockSteps)) {
+			careerNotice('scout launch refused · check charge, aim and purse');
+			return false;
+		}
+		if (!replayed) {
+			recordCareerAction('act', { act: act,
+				angle: GravityGame.angleUnits(angle), speed: GravityGame.speedUnits(speed) });
+		}
+		careerNotice('scout away · reveals the map along its path, one landing only');
+		careerChanged();
+		return true;
+	}
 	if (act === 'produceFuel') return careerFuelAction(career, true);
 	if (act === 'buyFuel') return careerFuelAction(career, false);
 	if (act === 'buyShip') return careerBuyShip();
