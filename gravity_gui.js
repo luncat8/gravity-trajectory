@@ -156,6 +156,7 @@ const expFleetEl = $('expFleet');
 const expExplorerEl = $('expExplorer');
 const expAuctionEl = $('expAuction');
 const expFogEl = $('expFog');
+const expAtmosEl = $('expAtmos');
 const expPeriodicEl = $('expPeriodic');
 const expPeriodicLabelEl = $('expPeriodicLabel');
 const expPeriodicDefaultTitle = expPeriodicLabelEl ? expPeriodicLabelEl.title : '';
@@ -716,6 +717,7 @@ if (expFleetEl) expFleetEl.addEventListener('change', onFleetChange);
 if (expExplorerEl) expExplorerEl.addEventListener('change', onExplorerRosterChange);
 if (expAuctionEl) expAuctionEl.addEventListener('change', onAuctionToggleChange);
 if (expFogEl) expFogEl.addEventListener('change', onFogToggleChange);
+if (expAtmosEl) expAtmosEl.addEventListener('change', onAtmosToggleChange);
 if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {

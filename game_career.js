@@ -181,6 +181,7 @@
 			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
 			trade.reportScale2);
 		fleetSim.setPlanetMask(sim.planetMask);
+		fleetSim.setAtmosphere(sim.atmosR);
 		fleetSim.setScales(sim.gravityScale, sim.forceScale);
 		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
 		GravitySim.readyPrecalc(fleetSim);
@@ -265,6 +266,7 @@
 			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin,
 			trade.reportScale2);
 		fleetSim.setPlanetMask(sim.planetMask);
+		fleetSim.setAtmosphere(sim.atmosR);
 		fleetSim.setScales(sim.gravityScale, sim.forceScale);
 		fleetSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
 		GravitySim.readyPrecalc(fleetSim);

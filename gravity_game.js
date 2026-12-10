@@ -259,8 +259,13 @@ const STATS_SAMPLES = 256;
 				? (game.fog === false ? '&fg=0' : '')
 				: (game.fog === true ? '&fg=1' : ''))
 			: '';
+		const atmosPart = isCareer
+			? (game.rule === RULE_CAREER_ADV
+				? (game.atmos === false ? '&at=0' : '')
+				: (game.atmos === true ? '&at=1' : ''))
+			: '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
-			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
+			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart + atmosPart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
@@ -375,6 +380,9 @@ const STATS_SAMPLES = 256;
 		const fogText = params.get('fg');
 		if (fogText !== null && fogText !== '1' && fogText !== '0') return null;
 		const fog = fogText === null ? rule.name === RULE_CAREER_ADV : fogText === '1';
+		const atmosText = params.get('at');
+		if (atmosText !== null && atmosText !== '1' && atmosText !== '0') return null;
+		const atmos = atmosText === null ? rule.name === RULE_CAREER_ADV : atmosText === '1';
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
 		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
@@ -404,7 +412,7 @@ const STATS_SAMPLES = 256;
 			gravityScale: gravityScale, forceScale: forceScale, spaceWearScale: spaceWearScale,
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,
 			giftAll: giftAll, giftBot: giftBot, giftHuman: giftHuman,
-			auction: auction, fog: fog,
+			auction: auction, fog: fog, atmos: atmos,
 			shots: shots, end: end, length: length };
 	}
 

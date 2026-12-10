@@ -221,6 +221,13 @@ function loadLink(hash = location.hash) {
 	 * carry an explicit au flag */
 	game.auction = link.rule === RULE_CAREER_ADV ? link.auction !== false : link.auction === true;
 	if (expAuctionEl) expAuctionEl.checked = game.auction;
+	/* fog and atmospheres (0.8.21 §4/§5) default on in careerAdv, opt-in in
+	 * classic career; hash links may carry explicit fg / at flags */
+	game.fog = link.rule === RULE_CAREER_ADV ? link.fog !== false : link.fog === true;
+	if (expFogEl) expFogEl.checked = game.fog;
+	game.atmos = link.rule === RULE_CAREER_ADV ? link.atmos !== false : link.atmos === true;
+	GravityGame.setAtmosphereRule(game.atmos);
+	if (expAtmosEl) expAtmosEl.checked = game.atmos;
 	game.chars = null;
 	scene.setSpeed(link.rate);
 	setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
@@ -336,15 +343,16 @@ function loadSearchParams() {
 	const erFlag = readUrlBool(params, 'er', false);
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
 	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
+	const atRaw = params.has('at') ? readUrlBool(params, 'at', false) : undefined;
 	if (htFlag === null || pcFlag === null || afFlag === null ||
-		erFlag === null || auRaw === null || fgRaw === null) return false;
+		erFlag === null || auRaw === null || fgRaw === null || atRaw === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('af') ||
-		params.has('er') || params.has('au') || params.has('fg') || params.has('cheat') || params.has('ws') ||
+		params.has('er') || params.has('au') || params.has('fg') || params.has('at') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
 	const shouldGame = modeParam === 'game' || gameParam === '1' || modeRule !== null ||
@@ -387,8 +395,11 @@ function loadSearchParams() {
 		if (expExplorerEl) expExplorerEl.checked = false;
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
+		if (expAtmosEl) expAtmosEl.checked = false;
 		game.auction = false;
 		game.fog = false;
+		game.atmos = false;
+		GravityGame.setAtmosphereRule(false);
 		setExperimentScales(gsNum, fsNum, false, wsNum, psNum, rsNum, ysNum);
 		setGiftBudgets(gifts[0], gifts[1], gifts[2]);
 		if (seedNum !== tradeSim.seed || topologyChanged) {
@@ -476,6 +487,12 @@ function loadSearchParams() {
 		? (fgRaw === undefined ? true : fgRaw)
 		: (ruleStr === RULE_CAREER ? Boolean(fgRaw) : false);
 	if (expFogEl) expFogEl.checked = game.fog;
+	/* gas atmospheres (0.8.21 §5): careerAdv defaults on, career opts in with at=1 */
+	game.atmos = ruleStr === RULE_CAREER_ADV
+		? (atRaw === undefined ? true : atRaw)
+		: (ruleStr === RULE_CAREER ? Boolean(atRaw) : false);
+	GravityGame.setAtmosphereRule(game.atmos);
+	if (expAtmosEl) expAtmosEl.checked = game.atmos;
 	if (speedStr !== null) scene.setSpeed(rateNum);
 	else scene.setSpeed(scene.trade.speedDefault);
 	setExperimentScales(gsNum, fsNum, isCareerUrl && htFlag,

@@ -162,6 +162,7 @@ function careerOpening(start) {
 		...(start.er === true ? { er: true } : {}),
 		...(start.au !== undefined ? { au: start.au } : {}),
 		...(start.fg !== undefined ? { fg: start.fg } : {}),
+		...(start.at !== undefined ? { at: start.at } : {}),
 		...(start.fft ? { fft: true } : {}),
 		...(start.pg ? { pg: true } : {}),
 		players: start.state.run.slots.slice(0, start.seats.length),
@@ -354,6 +355,9 @@ function startCareerActionsReplay(data) {
 	game.explorerRoster = data.er === true;
 	game.auction = data.rule === RULE_CAREER_ADV ? data.au !== false : data.au === true;
 	game.fog = data.rule === RULE_CAREER_ADV ? data.fg !== false : data.fg === true;
+	game.atmos = data.rule === RULE_CAREER_ADV ? data.at !== false : data.at === true;
+	GravityGame.setAtmosphereRule(game.atmos);
+	if (expAtmosEl) expAtmosEl.checked = game.atmos;
 	startGame(data.seed, true, data.rule === RULE_CAREER_ADV ? RULE_CAREER_ADV : RULE_CAREER, data.bot, data.players[0], data.cheat);
 	for (let i = 0; data.cast && i < data.cast.length; i++) {
 		const career = i === 0 ? bot.careerPlayer.career : bot.rivals[i - 1].career;

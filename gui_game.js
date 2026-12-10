@@ -488,6 +488,7 @@ function syncFogViewSim() {
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 		tradeSim.reportScale2);
 	fogViewSim.setPlanetMask(fogPredMask);
+	fogViewSim.setAtmosphere(GravityGame.atmosphereRadii(game.market, tradeSim));
 	fogViewSim.setField(activePlanetExtent(), tradeSim.planetR, fogStrength, fillPlanets, true);
 	fogViewSim.setScales(cargoSim.gravityScale, cargoSim.forceScale);
 	fogViewSim.fieldT = cargoSim.fieldT;
@@ -579,6 +580,8 @@ function finishCareerStart(seed) {
 	bot.startCareers(game.galaxy, seed, tradeSim, effStart);
 	pinCareerStrengths();
 	bot.setPlanetMask(planetMask, planetCount);
+	/* gas atmospheres (0.8.21 §5): every bot-owned sim shares the run's radii */
+	bot.setAtmosphere(GravityGame.atmosphereRadii(game.market, tradeSim));
 	/* YOU as a bot: the page keeps the ship, the bot plans and shops for it */
 	bot.attachCareerPlayer(game.career, cargoSim);
 	/* the bought fleet (0.7.45): an empty alias on a fresh company, and the
@@ -870,6 +873,10 @@ function setPlayMode(next) {
 	 * (default on in careerAdv, off in classic career) */
 	game.fog = next === RULE_CAREER_ADV ? readSetting('fogAdv') : readSetting('fog');
 	if (expFogEl) expFogEl.checked = game.fog;
+	/* gas atmospheres (0.8.21 §5): same per-rule remembered toggle */
+	game.atmos = next === RULE_CAREER_ADV ? readSetting('atmosAdv') : readSetting('atmos');
+	GravityGame.setAtmosphereRule(game.atmos);
+	if (expAtmosEl) expAtmosEl.checked = game.atmos;
 	if (next === RULE_CAREER_ADV) {
 		game.auction = readSetting('auctionAdv');
 		if (expAuctionEl) expAuctionEl.checked = game.auction;

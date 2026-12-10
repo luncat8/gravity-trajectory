@@ -110,6 +110,8 @@ const SETTINGS_DEFS = {
 	auctionAdv: boolField('gravity.auctionAdv', true),
 	fog: boolField('gravity.fog', false),
 	fogAdv: boolField('gravity.fogAdv', true),
+	atmos: boolField('gravity.atmos', false),
+	atmosAdv: boolField('gravity.atmosAdv', true),
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
 	giftBot: intField('gravity.gb', 0, 0, GIFT_MAX),
 	giftHuman: intField('gravity.gh', 0, 0, GIFT_MAX),
@@ -154,13 +156,14 @@ const GAMEPLAY_KEYS = [
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'auctionAdv', 'fog', 'fogAdv',
+	'atmos', 'atmosAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
 ];
 
 const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
-	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'au', 'fg', 'fft', 'bt',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'af', 'er', 'au', 'fg', 'at', 'fft', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
@@ -315,12 +318,19 @@ function presetMatchesLive(preset) {
 	const wantRoster = want.mode === RULE_CAREER_ADV ? true : want.explorerRoster;
 	const auctionOn = want.mode === RULE_CAREER_ADV ? game.auction !== false : Boolean(game.auction);
 	const wantAuction = want.mode === RULE_CAREER_ADV
-		? (preset.values.auction !== undefined ? preset.values.auction !== false : want.auctionAdv !== false)
+		? (preset.values.auctionAdv !== undefined ? preset.values.auctionAdv !== false
+			: (preset.values.auction !== undefined ? preset.values.auction !== false : want.auctionAdv !== false))
 		: Boolean(want.auction);
 	const fogOn = want.mode === RULE_CAREER_ADV ? game.fog !== false : Boolean(game.fog);
 	const wantFog = want.mode === RULE_CAREER_ADV
-		? (preset.values.fog !== undefined ? preset.values.fog !== false : want.fogAdv !== false)
+		? (preset.values.fogAdv !== undefined ? preset.values.fogAdv !== false
+			: (preset.values.fog !== undefined ? preset.values.fog !== false : want.fogAdv !== false))
 		: Boolean(want.fog);
+	const atmosOn = want.mode === RULE_CAREER_ADV ? game.atmos !== false : Boolean(game.atmos);
+	const wantAtmos = want.mode === RULE_CAREER_ADV
+		? (preset.values.atmosAdv !== undefined ? preset.values.atmosAdv !== false
+			: (preset.values.atmos !== undefined ? preset.values.atmos !== false : want.atmosAdv !== false))
+		: Boolean(want.atmos);
 	const startMatch = want.mode === RULE_CAREER_ADV || game.startMode === want.startMode;
 	return startMatch &&
 		corruptOn === want.permanentCorruption &&
@@ -334,6 +344,7 @@ function presetMatchesLive(preset) {
 		rosterOn === wantRoster &&
 		auctionOn === wantAuction &&
 		fogOn === wantFog &&
+		atmosOn === wantAtmos &&
 		giftAll === want.giftAll && giftBot === want.giftBot && giftHuman === want.giftHuman;
 }
 
@@ -432,6 +443,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	if (game.on && game.rule === RULE_CAREER_ADV && game.fog === false) params.set('fg', '0');
 	else if (game.on && game.rule === RULE_CAREER && game.fog === true) params.set('fg', '1');
 	else params.delete('fg');
+	/* atmospheres (0.8.21 §5) follow the same rule-keyed default as fog */
+	if (game.on && game.rule === RULE_CAREER_ADV && game.atmos === false) params.set('at', '0');
+	else if (game.on && game.rule === RULE_CAREER && game.atmos === true) params.set('at', '1');
+	else params.delete('at');
 	const giftParams = [['ga', giftAll], ['gb', giftBot], ['gh', giftHuman]];
 	for (const [key, value] of giftParams) {
 		if (game.on && careerRule() && value > 0) params.set(key, String(value));
@@ -507,20 +522,36 @@ function applyGameplaySettings(values, options = {}) {
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
+		/* a careerAdv run reads its own toggle first: `auctionAdv`/`fogAdv`. The
+		 * generic `auction`/`fog` override applies only when the caller carries no
+		 * rule-specific key — a stored gameplay object always has both, and the
+		 * classic-career toggle must never leak into a careerAdv start */
 		const wantAuction = target.mode === RULE_CAREER_ADV
-			? (values.auction !== undefined ? values.auction !== false : target.auctionAdv !== false)
+			? (values.auctionAdv !== undefined ? values.auctionAdv !== false
+				: (values.auction !== undefined ? values.auction !== false : target.auctionAdv !== false))
 			: Boolean(target.auction);
 		if (target.mode === RULE_CAREER_ADV) target.auctionAdv = wantAuction;
 		else target.auction = wantAuction;
 		game.auction = wantAuction;
 		if (expAuctionEl) expAuctionEl.checked = wantAuction;
 		const wantFog = target.mode === RULE_CAREER_ADV
-			? (values.fog !== undefined ? values.fog !== false : target.fogAdv !== false)
+			? (values.fogAdv !== undefined ? values.fogAdv !== false
+				: (values.fog !== undefined ? values.fog !== false : target.fogAdv !== false))
 			: Boolean(target.fog);
 		if (target.mode === RULE_CAREER_ADV) target.fogAdv = wantFog;
 		else target.fog = wantFog;
 		game.fog = wantFog;
 		if (expFogEl) expFogEl.checked = wantFog;
+		/* gas atmospheres (0.8.21 §5): same rule-keyed precedence as fog */
+		const wantAtmos = target.mode === RULE_CAREER_ADV
+			? (values.atmosAdv !== undefined ? values.atmosAdv !== false
+				: (values.atmos !== undefined ? values.atmos !== false : target.atmosAdv !== false))
+			: Boolean(target.atmos);
+		if (target.mode === RULE_CAREER_ADV) target.atmosAdv = wantAtmos;
+		else target.atmos = wantAtmos;
+		game.atmos = wantAtmos;
+		GravityGame.setAtmosphereRule(wantAtmos);
+		if (expAtmosEl) expAtmosEl.checked = wantAtmos;
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = Boolean(target.permanentCorruption);
 		cheatPanelSet(target.cheat);
 		game.startMode = GravityGame.START_MODES[target.startMode] ? target.startMode : GravityGame.START_PLANET;
@@ -604,6 +635,11 @@ function primeStoredGameplay() {
 			? Boolean(stored.fogAdv)
 			: Boolean(stored.fog);
 		if (expFogEl) expFogEl.checked = game.fog;
+		game.atmos = stored.mode === RULE_CAREER_ADV
+			? Boolean(stored.atmosAdv)
+			: Boolean(stored.atmos);
+		GravityGame.setAtmosphereRule(game.atmos);
+		if (expAtmosEl) expAtmosEl.checked = game.atmos;
 	} finally {
 		applyingSettings = prevApplying;
 	}

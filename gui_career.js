@@ -872,6 +872,17 @@ function careerAct(data) {
 		careerChanged();
 		return true;
 	}
+	if (act === 'toggleCollector') {
+		const reason = GravityGame.collectorRefusal(career);
+		if (reason) { careerNotice(reason); return false; }
+		const fitting = !career.ship.fuelCollector;
+		if (!GravityGame.toggleFuelCollector(career)) { careerNotice('collector action failed'); return false; }
+		recordCareerAction('act', { act: act });
+		careerNotice(fitting ? 'FC-1 collector fitted · scoops fuel inside a gas atmosphere'
+			: 'FC-1 collector stowed');
+		careerChanged();
+		return true;
+	}
 	if (act === 'produceFuel') return careerFuelAction(career, true);
 	if (act === 'buyFuel') return careerFuelAction(career, false);
 	if (act === 'buyShip') return careerBuyShip();

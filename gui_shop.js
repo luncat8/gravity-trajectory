@@ -1016,6 +1016,16 @@ function shopBlockHtml(career) {
 			(kitReason ? ' disabled' : '') + '>buy kit</button>' +
 			(kitReason ? ' · ' + kitReason : '') + '</div>';
 	}
+	const collectorReason = GravityGame.collectorRefusal(career);
+	html += '<div class="careerLine">FC-1 Fuel Collector · ' +
+		OrbitTech.FUEL_COLLECTOR.mass + ' t · ' +
+		(career.owned[OrbitTech.FUEL_COLLECTOR.id]
+			? 'owned' : careerCost(career, OrbitTech.FUEL_COLLECTOR.cost).toFixed(2) + ' cr') + ' ' +
+		'<button class="miniBtn" data-act="toggleCollector" title="' +
+		(collectorReason || (career.ship.fuelCollector ? 'stow the collector' : 'scoop tank fuel inside a gas atmosphere')) + '"' +
+		(collectorReason ? ' disabled' : '') + '>' +
+		(career.ship.fuelCollector ? 'stow collector' : 'fit collector') + '</button>' +
+		(collectorReason ? ' · ' + collectorReason : '') + '</div>';
 	for (let i = 0; i < PART_ROWS.length; i++) {
 		const row = PART_ROWS[i];
 		html += partRowHtml(career, row);

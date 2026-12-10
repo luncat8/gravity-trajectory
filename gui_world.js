@@ -232,6 +232,29 @@ function onAuctionToggleChange() {
 	refreshPresetUi();
 }
 
+/* 0.8.21 §5: the gas-atmosphere toggle changes physics, so it restarts the
+ * live career run (like the auction toggle) — a mid-flight change would make
+ * prediction traces disagree with the flight that produced them. */
+function onAtmosToggleChange() {
+	if (careerInputLocked() || replay.on) {
+		if (expAtmosEl) expAtmosEl.checked = Boolean(game.atmos);
+		return;
+	}
+	const want = Boolean(expAtmosEl && expAtmosEl.checked);
+	if (want === Boolean(game.atmos)) return;
+	game.atmos = want;
+	GravityGame.setAtmosphereRule(want);
+	const currentMode = game.on ? game.rule : selectedHelpRule();
+	saveSetting(currentMode === RULE_CAREER_ADV ? 'atmosAdv' : 'atmos', want);
+	if (game.on && careerRule()) {
+		cancelCareerPlanning();
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	} else {
+		syncSeedUrl();
+	}
+	refreshPresetUi();
+}
+
 /* 0.8.21 §4: the fog of war toggle is a live view-layer switch — no restart.
  * Turning it on seeds the reveal state from the current position at once;
  * turning it off lifts every mask and restores the true prediction field. */
@@ -300,6 +323,12 @@ function onPeriodicChange() {
 	if (scene.setPlanetMask) scene.setPlanetMask(planetMask);
 	if (scene.setStarMask) scene.setStarMask(careerRule() ? game.market.star : null);
 	if (bot.setPlanetMask) bot.setPlanetMask(planetMask, planetCount);
+	/* gas atmospheres (0.8.21 §5): a universe change re-derives the gas mask */
+	const atmosR = GravityGame.atmosphereRadii(game.market, tradeSim);
+	cargoSim.setAtmosphere(atmosR);
+	helperProbe.setAtmosphere(atmosR);
+	if (bot.setAtmosphere) bot.setAtmosphere(atmosR);
+	if (scene.setAtmosR) scene.setAtmosR(atmosR);
 	syncPlanetStrengths();
 	applyMode();
 	refreshPlanetUniverseUi();
@@ -437,7 +466,11 @@ function attachWorld() {
 		tradeSim.orbitRX, tradeSim.orbitRY,
 		tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2
 	);
+	const atmosR = GravityGame.atmosphereRadii(game.market, tradeSim);
+	cargoSim.setAtmosphere(atmosR);
 	bot.attachWorld(tradeSim);
+	bot.setAtmosphere(atmosR);
+	if (scene.setAtmosR) scene.setAtmosR(atmosR);
 	for (let p = 0; p < PLANETS; p++) {
 		if (p >= capacity) {
 			planetBaseStrength[p] = 0;

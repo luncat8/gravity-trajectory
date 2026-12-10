@@ -368,6 +368,7 @@
 		compositionSim.setPlanets(world.planetCount || OrbitWorld.PLANETS,
 			world.planetX, world.planetY, world.planetR,
 			world.orbitRX, world.orbitRY, world.orbitTiltCos, world.orbitTiltSin);
+		compositionSim.setAtmosphere(sourceSim ? sourceSim.atmosR : null);
 		const gravityScale = sourceSim && Number.isFinite(sourceSim.gravityScale)
 			? sourceSim.gravityScale : 1;
 		const forceScale = sourceSim && Number.isFinite(sourceSim.forceScale)

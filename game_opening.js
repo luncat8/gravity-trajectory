@@ -151,6 +151,7 @@
 			openingSim.setPlanets(trade.planetCount || OrbitWorld.PLANETS,
 				trade.planetX, trade.planetY, trade.planetR,
 				trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
+			openingSim.setAtmosphere(sourceSim ? sourceSim.atmosR : null);
 		}
 	}
 

@@ -123,6 +123,13 @@
 	 * (8 t), so only HOLD-24 can fly it; `cost` is endgame money. */
 	const COLONY_KIT = { id: 'COLONY-KIT', mass: 12, cost: 28 };
 
+	/* FC-1 fuel collector (0.8.21 §5): heavy endgame ship equipment — the mass
+	 * of the dry starter ship, a price above EMC-3 (drafts/fuel-collector.md) —
+	 * that scoops tank fuel inside a gas atmosphere. Like the kit it is
+	 * equipment, not a slot part: `ship.fuelCollector` carries it and
+	 * `refitMass`/`shipMass` price its tons. Needs a tank to serve. */
+	const FUEL_COLLECTOR = { id: 'FC-1', mass: 10, cost: 24 };
+
 	/* stock records with a research family: cost = share of the research from the
 	 * initial point, keyed by the family's spec fields in MERIT order; tier 0 is
 	 * the bare "none" record and stays free */
@@ -184,6 +191,7 @@
 		m += partMass(kind === KIND_ENGINE ? item : ship.engine);
 		m += partMass(kind === KIND_TANK ? item : ship.tank);
 		if (ship.colonyKit) m += COLONY_KIT.mass;
+		if (ship.fuelCollector) m += FUEL_COLLECTOR.mass;
 		return m;
 	}
 
@@ -433,7 +441,7 @@
 	const OrbitTech = {
 		SHIP_DRY_MASS, KWH_PER_T_V2, RAIL_M, BURN_SEC,
 		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, TANKS, HELPERS, TABLES,
-		COLONY_KIT,
+		COLONY_KIT, FUEL_COLLECTOR,
 		KIND_CATAPULT, KIND_PANEL, KIND_BATTERY, KIND_HOLD, KIND_ENGINE, KIND_TANK, KIND_HELPER, KIND_OBS,
 		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS, HULL_BASE, HULL_MIN, HULL_SCIENCE_MAX,
 		partStrength, refitStrength, shipStrength,

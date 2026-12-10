@@ -271,6 +271,36 @@
 			career.market.gas[planet] === 1;
 	}
 
+	/* gas-atmosphere rules (0.8.21 §5): the drag + FC-1 collection toggle,
+	 * default on in `careerAdv`, a classic `career` opts in. Radii derive from
+	 * the run's gas mask and each world's base port-orbit disc (the mean of the
+	 * semi-axes, `atmosR[p]`) — never the weather/OBS-scaled ellipse. */
+	let atmosOn = false;
+
+	function setAtmosphereRule(on) {
+		atmosOn = Boolean(on);
+		return atmosOn;
+	}
+
+	function atmosphereOn() {
+		return atmosOn;
+	}
+
+	function atmosphereRadii(market, trade, out) {
+		const radii = out || new Float64Array(OrbitWorld.PLANETS);
+		radii.fill(0);
+		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
+		const count = Math.min(OrbitWorld.PLANETS, trade.planetCount || OrbitWorld.PLANETS);
+		let any = 0;
+		for (let p = 0; p < count; p++) {
+			if (market.gas[p] !== 1) continue;
+			const r = (trade.orbitRX[p] + trade.orbitRY[p]) / 2;
+			if (r > 0) { radii[p] = r; any++; }
+		}
+		/* no gas, no atmospheres: sims keep their zero-cost null fast path */
+		return any > 0 ? radii : null;
+	}
+
 	/* how many of the run's in-play worlds are still uninhabited */
 	function emptyInPlay(career) {
 		const market = career.market;
@@ -732,13 +762,15 @@
 		advanceReportRange, createLedger, resetLedger, beginFlight, stepHarvest, harvestPlanet, endFlight,
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
-		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity
+		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii
 	});
 	Object.assign(inner, {
 		createMarket, resetMarket, applyMarketSpecials, politicsSeconds, rebelRail,
 		planetProfitUnscaledAt, planetProfit, resetLedger, openFlight, visitReports, endFlight,
 		walkProfitLog, estimateProfitLog, applyMarketUniverse, planetInPlay, colonyInPlay,
 		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
-		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity
+		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii
 	});
 });

@@ -228,6 +228,7 @@
 			trade.orbitRX, trade.orbitRY,
 			trade.orbitTiltCos, trade.orbitTiltSin, trade.reportScale2
 		);
+		sim.setAtmosphere(this.atmosR_ || null);
 		const mask = this.probe.planetMask;
 		let count = mask ? PLANETS : capacity;
 		if (mask) while (count > 0 && !mask[count - 1]) count--;
@@ -235,6 +236,20 @@
 		/* a freshly bound field invalidates any borrowed grid: drain the
 		 * budgeted build/adoption before this sim's next trace */
 		GravitySim.readyPrecalc(sim);
+	};
+
+	/* gas-atmosphere radii (0.8.21 §5): every bot-owned sim mirrors them —
+	 * the run's gas disc set is world truth, exactly like the planet mask */
+	GravityBot.prototype.setAtmosphere = function (atmosR) {
+		this.atmosR_ = atmosR || null;
+		this.probe.setAtmosphere(this.atmosR_);
+		this.exitProbe.setAtmosphere(this.atmosR_);
+		this.burnShotSim.setAtmosphere(this.atmosR_);
+		this.player.sim.setAtmosphere(this.atmosR_);
+		for (let i = 0; i < this.rivals.length; i++) this.rivals[i].sim.setAtmosphere(this.atmosR_);
+		for (let i = 0; i < this.fleet.length; i++) {
+			if (this.fleet[i].sim) this.fleet[i].sim.setAtmosphere(this.atmosR_);
+		}
 	};
 
 	/* the run's active planet subset: every bot-owned sim and career mirrors it */

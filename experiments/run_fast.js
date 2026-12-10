@@ -131,6 +131,8 @@ const SLOW = [
 	['settings_presets_test.js', 9],
 	['career_adv_phase1_test.js', 6],
 	['explorer_auction_test.js', 12],
+	['career_adv_auction_start_test.js', 8],
+	['explorer_atmos_test.js', 20],
 	['maxdist_mode_test.js', 4],
 	['maxdist_cleanup_test.js', 4],
 	['career_departure_test.js', 85],
@@ -156,7 +158,8 @@ const BENCH = [
 ];
 
 /* the whole page wiring in a stub DOM: once per plan, not per step */
-const SMOKE = [['dom_smoke.js', 110]];
+/* ~173 s on this sandbox class (0.8.21 §5 wiring included; 124 s back in §1) */
+const SMOKE = [['dom_smoke.js', 180]];
 
 const TIERS = [
 	['fast', 'per-edit logic checks', FAST],

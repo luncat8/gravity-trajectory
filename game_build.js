@@ -190,6 +190,38 @@
 		return true;
 	}
 
+	/* FC-1 fuel collector (0.8.21 §5): heavy endgame ship equipment, fitted or
+	 * stowed wherever the ship is landed, like any refit. A tank is the one
+	 * gate — without one there is nothing to fill. A fitted collector stays
+	 * owned, so stowing it is free and fitting it back costs nothing. */
+	function collectorRefusal(career) {
+		if (!career || career.ended !== CAREER_OPEN) return 'career closed';
+		if (career.ship.fuelCollector) return '';
+		if (career.at < 0) return 'land to fit the collector';
+		if (!career.ship.tank || career.ship.tank.fuelCap <= 0) return 'fit a fuel tank first';
+		if (!career.owned[OrbitTech.FUEL_COLLECTOR.id] &&
+			!canPay(career, OrbitTech.FUEL_COLLECTOR.cost)) return 'purse too small';
+		return '';
+	}
+
+	function toggleFuelCollector(career) {
+		if (collectorRefusal(career) !== '') return false;
+		if (career.ship.fuelCollector) {
+			career.ship.fuelCollector = false;
+		} else {
+			if (!career.owned[OrbitTech.FUEL_COLLECTOR.id]) {
+				career.ledger.purse -= price(career, OrbitTech.FUEL_COLLECTOR.cost);
+				career.buildSpent += price(career, OrbitTech.FUEL_COLLECTOR.cost);
+				ownPart(career, OrbitTech.FUEL_COLLECTOR);
+			}
+			career.ship.fuelCollector = true;
+		}
+		refitShip(career);
+		refreshCareerMedic(career);
+		inner.checkEnded(career);
+		return true;
+	}
+
 	/* founding: land on an uninhabited world with the kit aboard and consume
 	 * it into a colony. The world joins the trade sim (a port with partners),
 	 * its visit clock starts paying, and the commercial EMC-1 every inhabited
@@ -391,7 +423,8 @@
 		RADAR_COST, RADAR_BUDGET_MS, RADAR_AVOID, RADAR_BEAT, canBuildRadar, buildRadar,
 		radarPredict, radarShips, gearKnown, planetBuildable, planetSeized, buildGear,
 		bulkUpgradeCost, bulkUpgrade, installPart, partRefusal, HULL_WEAK,
-		kitRefusal, buyColonyKit, foundColony, foundRefusal
+		kitRefusal, buyColonyKit, foundColony, foundRefusal,
+		collectorRefusal, toggleFuelCollector
 	});
 	Object.assign(inner, {
 		fitPad, RADAR_COST, ownPart, gearKnown, planetBuildable,

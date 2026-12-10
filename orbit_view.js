@@ -151,6 +151,8 @@
 	 * links, routes, builders, ships, hover cards and trade traffic.
 	 */
 	let fogMask = null;
+	/* 0.8.21 §5: gas-atmosphere radii for the faint braking-disc overlay */
+	let atmosR = null;
 
 	/* ── universe mask ── planet/port/ship in-play tests */
 
@@ -167,18 +169,46 @@
 	function isStarBody(planet) {
 		return starMask !== null && starMask[planet] === 1;
 	}
+	/* the masks are pushed in place and re-pushed often on the same content;
+	 * a repaint is only owed when a mask really changed (0.8.21 lite paint
+	 * budget: a still backdrop holds its single static paint) */
+	function sameMask(a, b) {
+		if (a === b) return true;
+		if (!a || !b || a.length !== b.length) return false;
+		for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+		return true;
+	}
 	function setPlanetMask(mask) {
-		planetMask = mask || null;
-		stillDirty = true;
+		const next = mask || null;
+		const changed = !sameMask(planetMask, next);
+		planetMask = next;
+		if (changed) stillDirty = true;
 		/* the trade world must not colonise a planet the run does not play */
 		if (sim.setPlanetMask) sim.setPlanetMask(planetMask);
 	}
 	function setStarMask(mask) {
-		starMask = mask || null;
+		const next = mask || null;
+		if (sameMask(starMask, next)) return;
+		starMask = next;
 		stillDirty = true;
 	}
 	function setFogMask(mask) {
-		fogMask = mask || null;
+		const next = mask || null;
+		if (sameMask(fogMask, next)) return;
+		fogMask = next;
+		stillDirty = true;
+	}
+	function setAtmosR(radii) {
+		const next = radii || null;
+		if (next === atmosR) return;
+		if (next !== null && atmosR !== null && next.length === atmosR.length) {
+			let same = true;
+			for (let i = 0; i < next.length; i++) {
+				if (next[i] !== atmosR[i]) { same = false; break; }
+			}
+			if (same) return;
+		}
+		atmosR = next;
 		stillDirty = true;
 	}
 
@@ -831,9 +861,22 @@
 				});
 				continue;
 			}
-			forOrbitWrap(sim.planetX[planet], sim.planetY[planet], r + 5, r + 5, (x, y) => {
+		forOrbitWrap(sim.planetX[planet], sim.planetY[planet], r + 5, r + 5, (x, y) => {
+			/* the faint gas-atmosphere disc (0.8.21 §5): `planetInPlay` already
+			 * keeps fog-hidden worlds out, so unrevealed gas never paints */
+			const ar = atmosR ? atmosR[planet] : 0;
+			if (ar > r + 2) {
 				ctx.beginPath();
-				ctx.arc(x, y, r, 0, TAU);
+				ctx.arc(x, y, ar, 0, TAU);
+				ctx.fillStyle = 'rgba(96, 158, 214, 0.05)';
+				ctx.fill();
+				ctx.strokeStyle = 'rgba(96, 158, 214, 0.16)';
+				ctx.lineWidth = 1;
+				ctx.setLineDash(NO_DASH);
+				ctx.stroke();
+			}
+			ctx.beginPath();
+			ctx.arc(x, y, r, 0, TAU);
 				if (state === 1) {
 					const colour = GOOD_COLORS[sim.portSpec[port]];
 					ctx.fillStyle = '#101d31';
@@ -1569,6 +1612,7 @@
 		setPlanetMask: setPlanetMask,
 		setStarMask: setStarMask,
 		setFogMask: setFogMask,
+		setAtmosR: setAtmosR,
 		fogHidden: fogHidden,
 		/* test hooks: the fog boundary gates every drawn trade layer */
 		planetInPlay: planetInPlay,

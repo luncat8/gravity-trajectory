@@ -70,6 +70,17 @@
 	const NO_BODY = -1;
 	const STRIDE_FAST = 1;
 	const STRIDE_MID = 2;
+	/* gas-atmosphere braking & FC-1 collection (0.8.21 §5): `ATMOS_DRAG` is a
+	 * constant deceleration opposing velocity per containing gas disc,
+	 * clamped so one DT step can never reverse the ship; the collector scoops
+	 * `FUEL_COLLECT_KG_PER_SEC` of tank fuel per flight step inside the same
+	 * disc. Both live in the shared step law, so live flight, prediction and
+	 * every bot/helper probe trace identical physics. `FUEL_COLLECT_KG_PER_SEC`
+	 * is calibrated to the drafts/fuel-collector.md anchors: a 300 px disc
+	 * crossed at 300 px/s fills 8 kg (20% of an FT-1) per fly-through, and an
+	 * inner loop of the same disc fills 20 kg (50%) per cycle (see the test). */
+	const ATMOS_DRAG = 1.5;
+	const FUEL_COLLECT_KG_PER_SEC = 4;
 
 	const STATUS_IDLE = 0;
 	const STATUS_FLYING = 1;
@@ -169,6 +180,9 @@
 		this.planetX = null;
 		this.planetY = null;
 		this.planetR = null;
+		/* gas-atmosphere radii (0.8.21 §5): > 0 only on gas worlds whose
+		 * atmosphere rules are on; a shared array, never copied */
+		this.atmosR = null;
 		this.sysCos = new Float64Array(MAX_BODIES);
 		this.sysSin = new Float64Array(MAX_BODIES);
 		this.sysInvRX = new Float64Array(MAX_BODIES);
@@ -436,6 +450,24 @@
 	GravitySim.prototype.planetActive = function (planet) {
 		return planet >= 0 && planet < this.planetCount &&
 			(!this.planetMask || this.planetMask[planet] === 1);
+	};
+
+	/* gas-atmosphere radii (0.8.21 §5): a shared `Float64Array`, 0 where a world
+	 * carries no atmosphere. Rare, so the proximity index splat widens once to
+	 * cover every atmosphere disc — but only when the radii really changed,
+	 * since every world attach re-pushes the run's array */
+	GravitySim.prototype.setAtmosphere = function (atmosR) {
+		const next = atmosR || null;
+		if (this.atmosR === next) return;
+		if (this.atmosR !== null && next !== null && this.atmosR.length === next.length) {
+			let same = true;
+			for (let i = 0; i < next.length; i++) {
+				if (this.atmosR[i] !== next[i]) { same = false; break; }
+			}
+			if (same) return;
+		}
+		this.atmosR = next;
+		if (this.periodic && this.planetCapacity > 0) this.buildPlanetIndex();
 	};
 
 	GravitySim.prototype.beyondPlanets = function (x, y) {
@@ -1023,6 +1055,9 @@
 			idxRadiiScratch, W, H, this.impCellStart, this.impCellIds);
 		for (let i = 0; i < count; i++) {
 			idxRadiiScratch[i] = Math.sqrt(this.sysBoundR2[i]) + IDX_SYS_STEP_PAD;
+			if (this.atmosR && this.atmosR[i] + IDX_EPS > idxRadiiScratch[i]) {
+				idxRadiiScratch[i] = this.atmosR[i] + IDX_EPS;
+			}
 		}
 		this.sysCellIds = buildDiscCSR(this.planetX, this.planetY, count, this.planetMask,
 			idxRadiiScratch, W, H, this.sysCellStart, this.sysCellIds);
@@ -1226,6 +1261,64 @@
 		return t * GRIP_MAX;
 	};
 
+	/* gas discs of `atmosR` containing (x, y) — the count, so overlapping
+	 * atmospheres stack their braking. The periodic broadphase is the shared
+	 * `sysCellIds` CSR (its splat radii cover every atmosphere disc); classic
+	 * loops the static planet cores, like `impact`. Zero allocations. */
+	GravitySim.prototype.atmosphereHits = function (x, y) {
+		const atmosR = this.atmosR;
+		if (atmosR === null) return 0;
+		const mask = this.planetMask;
+		const px = this.planetX, py = this.planetY;
+		let hits = 0;
+		if (this.periodic && this.planetIndexValid) {
+			const cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
+				((Math.floor(x * this.idxInvW) & IDX_MASK));
+			const start = this.sysCellStart[cell];
+			const end = this.sysCellStart[cell + 1];
+			const ids = this.sysCellIds;
+			const W = this.worldW, H = this.worldH;
+			for (let j = start; j < end; j++) {
+				const i = ids[j];
+				if (mask && !mask[i]) continue;
+				const r = atmosR[i];
+				if (!(r > 0)) continue;
+				const dx = GravityFFT.minImage(x - px[i], W);
+				const dy = GravityFFT.minImage(y - py[i], H);
+				if (dx * dx + dy * dy < r * r) hits++;
+			}
+			return hits;
+		}
+		const W = this.worldW, H = this.worldH;
+		for (let i = 0; i < this.planetCount; i++) {
+			if (mask && !mask[i]) continue;
+			const r = atmosR[i];
+			if (!(r > 0)) continue;
+			let dx = x - px[i];
+			let dy = y - py[i];
+			if (this.periodic) {
+				dx = GravityFFT.minImage(dx, W);
+				dy = GravityFFT.minImage(dy, H);
+			}
+			if (dx * dx + dy * dy < r * r) hits++;
+		}
+		return hits;
+	};
+
+	/* FC-1 fuel collection (0.8.21 §5): inside any gas atmosphere the fitted
+	 * collector scoops a constant rate of tank fuel per flight step, capped by
+	 * tank room. `ship.mass` stays the dry+parts+cargo figure by model — the
+	 * burn math adds tank fuel ad hoc (`impulseDeltaV`), so only `fuelKg`
+	 * moves here and nothing double-counts its mass. */
+	GravitySim.prototype.scoopFuel = function () {
+		const ship = this.ship;
+		if (!ship.fuelCollector || !ship.tank) return;
+		const room = ship.tank.fuelCap - ship.fuelKg;
+		if (!(room > 0)) return;
+		if (this.atmosphereHits(this.cargo.x, this.cargo.y) === 0) return;
+		ship.fuelKg += Math.min(FUEL_COLLECT_KG_PER_SEC * DT, room);
+	};
+
 	GravitySim.prototype.advance = function (state, dt) {
 		let ax = 0;
 		let ay = 0;
@@ -1278,6 +1371,21 @@
 		}
 		state.vx += ax * dt;
 		state.vy += ay * dt;
+		/* gas-atmosphere braking (0.8.21 §5): constant opposing deceleration,
+		 * clamped so one DT step can never reverse the ship — shared by live
+		 * flight and every prediction trace through this single advance */
+		if (this.atmosR !== null) {
+			const hits = this.atmosphereHits(state.x, state.y);
+			if (hits > 0) {
+				const speed = Math.sqrt(state.vx * state.vx + state.vy * state.vy);
+				if (speed > 0) {
+					const dv = ATMOS_DRAG * hits * dt;
+					const k = dv >= speed ? 0 : (speed - dv) / speed;
+					state.vx *= k;
+					state.vy *= k;
+				}
+			}
+		}
 		state.x += state.vx * dt;
 		state.y += state.vy * dt;
 		/* wrap once onto the torus; the same advance drives live, sliced and
@@ -1861,6 +1969,10 @@
 		const prevX = cargo.x;
 		const prevY = cargo.y;
 		this.advance(cargo, DT);
+		/* FC-1 collection (0.8.21 §5): live flight only — a trajectory is
+		 * mass-free, so prediction traces match live flights bit-for-bit while
+		 * the tank fills per deterministic step here */
+		if (this.atmosR !== null && this.ship !== null) this.scoopFuel();
 		/* periodic: pre-wrap step length (no ~W jump at the seam); classic
 		 * keeps the live delta so fingerprints stay bit-identical */
 		let segLen;
@@ -1952,6 +2064,8 @@
 	};
 
 	GravitySim.DT = DT;
+	GravitySim.ATMOS_DRAG = ATMOS_DRAG;
+	GravitySim.FUEL_COLLECT_KG_PER_SEC = FUEL_COLLECT_KG_PER_SEC;
 	GravitySim.SUN_SEC_PER_GAME_SEC = SUN_SEC_PER_GAME_SEC;
 
 	GravitySim.WAIT_SEC = WAIT_SEC;
