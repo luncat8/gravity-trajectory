@@ -607,6 +607,10 @@ function careerOverText() {
 	const career = playerCareer();
 	if (career.ended === GravityGame.CAREER_BROKE) return 'broke · career over';
 	if (career.ended === GravityGame.CAREER_COMPLETE) return 'catapult network complete';
+	/* the flagship is gone: no evacuation to offer, the verdict names the star */
+	if (career.ended === GravityGame.CAREER_STAR_BURN) {
+		return 'burned up in ' + planetName(career.burnBody) + ' · career over';
+	}
 	if (career.evacuating) return 'evacuating to HQ';
 	if (!career.stranded) return '';
 	if (career.at < 0) return 'lost in space · evacuate';

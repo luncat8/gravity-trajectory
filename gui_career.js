@@ -774,7 +774,8 @@ function careerBuyShip() {
 	const trade = tradeSim;
 	const refuse = GravityGame.fleetBuyRefusal(career, activeSim());
 	if (refuse) { careerNotice(refuse); return false; }
-	const ship = GravityGame.buyFleetShip(career, trade, activeSim(), game.clockSteps);
+	const ship = withTrueWorld(activeSim(),
+		() => GravityGame.buyFleetShip(career, trade, activeSim(), game.clockSteps));
 	if (!ship) { careerNotice('buy refused'); return false; }
 	/* the controller aliases the fleet and wires the new record */
 	bot.attachFleet(career, trade);
@@ -895,7 +896,9 @@ function careerAct(data) {
 		}
 		const angle = replayed ? GravityGame.angleOf(Number(data.angle)) : aimAngle;
 		const speed = replayed ? GravityGame.speedOf(Number(data.speed)) : aimSpeed;
-		if (!GravityGame.launchSatellite(career, tradeSim, cargoSim, angle, speed, game.clockSteps)) {
+		const record = withTrueWorld(cargoSim,
+			() => GravityGame.launchSatellite(career, tradeSim, cargoSim, angle, speed, game.clockSteps));
+		if (!record) {
 			careerNotice('scout launch refused · check charge, aim and purse');
 			return false;
 		}

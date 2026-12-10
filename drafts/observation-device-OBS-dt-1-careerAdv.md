@@ -1,6 +1,6 @@
 careerAdv mode use OBS-dT-* instead of OBS-*
 
-→ **planned** · `../0.8.21-plan-explorer-career.md` §7 (time-based observation income; the disposable satellite's payout remains deferred).
+→ **in code** · `game_market.js` `OBS_DT_SHARE`/`OBS_DT_DRAIN`/`dwellStep`/`dwellRate` (`obsDt` flag, `&od=`, default on in careerAdv): pay per game second `0.055 · strength · V`, draining half of it from the world's value, so one wear cycle on a neglected world pays 8.05–8.11 cr = 2 × EMC-1 + the 2 cr repair, a clean world ~1 cr and a 3 s fly-by 0.63; the pill prints cr/s · `../0.8.21-plan-explorer-career.md` §7 · numbers `../experiments/logs/0.8.21-explorer-balance.txt`.
 
 OBS-dT- family do not pay per visit but only per time.
 once OBS-dT- installed then map show profit per 1 sec. near total planet's profit

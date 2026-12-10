@@ -29,8 +29,8 @@ Both originals were removed once their text was placed, and
 | 12 | `map-fair-start-modes.md` | the fair-start contract: composition rule, 75 % exit margin, background search, space & capital starts |
 | 13 | `game-options.md` | the start-gift budget: sliders, a per-company random draw + the rest as cash |
 | 14 | `radar.md` | a global ship-trajectory + landing-time reveal, and bot avoidance |
-| 15 | `adv-explorer-career.md` · `observation-satellite.md` | Explorer mode (`careerAdv`) composed from shared career systems: 32 bodies, current FFT map scale, half-empty worlds, gas atmospheres, auction, fog, stars and a disposable scout |
-| 16 | `fuel-collector.md` | gas-atmosphere fuel collection: heavy endgame ship equipment · planned in `../0.8.21-plan-explorer-career.md` §5 |
+| 15 | `adv-explorer-career.md` · `observation-satellite.md` | Explorer mode (`careerAdv`) composed from shared career systems: 32 bodies, current FFT map scale, half-empty worlds, gas atmospheres, auction, fog, stars and a disposable scout · all five phases of `../0.8.21-plan-explorer-career.md` in code |
+| 16 | `fuel-collector.md` | gas-atmosphere fuel collection: heavy endgame ship equipment · in code (`FC-1`, `../0.8.21-plan-explorer-career.md` §5) |
 | 17 | `new/battery-on-ship.md` | ship battery: 10× smaller than planetary, solar variant, energy-transfer slider |
 | 18 | `observation-device-OBS-1.md` · `observation-device-OBS-dt-1-careerAdv.md` | OBS-1 visit profit, uninstall on rotten planets, careerAdv time-based observation profit |
 | 19 | `GUI.md` · `balance.md` · `save.md` · `other.md` · `time-scale-units.md` | small notes: bot-log copy, preview diff, URL vs storage, visit-profit/bribe rebalance, replay/save, endgame, time units |
@@ -186,11 +186,12 @@ Open in the drafts and still without a plan of their own, and why:
   (`../archive/0.7.5-worklog.md`): a visible career-ship ride on
   the world clock whose wait falls linearly from `12 s` at the full `6.00` to
   `240 s` free.
-- **Explorer career** (`adv-explorer-career.md`) — planned in `../0.8.21-plan-explorer-career.md` as a preset composed from reusable universe, auction, fog, atmosphere, star and observation systems. The approved defaults are auction-on and the existing FFT map scale; the satellite payout waits for balance work.
+- **Explorer career** (`adv-explorer-career.md`) — built by `../0.8.21-plan-explorer-career.md` as a preset composed from reusable universe, auction, fog, atmosphere, star and observation systems. The approved defaults are auction-on and the existing FFT map scale; the satellite payout was measured negligible (`../experiments/logs/0.8.21-explorer-balance.txt`) and stays 0.
 - **fuel collector** (`fuel-collector.md`) — gas-atmosphere fuel collection,
   20–30 cr, 20 % FT-1 fill per fly-through. Covered as an independent equipment
-  capability by `../0.8.21-plan-explorer-career.md` §5; its economics still need
-  seeded balance work. Atmosphere rendering stays within that plan.
+  capability by `../0.8.21-plan-explorer-career.md` §5 (`FC-1`, 24 cr, 10 t);
+  measured in `../experiments/logs/0.8.21-explorer-balance.txt` as range gear
+  (a crossing scoops ≈ 20 % of an FT-1, under 1 cr of fuel). Atmosphere rendering stays within that plan.
 - **battery on ship** (`new/battery-on-ship.md`) — ship BAT-1 at 10× less
   capacity, solar variant, energy-transfer slider. Deferred by the draft
   itself (bot choice at launch). The draft suggests a fuel-cell alternative; no plan until that is decided.

@@ -45,7 +45,10 @@
 		'sim', 'radarStamp',
 		/* the bought fleet (0.7.45) is captured record by record, its boards
 		 * and swap scratch are live */
-		'fleet', 'fleetTasks', 'contextBase'];
+		'fleet', 'fleetTasks', 'contextBase',
+		/* the scout aloft (0.8.21 §7) is a live flight record with its own sim
+		 * and a company back-reference; a reload simply has no scout flying */
+		'satellite'];
 	/* the debris field (0.8.8) is captured explicitly as its own compact pool
 	 * (captureState → GravityGame.captureDebris), not by the generic walk:
 	 * the blob pool and RNG stream ride the run, the step stamp is live */

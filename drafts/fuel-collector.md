@@ -1,6 +1,8 @@
 
 ## fuel collector
 
+→ **in code** · `orbit_tech.js` `FUEL_COLLECTOR` (`FC-1`: 24 cr, 10 t), `gravity_sim.js` `FUEL_COLLECT_KG_PER_SEC` 4 kg/s inside `atmosR`, `ATMOS_DRAG` 1.5 px/s² · `../0.8.21-plan-explorer-career.md` §5 · measured (`../experiments/logs/0.8.21-explorer-balance.txt`): a crossing scoops 8–13 kg median (≈ 20 % of an FT-1, 40 kg at best), worth under 1 cr at the fuel price, so the collector is range gear, not income; the drag changes the end of 40–69 % of crossing flights and captures 7–28 %.
+
 heavy endgame career ship's equipment. 
 
 feel free to choose good numbers. i suggest :

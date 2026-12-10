@@ -1296,3 +1296,27 @@ capacity break or go blind when the world size changes. When a per-type or
 per-planet check inverts on *every* seed at once, first print the per-type counts —
 a 158/9/4/4/5/9/3 split instead of a healthy roster is the phantom-planet
 signature, not an economy inversion.
+
+## a vessel born from the parked sim inherits the fog preview, and a live record on `career` must be skipped by the save walk
+
+Two Phase 5 (0.8.21) leaks that only a page test could see, both fixed in the
+same session:
+
+- `careerShipSim(career, trade, sim, ship)` copies `sim.planetMask` and
+  `sim.strength` — but while the human is parked under fog of war the frame pump
+  has swapped `cargoSim` into the revealed-only prediction field (`fogSwapIn`).
+  A scout or a bought fleet ship launched from that sim flew a world with only
+  the known bodies: it could not feel a hidden star, could not land on an
+  undiscovered world and so revealed a lie. The birth now runs inside
+  `withTrueWorld(sim, fn)` (`gui_game.js`): swap the preview out, create, swap
+  it back (the pump would redo it next frame anyway). Any future "new sim from
+  the live sim" site on the page needs the same wrap; the headless tests never
+  trip it because nothing swaps there. The check: the new sim's `planetMask`
+  `===` the page's `planetMask` and its `strength` `===` the saved true vector.
+- `career.satellite` is a live record holding `career` and its own `sim`. The
+  generic `packData` walk of `captureState` recursed through it until the stack
+  overflowed — on every scout launch in the browser, because `careerChanged()`
+  captures a recording frame. Any live object hung on a career (a sim, a record
+  with a back-reference) goes into `CAREER_SKIP` in `saved_map.js` the moment it
+  is added, with the restore story written next to it (here: a reload simply
+  has no scout flying).

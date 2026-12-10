@@ -2,7 +2,7 @@
 
 ### reconnaissance observation satellite
 
-→ **planned** · `../0.8.21-plan-explorer-career.md` §7 (single-use scout; payout balance deferred). 
+→ **in code** · `orbit_tech.js` `SATELLITE` (`SAT-1`: 2.0 cr, 1.0 t, 0.2× hull, `OBS-0.5`), `game_career.js` `launchSatellite`/`stepSatellites`, shop row `launch scout` flying the laid aim; reveals fog along the path and its impact circle, consumed by any flight end · `../0.8.21-plan-explorer-career.md` §7. The open question is measured (`../experiments/logs/0.8.21-explorer-balance.txt`): under OBS-dt its half-power device would earn 0.00–0.01 cr median and ≤ 0.15 cr per launch against the 2 cr price, so the payout stays 0 and the scout is a map purchase only.
 
 new single use ship to buy. remove after land.
 low cost like 2cr

@@ -1,7 +1,7 @@
 
 # adv explorer career mode, for short "careerAdv"
 
-→ **planned** · `../0.8.21-plan-explorer-career.md` (shared exploration systems composed by the careerAdv preset; reuses the existing periodic FFT scale and career rules).
+→ **in code** · `mode=careerAdv` (`GravityGame.RULE_CAREER_ADV`): 32-body roster (`explorer_roster.js`), rights auction (`game_auction.js`), fog of war (`explorer_fog.js`), gas atmospheres + `FC-1`, lone stars with burn-up, `OBS-dt` and the `SAT-1` scout, each a career toggle too · `../0.8.21-plan-explorer-career.md` (reuses the existing periodic FFT scale and career rules) · balance numbers `../experiments/logs/0.8.21-explorer-balance.txt`.
 
 32  planets by default,
 4x size map - scale so planets are far from each other, scale is in start settings

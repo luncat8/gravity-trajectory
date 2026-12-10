@@ -340,4 +340,50 @@ function loiter(w, planet, steps, age) {
 	assert.strictEqual(career.burnBody, -1, 'only the crewed ship ends a career');
 }
 
+/* ── 6. page: a vessel born while parked flies the true world ─────────── */
+
+/* a parked human ship predicts on the fog field (cargoSim is swapped into the
+ * revealed mask); a scout or a bought fleet ship copies the sim it is born
+ * from, so the page must hand it the true world — a scout that cannot feel a
+ * hidden star finds nothing and dies in nothing */
+{
+	const { loadPage } = require('./dom_stub.js');
+	const page = loadPage({ search: '?mode=careerAdv&seed=42&au=0' });
+	const ctx = page.context;
+	const career = ctx.GravityScene.game.career;
+	const trueCount = ctx.eval('planetCount');
+	assert.strictEqual(ctx.eval('fogPredSim === cargoSim'), true, 'the parked ship carries the fog preview');
+	assert.ok(ctx.eval('cargoSim.planetCount') < trueCount, 'the preview hides undiscovered bodies');
+	const trueMask = ctx.eval('planetMask');
+	const trueStrength = ctx.eval('cargoSim._fogSaved.strength');
+	ctx.eval('game.career.ledger.purse = 100; game.career.fleetUnlocked = true');
+	const G = ctx.GravityGame;
+	assert.strictEqual(ctx.GravityScene.careerAct({ act: 'launchSat',
+		angle: G.angleUnits(0.4), speed: G.speedUnits(60) }), true, 'the page launches a scout');
+	const scout = career.satellite;
+	assert.ok(scout, 'a scout is aloft');
+	assert.strictEqual(scout.sim.planetMask, trueMask, 'the scout flies the true play mask');
+	assert.strictEqual(scout.sim.strength, trueStrength, 'the scout feels every body, revealed or not');
+	assert.strictEqual(scout.sim.planetCount, trueCount);
+	assert.strictEqual(ctx.eval('fogPredSim === cargoSim'), true, 'the parked ship keeps its preview');
+	assert.ok(ctx.eval('cargoSim.planetCount') < trueCount, 'the preview still hides the rest');
+	assert.strictEqual(ctx.GravityScene.careerAct({ act: 'buyShip' }), true, 'the page buys a fleet ship');
+	assert.strictEqual(career.fleet.length, 1);
+	assert.strictEqual(career.fleet[0].sim.planetMask, trueMask, 'a fleet ship flies the true play mask');
+	assert.strictEqual(career.fleet[0].sim.strength, trueStrength);
+	assert.strictEqual(ctx.eval('fogPredSim === cargoSim'), true);
+
+	/* the HUD verdict of a burned-up flagship names the star, not a rescue:
+	 * a company with no ship left is never 'lost in space · evacuate' */
+	const star = Array.from(ctx.eval('game.market.star')).findIndex((v, p) => v === 1 && ctx.eval('planetMask')[p]);
+	assert.ok(star >= 0, 'the roster put a star on seed 42');
+	career.at = -1;
+	career.flying = false;
+	career.stranded = true;
+	career.burnBody = star;
+	career.ended = G.CAREER_STAR_BURN;
+	assert.match(ctx.eval('careerOverText()'), /^burned up in .+ · career over$/, 'the HUD verdict');
+	assert.strictEqual(G.canEvacuate(career), false, 'nothing is left to evacuate');
+}
+
 console.log('EXPLORER STAR / OBS-DT / SCOUT TEST OK');

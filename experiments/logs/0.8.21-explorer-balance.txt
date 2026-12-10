@@ -1,0 +1,74 @@
+0.8.21 explorer balance probe (phase 5) · node experiments/explorer_balance_probe.js · SEEDS=1..8 ANGLES=48
+careerAdv page per seed (au=0, true world), starter kit at the Capital rail, 120 s flight cap
+OBS_DT_SHARE 0.055 · OBS_DT_DRAIN 0.5 · SATELLITE 2.0 cr / 1.0 t / OBS-0.5 · ATMOS_DRAG 1.5 px/s² · FUEL_COLLECT 4 kg/s · FC-1 24 cr / 10 t · fuel 0.08 cr/kg
+
+## OBS-dt (cr per loiter; OBS-1 unless noted; EMC-1 = 3.04 cr)
+
+| seed | k (cr/s) | neglected 100 s | clean 100 s | fly-by 3 s | OBS-0.5 100 s | OBS-2 100 s |
+|---|---|---|---|---|---|---|
+| 1 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 2 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 3 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 4 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 5 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 6 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 7 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+| 8 | 0.0076 | 8.05 | 0.97 | 0.63 | 6.22 | 8.92 |
+
+## SAT-1 scout fan from the Capital rail (speeds 120/200/300 px/s)
+
+| seed | shots | price+fee (median) | would-be OBS-0.5 income median / max | net > 0 | bodies revealed median / max | land | empty | star | time cap |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 144 | 2.00 | 0.00 / 0.04 | 0 % | 7 / 24 | 37 % | 45 % | 12 % | 6 % |
+| 2 | 144 | 2.00 | 0.00 / 0.06 | 0 % | 6 / 22 | 39 % | 42 % | 12 % | 7 % |
+| 3 | 144 | 2.00 | 0.00 / 0.08 | 0 % | 7 / 23 | 44 % | 37 % | 14 % | 5 % |
+| 4 | 144 | 2.00 | 0.01 / 0.09 | 0 % | 6 / 27 | 44 % | 36 % | 12 % | 8 % |
+| 5 | 144 | 2.00 | 0.01 / 0.08 | 0 % | 7 / 23 | 42 % | 45 % | 8 % | 6 % |
+| 6 | 144 | 2.00 | 0.00 / 0.15 | 0 % | 6 / 26 | 40 % | 41 % | 8 % | 10 % |
+| 7 | 144 | 2.00 | 0.00 / 0.12 | 0 % | 6 / 22 | 44 % | 37 % | 17 % | 1 % |
+| 8 | 144 | 2.00 | 0.01 / 0.07 | 0 % | 3 / 20 | 53 % | 29 % | 13 % | 4 % |
+
+## Starter flagship fan from the Capital rail (0.5/0.75/1 of the rail cap)
+
+| seed | rail cap px/s | shots | land | empty | star burn-up | time cap |
+|---|---|---|---|---|---|---|
+| 1 | 253 | 144 | 45 % | 35 % | 12 % | 8 % |
+| 2 | 253 | 144 | 42 % | 40 % | 8 % | 10 % |
+| 3 | 253 | 144 | 37 % | 38 % | 17 % | 9 % |
+| 4 | 253 | 144 | 45 % | 43 % | 7 % | 5 % |
+| 5 | 253 | 144 | 38 % | 47 % | 10 % | 6 % |
+| 6 | 253 | 144 | 42 % | 40 % | 11 % | 6 % |
+| 7 | 253 | 144 | 43 % | 32 % | 21 % | 4 % |
+| 8 | 253 | 144 | 56 % | 19 % | 17 % | 9 % |
+
+## Gas atmospheres: FT-1 + FC-1 fan from the Capital rail (FC-1 24.00 cr, fuel 0.08 cr/kg)
+
+| seed | gas worlds | shots | crossed an atmosphere | kg scooped median / max | fuel value median (cr) | passes to repay FC-1 | drag Δv per crossing median / max (px/s) | outcome changed by drag | captured by the gas world | rail cap with / without FC-1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 3 | 144 | 47 % | 10.2 / 40.0 | 0.81 | 30 | 3.8 / 22.3 | 69 % | 16 % | 177 / 247 |
+| 2 | 3 | 144 | 35 % | 8.4 / 40.0 | 0.67 | 36 | 3.2 / 20.7 | 62 % | 10 % | 177 / 247 |
+| 3 | 3 | 144 | 39 % | 9.2 / 40.0 | 0.74 | 33 | 3.4 / 50.7 | 57 % | 7 % | 177 / 247 |
+| 4 | 3 | 144 | 60 % | 9.7 / 40.0 | 0.78 | 31 | 3.6 / 65.4 | 68 % | 18 % | 177 / 247 |
+| 5 | 3 | 144 | 67 % | 7.9 / 40.0 | 0.63 | 38 | 3.0 / 20.3 | 67 % | 19 % | 177 / 247 |
+| 6 | 3 | 144 | 38 % | 11.3 / 32.2 | 0.90 | 27 | 4.2 / 12.1 | 59 % | 15 % | 177 / 247 |
+| 7 | 3 | 144 | 44 % | 8.4 / 40.0 | 0.67 | 36 | 3.1 / 15.1 | 58 % | 17 % | 177 / 247 |
+| 8 | 3 | 144 | 100 % | 13.4 / 40.0 | 1.07 | 23 | 5.0 / 35.1 | 40 % | 28 % | 177 / 247 |
+
+boot + probes: 1:4.0s 2:3.2s 3:4.0s 4:3.2s 5:3.6s 6:3.4s 7:3.1s 8:2.4s
+
+readings
+- OBS-dt on the 32-body market (k 0.0076 cr/s, same on every seed): one wear cycle on a neglected world 8.05 cr
+  (anchor 8.11 on the 26-planet k: 2 × EMC-1 3.04 + 2 cr repair), clean world 0.97, 3 s fly-by 0.63; the scout's
+  OBS-0.5 would earn 6.22 and OBS-2 8.92 over the same cycle — the drain bounds the income, not the device.
+- SAT-1 payout question (drafts/observation-satellite.md): a scout fan from the Capital would earn 0.00–0.01 cr median
+  and at most 0.15 cr per launch under OBS-dt at half power against 2.00 cr price (+ a zero Capital fee) — no launch
+  nets positive on any seed. Keeping the 0 cr rule costs the player nothing; turning payout on could not be farmed.
+- scouting value: a blind scout reveals 3–7 bodies median, up to 27 of 32, and dies in a star on 8–17 % of launches.
+- star risk: 7–21 % of blind starter-flagship launches from the Capital burn up (fog hides the stars at start).
+- gas: a Capital fan with FT-1 + FC-1 crosses an atmosphere on 35–67 % of shots (100 % on seed 8: the Capital sits
+  57 px from gas world P24 inside its 128 px disc), scoops 8–13 kg median (40 kg = a full FT-1 at best), worth
+  0.63–1.07 cr → 23–38 crossings repay the 24 cr collector at the fuel price; the 10 t cuts the EMC-1 rail cap from
+  247 to 177 px/s. The collector is a range tool (refuel without a pad), not an income item.
+- drag: 1.5 px/s² takes 3–5 px/s median per crossing (max 65), yet changes the flight's end body/reason on 40–69 %
+  of crossing flights and the gas world captures 7–28 % of them — an atmosphere sits on the port orbit where a few
+  px/s decide capture. The strength is decisive without being a wall.

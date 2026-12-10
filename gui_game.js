@@ -555,6 +555,18 @@ function fogSwapOut(sim) {
 	sim.setField(saved.count, saved.bodyR, saved.strength, saved.fill, saved.stat);
 }
 
+/* a vessel born from a parked ship's sim (a scout, a bought fleet ship) copies
+ * that sim's mask and field — which is the fog preview while the human is
+ * parked. Run the birth on the true world and hand the preview back after;
+ * the pump would re-swap it on the next frame anyway */
+function withTrueWorld(sim, fn) {
+	const swapped = fogPredSim === sim;
+	if (swapped) { fogSwapOut(sim); fogPredSim = null; }
+	const out = fn();
+	if (swapped) fogSwapIn(sim);
+	return out;
+}
+
 /* called from the frame pump before any game step: cheap when nothing changed */
 function syncFogPrediction() {
 	const want = fogPredictActive();
