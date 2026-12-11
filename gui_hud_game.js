@@ -50,14 +50,19 @@ function refreshGameUi() {
 	if (playbackGroupEl) playbackGroupEl.hidden = route;
 	srcPlanetsEl.disabled = flightLock;
 	srcPortsEl.disabled = flightLock;
-	if (presetPickEl) presetPickEl.disabled = flightLock;
-	/* a flight locks the rule; lab stays reachable as the way out */
+	/* A practice flight locks nothing about the mode row: a practice has no
+	 * score, no recording law of its own and no seat plan, so leaving it
+	 * mid-coast is harmless — and the row is the way out of a run whose
+	 * hull is always in the air. A career keeps the flight lock (lab stays
+	 * reachable as the way out). */
+	const modeLock = flightLock && !game.freeFly;
+	if (presetPickEl) presetPickEl.disabled = modeLock;
 	for (let i = 0; i < modeEls.length; i++) {
 		const el = modeEls[i][1];
 		if (!el) continue;
 		const isRoute = modeEls[i][0] === RULE_ROUTE;
 		const routePeriodicLock = isRoute && periodicMode;
-		el.disabled = (flightLock && modeEls[i][0] !== PLAY_LAB) || routePeriodicLock;
+		el.disabled = (modeLock && modeEls[i][0] !== PLAY_LAB) || routePeriodicLock;
 		if (isRoute) {
 			const routeTip = routePeriodicLock
 				? 'Unavailable while periodic · FFT is on: a wrapped torus has no map exit'
@@ -66,8 +71,8 @@ function refreshGameUi() {
 			if (el.parentElement && el.parentElement !== el) el.parentElement.title = routeTip;
 		}
 	}
-	/* the practice radio is a mode too: a flight locks it like the rest */
-	if (freeFlyEl) freeFlyEl.disabled = flightLock;
+	/* the practice radio is a mode too: it goes with the same lock */
+	if (freeFlyEl) freeFlyEl.disabled = modeLock;
 	/* the practice has no rivals: the level row is off with the run */
 	if (botOffEl) botOffEl.disabled = playback || (replay.on && replay.career) || game.freeFly;
 	if (botEasyEl) botEasyEl.disabled = playback || (replay.on && replay.career) || game.freeFly;

@@ -157,6 +157,13 @@ failure it was reproduced with on a base revision, and a green result means
 the note is stale. A new exemption needs a named failure reproduced on the
 base revision, not just a count.
 
+- `balance_knobs_test.js` — `default ×1.00 career state has the current
+  600-step snapshot` (reproduced at `d5d0238`, 2026-12-11): the pinned
+  `e70e68b0…` no longer matches (`1836b943…`). The drift is un-traced; the
+  checkout has a single commit, so there is nothing to bisect. The candidate is
+  the 0.8.24 gas-escape balance pass (IMP-2/3 thrust and `MERIT.engine` par
+  24 → 32 moving the bots' engine buys, plus the ×4 scoop). Re-pin only with
+  the cause named — an untraced refresh is what put this file off once already.
 - `bot_gravity_test.js` — `P9 insufficient kit budget` (reproduced at
   `ef34246`): the P9 block leaves EMC-2 + BAT-2 as the only buildable site
   and asserts `careerNextPad` refuses the pair when the purse is 0.01 cr
@@ -191,7 +198,8 @@ Previously fixed:
   Its precise drift has not been traced. Replaced it with a full 600-step
   current-state snapshot at `5235aea`, retained gift/radar checks, and ran the
   independent omitted-vs-explicit ×1 comparison. This protects current behavior,
-  not identity with the historical game; exemption removed.
+  not identity with the historical game; exemption removed — and taken back on
+  2026-12-11, when 0.8.24 drifted the snapshot again (see the list above).
 
 - `career_evacuation_test.js` (2026-12-05): pad the 13-world replay mask to
   `OrbitWorld.PLANETS`, refresh the four changed event balances, and explicitly

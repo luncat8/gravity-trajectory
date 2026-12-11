@@ -164,8 +164,13 @@ function careerOpening(start) {
 		...(start.er === true ? { er: true } : {}),
 		...(start.au !== undefined ? { au: start.au } : {}),
 		...(start.fg !== undefined ? { fg: start.fg } : {}),
-		...(start.at !== undefined ? { at: start.at } : {}),
+		/* the atmosphere flag is `atm`, never `at`: `at` is the auction tick an
+		 * opening input carries while the career clock is held at 0 */
+		...(start.at !== undefined ? { atm: start.at } : {}),
 		...(start.od !== undefined ? { od: start.od } : {}),
+		/* the practice profile (0.8.24): a practice recording re-flies the
+		 * practice, on the field the panel carries when it is copied */
+		...(practiceRecordOpening() || {}),
 		...(start.fft ? { fft: true } : {}),
 		...(start.pg ? { pg: true } : {}),
 		players: start.state.run.slots.slice(0, start.seats.length),
@@ -180,6 +185,35 @@ function careerOpening(start) {
 		...(start.chars ? { chars: start.chars } : {}),
 		cast: start.state.careers.map(career => career.character)
 	};
+}
+
+/* The practice profile a recording re-flies (0.8.24): a practice carries its
+ * own field (the panel's radius, density, gas roster and wide sky), so a copy
+ * of it has to name them. The payload takes the panel as it stands, so a
+ * recording copied after a knob moved re-flies the field it was copied on. */
+function practiceRecordOpening() {
+	if (!practiceRun()) return null;
+	return {
+		ff: true,
+		far: practiceAtmosRadius,
+		fad: practiceAtmosDensity,
+		fgw: practiceGasWorlds,
+		faa: practiceAllAtmos
+	};
+}
+
+/* the practice keys are refused on a record that is not a practice, like the
+ * same keys on a career link: a fork never half-opens a profile */
+function validPracticeOpening(data) {
+	const knobs = data.far !== undefined || data.fad !== undefined ||
+		data.fgw !== undefined || data.faa !== undefined;
+	if (data.ff === undefined) return !knobs;
+	if (data.ff !== true || data.rule !== RULE_CAREER) return false;
+	if (data.far !== undefined && (!Number.isFinite(data.far) || data.far < 0 || data.far > 2)) return false;
+	if (data.fad !== undefined && (!Number.isFinite(data.fad) || data.fad < 0 || data.fad > 2)) return false;
+	if (data.fgw !== undefined && (!Number.isInteger(data.fgw) || data.fgw < 0 || data.fgw > 6)) return false;
+	if (data.faa !== undefined && typeof data.faa !== 'boolean') return false;
+	return true;
 }
 
 function careerEventsFor(slot) {
@@ -276,6 +310,8 @@ function validCareerActions(data) {
 		!Number.isFinite(data.targetPay) || !Number.isInteger(data.watch) || data.watch < 0 || data.watch >= MAX_PLAYERS ||
 		(data.at !== undefined && (!Number.isSafeInteger(data.at) || data.at < 0)) ||
 		(data.od !== undefined && typeof data.od !== 'boolean') ||
+		(data.atm !== undefined && typeof data.atm !== 'boolean') ||
+		!validPracticeOpening(data) ||
 		!validCastPayload(data) ||
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
 	const replayPeriodic = data.fft === true;
@@ -359,13 +395,19 @@ function startCareerActionsReplay(data) {
 	game.explorerRoster = data.er === true;
 	game.auction = data.rule === RULE_CAREER_ADV ? data.au !== false : data.au === true;
 	game.fog = data.rule === RULE_CAREER_ADV ? data.fg !== false : data.fg === true;
-	game.atmos = data.rule === RULE_CAREER_ADV ? data.at !== false : data.at === true;
+	game.atmos = data.rule === RULE_CAREER_ADV ? data.atm !== false : data.atm === true;
 	GravityGame.setAtmosphereRule(game.atmos);
 	if (expAtmosEl) expAtmosEl.checked = game.atmos;
 	/* OBS-dt continuous observation (0.8.21 §7) rides the replay opening */
 	game.obsDt = data.rule === RULE_CAREER_ADV ? data.od !== false : data.od === true;
 	GravityGame.setObsDtRule(game.obsDt);
 	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
+	/* the practice profile before the start: its field is what the recorded
+	 * flight flew, and `startGame` rebuilds the discs from these knobs */
+	if (data.ff === true) {
+		game.freeFly = true;
+		setPracticePanel(data.far, data.fad, data.fgw, practiceStars, false, data.faa);
+	}
 	startGame(data.seed, true, data.rule === RULE_CAREER_ADV ? RULE_CAREER_ADV : RULE_CAREER, data.bot, data.players[0], data.cheat);
 	for (let i = 0; data.cast && i < data.cast.length; i++) {
 		const career = i === 0 ? bot.careerPlayer.career : bot.rivals[i - 1].career;

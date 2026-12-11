@@ -189,6 +189,23 @@ commercial rails** (`&rc=1`, a seeded `EMC-1/2/3` + panel + battery on every
 planet). It is the interactive proof of the `0.8.22` atmosphere law, the rail
 ladder and the credit rule, and the base for the fog prototype below.
 
+→ **bug report, after 0.8.24 landed in the practice** — three things the green
+tiers did not catch: (1) the mode row renders gray and dead inside a practice
+flight, so a practice flight cannot be copied to a replay; (2) a gas flight that
+ends jumps the ship back onto a planet instead of staying where it stopped;
+(3) equipment cannot be bought or installed in the practice once the purse is
+negative, although `negative balance may launch` is on. All three are fixed:
+the row's `flightLock` now excludes the practice (`flightLock && !game.freeFly`),
+a practice copy records `ff`/`far`/`fad`/`fgw`/`faa` so the replay reopens *as a
+practice* (and the atmosphere key is `atm`, not `at`), `practiceReturn` resumes
+the ship at its stop point through `game_career.js` `practiceResume`, and
+`canPay`/`purseTooSmall` treat a `0` price as always affordable, so free practice
+fits install in the red. Found while testing: every practice-panel knob restarted
+the run (a new seed, a new opening); they are now live
+(`practiceGeometryChanged` → `pushWorldAtmosphere`, notice `sky updated`), and a
+practice refuses to save a start map (a map save carries no practice flag, so it
+would reopen as a plain career — copy the replay instead).
+
 ### fog modes: a partly known map
 
 → **plan** · `../0.8.22-plan-fog-modes.md` — two free-fly test modes that differ

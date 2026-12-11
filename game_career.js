@@ -1341,6 +1341,73 @@
 		return true;
 	}
 
+	/* how much room beyond a core a resumed coast asks for: enough that the hull
+	 * is not inside a well on the next step, small enough that a resume lands
+	 * where the flight stopped rather than on the far side of the map */
+	const PRACTICE_RESUME_PAD_PX = 40;
+	/* the fastest a resumed hull is put back at (px/s): a lost flight's speed
+	 * is a flight law's speed, but a practice coast has to be steerable */
+	const PRACTICE_RESUME_MAX_PX = 90;
+
+	/* A lost practice flight resumes where it stopped (0.8.24): the hull keeps
+	 * its place on the field, refuelled and sound, on the course it had — the
+	 * practice never rewinds to its opening. A flight that left the map is put
+	 * back inside the edge it crossed and aimed at the field's middle; a point
+	 * on top of a well is nudged to the nearest room first. `end` is the sim
+	 * that just ended (in the page it is `field` too; a headless caller may
+	 * pass a bare end-state record). */
+	function practiceResume(career, field, world, end) {
+		if (!career || !field || !world || !end || !end.cargo) return false;
+		if (!Number.isFinite(end.cargo.x) || !Number.isFinite(end.cargo.y)) return false;
+		const W = world.width || OrbitWorld.WORLD_W;
+		const H = world.height || OrbitWorld.WORLD_H;
+		let x = end.cargo.x;
+		let y = end.cargo.y;
+		let inside = true;
+		if (world.periodic) {
+			x = GravitySim.wrap(x, W);
+			y = GravitySim.wrap(y, H);
+		} else {
+			inside = x >= 6 && x <= W - 6 && y >= 6 && y <= H - 6;
+		}
+		x = Math.max(6, Math.min(W - 6, x));
+		y = Math.max(6, Math.min(H - 6, y));
+		let room = practiceClearance(world, career.planetMask, x, y);
+		for (let k = 0; k < 24 && room < PRACTICE_RESUME_PAD_PX; k++) {
+			const angle = k * 2.399963229728653;
+			const radius = 24 + k * 16;
+			const nx = Math.max(6, Math.min(W - 6, x + Math.cos(angle) * radius));
+			const ny = Math.max(6, Math.min(H - 6, y + Math.sin(angle) * radius));
+			const gap = practiceClearance(world, career.planetMask, nx, ny);
+			if (gap > room) {
+				room = gap;
+				x = nx;
+				y = ny;
+			}
+		}
+		openSpaceStartFlight(career, field, { x: x, y: y });
+		/* a hull put back from outside the map has no course left, and one at
+		 * rest has none either: both take the middle of the field at the
+		 * opening coast's pace */
+		let vx = end.cargo.vx || 0;
+		let vy = end.cargo.vy || 0;
+		let speed = Math.sqrt(vx * vx + vy * vy);
+		if (!inside || !(speed > 0.5)) {
+			const dx = W * 0.5 - x;
+			const dy = H * 0.5 - y;
+			const len = Math.sqrt(dx * dx + dy * dy) || 1;
+			vx = dx / len;
+			vy = dy / len;
+			speed = PRACTICE_OPEN_SPEED;
+		}
+		if (speed > PRACTICE_RESUME_MAX_PX) speed = PRACTICE_RESUME_MAX_PX;
+		const course = Math.sqrt(vx * vx + vy * vy) || 1;
+		field.cargo.vx = vx / course * speed;
+		field.cargo.vy = vy / course * speed;
+		field.speed = speed;
+		return true;
+	}
+
 	/* ── end ── covered planets, checkEnded, liquidateCareer */
 
 	/* the Capital's fixed imperial rail counts as covered, so "a catapult on
@@ -1422,11 +1489,11 @@
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
 		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, spaceSpawnAt, openPracticeFlight,
-		practiceSpawnAt, practiceClearance
+		practiceSpawnAt, practiceClearance, practiceResume
 	});
 	Object.assign(inner, {
 		placeShip, checkEnded, liquidateCareer, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, fitCollectorOnStart, openPracticeFlight,
-		practiceSpawnAt, practiceClearance
+		practiceSpawnAt, practiceClearance, practiceResume
 	});
 });

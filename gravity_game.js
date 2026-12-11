@@ -641,8 +641,12 @@ const STATS_SAMPLES = 256;
 		return career.cheat === CHEAT_COMMUNISM ? 0 : cost;
 	}
 
+	/* a zero price is always affordable, however deep the debt: a free refit
+	 * in a practice, or any purchase under the communism cheat. Only a real
+	 * price is weighed against the purse. */
 	function canPay(career, cost) {
-		return career.ledger.purse + 1e-9 >= price(career, cost);
+		const due = price(career, cost);
+		return due <= 0 || career.ledger.purse + 1e-9 >= due;
 	}
 
 	function draw01(career, salt) {

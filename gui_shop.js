@@ -202,9 +202,12 @@ function shopButtonRef(label, act, kind, ref, disabled, title, costly) {
 		(disabled ? ' disabled' : '') + ' title="' + title + '">' + label + '</button>';
 }
 
-/* a price the purse cannot cover (free under the communism cheat) */
+/* a price the purse cannot cover. A zero price always fits: the communism
+ * cheat and a practice refit make parts free, and a negative purse (a tab
+ * rented under `negative balance may launch`) must not turn a free fit into
+ * a blocked one. */
 function purseTooSmall(career, price) {
-	return career.ledger.purse + 1e-9 < price;
+	return price > 0 && career.ledger.purse + 1e-9 < price;
 }
 
 function recordRef(table, item) {

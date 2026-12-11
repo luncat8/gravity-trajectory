@@ -11,12 +11,12 @@
  * The friction × slider (the experimental `atmosDrag`) is the practice's too,
  * so it is not duplicated here. Two classes of knob:
  *
- *  - density, friction, the all-atmospheres box and the sim clocks apply live
- *    to the live step and the next prediction trace (the sims read them every
- *    frame);
- *  - radius and the gas roster change geometry, so they land on the restart
- *    `startGame` runs — and a change made in flight waits for the next landing
- *    (`practicePanelIdle`), so the environment never changes under a flight.
+ * Every knob is live (0.8.24): the density, the friction slider and the
+ * all-atmospheres box are read by the sims on their next step, while the
+ * radius and the gas roster re-derive the disc sets and hand them to every
+ * sim and to the drawn sky. A geometry edit therefore changes the field
+ * around the flight in progress instead of restarting the run — the hull
+ * keeps its place, its fuel and its course, which is what a practice is for.
  *
  * The practice opens in space (0.8.23): a coasting ship in the middle of the
  * field, clock running, tank full and FC-1 fitted, so the first thing a dive
@@ -41,16 +41,12 @@ const ffReseedBtn = $('ffReseed');
 const ffNewSeedBtn = $('ffNewSeed');
 const ffPanelTagEl = $('ffPanelTag');
 
-/* the three knobs that change geometry, and the one that only paints */
+/* the panel's five knobs: two geometry, two live gas scales, one paint */
 let practiceAtmosRadius = readSetting('ffAtmosR');
 let practiceAtmosDensity = readSetting('ffAtmosD');
 let practiceGasWorlds = readSetting('ffGasWorlds');
 let practiceAllAtmos = readSetting('ffAllAtmos');
 let practiceStars = readSetting('ffStars');
-/* the geometry a live run was built with: a practice in flight compares its
- * knobs against this, so a pending change can wait for the landing */
-const practiceField = { atmosR: 1, gasWorlds: 2 };
-let practicePending = false;
 
 /* the practice is the run, not the switch: a saved map or a link that never
  * opened the profile is not a practice however the setting stands. `game.freeFly`
@@ -79,16 +75,6 @@ function practiceDensityScale() {
 	return practiceRun() ? practiceAtmosDensity : 1;
 }
 
-/* the geometry knobs the live run was built with, or the stored ones when no
- * practice is running: what a rebuild has to reproduce */
-function practiceFieldAtmosRadius() {
-	return practiceRun() && !practicePending ? practiceField.atmosR : practiceAtmosRadius;
-}
-
-function practiceFieldGasWorlds() {
-	return practiceRun() && !practicePending ? practiceField.gasWorlds : practiceGasWorlds;
-}
-
 /* one density scale for every sim that brakes on gas: the live sim, the
  * prediction and the probe all read it on their next advance, like the
  * friction slider — no restart, no re-trace */
@@ -101,12 +87,10 @@ function applyPracticeDensity() {
 	bot.setCollector(atmosDrag, mul);
 }
 
-/* the panel's geometry, opened on the run this start builds: the discs a
- * practice flew with are the discs it has, and an in-flight edit waits */
+/* the panel, opened on the run this start builds: the starfield, the gas
+ * scale and the collector. The discs themselves are rebuilt by `startGame`
+ * from the same knobs, so a restart and a live edit agree. */
 function applyPracticePanel() {
-	practiceField.atmosR = practiceAtmosRadius;
-	practiceField.gasWorlds = practiceGasWorlds;
-	practicePending = false;
 	if (scene.setStars) scene.setStars(practiceStars);
 	applyPracticeDensity();
 	/* the collector is the scoop end of the gas law and a practice is for
@@ -119,52 +103,20 @@ function applyPracticePanel() {
 	}
 }
 
-/* a geometry knob changed: a landed practice restarts so the field (and every
- * disc in it) is the one the panel now describes; a flying one waits */
-function practiceFieldChanged(reason) {
-	/* a knob turned back to the geometry the run was built with asks for
-	 * nothing: the pending rebuild is withdrawn, so a round trip through the
-	 * sliders never restarts a practice */
-	practicePending = practiceField.atmosR !== practiceAtmosRadius ||
-		practiceField.gasWorlds !== practiceGasWorlds;
-	if (!practicePending) {
-		refreshPracticePanelUi();
-		return false;
-	}
-	if (!practiceRun() || !practicePanelIdle()) {
-		careerNotice('field change waits for the landing');
-		refreshPracticePanelUi();
-		return false;
-	}
-	careerNotice(reason + ' · new field');
-	startGame(game.seed, game.fixedRate, RULE_CAREER, game.bot, game.player, game.cheat);
-	practicePending = false;
+/* A geometry knob is live (0.8.24): the gas roster is re-derived from the
+ * panel and every disc set goes to the sims and the drawn sky, so the field
+ * changes around the flight in progress. Nothing restarts — a restart here
+ * would put the hull back on its opening coast, which read as a teleport. */
+function practiceGeometryChanged(reason) {
+	if (!practiceRun()) return false;
+	GravityGame.derivePracticeGas(game.market, planetMask, tradeSim.world, practiceGasWorlds);
+	pushWorldAtmosphere();
+	/* no restart means no `startGame` to rewrite the address: the knob that
+	 * moved is what a link has to fork, so it syncs here instead */
+	syncSeedUrl();
+	careerNotice(reason + ' · sky updated');
 	refreshPracticePanelUi();
-	return true;
-}
-
-/* A practice has no landing to wait for (0.8.23): it opens in space and
- * coasts, so a geometry edit is applied at once — the field is rebuilt on the
- * panel's knobs exactly like ↺ new field, and the practice is flying the new
- * discs a frame later. The `practicePending` machinery stays for the notice
- * and the tag, but nothing can leave it pending now. */
-function practicePanelIdle() {
-	return true;
-}
-
-/* a pending geometry change lands with the flight: the run is rebuilt on the
- * panel's knobs, once, at the first landing after the edit. The pending flag
- * stays up through the restart — that is what makes the rebuild read the new
- * knobs — and the start clears it once the field is built. */
-function practiceFieldSync() {
-	if (!practicePending || !practicePanelIdle()) return false;
-	if (practiceField.atmosR === practiceAtmosRadius &&
-		practiceField.gasWorlds === practiceGasWorlds) {
-		practicePending = false;
-		return false;
-	}
-	startGame(game.seed, game.fixedRate, RULE_CAREER, game.bot, game.player, game.cheat);
-	careerNotice('field rebuilt · ' + practiceGasLabel(practiceGasWorlds));
+	hudAt = -Infinity;
 	return true;
 }
 
@@ -206,8 +158,7 @@ function onPracticeAtmosRadiusInput() {
 	practiceAtmosRadius = value;
 	saveSetting('ffAtmosR', value);
 	if (ffAtmosRLabelEl) ffAtmosRLabelEl.textContent = practiceRadiusLabel(value);
-	/* a disc is geometry: a landed practice rebuilds on it, a flight waits */
-	if (practiceRun()) practiceFieldChanged('atmosphere radius ' + practiceRadiusLabel(value).replace('radius ', ''));
+	if (practiceRun()) practiceGeometryChanged('radius ×' + value);
 	else refreshPracticePanelUi();
 }
 
@@ -228,7 +179,7 @@ function onPracticeGasWorldsInput() {
 		if (expAtmosEl) expAtmosEl.checked = true;
 		saveSetting('atmos', true);
 	}
-	if (practiceRun()) practiceFieldChanged('gas ' + practiceGasLabel(value));
+	if (practiceRun()) practiceGeometryChanged('gas ' + practiceGasLabel(value));
 	else refreshPracticePanelUi();
 }
 
@@ -253,15 +204,7 @@ function setPracticeAllAtmos(next, persist) {
 		if (expAtmosEl) expAtmosEl.checked = true;
 		saveSetting('atmos', true);
 	}
-	const atmosR = worldAtmosphereRadii();
-	const gasR = worldGasRadii();
-	cargoSim.setAtmosphere(atmosR);
-	cargoSim.setGas(gasR);
-	helperProbe.setAtmosphere(atmosR);
-	helperProbe.setGas(gasR);
-	if (bot.setAtmosphere) bot.setAtmosphere(atmosR, gasR);
-	if (scene.setAtmosR) scene.setAtmosR(atmosR);
-	if (scene.setGasR) scene.setGasR(gasR);
+	pushWorldAtmosphere();
 	refreshPracticePanelUi();
 	hudAt = -Infinity;
 	return true;
@@ -292,7 +235,6 @@ function onPracticeStarsChange() {
 function practiceNewField() {
 	if (careerInputLocked() || replay.on) return false;
 	if (!practiceRun()) return false;
-	practicePending = false;
 	careerNotice('new field · seed ' + game.seed);
 	startGame(game.seed, game.fixedRate, RULE_CAREER, game.bot, game.player, game.cheat);
 	refreshPracticePanelUi();
@@ -304,7 +246,6 @@ function practiceNewSeed() {
 	if (careerInputLocked() || replay.on) return false;
 	if (!practiceRun()) return false;
 	clearMapField();
-	practicePending = false;
 	startGame(newRunSeed(), false, RULE_CAREER, game.bot, game.player, game.cheat);
 	refreshPracticePanelUi();
 	return true;
@@ -349,11 +290,7 @@ function refreshPracticePanelUi() {
 	if (ffAtmosRLabelEl) ffAtmosRLabelEl.textContent = practiceRadiusLabel(practiceAtmosRadius);
 	if (ffAtmosDLabelEl) ffAtmosDLabelEl.textContent = practiceDensityLabel(practiceAtmosDensity);
 	if (ffGasWorldsLabelEl) ffGasWorldsLabelEl.textContent = practiceGasLabel(practiceGasWorlds);
-	if (ffPanelTagEl) {
-		ffPanelTagEl.textContent = practicePending
-			? 'field change waits for the landing'
-			: practiceStatsTag() + ' · ' + practiceFieldTag();
-	}
+	if (ffPanelTagEl) ffPanelTagEl.textContent = practiceStatsTag() + ' · ' + practiceFieldTag();
 }
 
 /* the field law, printed the way the status line reads it (0.8.22 §7): the
@@ -395,7 +332,7 @@ function practiceAllAtmosOn() {
 /* every call site that used to compute atmosphere discs now goes through this
  * one, so the practice's radius knob reaches every sim and the drawn disc */
 function worldAtmosphereRadii() {
-	const scale = practiceRun() ? practiceFieldAtmosRadius() : 1;
+	const scale = practiceRun() ? practiceAtmosRadius : 1;
 	if (practiceAllAtmosOn()) {
 		return GravityGame.worldAtmosphereRadii(game.market, tradeSim, null, scale);
 	}
@@ -409,7 +346,7 @@ function worldAtmosphereRadii() {
 function worldGasRadii() {
 	if (!practiceAllAtmosOn()) return null;
 	const fuel = GravityGame.atmosphereRadii(game.market, tradeSim, null,
-		practiceFieldAtmosRadius());
+		practiceAtmosRadius);
 	if (fuel !== null) return fuel;
 	/* no fuel world has air, but the wide sky is up: the scoop set is an
 	 * explicit all-zero array, not `null` — `null` means "the two sets agree",

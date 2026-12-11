@@ -346,9 +346,18 @@ function onPeriodicChange() {
 	if (scene.setPlanetMask) scene.setPlanetMask(planetMask);
 	if (scene.setStarMask) scene.setStarMask(careerRule() ? game.market.star : null);
 	if (bot.setPlanetMask) bot.setPlanetMask(planetMask, planetCount);
-	/* gas atmospheres (0.8.21 §5): a universe change re-derives the gas mask.
-	 * The practice's all-atmospheres box widens `atmosR` to every in-play
-	 * world and keeps the fuel-gas subset in `gasR` (null = the two agree). */
+	pushWorldAtmosphere();
+	syncPlanetStrengths();
+	applyMode();
+	refreshPlanetUniverseUi();
+}
+
+/* gas atmospheres (0.8.21 §5): hand the derived disc sets to every sim and to
+ * the drawn sky. The practice's all-atmospheres box widens `atmosR` to every
+ * in-play world and keeps the fuel-gas subset in `gasR` (null = the two agree),
+ * so one push keeps the brake, the scoop, the bot probes and the paint in step
+ * — after a universe change and after a practice geometry knob (0.8.24). */
+function pushWorldAtmosphere() {
 	const atmosR = worldAtmosphereRadii();
 	const gasR = worldGasRadii();
 	cargoSim.setAtmosphere(atmosR);
@@ -358,9 +367,6 @@ function onPeriodicChange() {
 	if (bot.setAtmosphere) bot.setAtmosphere(atmosR, gasR);
 	if (scene.setAtmosR) scene.setAtmosR(atmosR);
 	if (scene.setGasR) scene.setGasR(gasR);
-	syncPlanetStrengths();
-	applyMode();
-	refreshPlanetUniverseUi();
 }
 
 /* every planet a player calls home, or the ship currently sits on, is kept */

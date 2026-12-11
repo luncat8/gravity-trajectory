@@ -360,7 +360,7 @@
 	function bulkUpgrade(career, kind, item) {
 		if (!gearKnown(career, item)) return false;
 		const cost = bulkUpgradeCost(career, kind, item);
-		if (career.ledger.purse + 1e-9 < cost) return false;
+		if (!canPay(career, cost)) return false;
 		for (let i = 0; i < career.pads.length; i++) {
 			const pad = career.pads[i];
 			if (!OrbitTech.upgrades(pad, kind, item)) continue;

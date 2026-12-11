@@ -9,7 +9,7 @@
 
 const assert = require('assert');
 const vm = require('vm');
-const { loadPage } = require('./dom_stub.js');
+const { loadPage, mapSearch } = require('./dom_stub.js');
 
 let passed = 0;
 function check(name, fn) {
@@ -43,7 +43,10 @@ check('the practice radio starts a practice run', () => {
 	assert.strictEqual(get(env, 'game.rule'), 'career', 'a practice is a career');
 	assert.strictEqual(get(env, 'game.bot'), 'off', 'the practice has no rivals');
 	assert.strictEqual(get(env, 'bot.count'), 0, 'no rival companies');
-	assert.strictEqual(get(env, 'game.galaxy.mapSeats'), null, 'nobody is seated');
+	/* one company, and its seeded home is the only seat — the seat is what
+	 * lets the practice record a flight for `copy replay` (0.8.24) */
+	assert.strictEqual(get(env, 'JSON.stringify(game.galaxy.mapSeats)'),
+		get(env, 'JSON.stringify([game.career.hq])'), 'the one home is the seat');
 	assert.strictEqual(get(env, 'document.getElementById("modeFreeFly").checked'), true);
 	assert.strictEqual(get(env, 'document.getElementById("modeCareer").checked'), false);
 });
@@ -104,7 +107,8 @@ check('an ff=1 link boots the practice', () => {
 	assert.strictEqual(get(linked, 'game.freeFly'), true);
 	assert.strictEqual(get(linked, 'GravityGame.freeFlyOn()'), true);
 	assert.strictEqual(get(linked, 'bot.count'), 0);
-	assert.strictEqual(get(linked, 'game.galaxy.mapSeats'), null);
+	assert.strictEqual(get(linked, 'JSON.stringify(game.galaxy.mapSeats)'),
+		get(linked, 'JSON.stringify([game.career.hq])'), 'the one home is the seat');
 	assert.strictEqual(get(linked, 'game.career.ended'), 0);
 	assert.strictEqual(get(linked, 'document.getElementById("modeFreeFly").checked'), true);
 });
@@ -169,15 +173,23 @@ check('the live knobs ride the address and come back', () => {
 	page.setValue('ffAtmosD', 1.7);
 	page.toggle('ffAllAtmos');
 	page.toggle('ffStars');
+	/* the two geometry knobs are live edits (no restart to rewrite the
+	 * address), so they sync it themselves */
+	page.setValue('ffAtmosR', 1.5);
+	page.setValue('ffGasWorlds', 4);
 	const url = get(page, 'location.search');
 	assert.ok(url.includes('fad=1.7'), 'the density · ' + url);
 	assert.ok(url.includes('faa=0'), 'the wide sky off · ' + url);
 	assert.ok(url.includes('fst=0'), 'the stars off · ' + url);
+	assert.ok(url.includes('far=1.5'), 'the radius · ' + url);
+	assert.ok(url.includes('fgw=4'), 'the gas roster · ' + url);
 	const back = loadPage({ search: url, storage: {} });
 	back.runFrames(2, 16);
 	assert.strictEqual(get(back, 'practiceAtmosDensity'), 1.7);
 	assert.strictEqual(get(back, 'practiceAllAtmos'), false);
 	assert.strictEqual(get(back, 'practiceStars'), false);
+	assert.strictEqual(get(back, 'practiceAtmosRadius'), 1.5);
+	assert.strictEqual(get(back, 'practiceGasWorlds'), 4);
 	assert.strictEqual(get(back, 'document.getElementById("ffAtmosD").value'), '1.7');
 });
 
@@ -562,6 +574,167 @@ check('a non-career rule refuses ff=1', () => {
 	lab.runFrames(2, 16);
 	assert.strictEqual(get(lab, 'game.freeFly'), false, 'the lab is not a practice');
 	assert.strictEqual(get(lab, 'GravityGame.freeFlyOn()'), false);
+});
+
+/* --- 6. a practice is a lab that keeps flying (0.8.24) ------------------ */
+
+check('a practice flight leaves the mode row free', () => {
+	/* the practice always has a hull in the air (it opens coasting), so the
+	 * career's flight lock would grey the row for good — the reported bug.
+	 * A practice has no score or seat plan to protect, so the row stays live */
+	const page = loadPage({ search: '?mode=freefly&seed=21250&fgw=2' });
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'cargoSim.status'), 1, 'the hull is flying');
+	for (const id of ['modeCareer', 'modeFreeFly', 'modeCareerAdv', 'modeLab', 'modeTour', 'modeMoney']) {
+		assert.strictEqual(get(page, `document.getElementById('${id}').disabled`), false,
+			id + ' stays selectable in a practice flight');
+	}
+	assert.strictEqual(get(page, `document.getElementById('presetPick').disabled`), false,
+		'the preset select too');
+	/* a career keeps the lock: its run has shots, a seat plan and a recording */
+	const career = loadPage({ search: mapSearch(42) });
+	career.runFrames(2, 16);
+	get(career, '(() => { cargoSim.status = STATUS_FLYING; refreshGameUi(); })()');
+	assert.strictEqual(get(career, `document.getElementById('modeCareer').disabled`), true,
+		'a career flight still locks the rule');
+	assert.strictEqual(get(career, `document.getElementById('modeLab').disabled`), false,
+		'and the lab stays the way out');
+});
+
+check('copy replay records the practice and re-flies it', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=21250&fgw=2' });
+	page.runFrames(4, 16);
+	assert.strictEqual(get(page, 'Boolean(careerRecording.record)'), true,
+		'the practice keeps a career recording');
+	page.click('gameCopy');
+	page.runFrames(1, 16);
+	const text = page.clipboardText || get(page, `document.getElementById('gameLink').value`);
+	assert.ok(text && text.startsWith('GRAVITY_ACTIONS:'), 'a copyable replay text');
+	const data = JSON.parse(text.slice('GRAVITY_ACTIONS:'.length));
+	assert.strictEqual(data.ff, true, 'it names the practice');
+	assert.strictEqual(data.far, 1);
+	assert.strictEqual(data.fgw, 2);
+	assert.strictEqual(data.atm, true, 'the atmosphere flag is `atm`, not the auction tick');
+	assert.strictEqual(get(page, 'validCareerActions(' + JSON.stringify(JSON.stringify(data)) + ')'),
+		false, 'a string is not a payload');
+	page.context.__payload = data;
+	assert.strictEqual(get(page, 'validCareerActions(__payload)'), true, 'and the payload is valid');
+	/* paste it into a plain page: the payload has to open the practice itself */
+	const target = loadPage({ search: '?mode=lab' });
+	target.runFrames(2, 16);
+	target.elements.get('replayInput').value = text;
+	target.click('replayLoad');
+	target.runFrames(2, 16);
+	assert.strictEqual(get(target, 'careerActionReplay.active'), true, 'the replay runs');
+	assert.strictEqual(get(target, 'game.freeFly'), true, 'on the practice profile');
+	assert.strictEqual(get(target, 'practiceGasWorlds'), 2, 'with the panel knobs it was copied on');
+	assert.strictEqual(get(target, 'Array.from(game.market.gas).filter(g => g === 1).length'), 2,
+		'the same two gas worlds');
+	for (let i = 0; i < 40 && get(target, 'careerActionReplay.active'); i++) target.runFrames(30, 16);
+	assert.strictEqual(get(target, 'careerActionReplay.active'), false, 'the replay finished');
+	assert.ok(/history matches|inputs skipped/.test(get(target, `document.getElementById('careerMsg').textContent`)),
+		'and verified its own history · ' + get(target, `document.getElementById('careerMsg').textContent`));
+});
+
+check('a negative purse does not block a free practice refit', () => {
+	/* the practice fits parts for nothing; a purse below zero (the tab the
+	 * preset's credit rule allows) must not turn those buttons into the
+	 * reported grey wall */
+	const page = loadPage({ search: '?mode=freefly&seed=21250&fgw=2' });
+	page.runFrames(2, 16);
+	get(page, `(() => {
+		const career = game.career;
+		career.flying = false;
+		career.at = career.hq;
+		career.ledger.purse = -8.5;
+		refreshGameUi();
+	})()`);
+	assert.strictEqual(get(page, 'purseTooSmall(game.career, 0)'), false, 'a zero price fits');
+	assert.strictEqual(get(page, 'purseTooSmall(game.career, 2)'), true, 'a priced build still does not');
+	const engine = get(page, `(() => {
+		const career = game.career;
+		const next = nextTier(career, OrbitTech.ENGINES, career.ship.engine);
+		return next ? next.id : '';
+	})()`);
+	assert.ok(engine, 'a bigger engine is on offer');
+	assert.strictEqual(get(page, `GravityGame.installPart(game.career, OrbitTech.KIND_ENGINE,
+		OrbitTech.ENGINES.filter(e => e.id === '${engine}')[0])`), true,
+		'the free refit goes through on a negative purse');
+	assert.strictEqual(get(page, `game.career.ship.engine.id`), engine);
+	assert.strictEqual(get(page, 'game.career.ledger.purse'), -8.5, 'and costs nothing');
+});
+
+check('a geometry knob retunes the sky without restarting the run', () => {
+	/* the reported teleport: a gas-world or radius edit used to restart the
+	 * practice, putting the hull back on its opening coast. The knobs are live
+	 * now: the clock keeps running, the hull keeps its place, the sky moves */
+	const page = loadPage({ search: '?mode=freefly&seed=21250&fgw=2' });
+	page.runFrames(2, 16);
+	page.runFrames(60, 16);
+	const before = get(page, `(() => ({ clock: game.clockSteps, x: cargoSim.cargo.x, y: cargoSim.cargo.y,
+		fuel: game.career.ship.fuelKg, world: game.seed }))()`);
+	page.setValue('ffGasWorlds', 4);
+	page.runFrames(1, 16);
+	const after = get(page, `(() => ({ clock: game.clockSteps, x: cargoSim.cargo.x, y: cargoSim.cargo.y,
+		fuel: game.career.ship.fuelKg, world: game.seed,
+		gas: Array.from(game.market.gas).filter(g => g === 1).length }))()`);
+	assert.strictEqual(after.gas, 4, 'the roof has four gas worlds');
+	assert.strictEqual(after.world, before.world, 'the same field');
+	assert.ok(after.clock > before.clock, 'the clock was never reset');
+	assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < 60, 'the hull kept its place');
+	assert.strictEqual(after.fuel, before.fuel, 'and its fuel');
+	assert.strictEqual(get(page, 'game.career.ship.engine.id'), 'IMP-2', 'and its parts');
+	page.setValue('ffAtmosR', 1.5);
+	page.runFrames(1, 16);
+	assert.strictEqual(get(page, 'Math.round(practiceAtmosRadius * 10)'), 15);
+	assert.strictEqual(get(page, 'cargoSim.atmosR !== null'), true, 'the discs reach the live sim');
+	assert.strictEqual(get(page, `document.getElementById('careerMsg').textContent`).includes('sky updated'),
+		true, 'the notice says what happened');
+});
+
+check('a lost practice flight resumes where it stopped', () => {
+	/* the other reported teleport: a flight that ended without a landing was
+	 * re-spawned on the opening coast. It now carries on from the point it
+	 * reached, so a dive that ran out of air is another dive, not a rewind */
+	const page = loadPage({ search: '?mode=freefly&seed=21250&fgw=2' });
+	page.runFrames(2, 16);
+	page.runFrames(40, 16);
+	get(page, '(() => { cargoSim.stepLimit = cargoSim.liveSteps + 2; })()');
+	let ended = null;
+	for (let i = 0; i < 20; i++) {
+		page.runFrames(10, 16);
+		ended = get(page, `(() => ({ flying: game.career.flying, at: game.career.at,
+			x: cargoSim.cargo.x, y: cargoSim.cargo.y, clock: game.clockSteps }))()`);
+		if (!ended.flying) continue;
+		break;
+	}
+	assert.strictEqual(ended.at, -1, 'still in space');
+	assert.strictEqual(get(page, 'game.career.flying'), true, 'the practice flies on');
+	assert.strictEqual(get(page, 'game.career.ship.fuelKg'), get(page, 'game.career.ship.tank.fuelCap'),
+		'refuelled');
+	const opening = get(page, `(() => {
+		const spawn = GravityGame.practiceSpawnAt(tradeSim.world, game.career.planetMask, game.seed);
+		return { x: spawn.x, y: spawn.y };
+	})()`);
+	assert.ok(Math.hypot(ended.x - opening.x, ended.y - opening.y) > 40,
+		'the hull is not back on the opening coast · ' + JSON.stringify(ended));
+	assert.strictEqual(get(page, 'GravityGame.practiceClearance(tradeSim.world, game.career.planetMask, cargoSim.cargo.x, cargoSim.cargo.y)') > 0,
+		true, 'and it was put on open field');
+});
+
+check('a practice refuses to save a start map', () => {
+	/* a map file carries no practice flag, so a practice saved as a start map
+	 * would reopen as a plain career with no gas panel. The buttons say why */
+	const page = loadPage({ search: '?mode=freefly&seed=21250&fgw=2' });
+	page.runFrames(2, 16);
+	const before = get(page, 'savedMapList().length');
+	page.click('mapSave');
+	page.runFrames(1, 16);
+	const note = get(page, `document.getElementById('careerMsg').textContent`);
+	assert.ok(note.includes('a practice has no planned opening to save its map'),
+		'says why · ' + note);
+	assert.ok(note.includes('copy its replay'), 'and points at the replay');
+	assert.strictEqual(get(page, 'savedMapList().length'), before, 'nothing was recorded');
 });
 
 console.log('\nFREE FLY PAGE OK · ' + passed + ' checks');

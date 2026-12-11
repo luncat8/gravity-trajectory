@@ -255,7 +255,7 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 		if (practiceRun()) {
 			GravityGame.deriveEmptyWorlds(game.market, planetMask, planetCount, tradeSim.world);
 			GravityGame.derivePracticeGas(game.market, planetMask, tradeSim.world,
-				practiceFieldGasWorlds());
+				practiceGasWorlds);
 			tradeSim.setEmptyMask(game.market.empty, game.market.heavy);
 		} else if (careerAdvRule() || game.explorerRoster) {
 			GravityGame.deriveExplorerWorlds(game.market, planetMask, tradeSim.world);
@@ -379,12 +379,16 @@ function startCareerRun(seed) {
 }
 
 /* The practice run (0.8.22 §3): one company on the field the seed made. No
- * seat search and no seat plan — the home is a plain seeded pick — and the
- * galaxy keeps no seats, so the career history is not recorded either. */
+ * seat search and no seat plan — the home is a plain seeded pick. The galaxy
+ * carries that one home as its seat once the company stands, which is what
+ * opens the career recording: a practice flight is copyable like any other
+ * (0.8.24), and the seat is only written after the home is drawn, so the
+ * practice never reads it back as a planned seat. */
 function startFreeFlyRun(seed) {
 	game.galaxy.mapSeats = null;
 	applyPracticePanel();
 	GravityGame.startFreeFly(game.career, cargoSim, seed, tradeSim, game.galaxy);
+	game.galaxy.mapSeats = [game.career.hq];
 	finishCareerStart(seed);
 }
 
@@ -1923,10 +1927,6 @@ function endGameFlight() {
 		else if (career.competitions > competitions) careerPhoto('sport');
 		/* the shop follows the ship again after every landing / stranding */
 		careerFollow = true;
-		/* a geometry knob set in flight waited for exactly this landing
-		 * (0.8.22 §6): a landed practice now rebuilds the field the panel
-		 * describes, so the next shot flies the discs the panel shows */
-		if (practiceRun() && practiceFieldSync()) refreshPracticePanelUi();
 		/* default: freeze the world clock at flight end (rivals too) so
 		 * the next shot can be aimed in peace; the setting can turn it off */
 		if (pauseOnLanding && !replay.on && !careerActionReplay.active && !slotIsBot(0)) setCareerPaused(true, 0);

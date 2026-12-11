@@ -10,7 +10,7 @@
 	: attach => globalThis.GravityGame.part('game_ship.js', attach)
 )(function (GravityGame, inner) {
 	'use strict';
-	const { GravitySim, OrbitTech, EXPERIMENT, CAREER, CAREER_OPEN, price, freeFlyOn } = inner;
+	const { GravitySim, OrbitTech, EXPERIMENT, CAREER, CAREER_OPEN, price, canPay, freeFlyOn } = inner;
 
 	/* ship wear (0.7.2): condition 1 = new, 0 = worn out. Space wear is priced
 	 * per game second of flight, never per orbit minute or playback pace. */
@@ -208,7 +208,7 @@
 		if (career.ended !== CAREER_OPEN || career.flying || career.at < 0) return false;
 		if (career.ship.condition >= 1) return false;
 		const cost = repairCost(career);
-		if (career.ledger.purse + 1e-9 < cost) return false;
+		if (!canPay(career, cost)) return false;
 		career.ledger.purse -= cost;
 		career.maintenanceSpent += cost;
 		career.repairs += 1;

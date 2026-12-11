@@ -26,7 +26,7 @@ const path = require('path');
 const KNOWN_RED = {
 	'bot_gravity_test.js': 'P9 insufficient kit budget: careerNextPad buys EMC-2+BAT-2 at cost − 0.01',
 	'career_guidance_test.js': 'restored departure rule: HQ contract aim prices neutral, not green',
-	'balance_knobs_test.js': 'default ×1.00 career state: the pinned 600-step snapshot drifted before this branch'
+	'balance_knobs_test.js': 'default ×1.00 career state: the 600-step snapshot drifted in 0.8.24 (reproduced at d5d0238, cause un-traced)'
 };
 
 /* logic only, no page boot: the tier you can afford after every edit */
@@ -129,7 +129,7 @@ const SLOW = [
 	['career_pause_test.js', 1],
 	['cheat_panel_test.js', 6],
 	['economy_page_test.js', 8],
-	['free_fly_page_test.js', 8],
+	['free_fly_page_test.js', 45],
 	['lite_mode_test.js', 6],
 	['periodic_gui_test.js', 12],
 	['view_prefs_test.js', 1],

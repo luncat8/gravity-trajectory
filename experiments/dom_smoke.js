@@ -2196,11 +2196,12 @@ console.log('career:', 'HQ P' + career.hq, '· limit', limit.toFixed(0), 'px/s �
 	console.log('0.4.8 verified: ' + expectHoldCap + ' · free back refit · engine strip ' +
 		'(data-tier -1) · cargo-blocked down-refit');
 
-	/* 0.4.8 review fix 1: endgame engine steps down IMP-3 -> IMP-2 -> IMP-1 -> no engine */
+	/* 0.4.8 review fix 1: endgame engine steps down IMP-3 -> IMP-2 -> IMP-1 -> no engine
+	 * (the 0.8.24 escape ladder puts IMP-2 at 32 kN, so the offer reads 32) */
 	const cShop = cEnv.elements.get('careerShop');
 	const cBox = cEnv.elements.get('careerBox');
 	check(cShop.innerHTML.includes('>back IMP-2<') &&
-		cShop.innerHTML.includes('>40 kN') && cShop.innerHTML.includes('capDelta"> −16 kN'),
+		cShop.innerHTML.includes('refit IMP-2 · 32 kN') && cShop.innerHTML.includes('capDelta"> −16 kN'),
 		'endgame engine offers step down to IMP-2: ' + cShop.innerHTML);
 	cEnv.fireElement(cBox, 'click', { target: { dataset: { act: 'part', kind: 'engine', tier: '1' } } });
 	check(cEnv.context.GravityScene.career.ship.engine.id === 'IMP-2' &&
@@ -2589,7 +2590,8 @@ console.log('career:', 'HQ P' + career.hq, '· limit', limit.toFixed(0), 'px/s �
 	check(sciBlock().includes('spec · thrust ×' + sciScience.axisMerit('engine', 0, 26).toFixed(2) +
 		' · mass ×' + sciScience.axisMerit('engine', 1, 1.8).toFixed(2) +
 		' → ×' + defaultPreview.merit.toFixed(2)), 'per-axis spec merit shown');
-	check(sciBlock().includes('spec rule · thrust 2× more = ×1.25 (par 24.0) · ' +
+	/* the 0.8.24 escape ladder moved the engine par to the middle rung, 32 kN */
+	check(sciBlock().includes('spec rule · thrust 2× more = ×1.25 (par 32.0) · ' +
 		'mass 2× better = ×1.50 (par 1.6) · band ×0.35–×2.50'),
 		'spec merit rule and par shown: ' + sciBlock().slice(-300));
 	check(!/data-act="sciAccept"[^>]*disabled/.test(sciBlock()), 'starter purse funds the first invention');

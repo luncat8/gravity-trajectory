@@ -251,6 +251,12 @@ function mapsReady(what, allowUnseated = false) {
 		mapNotice('a career run is needed to ' + what);
 		return false;
 	}
+	/* a practice's record would reopen as a plain career: its field lives in
+	 * the panel, not in the map file. A practice shares a flight as a replay */
+	if (game.freeFly) {
+		mapNotice('a practice has no planned opening to ' + what + ' · copy its replay instead');
+		return false;
+	}
 	if (!allowUnseated && (!game.galaxy.mapSeats || game.galaxy.mapSeats.length === 0)) {
 		mapNotice('this run has no planned opening to ' + what);
 		return false;
