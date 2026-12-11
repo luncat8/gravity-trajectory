@@ -43,7 +43,7 @@ function pickPreset(page, value) {
 	const pickHtml = page.elements.get('presetPick').innerHTML;
 	assert.match(pickHtml, /^<option value="reset">↺ reset default · clear saved<\/option>/,
 		'reset is the top item in the presets dropdown');
-	assert.strictEqual(scene.presets().length, 19, '19 curated built-in presets');
+	assert.strictEqual(scene.presets().length, 20, '20 curated built-in presets');
 }
 console.log('1. factory boot & markup invariants ok');
 

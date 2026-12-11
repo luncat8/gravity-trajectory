@@ -124,7 +124,12 @@ function predictedCareerEconomics(sim) {
 			GravityGame.debrisPathDensity(career, sim));
 	out.fuel = dv > 0 ? OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg) * GravityGame.fuelPrice(career) : 0;
 	const mandatoryRepair = GravityGame.forecastRepairReserve(career, arrival);
-	const cash = career.ledger.purse + predGain - fee - out.repair - mandatoryRepair;
+	/* under `negative balance may launch` the fee rents on credit: the wallet
+	 * starts at 0 for the launch gate, and the projected money is still read
+	 * against what the company owes */
+	const purse = career.ledger.purse;
+	const wallet = GravityGame.negativeBalanceLaunchOn() ? 0 : purse;
+	const cash = purse + predGain - fee - out.repair - mandatoryRepair;
 	const mass = bot.careerArrivalMass(career, sim.predBody);
 	const destEmpty = GravityGame.emptyWorld(career, sim.predBody);
 	out.destEmpty = destEmpty;
@@ -144,7 +149,7 @@ function predictedCareerEconomics(sim) {
 			out.source = departure.source;
 			out.speed = departure.speed;
 			out.foundExits = departure.ok;
-			out.launchable = career.ledger.purse + 1e-9 >= fee + out.repair &&
+			out.launchable = wallet + 1e-9 >= fee + out.repair &&
 				cash >= -1e-9 && departure.ok;
 			out.net = predGain - fee - out.fuel - out.repair - out.wear -
 				(departure.ok ? departure.cost : 0);
@@ -165,7 +170,7 @@ function predictedCareerEconomics(sim) {
 	const destinationPad = GravityGame.padAt(career, sim.predBody);
 	out.tier = destinationPad.catapult ? destinationPad.catapult.tier + 1 : 0;
 	out.own = career.pads[sim.predBody].catapult !== null;
-	out.launchable = career.ledger.purse + 1e-9 >= fee + out.repair && cash >= -1e-9 && departure.ok;
+	out.launchable = wallet + 1e-9 >= fee + out.repair && cash >= -1e-9 && departure.ok;
 	out.net = predGain - fee - out.fuel - out.repair - out.wear - (departure.ok ? departure.cost : 0);
 	out.state = !out.launchable || aimBreaksFragile() ? 2 : out.net > 1e-9 ? 1 : 0;
 	return out;
@@ -740,7 +745,7 @@ function careerPadNote() {
 	if (!careerRule() || !armed || aimBody < 0) return '';
 	const career = playerCareer();
 	const fee = GravityGame.launchFee(career, aimBody, aimSpeed);
-	if (fee > 0 && career.ledger.purse + 1e-9 < fee) {
+	if (fee > 0 && !GravityGame.negativeBalanceLaunchOn() && career.ledger.purse + 1e-9 < fee) {
 		return 'EMC fee ' + fee.toFixed(2) + ' · purse ' + career.ledger.purse.toFixed(2);
 	}
 	const sim = activeCareerSim();

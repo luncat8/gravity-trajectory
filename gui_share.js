@@ -232,6 +232,11 @@ function loadLink(hash = location.hash) {
 	game.obsDt = link.rule === RULE_CAREER_ADV ? link.obsDt !== false : link.obsDt === true;
 	GravityGame.setObsDtRule(game.obsDt);
 	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
+	/* the two economy settings, before the run seeds its commercial rails */
+	GravityGame.setNegativeBalanceLaunch(link.negativeBalance === true);
+	if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
+	GravityGame.setRandomCommercial(link.randomCommercial === true);
+	if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
 	game.chars = null;
 	scene.setSpeed(link.rate);
 	setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
@@ -344,20 +349,23 @@ function loadSearchParams() {
 	const htFlag = readUrlBool(params, 'ht', false);
 	const pcFlag = readUrlBool(params, 'pc', false);
 	const afFlag = readUrlBool(params, 'af', true);
+	const nbFlag = readUrlBool(params, 'nb', false);
+	const rcFlag = readUrlBool(params, 'rc', false);
 	const erFlag = readUrlBool(params, 'er', false);
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
 	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
 	const atRaw = params.has('at') ? readUrlBool(params, 'at', false) : undefined;
 	const odRaw = params.has('od') ? readUrlBool(params, 'od', false) : undefined;
-	if (htFlag === null || pcFlag === null || afFlag === null ||
-		erFlag === null || auRaw === null || fgRaw === null || atRaw === null ||
-		odRaw === null) return false;
+	if (htFlag === null || pcFlag === null || afFlag === null || nbFlag === null ||
+		rcFlag === null || erFlag === null || auRaw === null || fgRaw === null ||
+		atRaw === null || odRaw === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
-	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('af') ||
+	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('nb') ||
+		params.has('rc') || params.has('af') ||
 		params.has('er') || params.has('au') || params.has('fg') || params.has('at') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
@@ -398,6 +406,12 @@ function loadSearchParams() {
 		stopGame();
 		if (permanentCorruptionEl) permanentCorruptionEl.checked = false;
 		if (expFleetEl) expFleetEl.checked = afFlag;
+		/* no career on this link: the credit rule is inert and the rail roll
+		 * follows the world, so both fall back to off with the rest */
+		GravityGame.setNegativeBalanceLaunch(false);
+		if (expNegativeEl) expNegativeEl.checked = false;
+		GravityGame.setRandomCommercial(false);
+		if (expRandomCommercialEl) expRandomCommercialEl.checked = false;
 		if (expExplorerEl) expExplorerEl.checked = false;
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
@@ -481,6 +495,12 @@ function loadSearchParams() {
 	const isCareerUrl = GravityGame.ruleIsCareer(ruleStr);
 	if (permanentCorruptionEl) permanentCorruptionEl.checked = isCareerUrl && pcFlag;
 	if (expFleetEl) expFleetEl.checked = afFlag;
+	/* the two economy settings are career laws; set them before the run seeds
+	 * its commercial rails */
+	GravityGame.setNegativeBalanceLaunch(isCareerUrl && nbFlag);
+	if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
+	GravityGame.setRandomCommercial(isCareerUrl && rcFlag);
+	if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

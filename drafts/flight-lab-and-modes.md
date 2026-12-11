@@ -171,17 +171,23 @@ farthest), placed immediately after `../archive/0.8.0-plan-periodic-fft.md` (`48
 one screen). The KSP planner and the relaunch variant stay deferred; career
 `SPORT_MAXDIST` plugs into `../archive/0.7.41-plan-sport-competitions.md` (shipped, rival placement `sportGunStep`).
 
-### game mode: free-fly sandbox
+### game mode: free fly practice
 
-→ **plan** · `../0.8.22-plan-free-fly-mode.md` — a new `freefly` rule: no
-corruption/quest/career, no fair start, a seeded random field on either the
-classic `1600×1000` map or the periodic FFT torus, an optional pre-calculated
-gravity grid (`&pg=1`), one ship fitted from the ordinary `IMP-x`/`FT-x` rows,
-a live panel for atmosphere radius/density/friction, engine power, tank
-capacity and gas-world count, drag-anywhere impulse while flying, space =
-pause, the predicted trajectory always drawn, a star field, and an HUD that
-reads speed, fuel and the local gas density. It is the interactive proof of the
-`0.8.22` atmosphere law and the base for the fog prototype below.
+→ **plan** · `../0.8.22-plan-free-fly-mode.md` — not a new rule but a
+**practice profile** (`&ff=1`) on the `career` rule: one company, `bot: off`, a
+seeded random field on either the classic `1600×1000` map or the periodic FFT
+torus, an optional pre-calculated gravity grid (`&pg=1`), every economy system
+kept (pads, purse, repairs, fuel, launch book, helpers) and every social or
+competitive system off (rivals, seat search, specials, auction, politics, tasks,
+sport, science, wear, evacuation, end states), gear free to refit from the stock
+ladder, a live panel for atmosphere radius/density/friction and the gas-world
+count, an `alt`-drag impulse while flying, space = pause, the predicted
+trajectory always drawn, a star field, and an HUD that reads speed, fuel, the
+rail under the ship and the local gas density. Two economy settings come with it
+(§2 of the plan): **negative balance may launch** (`&nb=1`) and **random
+commercial rails** (`&rc=1`, a seeded `EMC-1/2/3` + panel + battery on every
+planet). It is the interactive proof of the `0.8.22` atmosphere law, the rail
+ladder and the credit rule, and the base for the fog prototype below.
 
 ### fog modes: a partly known map
 

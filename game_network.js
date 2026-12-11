@@ -22,6 +22,8 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	const WORN_OUT_BLOCK = 'ship worn out — repair before launch';
 	const SALT_TURRET = 0xcc;
 	const SALT_RIVAL = 0xcd;
+	/* one hash per planet for the standing commercial rail (§commercial pads) */
+	const SALT_COMMERCIAL = 0xd7;
 	const TAU = Math.PI * 2;
 
 	/*
@@ -45,6 +47,84 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	const COMMERCIAL_BASE = COMMERCIAL_BASE_SHARE * COMMERCIAL_BUILD;
 	const COMMERCIAL_KWH = (COMMERCIAL_FULL_SHARE - COMMERCIAL_BASE_SHARE) * COMMERCIAL_BUILD /
 		COMMERCIAL_PAD.battery.capacity;
+
+	/*
+	 * Two economy settings (game-wide, default off, default on in free fly
+	 * practice via the `career · free-fly practice` preset):
+	 * the first lets a company launch while its purse is negative, the second
+	 * rolls each planet its own commercial rail. They are module flags like the
+	 * balance knobs, so `decodeLink` (gravity_game.js) applies them before
+	 * `resetGalaxy` seeds the rails and every test drives them through the same
+	 * setters the page uses.
+	 */
+	let negativeBalanceLaunch = false;
+	let randomCommercial = false;
+
+	/* stock rungs a standing commercial rail may be built at; rung 1 is the
+	 * `COMMERCIAL_PAD` every planet keeps today, rung 3 the top stock rail a
+	 * neutral operator runs. Each rung rents at `COMMERCIAL_BASE_SHARE` of its
+	 * own build price plus its own kWh rate, and never above
+	 * `COMMERCIAL_RENT_CAP` of it — so the rail you rent always costs less
+	 * than building that rail yourself, on the planet you stand on. */
+	const COMMERCIAL_TOP = 3;
+	const COMMERCIAL_RENT_CAP = 0.9;
+
+	function commercialBase(tier) {
+		return COMMERCIAL_BASE_SHARE * OrbitTech.CATAPULTS[tier - 1].buildCost;
+	}
+
+	function commercialKwh(tier) {
+		return (COMMERCIAL_FULL_SHARE - COMMERCIAL_BASE_SHARE) *
+			OrbitTech.CATAPULTS[tier - 1].buildCost / OrbitTech.BATTERIES[tier - 1].capacity;
+	}
+
+	/* what one shot of `energy` kWh on a rung-`tier` rail costs to rent */
+	function commercialPrice(tier, energy) {
+		const fee = commercialBase(tier) + commercialKwh(tier) * energy;
+		const cap = COMMERCIAL_RENT_CAP * OrbitTech.CATAPULTS[tier - 1].buildCost;
+		return fee < cap ? fee : cap;
+	}
+
+	/*
+	 * The commercial rail standing on `planet`, or null when the run keeps the
+	 * one neutral EMC-1 everywhere. The draw is one seeded hash per planet: a
+	 * rung from the stock ladder with its matching panel and battery, kept
+	 * fully charged and never upgraded (the record never drains). It is derived
+	 * from the seed, so a replay or a saved map re-derives the same rails
+	 * instead of storing them.
+	 */
+	function commercialPadRecord(seed, planet) {
+		if (!randomCommercial) return null;
+		const roll = OrbitWorld.hashBits(seed >>> 0, planet + 1, SALT_COMMERCIAL) / 4294967296;
+		const tier = 1 + Math.floor(roll * COMMERCIAL_TOP);
+		const battery = OrbitTech.BATTERIES[tier - 1];
+		return {
+			catapult: OrbitTech.CATAPULTS[tier - 1],
+			panel: OrbitTech.PANELS[tier - 1],
+			battery,
+			chargeKwh: battery.capacity,
+			reservedKwh: 0,
+			commTier: tier
+		};
+	}
+
+	function setNegativeBalanceLaunch(on) {
+		negativeBalanceLaunch = Boolean(on);
+		return negativeBalanceLaunch;
+	}
+
+	function negativeBalanceLaunchOn() {
+		return negativeBalanceLaunch;
+	}
+
+	function setRandomCommercial(on) {
+		randomCommercial = Boolean(on);
+		return randomCommercial;
+	}
+
+	function randomCommercialOn() {
+		return randomCommercial;
+	}
 
 	/* an uninhabited world has no infrastructure at all: this record stands in
 	 * for the missing pad so every reader of `padAt` sees `catapult === null`
@@ -112,11 +192,13 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 				new Float32Array(STATS_SAMPLES)  /* map standing */
 			]
 		};
-	for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
 			galaxy.period[p] = CAREER.turretMinSec + CAREER.turretSpanSec *
 				(OrbitWorld.hashBits(galaxy.seed, p, SALT_TURRET) / 4294967296);
 			galaxy.phase[p] = TAU * (OrbitWorld.hashBits(galaxy.seed,
 				p + OrbitWorld.DEFAULT_PLANETS, SALT_TURRET) / 4294967296);
+			/* the standing commercial rail, when the run rolls one per planet */
+			galaxy.commercialPads[p] = commercialPadRecord(galaxy.seed, p);
 		}
 	}
 
@@ -222,11 +304,19 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		}
 	}
 
-	/* a solo career has no galaxy: its own launchPads must still mirror padAt */
+	/* a solo career has no galaxy: its own launchPads must still mirror padAt.
+	 * Its commercial rails are the galaxy's standing ones — the run's seed draws
+	 * them — so a solo or restored career never falls back to one flat EMC-1. */
 	function syncCareerNetwork(career) {
 		if (career.galaxy) {
 			refreshNetwork(career.galaxy);
 			return;
+		}
+		if (!career.commercialPads) {
+			career.commercialPads = Array(OrbitWorld.PLANETS).fill(null);
+			for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+				career.commercialPads[p] = commercialPadRecord(career.seed, p);
+			}
 		}
 		for (let p = 0; p < OrbitWorld.PLANETS; p++) career.launchPads[p] = padAt(career, p);
 	}
@@ -242,7 +332,9 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		const pad = commercialPadAt(career, planet);
 		const shipMass = mass === undefined ? career.ship.mass : mass;
 		const energy = OrbitTech.launchEnergy(shipMass, pad.catapult, speed);
-		return price(career, COMMERCIAL_BASE + COMMERCIAL_KWH * energy);
+		/* a rolled rail prices its own rung; the stock neutral one, rung 1 */
+		return price(career, pad.commTier ? commercialPrice(pad.commTier, energy)
+			: COMMERCIAL_BASE + COMMERCIAL_KWH * energy);
 	}
 
 	/* the cheapest commercial shot there is — a dry starter ship at the minimum
@@ -426,9 +518,14 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		}
 		const fee = launchFee(career, planet, speed);
 		const cost = repaired ? fee + repairCost(career) : fee;
-		if (career.ledger.purse + 1e-9 < cost) {
+		/* `negative balance may launch` (a setting): the rail rents on credit,
+		 * so a plain launch has no purse gate at all and only the repair half
+		 * stays gated — a worn-out ship still needs cash in hand (`owed` null
+		 * means nothing to pay) */
+		const owed = negativeBalanceLaunch ? (repaired ? repairCost(career) : null) : cost;
+		if (owed !== null && career.ledger.purse + 1e-9 < owed) {
 			first = recordLaunchReason(out,
-				{ id: 'fee', need: cost, have: career.ledger.purse, repair: repaired }, firstOnly);
+				{ id: 'fee', need: owed, have: career.ledger.purse, repair: repaired }, firstOnly);
 			if (first) return first;
 		}
 		return out;
@@ -504,6 +601,8 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 
 	Object.assign(GravityGame, {
 		COMMERCIAL_BASE_SHARE, COMMERCIAL_FULL_SHARE, COMMERCIAL_BASE, COMMERCIAL_KWH, EMPTY_PAD, commercialFee, commercialMinFee, commercialPadAt,
+		COMMERCIAL_TOP, COMMERCIAL_RENT_CAP, commercialPrice, commercialPadRecord,
+		setNegativeBalanceLaunch, negativeBalanceLaunchOn, setRandomCommercial, randomCommercialOn,
 		createGalaxy, resetGalaxy, rivalSeed, turretPeriod, turretAngle, padAt, padOwner, claimOwner,
 		refreshNetwork, setCommercial, launchFee, exitCost, exitCostAt, careerCanFire, padLift,
 		railOwnerText, railText, launchBlock, railBlock, repairLaunchBlock, fragileBreaks,
@@ -512,6 +611,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	Object.assign(inner, {
 		createSportRecord, commercialPadAt, padAt, padOwner, setCommercial, claimOwner,
 		refreshNetwork, syncCareerNetwork, commercialFee, launchFee, fragileBreaks, padLift,
-		returnLandingVisits, returnLandingVisit
+		returnLandingVisits, returnLandingVisit,
+		negativeBalanceLaunchOn, randomCommercialOn
 	});
 });

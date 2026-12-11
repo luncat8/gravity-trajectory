@@ -89,6 +89,9 @@ function refreshGameUi() {
 	if (expHarvestEl) expHarvestEl.disabled = experimentLock || !career;
 	/* buying ships is a live-career choice: locked mid-flight like the rest */
 	if (expFleetEl) expFleetEl.disabled = experimentLock || !career;
+	/* the credit rule is read live; the rail roll only matters at a start */
+	if (expNegativeEl) expNegativeEl.disabled = experimentLock || !career;
+	if (expRandomCommercialEl) expRandomCommercialEl.disabled = experimentLock || !career;
 	if (expExplorerEl) {
 		const forceAdv = game.on && game.rule === RULE_CAREER_ADV;
 		expExplorerEl.disabled = experimentLock || !career || forceAdv;

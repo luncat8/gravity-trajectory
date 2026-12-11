@@ -272,9 +272,13 @@ const STATS_SAMPLES = 256;
 				? (game.obsDt === false ? '&od=0' : '')
 				: (game.obsDt === true ? '&od=1' : ''))
 			: '';
+		/* both economy settings default off, so only their on state is written */
+		const economyPart = isCareer
+			? (game.negativeBalance ? '&nb=1' : '') + (game.randomCommercial ? '&rc=1' : '')
+			: '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
 			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
-			atmosPart + obsDtPart +
+			atmosPart + obsDtPart + economyPart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
@@ -395,6 +399,15 @@ const STATS_SAMPLES = 256;
 		const obsDtText = params.get('od');
 		if (obsDtText !== null && obsDtText !== '1' && obsDtText !== '0') return null;
 		const obsDt = obsDtText === null ? rule.name === RULE_CAREER_ADV : obsDtText === '1';
+		/* two economy settings, career rules only: `nb` lets a negative purse
+		 * launch, `rc` rolls each planet its own commercial rail */
+		const debtText = params.get('nb');
+		if (debtText !== null && debtText !== '1' && debtText !== '0') return null;
+		const negativeBalance = debtText === null ? false : debtText === '1';
+		const railText = params.get('rc');
+		if (railText !== null && railText !== '1' && railText !== '0') return null;
+		const randomCommercial = railText === null ? false : railText === '1';
+		if (!rule.career && (negativeBalance || randomCommercial)) return null;
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
 		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
@@ -425,6 +438,7 @@ const STATS_SAMPLES = 256;
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,
 			giftAll: giftAll, giftBot: giftBot, giftHuman: giftHuman,
 			auction: auction, fog: fog, atmos: atmos, obsDt: obsDt,
+			negativeBalance: negativeBalance, randomCommercial: randomCommercial,
 			shots: shots, end: end, length: length };
 	}
 

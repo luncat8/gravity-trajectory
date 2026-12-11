@@ -162,6 +162,8 @@ const expPayEl = $('expPay');
 const expPayLabelEl = $('expPayLabel');
 const expHarvestEl = $('expHarvest');
 const expFleetEl = $('expFleet');
+const expNegativeEl = $('expNegative');
+const expRandomCommercialEl = $('expRandomCommercial');
 const expExplorerEl = $('expExplorer');
 const expAuctionEl = $('expAuction');
 const expFogEl = $('expFog');
@@ -685,6 +687,41 @@ function syncFleetCheckbox() {
 	if (expFleetEl && game.career) game.career.fleetUnlocked = expFleetEl.checked;
 }
 
+/* The credit rule is pure input to the launch gate: no restart needed, the
+ * next aim, launch button and scan read the new answer. */
+function onNegativeBalanceChange() {
+	if (careerInputLocked()) {
+		if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
+		return;
+	}
+	GravityGame.setNegativeBalanceLaunch(Boolean(expNegativeEl && expNegativeEl.checked));
+	saveSetting('negativeBalance', GravityGame.negativeBalanceLaunchOn());
+	syncSeedUrl();
+	refreshPresetUi();
+	fieldChanged();
+	hudAt = -Infinity;
+}
+
+/* The rails are seeded with the world, so a change restarts the run like the
+ * atmosphere toggle — a mid-flight swap would give one planet two rails. */
+function onRandomCommercialChange() {
+	if (careerInputLocked() || replay.on) {
+		if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
+		return;
+	}
+	const want = Boolean(expRandomCommercialEl && expRandomCommercialEl.checked);
+	if (want === GravityGame.randomCommercialOn()) return;
+	GravityGame.setRandomCommercial(want);
+	saveSetting('randomCommercial', want);
+	if (game.on && careerRule()) {
+		cancelCareerPlanning();
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	} else {
+		syncSeedUrl();
+	}
+	refreshPresetUi();
+}
+
 if (permanentCorruptionEl) {
 	permanentCorruptionEl.addEventListener('change', () => {
 		if (careerInputLocked()) return;
@@ -729,6 +766,8 @@ if (expRotEl) expRotEl.addEventListener('input', onRotInput);
 if (expPayEl) expPayEl.addEventListener('input', onPayInput);
 if (expHarvestEl) expHarvestEl.addEventListener('change', onHarvestChange);
 if (expFleetEl) expFleetEl.addEventListener('change', onFleetChange);
+if (expNegativeEl) expNegativeEl.addEventListener('change', onNegativeBalanceChange);
+if (expRandomCommercialEl) expRandomCommercialEl.addEventListener('change', onRandomCommercialChange);
 if (expExplorerEl) expExplorerEl.addEventListener('change', onExplorerRosterChange);
 if (expAuctionEl) expAuctionEl.addEventListener('change', onAuctionToggleChange);
 if (expFogEl) expFogEl.addEventListener('change', onFogToggleChange);
