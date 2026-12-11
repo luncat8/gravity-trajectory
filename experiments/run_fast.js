@@ -58,6 +58,7 @@ const FAST = [
 	['launch_reason_test.js', 0.2],
 	['economy_laws_test.js', 0.8],
 	['free_fly_laws_test.js', 1],
+	['atmos_escape_test.js', 8],
 	['comms_facts_test.js', 0.4],
 	['comms_topics_test.js', 0.4],
 	['comms_call_test.js', 1],

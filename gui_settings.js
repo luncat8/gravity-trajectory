@@ -82,7 +82,11 @@ const SETTINGS_MAX_PLAYERS = GravityBot.MAX_RIVALS + 1;
 
 const SETTINGS_DEFS = {
 	/* gameplay & world settings (saved to localStorage; essential subset synced to URL) */
-	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, RULE_CAREER, RULE_CAREER_ADV, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
+	/* `freefly` is a stored mode of its own (the practice radio writes it): the
+	 * run it starts is the career rule with the profile on, but the remembered
+	 * `mode` has to name the practice or a plain-open reload falls back to the
+	 * plain career (or the lab) with the panel closed */
+	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, MODE_FREEFLY, RULE_CAREER, RULE_CAREER_ADV, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
 	periodic: boolField('gravity.periodic', false),
 	source: {
 		storageKey: 'gravity.source',
@@ -415,7 +419,10 @@ function replaceBrowserUrl(url) {
 function buildShareUrl(keepReplay = false, cleanParams = false) {
 	const params = cleanParams ? new URLSearchParams() : new URLSearchParams(location.search);
 	params.set('seed', String(game.on ? game.seed : tradeSim.seed));
-	params.set('mode', game.on ? game.rule : PLAY_LAB);
+	/* a running free fly practice writes its own mode: `mode=career` under an
+	 * `ff=1` profile reads as the plain career to anyone editing the address */
+	params.set('mode', !game.on ? PLAY_LAB
+		: (game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule));
 	params.set('universe', String(universeParam()));
 	params.delete('game');
 	params.delete('rule');
@@ -564,6 +571,13 @@ function copyCurrentSettingsUrl() {
 /* Single-pass gameplay state transition used by presets, factory reset and plain-open restore. */
 function applyGameplaySettings(values, options = {}) {
 	const target = Object.assign(gameplayDefaultsObj(), values);
+	/* a stored `freefly` mode is the practice profile: the run underneath is
+	 * the career rule, the profile is what the radio and the panel show */
+	const practiceMode = target.mode === MODE_FREEFLY;
+	if (practiceMode) {
+		target.mode = RULE_CAREER;
+		target.freeFly = true;
+	}
 	if (target.mode === RULE_ROUTE && target.periodic) target.periodic = false;
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
@@ -683,7 +697,13 @@ function applyGameplaySettings(values, options = {}) {
 	} finally {
 		applyingSettings = prevApplying;
 	}
-	if (options.persist) saveGameplaySettings(target);
+	if (options.persist) {
+		saveGameplaySettings(target);
+		/* the remembered mode names the practice, not the career rule under it:
+		 * `saveGameplaySettings` writes the rule it started, so a preset that
+		 * carries the profile has to put the practice back on top */
+		if (practiceMode) saveSetting('mode', MODE_FREEFLY, true);
+	}
 	if (!options.skipUrl) syncSeedUrl();
 	refreshPresetUi();
 }
@@ -693,6 +713,7 @@ function applyGameplaySettings(values, options = {}) {
 function primeStoredGameplay() {
 	if (!hasAnyStoredGameplay()) return;
 	const stored = readStoredGameplayObj();
+	if (stored.mode === MODE_FREEFLY) stored.mode = RULE_CAREER;
 	if (stored.mode === RULE_ROUTE && stored.periodic) stored.mode = PLAY_LAB;
 	const prevApplying = applyingSettings;
 	applyingSettings = true;

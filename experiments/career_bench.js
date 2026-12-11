@@ -75,7 +75,8 @@ check('rail force caps speed even with a huge battery; efficiency cuts energy', 
 
 check('impulse delta-v needs engine + fuel, grows with fuel', () => {
 	const dv = OrbitTech.impulseDeltaV(1000, OrbitTech.ENGINES[1], 20);
-	assert.ok(dv > 0 && dv < 200, 'dv ' + dv);
+	/* IMP-2's 1200 s exhaust speed: 1 t of fuel on a 20 t ship is ≈ 574 px/s */
+	assert.ok(dv > 0 && dv < 800, 'dv ' + dv);
 	assert.ok(OrbitTech.impulseDeltaV(2000, OrbitTech.ENGINES[1], 20) > dv);
 	assert.strictEqual(OrbitTech.impulseDeltaV(0, OrbitTech.ENGINES[1], 20), 0);
 	assert.strictEqual(OrbitTech.impulseDeltaV(10, null, 20), 0);
@@ -920,8 +921,18 @@ check('impulse fuel & Δv: inverse, multi-burn telescoping, and thrust vs tank b
 
 	const ship31 = { hold: HOLD[0], engine: imp3, tank: ft1, obs: OrbitTech.OBS[1], fuelKg: ft1.fuelCap };
 	const mass31 = OrbitTech.shipMass(ship31, 0);
-	assert.ok(Math.abs(OrbitTech.burnLimit(ft1.fuelCap, imp3, mass31) -
-		OrbitTech.shipDeltaV(ship31, 0)) < 1e-12, 'IMP-3 on FT-1 is fuel-capped');
+	/* the burn cap is always the lesser of what the tank holds and what the
+	 * thrust can deliver in BURN_SEC: IMP-3 at 48 kN is thrust-capped on a
+	 * stock tank (its 1800 s exhaust speed would spend the tank first), while
+	 * the small IMP-1 stays fuel-capped on the same FT-1 */
+	const cap31 = OrbitTech.burnLimit(ft1.fuelCap, imp3, mass31);
+	assert.ok(Math.abs(cap31 - OrbitTech.burnMaxDeltaV(imp3, mass31, ft1.fuelCap)) < 1e-12,
+		'IMP-3 on FT-1 is thrust-capped');
+	assert.ok(cap31 < OrbitTech.shipDeltaV(ship31, 0), 'and its tank holds more than one burn');
+	const ship11 = { hold: HOLD[0], engine: imp1, tank: ft1, obs: OrbitTech.OBS[1], fuelKg: ft1.fuelCap };
+	const mass11 = OrbitTech.shipMass(ship11, 0);
+	assert.ok(Math.abs(OrbitTech.burnLimit(ft1.fuelCap, imp1, mass11) -
+		OrbitTech.shipDeltaV(ship11, 0)) < 1e-12, 'IMP-1 on FT-1 is fuel-capped');
 
 	/* three sequential burns draining FT-3 telescope to the exact full-tank Δv */
 	let fuel = ft3.fuelCap;
@@ -1284,7 +1295,13 @@ check('hull distance: default slider fees match the exact normalized distances',
 	assert.strictEqual(engine.frontier, 0, 'the engine default is inside the researched range');
 	assert.ok(Math.abs(engine.cost - (OrbitScience.BASE_PRICE.engine + rate('engine') * ed) * OrbitScience.meritFactor('engine', [26, 1.8])) < 1e-9,
 		'engine fee ' + engine.cost);
-	assert.ok(OrbitScience.previewHull(h, 'engine', [26, 1.75]).inside, '(26, 1.75) lies on the IMP-1/IMP-3 chord');
+	/* a point on the IMP-1/IMP-3 chord is a recombination of the two: read the
+	 * chord off the table, so the ladder may be rebalanced */
+	const chordMass = OrbitTech.ENGINES[0].mass + (26 - OrbitTech.ENGINES[0].thrust) *
+		(OrbitTech.ENGINES[2].mass - OrbitTech.ENGINES[0].mass) /
+		(OrbitTech.ENGINES[2].thrust - OrbitTech.ENGINES[0].thrust);
+	assert.ok(OrbitScience.previewHull(h, 'engine', [26, chordMass]).inside,
+		'(26, ' + chordMass.toFixed(3) + ') lies on the IMP-1/IMP-3 chord');
 	assert.ok(OrbitScience.previewHull(h, 'catapult', [100, 0.74]).inside, '(100, 0.74) is inside the EMC hull');
 	const cat = OrbitScience.previewHull(h, 'catapult', [100, 0.76]);
 	const cd = exactDist('catapult', [100, 0.76]);
@@ -1300,7 +1317,8 @@ check('hull distance: default slider fees match the exact normalized distances',
 check('frontier: researched range is the hull min/max per axis', () => {
 	const h = techHull();
 	assert.deepStrictEqual(OrbitScience.rangeHull(h, 'engine').min, [12, 1]);
-	assert.deepStrictEqual(OrbitScience.rangeHull(h, 'engine').max, [40, 2.5]);
+	assert.deepStrictEqual(OrbitScience.rangeHull(h, 'engine').max,
+		[OrbitTech.ENGINES[2].thrust, OrbitTech.ENGINES[2].mass]);
 	assert.deepStrictEqual(OrbitScience.rangeHull(h, 'catapult').min, [15, 0.62]);
 	assert.deepStrictEqual(OrbitScience.rangeHull(h, 'catapult').max, [180, 0.88]);
 	assert.strictEqual(OrbitScience.rangeHull(h, 'ghost'), null);
@@ -1553,8 +1571,12 @@ check('directional hull distance: seeded random 2-D sets agree with asymmetric b
 
 check('frontier: inside the hull or an unconfigured family keeps the plain fee', () => {
 	const h = techHull();
-	const recomb = OrbitScience.previewHull(h, 'engine', [26, 1.75]);
-	assert.ok(recomb.inside && recomb.frontier === 0 && recomb.cost === OrbitScience.BASE_PRICE.engine * OrbitScience.meritFactor('engine', [26, 1.75]));
+	const chordMass = OrbitTech.ENGINES[0].mass + (26 - OrbitTech.ENGINES[0].thrust) *
+		(OrbitTech.ENGINES[2].mass - OrbitTech.ENGINES[0].mass) /
+		(OrbitTech.ENGINES[2].thrust - OrbitTech.ENGINES[0].thrust);
+	const recomb = OrbitScience.previewHull(h, 'engine', [26, chordMass]);
+	assert.ok(recomb.inside && recomb.frontier === 0 &&
+		recomb.cost === OrbitScience.BASE_PRICE.engine * OrbitScience.meritFactor('engine', [26, chordMass]));
 	const raw = OrbitScience.createHull();
 	OrbitScience.acceptHull(raw, 'f', [0, 0], 'a');
 	OrbitScience.acceptHull(raw, 'f', [10, 0], 'b');
@@ -1625,12 +1647,14 @@ check('prototypes: research unlocks a rung-placed engine record with career-wide
 	assert.ok(proto, 'engine prototype unlocked');
 	assert.strictEqual(proto.thrust, 26);
 	assert.strictEqual(proto.mass, 1.8);
-	/* 26 kN sits 2/16 of the way from IMP-2 to IMP-3: rung 2.13 orders the shop and reads isp;
-	 * the build cost is the spec's own share of its research from the origin */
-	assert.strictEqual(proto.tier, 2.13);
-	assert.strictEqual(proto.isp, 295.2);
+	/* 26 kN sits 14/20 of the way from IMP-1 to IMP-2: rung 1.7 orders the shop
+	 * and reads isp; the build cost is the spec's own share of its research from
+	 * the origin, so it lands between the two rungs in spend too */
+	assert.strictEqual(proto.tier, 1.7);
+	assert.strictEqual(proto.isp, 918);
 	assert.strictEqual(proto.buildCost, OrbitScience.buildCostOf('engine', [26, 1.8]));
-	assert.ok(proto.buildCost > OrbitTech.ENGINES[1].buildCost, 'between IMP-2 and IMP-3 in spend too');
+	assert.ok(proto.buildCost > OrbitTech.ENGINES[0].buildCost &&
+		proto.buildCost < OrbitTech.ENGINES[1].buildCost, 'between IMP-1 and IMP-2 in spend too');
 	assert.ok(career.owned.R1, 'the unlocked prototype is owned');
 	assert.strictEqual(GravityGame.prototypesOf(career, 'engine').length, 1);
 	assert.strictEqual(GravityGame.prototypeById(career, 'catapult', 'R1'), null);
@@ -1800,9 +1824,10 @@ check('battery science: seeded BAT-1..BAT-5 range, leak direction, and a pad-wid
 	const small = GravityGame.researchPreview(career, 'battery', [1, 0.0006]);
 	assert.ok(big.cost > small.cost, 'a bigger battery costs more than a smaller one');
 	/* sub-rung prototypes clamp the ordinal to RUNG_MIN (0.5); the price stays the spec's own, in cents */
-	const tinyEngine = OrbitTech.engineRecord('R-tiny', 4, 3.5);
+	/* below the ladder's own floor: 0 kN extrapolates under rung 0.5 */
+	const tinyEngine = OrbitTech.engineRecord('R-tiny', 0, 3.5);
 	assert.strictEqual(tinyEngine.tier, 0.5);
-	assert.strictEqual(tinyEngine.buildCost, OrbitScience.buildCostOf('engine', [4, 3.5]));
+	assert.strictEqual(tinyEngine.buildCost, OrbitScience.buildCostOf('engine', [0, 3.5]));
 	assert.ok(tinyEngine.isp >= 100);
 	const tinyBat = OrbitTech.batteryRecord('R-tiny', 0.1, 0.0012);
 	assert.strictEqual(tinyBat.tier, 0.5);

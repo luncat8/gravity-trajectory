@@ -97,10 +97,19 @@
 		{ id: 'HOLD-24', tier: 2, capacity: 24, emptyMass: 4.0 }
 	];
 
+	/* the ladder is the escape ladder (0.8.24 gas): IMP-1 stays the space
+	 * engine — the aiming nudge of a shot in open field, and the `maxdist-imp`
+	 * sport's single burn — while IMP-2 and IMP-3 are the gas engines. A gas
+	 * giant's disc sits deep in its own well (a seeded practice giant wants
+	 * 20-90 px/s to leave from its inner half), so the upper rungs buy exhaust
+	 * speed in the same order as the rails' launch speeds: one full tank is a
+	 * climb out of the air, and IMP-1's drop in the ocean is the point of the
+	 * rung. `thrust` also sets the per-burn cap (see burnLimit); `isp` sets how
+	 * far a tank's kg go */
 	const ENGINES = [
 		{ id: 'IMP-1', tier: 1, thrust: 12, isp: 260, mass: 1.0 },
-		{ id: 'IMP-2', tier: 2, thrust: 24, isp: 290, mass: 1.6 },
-		{ id: 'IMP-3', tier: 3, thrust: 40, isp: 330, mass: 2.5 }
+		{ id: 'IMP-2', tier: 2, thrust: 32, isp: 1200, mass: 1.6 },
+		{ id: 'IMP-3', tier: 3, thrust: 48, isp: 2000, mass: 2.5 }
 	];
 
 	const TANKS = [

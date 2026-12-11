@@ -109,6 +109,78 @@ check('an ff=1 link boots the practice', () => {
 	assert.strictEqual(get(linked, 'document.getElementById("modeFreeFly").checked'), true);
 });
 
+/* --- 3b. the practice is the remembered mode ---------------------------- */
+
+/* the profile outlives the page: the radio writes `freefly` as the mode, so a
+ * plain open (no address) comes back on the practice, not on the lab or on a
+ * plain career */
+const remembered = {};
+
+check('the radio remembers the practice as the mode', () => {
+	const page = loadPage({ search: '', storage: remembered });
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.freeFly'), false, 'a plain open starts outside it');
+	page.choose('modeFreeFly');
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.freeFly'), true);
+	assert.strictEqual(remembered['gravity.lastMode'], 'freefly', 'the mode is the practice');
+	assert.ok(get(page, 'buildShareUrl(false, false)').includes('mode=freefly'),
+		'the address names it too');
+});
+
+check('a plain open after the practice comes back on it', () => {
+	const page = loadPage({ search: '', storage: remembered });
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.on'), true, 'the run restarts');
+	assert.strictEqual(get(page, 'game.freeFly'), true, 'the profile is on');
+	assert.strictEqual(get(page, 'game.rule'), 'career', 'on the career rule underneath');
+	assert.strictEqual(get(page, 'document.getElementById("modeFreeFly").checked'), true);
+	assert.strictEqual(get(page, 'document.getElementById("freeflyPanel").hidden'), false,
+		'the panel is open');
+});
+
+check('the lab drops the practice on the way out', () => {
+	const page = loadPage({ search: '', storage: remembered });
+	page.runFrames(2, 16);
+	page.choose('modeLab');
+	page.runFrames(2, 16);
+	assert.strictEqual(remembered['gravity.lastMode'], 'lab');
+	assert.strictEqual(get(page, 'game.freeFly'), false, 'the profile goes with the run');
+	assert.strictEqual(get(page, 'document.getElementById("freeflyPanel").hidden'), true,
+		'the panel closes in the lab');
+	const after = loadPage({ search: '', storage: remembered });
+	after.runFrames(2, 16);
+	assert.strictEqual(get(after, 'game.on'), false, 'a plain open stays in the lab');
+	assert.strictEqual(get(after, 'game.freeFly'), false);
+});
+
+check('mode=freefly alone boots the practice', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=7', storage: {} });
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.on'), true);
+	assert.strictEqual(get(page, 'game.rule'), 'career');
+	assert.strictEqual(get(page, 'game.freeFly'), true, 'the mode carries the profile');
+	assert.strictEqual(get(page, 'bot.count'), 0, 'one company');
+});
+
+check('the live knobs ride the address and come back', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=7', storage: {} });
+	page.runFrames(2, 16);
+	page.setValue('ffAtmosD', 1.7);
+	page.toggle('ffAllAtmos');
+	page.toggle('ffStars');
+	const url = get(page, 'location.search');
+	assert.ok(url.includes('fad=1.7'), 'the density · ' + url);
+	assert.ok(url.includes('faa=0'), 'the wide sky off · ' + url);
+	assert.ok(url.includes('fst=0'), 'the stars off · ' + url);
+	const back = loadPage({ search: url, storage: {} });
+	back.runFrames(2, 16);
+	assert.strictEqual(get(back, 'practiceAtmosDensity'), 1.7);
+	assert.strictEqual(get(back, 'practiceAllAtmos'), false);
+	assert.strictEqual(get(back, 'practiceStars'), false);
+	assert.strictEqual(get(back, 'document.getElementById("ffAtmosD").value'), '1.7');
+});
+
 check('the preset carries the practice', () => {
 	const preset = get(linked, `PRESETS.find(p => p.id === 'career-freefly').values`);
 	assert.strictEqual(preset.freeFly, true, 'the preset opens the profile');
@@ -368,7 +440,7 @@ check('a gas pass reads density and the scoop state', () => {
 		updateFlightGas(cargoSim, ship, true);
 		return document.getElementById('flightGas').textContent;
 	})()`);
-	assert.strictEqual(text, '50 % · scoop · 7.0 kg/s', 'the live row · ' + text);
+	assert.strictEqual(text, '50 % · scoop · 28.0 kg/s', 'the live row · ' + text);
 	const brake = get(env, `(() => {
 		cargoSim._gasDescending = false;
 		updateFlightGas(cargoSim, game.career.ship, true);

@@ -192,7 +192,9 @@ function onPracticeAtmosDensityInput() {
 		if (ffAtmosDEl) ffAtmosDEl.value = String(practiceAtmosDensity);
 		return;
 	}
-	setPracticeAtmosDensity(Number(ffAtmosDEl.value));
+	/* the density is a live knob but it still changes the field a link
+	 * forks: the address follows every edit, not only a rebuild */
+	if (setPracticeAtmosDensity(Number(ffAtmosDEl.value))) syncSeedUrl();
 }
 
 function onPracticeAtmosRadiusInput() {
@@ -270,7 +272,7 @@ function onPracticeAllAtmosChange() {
 		if (ffAllAtmosEl) ffAllAtmosEl.checked = practiceAllAtmos;
 		return;
 	}
-	setPracticeAllAtmos(Boolean(ffAllAtmosEl && ffAllAtmosEl.checked));
+	if (setPracticeAllAtmos(Boolean(ffAllAtmosEl && ffAllAtmosEl.checked))) syncSeedUrl();
 }
 
 function onPracticeStarsChange() {
@@ -283,6 +285,7 @@ function onPracticeStarsChange() {
 	saveSetting('ffStars', practiceStars);
 	/* paint only: the starfield never enters the sim, so it is live */
 	if (scene.setStars) scene.setStars(practiceStars);
+	syncSeedUrl();
 }
 
 /* ↺ new field: the same seed, a fresh run of it (a restart, not a new world) */

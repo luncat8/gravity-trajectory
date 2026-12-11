@@ -155,7 +155,9 @@ for (const kind of KINDS) {
 
 /* the recorded probe numbers: defaults and the worse-is-cheaper sweeps */
 const PROBE = [
-	['engine', [26, 1.8], 1.277], ['catapult', [100, 0.76], 1.632],
+	/* the default engine slider point (26 kN) sits under IMP-2 now, which is the
+	 * merit par, so it prices below the base fee */
+	['engine', [26, 1.8], 1.164], ['catapult', [100, 0.76], 1.632],
 	['tank', [100, 1], 0.648], ['battery', [6, 0.0005], 0.742]
 ];
 for (const [family, params, fee] of PROBE) {

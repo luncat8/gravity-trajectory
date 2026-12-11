@@ -1009,9 +1009,17 @@ function setPlayMode(next) {
 	if (next === PLAY_LAB) {
 		if (game.on) stopGame();
 		cancelCareerPlanning();
+		/* the lab closes the practice too: leaving the profile on would reopen
+		 * the panel and restart the practice at the next plain open */
+		if (game.freeFly) {
+			game.freeFly = false;
+			GravityGame.setFreeFly(false);
+			saveSetting('freeFly', false);
+		}
 		saveSetting('mode', PLAY_LAB);
 		updateRuleHelp(PLAY_LAB);
 		syncModeRadios();
+		refreshGameUi();
 		refreshPresetUi();
 		return;
 	}
@@ -1111,7 +1119,9 @@ function setFreeFlyMode(on) {
 		syncBotRadios();
 	}
 	cancelCareerPlanning();
-	saveSetting('mode', RULE_CAREER);
+	/* the remembered mode names the practice, not the career rule under it:
+	 * a plain-open reload reads `freefly` back as this profile */
+	saveSetting('mode', want ? MODE_FREEFLY : RULE_CAREER);
 	updateRuleHelp(want ? MODE_FREEFLY : RULE_CAREER);
 	startGame(game.on ? game.seed : tradeSim.seed, game.on ? game.fixedRate : false, RULE_CAREER);
 	refreshPresetUi();

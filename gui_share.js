@@ -396,7 +396,11 @@ function loadSearchParams() {
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
-	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
+	/* `mode=freefly` is the practice written as a mode (the radio and the
+	 * stored setting use it): the rule underneath is the career, and the
+	 * profile arrives with it even when `ff` is missing */
+	const freeFlyParam = modeParam === MODE_FREEFLY;
+	const modeRule = freeFlyParam ? RULE_CAREER : (modeParam && RULES[modeParam] ? modeParam : null);
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('nb') ||
 		params.has('rc') || params.has('ff') || params.has('af') ||
 		params.has('far') || params.has('fad') || params.has('fgw') ||
@@ -544,7 +548,7 @@ function loadSearchParams() {
 	/* the practice profile, before the run starts its one company; its panel
 	 * keys only mean something inside a practice, so a half-carrying link is
 	 * read whole or refused above */
-	game.freeFly = isCareerUrl && ffFlag;
+	game.freeFly = isCareerUrl && (ffFlag || freeFlyParam);
 	GravityGame.setFreeFly(game.freeFly);
 	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
 		ffPanel.stars, false, ffPanel.allAtmos);

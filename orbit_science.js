@@ -47,7 +47,8 @@
 	 * cheaper — not merely not dearer, as the flat easy direction was. */
 	var MERIT = {
 		engine: [
-			{ par: 24, per2: 1.25 },                          // thrust kN
+			/* par is the middle rung (IMP-2), so it follows the engine table */
+			{ par: 32, per2: 1.25 },                          // thrust kN
 			{ par: 1.6, lower: true, per2: 1.50 }             // mass t
 		],
 		catapult: [
