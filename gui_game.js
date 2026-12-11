@@ -166,10 +166,16 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	GravityGame.setSpecialPlanets(!practice);
 	/* the practice runs the plain seeded field (0.8.22 §4): no roster-derived
 	 * lone stars, empty worlds or gas atmospheres — the practice panel's own
-	 * gas-world slider is what gives a practice its atmospheres */
+	 * gas-world slider is what gives a practice its atmospheres, and the
+	 * atmosphere rule is on because the gas is the subject (§3.1) */
 	if (practice && game.explorerRoster) {
 		game.explorerRoster = false;
 		if (expExplorerEl) expExplorerEl.checked = false;
+	}
+	if (practice && !game.atmos) {
+		game.atmos = true;
+		GravityGame.setAtmosphereRule(true);
+		if (expAtmosEl) expAtmosEl.checked = true;
 	}
 	/* both ladders share their rungs, but a rung means a different pace in each:
 	 * a mode switch returns to the pace that mode is balanced at */
@@ -243,8 +249,15 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 		 * lone stars, 50% empty worlds, and gas atmospheres before `settle()`
 		 * advances `t = 0 → 420`, retiring both stars and empty worlds from
 		 * `OrbitSim` trade while keeping natural planet gravity. Classic
-		 * `career` derives the historical tail-empty heavy worlds. */
-		if (careerAdvRule() || game.explorerRoster) {
+		 * `career` derives the historical tail-empty heavy worlds. A practice
+		 * is a plain field: settled worlds only, and its own gas roster from
+		 * the panel (0.8.22 §6). */
+		if (practiceRun()) {
+			GravityGame.deriveEmptyWorlds(game.market, planetMask, planetCount, tradeSim.world);
+			GravityGame.derivePracticeGas(game.market, planetMask, tradeSim.world,
+				practiceFieldGasWorlds());
+			tradeSim.setEmptyMask(game.market.empty, game.market.heavy);
+		} else if (careerAdvRule() || game.explorerRoster) {
 			GravityGame.deriveExplorerWorlds(game.market, planetMask, tradeSim.world);
 			tradeSim.setEmptyMask(game.market.nonTrade, game.market.nonTrade);
 			if (scene.setStarMask) scene.setStarMask(game.market.star);
@@ -370,6 +383,7 @@ function startCareerRun(seed) {
  * galaxy keeps no seats, so the career history is not recorded either. */
 function startFreeFlyRun(seed) {
 	game.galaxy.mapSeats = null;
+	applyPracticePanel();
 	GravityGame.startFreeFly(game.career, cargoSim, seed, tradeSim, game.galaxy);
 	finishCareerStart(seed);
 }
@@ -498,7 +512,7 @@ function syncFogMasks() {
 	}
 	const mask = new Uint8Array(PLANETS);
 	const str = new Float64Array(PLANETS);
-	const atmosR = GravityGame.atmosphereRadii(game.market, tradeSim);
+	const atmosR = worldAtmosphereRadii();
 	const knownAtmosR = atmosR ? new Float64Array(PLANETS) : null;
 	let knownGas = false;
 	for (let i = 0; i < PLANETS; i++) {
@@ -539,7 +553,8 @@ function syncFogViewSim() {
 	fogViewSim.setAtmosphere(fogAtmosphereR);
 	setFogPredictionField(fogViewSim);
 	fogViewSim.setScales(cargoSim.gravityScale, cargoSim.forceScale);
-	fogViewSim.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile);
+	fogViewSim.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile,
+		cargoSim.atmosDensity);
 	fogViewSim.aimMask = fogPredMask;
 	fogViewSim.fieldT = cargoSim.fieldT;
 	fogViewSim.fieldRate = cargoSim.fieldRate;
@@ -680,7 +695,7 @@ function predictFoggedFlight(sim, angle, dv, budgetMs, burn) {
 	prediction.predX = sim.predX;
 	prediction.predY = sim.predY;
 	prediction.setScales(sim.gravityScale, sim.forceScale);
-	prediction.setCollector(sim.collector, sim.atmosDrag, sim.atmosProfile);
+	prediction.setCollector(sim.collector, sim.atmosDrag, sim.atmosProfile, sim.atmosDensity);
 	prediction.ship = sim.ship;
 	prediction.aimMask = fogPredMask;
 	prediction.fieldT = sim.fieldT;
@@ -736,7 +751,7 @@ function finishCareerStart(seed) {
 	pinCareerStrengths();
 	bot.setPlanetMask(planetMask, planetCount);
 	/* gas atmospheres (0.8.21 §5): every bot-owned sim shares the run's radii */
-	bot.setAtmosphere(GravityGame.atmosphereRadii(game.market, tradeSim));
+	bot.setAtmosphere(worldAtmosphereRadii());
 	/* YOU as a bot: the page keeps the ship, the bot plans and shops for it */
 	bot.attachCareerPlayer(game.career, cargoSim);
 	/* the bought fleet (0.7.45): an empty alias on a fresh company, and the
@@ -1076,6 +1091,14 @@ function setFreeFlyMode(on) {
 	}
 	game.freeFly = want;
 	saveSetting('freeFly', want);
+	/* the atmosphere rule is the practice's subject (0.8.22 §3.1), so opening
+	 * the profile opens it; a plain career keeps the remembered toggle */
+	if (want && !game.atmos) {
+		game.atmos = true;
+		GravityGame.setAtmosphereRule(true);
+		if (expAtmosEl) expAtmosEl.checked = true;
+		saveSetting('atmos', true);
+	}
 	if (want) {
 		game.bot = BOT_OFF;
 		saveSetting('bot', BOT_OFF);
@@ -1884,6 +1907,10 @@ function endGameFlight() {
 		else if (career.competitions > competitions) careerPhoto('sport');
 		/* the shop follows the ship again after every landing / stranding */
 		careerFollow = true;
+		/* a geometry knob set in flight waited for exactly this landing
+		 * (0.8.22 §6): a landed practice now rebuilds the field the panel
+		 * describes, so the next shot flies the discs the panel shows */
+		if (practiceRun() && practiceFieldSync()) refreshPracticePanelUi();
 		/* default: freeze the world clock at flight end (rivals too) so
 		 * the next shot can be aimed in peace; the setting can turn it off */
 		if (pauseOnLanding && !replay.on && !careerActionReplay.active && !slotIsBot(0)) setCareerPaused(true, 0);

@@ -404,6 +404,8 @@ let burnCeiling = 0;
 let savedBurnArmed = false;
 let savedBurnAngle = 0;
 let savedBurnDv = 0;
+/* the practice's `alt`+drag impulse holds the clock for the aim (0.8.22 §6) */
+let altBurnHeld = false;
 let blockedPlanet = -1;
 let blockedUntil = -Infinity;
 let blockedKind = 0;
@@ -776,6 +778,12 @@ if (expAuctionEl) expAuctionEl.addEventListener('change', onAuctionToggleChange)
 if (expFogEl) expFogEl.addEventListener('change', onFogToggleChange);
 if (expAtmosEl) expAtmosEl.addEventListener('change', onAtmosToggleChange);
 if (expAtmosDragEl) expAtmosDragEl.addEventListener('input', onAtmosDragInput);
+if (ffAtmosREl) ffAtmosREl.addEventListener('input', onPracticeAtmosRadiusInput);
+if (ffAtmosDEl) ffAtmosDEl.addEventListener('input', onPracticeAtmosDensityInput);
+if (ffGasWorldsEl) ffGasWorldsEl.addEventListener('input', onPracticeGasWorldsInput);
+if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
+if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
+if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);
 if (expObsDtEl) expObsDtEl.addEventListener('change', onObsDtToggleChange);
 if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);

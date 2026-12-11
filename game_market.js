@@ -244,6 +244,46 @@
 		return market;
 	}
 
+	/* The practice's own gas roster (0.8.22 §6): the plain career field derives
+	 * no gas at all (its roster is off), so the practice panel's `gas worlds`
+	 * is what gives a practice its atmospheres. Like `deriveExplorerWorlds`
+	 * the pick is seeded and visual-class-first — worlds drawn as gas giants
+	 * first, ice giants next, ordinary worlds last — so the sky matches the
+	 * sprite. `nonTrade` is untouched: a gas world is a people world with an
+	 * atmosphere, not an empty one. Count 0 clears the mask and the panel's
+	 * whole atmosphere row goes inert with it. */
+	function derivePracticeGas(market, mask, world, count, out) {
+		const gas = out && out.length >= OrbitWorld.PLANETS ? out : market.gas;
+		gas.fill(0);
+		if (!world || !(count > 0)) {
+			market.gas.fill(0);
+			market.stamp += 1;
+			return gas;
+		}
+		/* rank the buildable worlds the way `ExplorerRoster.pickGas` does
+		 * (visual class, then the gas salt), and keep the first `count` */
+		const candidates = [];
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+			if (mask && mask[p] === 0) continue;
+			if (world.planetKind[p] !== OrbitWorld.KIND_NORMAL) continue;
+			candidates.push(p);
+		}
+		const types = world.planetType;
+		const tierOf = p => {
+			if (!types) return 2;
+			const t = types[p];
+			return t === OrbitWorld.TYPE_GAS ? 0 : t === OrbitWorld.TYPE_ICE ? 1 : 2;
+		};
+		const seed = world.seed >>> 0;
+		candidates.sort((a, b) => tierOf(a) - tierOf(b) ||
+			OrbitWorld.hashBits(seed, a, ExplorerRoster.GAS_SALT) -
+			OrbitWorld.hashBits(seed, b, ExplorerRoster.GAS_SALT) || a - b);
+		const limit = Math.min(count, candidates.length);
+		for (let i = 0; i < limit; i++) gas[candidates[i]] = 1;
+		market.stamp += 1;
+		return gas;
+	}
+
 	/* keep `nonTrade` coherent when a colony is founded (`empty[p] = 0`) or a
 	 * planet joins a live universe */
 	function syncNonTradeMask(market) {
@@ -290,14 +330,24 @@
 		return atmosOn;
 	}
 
+	/* the practice's atmosphere radius scale (0.8.22 §6): the panel's
+	 * `atmosphere radius ×` multiplies every gas disc, the same way the
+	 * density scale the sims carry multiplies the gas inside it, so the drawn
+	 * disc and the flown law agree. Threaded as an argument, never stored: a
+	 * saved map or a link re-derives its discs from the profile it carries. */
+	function setAtmosphereRadiusScale(mul) {
+		return Number.isFinite(mul) && mul >= 0 ? mul : 1;
+	}
+
 	/* the disc edge of one gas world (px): the draft's `f(gas amount, size)`,
 	 * the mean port-orbit radius scaled by the world's seeded gas amount */
-	function gasAtmosphereRadius(trade, seed, planet, out) {
+	function gasAtmosphereRadius(trade, seed, planet, out, radiusMul) {
 		const base = (trade.orbitRX[planet] + trade.orbitRY[planet]) / 2;
 		if (!(base > 0)) return 0;
 		const amount = ExplorerRoster.gasAmount(seed >>> 0, planet);
 		const share = ExplorerRoster.GAS_RADIUS_MIN + ExplorerRoster.GAS_RADIUS_SPAN * amount;
-		let r = base * share;
+		const scale = radiusMul === undefined ? 1 : setAtmosphereRadiusScale(radiusMul);
+		let r = base * share * scale;
 		/* the edge never sinks inside the world's own core */
 		const core = trade.planetR ? trade.planetR[planet] + 8 : 0;
 		if (r < core) r = core;
@@ -305,19 +355,19 @@
 		return r;
 	}
 
-	function atmosphereRadii(market, trade, out) {
+	function atmosphereRadii(market, trade, out, radiusMul) {
 		const radii = out || new Float64Array(OrbitWorld.PLANETS);
 		radii.fill(0);
 		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
 		const count = Math.min(OrbitWorld.PLANETS, trade.planetCount || OrbitWorld.PLANETS);
+		const scale = setAtmosphereRadiusScale(radiusMul);
 		/* the run's seed keys the gas amount; a market without one keeps the
 		 * old mean-orbit edge so older saved runs are not re-shaped */
 		const seed = Number.isFinite(market.politicsSeed) ? market.politicsSeed : -1;
 		let any = 0;
 		for (let p = 0; p < count; p++) {
 			if (market.gas[p] !== 1) continue;
-			const r = seed >= 0 ? gasAtmosphereRadius(trade, seed, p, radii)
-				: (trade.orbitRX[p] + trade.orbitRY[p]) / 2;
+			const r = gasAtmosphereRadius(trade, seed, p, null, scale);
 			if (r > 0) { radii[p] = r; any++; }
 		}
 		/* no gas, no atmospheres: sims keep their zero-cost null fast path */
@@ -954,6 +1004,7 @@
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
 		setAtmosphereRule, atmosphereOn, atmosphereRadii, gasAtmosphereRadius,
+		derivePracticeGas, setAtmosphereRadiusScale,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 	Object.assign(inner, {
@@ -963,6 +1014,7 @@
 		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
 		setAtmosphereRule, atmosphereOn, atmosphereRadii, gasAtmosphereRadius,
+		derivePracticeGas, setAtmosphereRadiusScale,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 });

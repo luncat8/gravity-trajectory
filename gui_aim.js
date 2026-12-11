@@ -351,6 +351,35 @@ function placeBurnGrip() {
 	refreshAimLabel();
 }
 
+/* the practice's free impulse gesture (0.8.22 §6): `alt` + drag on a coasting
+ * ship, no pause needed — the flight clock is held for the length of the drag
+ * and the world keeps drawing under it. `alt` is chosen over `shift` because
+ * `shift` is already the aim precision modifier. */
+function altBurnPress(event, wx, wy) {
+	if (!event.altKey || !practiceRun() || !canImpulse()) return false;
+	if (burnAiming) return true;
+	if (careerPaused) return false;
+	/* hold the clock where the drag started, and put it back if the drag is
+	 * abandoned: an impulse belongs to the step it was aimed on */
+	careerPaused = true;
+	altBurnHeld = true;
+	if (!beginBurnPress(event, wx, wy)) {
+		releaseAltBurnPause();
+		return false;
+	}
+	dirty = true;
+	return true;
+}
+
+/* give the clock back after an `alt` drag: it was held only for the aim */
+function releaseAltBurnPause() {
+	if (!altBurnHeld) return false;
+	altBurnHeld = false;
+	if (!burnArmed && cargoSim.status === STATUS_FLYING) setCareerPaused(false);
+	refreshGameUi();
+	return true;
+}
+
 /* the burn press is taken only on a paused flight: a flying ship is still a
  * moving target, so a press there belongs to the planets underneath */
 function beginBurnPress(event, wx, wy) {
@@ -628,6 +657,8 @@ function onPointerDown(event) {
 	const wy = worldY(event.clientY);
 	/* the radar reveal (0.7.50): pressing another ship holds its radar mark */
 	radarPressSim = event.target === tradeCanvas ? radarShipAt(wx, wy) : null;
+	/* the practice's `alt` chord: an impulse on a coasting ship */
+	if (event.altKey && shipAt(wx, wy) && altBurnPress(event, wx, wy)) return;
 	if (isBurnPaused() && shipAt(wx, wy)) {
 		if (beginBurnPress(event, wx, wy)) return;
 	}
@@ -733,10 +764,17 @@ function onPointerUp(event) {
 			burnArmed = false;
 		}
 		savedBurnArmed = false;
+		/* an armed `alt` drag keeps the clock held until Enter fires it; an
+		 * abandoned one gives the clock straight back */
+		if (altBurnHeld && !burnArmed) {
+			altBurnHeld = false;
+			setCareerPaused(false);
+		}
 		dirty = true;
 		refreshAimLabel();
 		launchState = -1;
 		hudAt = -Infinity;
+		refreshGameUi();
 		return;
 	}
 	if (pressing && !aiming) {

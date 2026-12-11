@@ -239,13 +239,15 @@
 	};
 
 	/* the experimental friction scale (0.8.22) reaches every bot-owned sim */
-	GravityBot.prototype.setCollector = function (dragMul) {
+	/* `densityMul` is the practice's atmosphere-density scale (0.8.22 §6): it
+	 * thickens the gas itself, so every probe that brakes must carry it too */
+	GravityBot.prototype.setCollector = function (dragMul, densityMul) {
 		const sims = [this.probe, this.exitProbe, this.burnShotSim, this.player.sim];
 		for (let i = 0; i < this.rivals.length; i++) sims.push(this.rivals[i].sim);
 		for (let i = 0; i < this.fleet.length; i++) if (this.fleet[i].sim) sims.push(this.fleet[i].sim);
 		for (let i = 0; i < sims.length; i++) {
 			const sim = sims[i];
-			if (sim) sim.setCollector(sim.collector, dragMul);
+			if (sim) sim.setCollector(sim.collector, dragMul, sim.atmosProfile, densityMul);
 		}
 	};
 

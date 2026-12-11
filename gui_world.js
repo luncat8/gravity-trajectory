@@ -347,7 +347,7 @@ function onPeriodicChange() {
 	if (scene.setStarMask) scene.setStarMask(careerRule() ? game.market.star : null);
 	if (bot.setPlanetMask) bot.setPlanetMask(planetMask, planetCount);
 	/* gas atmospheres (0.8.21 §5): a universe change re-derives the gas mask */
-	const atmosR = GravityGame.atmosphereRadii(game.market, tradeSim);
+	const atmosR = worldAtmosphereRadii();
 	cargoSim.setAtmosphere(atmosR);
 	helperProbe.setAtmosphere(atmosR);
 	if (bot.setAtmosphere) bot.setAtmosphere(atmosR);
@@ -489,7 +489,7 @@ function attachWorld() {
 		tradeSim.orbitRX, tradeSim.orbitRY,
 		tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2
 	);
-	const atmosR = GravityGame.atmosphereRadii(game.market, tradeSim);
+	const atmosR = worldAtmosphereRadii();
 	cargoSim.setAtmosphere(atmosR);
 	bot.attachWorld(tradeSim);
 	bot.setAtmosphere(atmosR);

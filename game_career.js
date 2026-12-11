@@ -339,6 +339,8 @@
 
 	function satelliteRefusal(career) {
 		if (!career || career.ended !== CAREER_OPEN) return 'career closed';
+		/* the practice is one hull and no infrastructure (0.8.22 §3.2) */
+		if (freeFlyOn()) return 'no scout in a practice';
 		if (career.satellite) return 'the scout from the last launch is still flying';
 		if (career.at < 0) return 'land on an inhabited world to launch a scout';
 		if (career.arrested || career.evacuating) return 'ship unavailable';
@@ -722,6 +724,9 @@
 		career.ship.engine = grant.ship.engine;
 		career.ship.tank = grant.ship.tank;
 		career.ship.obs = grant.ship.obs;
+		/* the practice hull needs no research (0.8.22 §5): the parts menu is the
+		 * replacement for the science ladder (`partRefusal` already reads the
+		 * profile), so a practice fits from the top rung at no cost */
 		if (freeFlyOn()) practiceShip(career);
 		career.ship.cargoTons = 0;
 		career.ship.colonyKit = false;

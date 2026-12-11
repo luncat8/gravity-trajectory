@@ -173,7 +173,7 @@ one screen). The KSP planner and the relaunch variant stay deferred; career
 
 ### game mode: free fly practice
 
-→ **plan** · `../0.8.22-plan-free-fly-mode.md` — not a new rule but a
+→ **plan** · `../archive/0.8.22-freefly-plan.md` — not a new rule but a
 **practice profile** (`&ff=1`) on the `career` rule: one company, `bot: off`, a
 seeded random field on either the classic `1600×1000` map or the periodic FFT
 torus, an optional pre-calculated gravity grid (`&pg=1`), every economy system

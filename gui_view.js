@@ -666,7 +666,7 @@ function activeCareerSim() {
 	 * without a career ship: the aim probe, a rival's trace, the free-fly lab.
 	 * Cheap on equal values, so the pump may call it per frame. */
 	sim.setCollector(activeShip() ? Boolean(activeShip().fuelCollector) : sim.collector,
-		atmosDragScale());
+		atmosDragScale(), undefined, practiceDensityScale());
 	return sim;
 }
 
@@ -693,8 +693,10 @@ function setAtmosDrag(next, persist) {
 	if (persist !== false) saveSetting('atmosDrag', value);
 	if (expAtmosDragEl) expAtmosDragEl.value = String(value);
 	if (expAtmosDragLabelEl) expAtmosDragLabelEl.textContent = atmosDragLabel(value);
-	for (const sim of [cargoSim, helperProbe]) if (sim) sim.setCollector(sim.collector, value);
-	if (bot && bot.setCollector) bot.setCollector(value);
+	for (const sim of [cargoSim, helperProbe]) {
+		if (sim) sim.setCollector(sim.collector, value, sim.atmosProfile, sim.atmosDensity);
+	}
+	if (bot && bot.setCollector) bot.setCollector(value, practiceDensityScale());
 	cancelHelperForChange('friction');
 	fieldChanged();
 	hudAt = -Infinity;

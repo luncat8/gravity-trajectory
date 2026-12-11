@@ -163,6 +163,9 @@
 	 */
 	function kitRefusal(career) {
 		if (!career || career.ended !== CAREER_OPEN) return 'career closed';
+		/* no colonies in a practice (0.8.22 §3.2): the empty worlds of its
+		 * plain field are scenery, not targets, and no kit is carried */
+		if (freeFlyOn()) return 'no colony kit in a practice';
 		if (career.ship.colonyKit) return 'kit already aboard';
 		if (career.contract >= 0) return 'finish or drop the contract first';
 		if (career.at < 0) return 'land to buy the kit';

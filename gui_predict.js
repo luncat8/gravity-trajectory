@@ -279,16 +279,21 @@ function applyExperiment() {
 	cargoSim.setScales(gravityScale, forceScale);
 	helperProbe.setScales(gravityScale, forceScale);
 	bot.setScales(gravityScale, forceScale);
-	/* the atmosphere friction scale (0.8.22) acts on every sim, not the field */
-	cargoSim.setCollector(cargoSim.collector, atmosDrag);
-	helperProbe.setCollector(helperProbe.collector, atmosDrag);
-	bot.setCollector(atmosDrag);
+	/* the atmosphere friction scale (0.8.22) acts on every sim, not the field;
+	 * the practice's density scale rides with it (it is the same gas) */
+	cargoSim.setCollector(cargoSim.collector, atmosDrag, cargoSim.atmosProfile, practiceDensityScale());
+	helperProbe.setCollector(helperProbe.collector, atmosDrag, helperProbe.atmosProfile,
+		practiceDensityScale());
+	bot.setCollector(atmosDrag, practiceDensityScale());
 	/* every company prices its own pads with the panel's force multiplier */
 	for (let s = 0; s < slotCount(); s++) {
 		const career = slotCareer(s);
 		if (career) career.forceScale = forceScale;
 	}
 	const career = careerRule();
+	/* the density scale is part of the gas, not the field: re-push it on every
+	 * sim the trial flies, so a restart cannot leave a stale copy behind */
+	applyPracticeDensity();
 	GravityGame.setSpaceWearScale(spaceWearScale);
 	GravityGame.setPadScale(padScale);
 	GravityGame.setRotScale(rotScale);

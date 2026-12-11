@@ -1101,6 +1101,22 @@ body {
 	accent-color: var(--accent);
 }
 
+/* the free-fly practice panel (0.8.22 §6): a sibling of a group in the right
+ * drawer, so its captions and sliders read like every other knob */
+.freeflyPanel .ctl {
+	margin-top: 6px;
+}
+
+.freeflyActions {
+	margin-top: 8px;
+}
+
+.freeflyActions button {
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+}
+
 .soundSettings summary,
 .backgroundSettings summary {
 	display: flex;

@@ -174,6 +174,7 @@ function refreshGameUi() {
 	refreshPlaybackUi();
 	refreshRouteBestUi();
 	refreshCareerPanel();
+	refreshPracticePanelUi();
 	helperUpdateUi();
 	updateLiveHud();
 	measureHudRects();

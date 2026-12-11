@@ -18,6 +18,8 @@ const flightSpeedEl = $('flightSpeed');
 const flightTimeEl = $('flightTime');
 const flightFuelRowEl = $('flightFuelRow');
 const flightFuelEl = $('flightFuel');
+const flightGasRowEl = $('flightGasRow');
+const flightGasEl = $('flightGas');
 const flightFuelBarEl = $('flightFuelBar');
 const flightFuelFillEl = $('flightFuelFill');
 const flightEngineEl = $('flightEngine');
@@ -34,7 +36,7 @@ const flightQuestRows = [$('flightQuest0'), $('flightQuest1')];
 /* the panel paints from these scratch values, and only writes a node when the
  * text really changed — the frame loop calls this twice a second */
 const flightHud = {
-	state: '', why: '', shipTag: '', speed: '', time: '', fuel: '', engine: '', report: '',
+	state: '', why: '', shipTag: '', speed: '', time: '', fuel: '', gas: '', engine: '', report: '',
 	fuelPct: -1, refuel: '', refuelText: '', refuelWhy: '', questTag: '', questKey: '',
 	actionTag: '', refuelKg: 0
 };
@@ -360,11 +362,46 @@ function updateFlightHud() {
 		}
 	}
 	updateFlightFuel(career, ship);
+	updateFlightGas(sim, ship, flying);
 	updateFlightQuests(career);
 	const action = flightActionState();
 	if (action !== flightHud.actionTag) {
 		flightHud.actionTag = action;
 		if (flightActionTagEl) flightActionTagEl.textContent = action;
+	}
+}
+
+/* the gas row (0.8.22 §5) is the dive made legible: the local density the
+ * brakes and the scoop read, and whether the ship is on the way in, so a
+ * player can see *why* a pass is slowing and *when* fuel comes aboard. It is
+ * shown whenever a practice field has discs and the ship carries a tank —
+ * a plain career keeps its row hidden, as its HUD always read. */
+function updateFlightGas(sim, ship, flying) {
+	const gas = practiceRun() && Boolean(sim.atmosR) && Boolean(ship && ship.tank);
+	if (flightGasRowEl) flightGasRowEl.hidden = !gas;
+	if (!gas) {
+		flightHud.gas = '';
+		return;
+	}
+	const density = flying ? sim._gasDensity : 0;
+	const descending = flying && sim._gasDescending;
+	const pct = Math.round(density * 100);
+	let text;
+	if (!flying) text = '— · landed';
+	else if (!(density > 0)) text = '0 % · clear';
+	else {
+		const state = sim.collectsFuel()
+			? descending ? 'scoop' : 'brake · scoop needs a dive'
+			: 'brake';
+		text = pct + ' % · ' + state;
+		/* a scoop that is actually filling the tank, in kg per second of gas */
+		const rate = descending && sim.collectsFuel() && ship.tank.fuelCap > ship.fuelKg
+			? GravitySim.FUEL_COLLECT_KG_PER_SEC * density : 0;
+		if (rate > 0) text += ' · ' + rate.toFixed(1) + ' kg/s';
+	}
+	if (text !== flightHud.gas) {
+		flightHud.gas = text;
+		if (flightGasEl) flightGasEl.textContent = text;
 	}
 }
 

@@ -413,6 +413,27 @@
 		</div>
 	</div>
 
+	<div id="freeflyPanel" class="group freeflyPanel" hidden>
+		<div class="caption"><span>free fly lab</span><span id="ffPanelTag">atmosphere · field</span></div>
+		<label class="ctl" title="free-fly only · multiplies every gas disc's radius: a thicker sky is a bigger target to dive into, and a rim graze starts further out; a geometry change rebuilds a landed practice and waits for the landing in flight"><span>atmos radius</span>
+			<input id="ffAtmosR" type="range" min="0" max="2" step="0.1" value="1">
+			<output id="ffAtmosRLabel">radius ×1</output>
+		</label>
+		<label class="ctl" title="free-fly only · multiplies the gas density itself, so braking and the FC-1 scoop move together; live, applies to the next step and the next prediction trace (friction × above moves the brake alone)"><span>atmos density</span>
+			<input id="ffAtmosD" type="range" min="0" max="2" step="0.1" value="1">
+			<output id="ffAtmosDLabel">density ×1</output>
+		</label>
+		<label class="ctl" title="free-fly only · how many of the in-play worlds carry a gas atmosphere (gas giants first, then ice giants); the plain career field derives none, so this is what gives a practice its skies. Restarts a landed practice"><span>gas worlds</span>
+			<input id="ffGasWorlds" type="range" min="0" max="6" step="1" value="2">
+			<output id="ffGasWorldsLabel">2 worlds</output>
+		</label>
+		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
+		<div class="actions freeflyActions">
+			<button id="ffReseed" class="miniBtn" type="button" title="fresh run of the same seed: replays the field and clears the trail and prediction">↺ new field</button>
+			<button id="ffNewSeed" class="miniBtn" type="button" title="a different field with the same practice profile">↺ new seed</button>
+		</div>
+	</div>
+
 	<div id="horizonGroup" class="group">
 		<div class="caption"><span>trajectory horizon</span><span id="horizonTag">60 s</span></div>
 		<label class="ctl">len
@@ -465,6 +486,7 @@
 			<div class="stat"><span>speed</span><b id="flightSpeed">—</b></div>
 			<div class="stat"><span>flight time</span><b id="flightTime">—</b></div>
 			<div class="stat" id="flightFuelRow" hidden><span>fuel</span><b id="flightFuel">—</b></div>
+			<div class="stat" id="flightGasRow" hidden><span>gas</span><b id="flightGas">—</b></div>
 			<div class="stat"><span>engine</span><b id="flightEngine">—</b></div>
 			<div class="stat" id="flightReportRow" hidden><span>report</span><b id="flightReport">—</b></div>
 		</div>
@@ -707,6 +729,7 @@
 <script src="gui_world.js"></script>
 <script src="gui_auction.js"></script>
 <script src="gui_career.js"></script>
+<script src="gui_practice.js"></script>
 <script src="gui_predict.js"></script>
 <script src="gui_hud_text.js"></script>
 <script src="gui_flight.js"></script>

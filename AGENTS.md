@@ -72,9 +72,9 @@ every file below is in place. each area file reads the composer's state as ordin
 | file | lines | owns |
 |---|---|---|
 | `gui_tables.js` | 280 | constants, gear/tech/science/help tables, speed presets, rule copy, stats plot sizes/labels |
-| `gui_settings.js` | 685 | declarative `localStorage` registry (52 settings), shareable URL builder, 16 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
+| `gui_settings.js` | 878 | declarative `localStorage` registry (65 settings), shareable URL builder, 20 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
 | `gui_help.js` | 62 | rule help drawer: open, pin, hold to preview |
-| `gui_share.js` | 197 | url copy, replay/bot links, load from link, bot log |
+| `gui_share.js` | 633 | url copy, replay/bot links, load from link, bot log |
 | `gui_maps.js` | 505 | saved maps: the four buttons, the `?map=` boot, run capture and restore, status line |
 | `gui_lite.js` | 119 | lite profile: `?lite=` / stored choice, the `#liteMode` box, saved-opening seeds and arming, still backdrop (and its visual-trade gate), sound and postcard gates |
 | `gui_science.js` | 454 | hull plot geometry, merit and spec text, accept, sliders |
@@ -89,6 +89,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | `gui_hud_game.js` | 220 | scoreboard, score meta, player/rival summaries, the career map-statistics strip |
 | `gui_world.js` | 521 | planet universe and strengths, attach to the trade world, the background trade row (off/port–port line/bent/flock; visual-only 0.8.9), mode/bot/score radios, seed url |
 | `gui_career.js` | 523 | career tabs, wait easing and settlement, build/bulk/part/accept/drop, evacuate, act |
+| `gui_practice.js` | 326 | free-fly practice panel (0.8.22): the four §6 knobs (`ffAtmosR`/`ffAtmosD`/`ffGasWorlds`/`ffStars`), the rebuild-at-landing rules, `↺ new field` / `↺ new seed`, the field tag, and the one `worldAtmosphereRadii()` every gas-disc reader calls |
 | `gui_predict.js` | 551 | predicted gain/profit/rate readouts, experiment panel, aim trace, rule gating, blocked pad notes |
 | `gui_hud_text.js` | 578 | paint entry, clock and end text, live HUD, launch state, status |
 | `gui_flight.js` | 381 | flight HUD panel: state tag, ship facts and fuel gauge, refuel transaction, work rows and their guide arrow |

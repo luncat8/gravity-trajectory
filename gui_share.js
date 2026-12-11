@@ -311,6 +311,31 @@ function readUrlScale(params, name, min, max) {
 	return Math.round(value * 100) / 100;
 }
 
+/* the practice panel (0.8.22 §6): a link carries every knob that changes the
+ * field, so two links either fly the same practice or are refused whole */
+const PRACTICE_PANEL_BOUNDS = {
+	far: [0, 2], fad: [0, 2], fgw: [0, 6]
+};
+
+function readUrlPracticePanel(params) {
+	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, stars: true };
+	for (const key in PRACTICE_PANEL_BOUNDS) {
+		if (!params.has(key)) continue;
+		const value = Number(params.get(key));
+		const bounds = PRACTICE_PANEL_BOUNDS[key];
+		if (!Number.isFinite(value) || value < bounds[0] || value > bounds[1]) return null;
+		if (key === 'fgw') {
+			if (!Number.isInteger(value)) return null;
+			out.gasWorlds = value;
+		} else if (key === 'far') out.atmosR = Math.round(value * 100) / 100;
+		else if (key === 'fad') out.atmosD = Math.round(value * 100) / 100;
+	}
+	const stars = readUrlBool(params, 'fst', true);
+	if (stars === null) return null;
+	out.stars = stars;
+	return out;
+}
+
 function readUrlBool(params, name, def) {
 	if (!params.has(name)) return def;
 	const raw = params.get(name);
@@ -355,14 +380,15 @@ function loadSearchParams() {
 	const nbFlag = readUrlBool(params, 'nb', false);
 	const rcFlag = readUrlBool(params, 'rc', false);
 	const ffFlag = readUrlBool(params, 'ff', false);
+	const ffPanel = readUrlPracticePanel(params);
 	const erFlag = readUrlBool(params, 'er', false);
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
 	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
 	const atRaw = params.has('at') ? readUrlBool(params, 'at', false) : undefined;
 	const odRaw = params.has('od') ? readUrlBool(params, 'od', false) : undefined;
 	if (htFlag === null || pcFlag === null || afFlag === null || nbFlag === null ||
-		rcFlag === null || ffFlag === null || erFlag === null || auRaw === null ||
-		fgRaw === null || atRaw === null || odRaw === null) return false;
+		rcFlag === null || ffFlag === null || ffPanel === null || erFlag === null ||
+		auRaw === null || fgRaw === null || atRaw === null || odRaw === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
@@ -370,6 +396,7 @@ function loadSearchParams() {
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('nb') ||
 		params.has('rc') || params.has('ff') || params.has('af') ||
+		params.has('far') || params.has('fad') || params.has('fgw') || params.has('fst') ||
 		params.has('er') || params.has('au') || params.has('fg') || params.has('at') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
@@ -419,6 +446,8 @@ function loadSearchParams() {
 		/* no career on this link: the practice profile is inert with the rest */
 		GravityGame.setFreeFly(false);
 		game.freeFly = false;
+		/* a lab boot carries no practice: the panel goes with the profile */
+		setPracticePanel(1, 1, 2, true, false);
 		if (expExplorerEl) expExplorerEl.checked = false;
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
@@ -508,9 +537,12 @@ function loadSearchParams() {
 	if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
 	GravityGame.setRandomCommercial(isCareerUrl && rcFlag);
 	if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
-	/* the practice profile, before the run starts its one company */
+	/* the practice profile, before the run starts its one company; its panel
+	 * keys only mean something inside a practice, so a half-carrying link is
+	 * read whole or refused above */
 	game.freeFly = isCareerUrl && ffFlag;
 	GravityGame.setFreeFly(game.freeFly);
+	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds, ffPanel.stars, false);
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

@@ -153,6 +153,9 @@
 	let fogMask = null;
 	/* 0.8.21 §5: gas-atmosphere radii for the faint braking-disc overlay */
 	let atmosR = null;
+	/* the practice panel's `stars` box (0.8.22 §6): the starfield backdrop is
+	 * paint only, so hiding it re-cuts the backdrop and touches no sim */
+	let showStars = true;
 
 	/* ── universe mask ── planet/port/ship in-play tests */
 
@@ -191,6 +194,16 @@
 		if (sameMask(starMask, next)) return;
 		starMask = next;
 		stillDirty = true;
+	}
+	/* the starfield backdrop (paint only): re-cut once, then the backdrop is
+	 * the cached image every frame draws */
+	function setStars(on) {
+		on = on !== false;
+		if (on === showStars) return false;
+		showStars = on;
+		paintBackdrop(window.innerWidth, window.innerHeight);
+		stillDirty = true;
+		return true;
 	}
 	function setFogMask(mask) {
 		const next = mask || null;
@@ -357,29 +370,31 @@
 		backCtx.fillStyle = warm;
 		backCtx.fillRect(0, 0, width, height);
 
-		const stars = seedRandom(31);
-		for (let i = 0; i < STAR_COUNT; i++) {
-			const x = stars() * width;
-			const y = stars() * height;
-			const size = 0.6 + stars() * 1.3;
-			backCtx.globalAlpha = 0.18 + stars() * 0.62;
-			backCtx.fillStyle = STAR_COLORS[i % STAR_COLORS.length];
-			backCtx.fillRect(x, y, size, size);
+		if (showStars) {
+			const stars = seedRandom(31);
+			for (let i = 0; i < STAR_COUNT; i++) {
+				const x = stars() * width;
+				const y = stars() * height;
+				const size = 0.6 + stars() * 1.3;
+				backCtx.globalAlpha = 0.18 + stars() * 0.62;
+				backCtx.fillStyle = STAR_COLORS[i % STAR_COLORS.length];
+				backCtx.fillRect(x, y, size, size);
+			}
+			backCtx.globalAlpha = 0.5;
+			backCtx.strokeStyle = '#bcdcff';
+			backCtx.lineWidth = 0.7;
+			for (let i = 0; i < 9; i++) {
+				const x = stars() * width;
+				const y = stars() * height;
+				backCtx.beginPath();
+				backCtx.moveTo(x - 4, y);
+				backCtx.lineTo(x + 4, y);
+				backCtx.moveTo(x, y - 4);
+				backCtx.lineTo(x, y + 4);
+				backCtx.stroke();
+			}
+			backCtx.globalAlpha = 1;
 		}
-		backCtx.globalAlpha = 0.5;
-		backCtx.strokeStyle = '#bcdcff';
-		backCtx.lineWidth = 0.7;
-		for (let i = 0; i < 9; i++) {
-			const x = stars() * width;
-			const y = stars() * height;
-			backCtx.beginPath();
-			backCtx.moveTo(x - 4, y);
-			backCtx.lineTo(x + 4, y);
-			backCtx.moveTo(x, y - 4);
-			backCtx.lineTo(x, y + 4);
-			backCtx.stroke();
-		}
-		backCtx.globalAlpha = 1;
 
 		backCtx.setTransform(
 			dpr * view.scale, 0, 0, dpr * view.scale,
@@ -1611,6 +1626,8 @@
 		planetG: planetG,
 		setPlanetMask: setPlanetMask,
 		setStarMask: setStarMask,
+		setStars,
+		starsOn: () => showStars,
 		setFogMask: setFogMask,
 		setAtmosR: setAtmosR,
 		fogHidden: fogHidden,

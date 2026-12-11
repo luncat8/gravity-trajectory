@@ -214,6 +214,7 @@
 		 * mode). Both are read by advance() and scoopFuel(). */
 		this.collector = false;
 		this.atmosDrag = 1;
+		this.atmosDensity = 1;
 		this.atmosProfile = ATMOS_PROFILE_LINEAR;
 		/* the aim mask the prediction may read (fog); null keeps every body */
 		this.aimMask = null;
@@ -517,12 +518,16 @@
 
 	/* the ram-scoop fit a sim without an attached ship brakes and scoops
 	 * with (a prediction trace, a probe, the free-fly lab): `collector` is
-	 * the FC-1 flag, `dragMul` the experimental friction scale */
-	GravitySim.prototype.setCollector = function (collector, dragMul, profile) {
+	 * the FC-1 flag, `dragMul` the experimental friction scale, `profile`
+	 * the density curve and `densityMul` the practice's atmosphere-density
+	 * scale — the one knob that thins or thickens the gas itself, so it
+	 * scales braking and the scoop together (friction scales braking alone) */
+	GravitySim.prototype.setCollector = function (collector, dragMul, profile, densityMul) {
 		this.collector = Boolean(collector);
 		this.atmosDrag = dragMul >= 0 ? dragMul : 1;
 		if (profile !== undefined) this.atmosProfile = profile === ATMOS_PROFILE_SQUARED
 			? ATMOS_PROFILE_SQUARED : ATMOS_PROFILE_LINEAR;
+		if (densityMul !== undefined) this.atmosDensity = densityMul >= 0 ? densityMul : 1;
 	};
 
 	/* the live ship's collector, mirrored onto the sim so traces and probes
@@ -1345,6 +1350,10 @@
 	 *
 	 *	brake = ATMOS_DRAG · Σd · (collector ? (descending ? 1 : K) : 1)
 	 *
+	 * `atmosDensity` scales every `d` before either reader sees it, so the
+	 * practice's density knob thickens the gas itself: braking and the scoop
+	 * move together, while the friction slider moves the brake alone.
+	 *
 	 * `descending` is the sign of the ship's closing speed on the disc it
 	 * collects from (its nearest containing disc). Ascending never collects;
 	 * a coasting dive fills the tank. The flag is symmetric for a fixed aim,
@@ -1369,6 +1378,9 @@
 		const mask = this.planetMask;
 		const px = this.planetX, py = this.planetY;
 		const profiled = this.atmosProfile === ATMOS_PROFILE_SQUARED;
+		/* the density scale (free-fly practice): one factor on every disc's
+		 * gas, so the brake and the scoop stay the same law */
+		const scale = this.atmosDensity;
 		let sum = 0;
 		let best = NO_BODY;
 		let bestInward = 0;
@@ -1392,6 +1404,7 @@
 				const dist = Math.sqrt(d2);
 				let d = 1 - dist / r;
 				if (profiled) d *= d;
+				d *= scale;
 				sum += d;
 				if (best === NO_BODY || d > bestDensity) {
 					best = i;
@@ -1422,6 +1435,7 @@
 			const dist = Math.sqrt(d2);
 			let d = 1 - dist / r;
 			if (profiled) d *= d;
+			d *= scale;
 			sum += d;
 			if (best === NO_BODY || d > bestDensity) {
 				best = i;
