@@ -208,13 +208,12 @@ would reopen as a plain career — copy the replay instead).
 
 ### fog modes: a partly known map
 
-→ **plan** · `../0.8.22-plan-fog-modes.md` — two free-fly test modes that differ
-in what the *predictor* may read. Object fog: hidden bodies do not exist for the
-trace (the career's `fogPredSim` shape). Mask fog: the trace reads a
-pre-calculated gravity field with the hidden cells skipped, cleared by a round
-brush around planets, the ship and a satellite. The live flight keeps the true
-field, so the preview is wrong on purpose — the plan ships the measurement (a
-divergence readout, a ghost trail, an A/B switch) rather than a career verdict.
+differ in what the *predictor* may read and how it renders on canvas.
+- hide objects, so predictions calculation cant use it -> and predict in way such as these hidden bodies does not exist, unless actual fly.
+- hide using mask of precalculated gravity field: looks promising - we just skip calculation in masked area. masked are in this mode cleared around planet, ship, sat like round brush. render hidden as diagonal hatching
+
+so the preview is wrong on purpose
+
 
 ## 1.3 the seed, the roster, the map ← `archive/draft.txt`
 
