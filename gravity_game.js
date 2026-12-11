@@ -688,6 +688,11 @@ const STATS_SAMPLES = 256;
 		return a.purse - b.purse;
 	}
 
+	/* Internal profile switch; the page does not expose it until practice startup is ready. */
+	let freeFly = false;
+	function setFreeFly(on) { freeFly = Boolean(on); return freeFly; }
+	function freeFlyOn() { return freeFly; }
+
 	const GravityGame = {
 		FORMAT, ANGLE_STEPS, SPEED_STEPS, CAP_SECONDS, CAP_STEPS, RATE_MIN, RATE_MAX, ROUTE_SECONDS,
 		ROUTE_STEPS, MONEY_SHOTS, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_CAREER, RULE_CAREER_ADV,
@@ -697,7 +702,7 @@ const STATS_SAMPLES = 256;
 		CHEAT_ENDGAME, CHEATS, SRC_PLANETS, SRC_PORTS, NO_ABORT, MONEY, PURSE_PRESETS, EXPERIMENT,
 		PLANET_GRAVITY_MIN, PLANET_GRAVITY_MAX, PLANET_GRAVITY_STEPS, planetGravity, angleUnits,
 		angleOf, speedOf, createBurn, encodeBurn, createShot, encodeShot, encodeLink, decodeShot,
-		decodeLink, isGameLink, compareScores, ruleIsMaxDist, ruleIsCareer, setSpecialPlanets, specialPlanets: specialPlanetsOn,
+		decodeLink, isGameLink, compareScores, ruleIsMaxDist, ruleIsCareer, setFreeFly, freeFlyOn, setSpecialPlanets, specialPlanets: specialPlanetsOn,
 		BOOK_LOG_MAX, CAREER, FUEL_BUY_STEP, START_MODES, CAPITAL_VISIT_PAY, CAPITAL_REFUND,
 		TOURIST_WEIGHT, FRAGILE_ACCEL, FRAGILE_SPEED, BOARD_SIZE, COMPETE_SLOT, MEDIC_SLOT,
 		SPORT_LENGTH, SPORT_MAXDIST, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,
@@ -717,7 +722,7 @@ const STATS_SAMPLES = 256;
 		LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS, LEG_CREDIT, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
 		SALT_TASK, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD, CAPITAL_VISIT_PAY,
 		CAPITAL_REFUND, OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, specialPlanetsOn, releaseEnergy, clearTask, price, canPay,
-		draw01, round2, pay, ruleIsCareer
+		draw01, round2, pay, ruleIsCareer, freeFlyOn
 	};
 
 	let attached = 0;

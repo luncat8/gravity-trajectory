@@ -15,7 +15,7 @@
 		GravitySim, OrbitWorld, OrbitTech, OrbitScience, ExplorerFog, STATS_SAMPLES, RULES, CHEAT_ENDGAME,
 		CAREER, BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
 		COMMERCIAL_PAD,
-		specialPlanetsOn, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, padAt, padOwner, launchFee,
+		specialPlanetsOn, freeFlyOn, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, padAt, padOwner, launchFee,
 		releaseEnergy, canPay,
 		price, round2, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
 		openFlight, planetInPlay, createLaunchBook, resetLaunchBook, createSportRecord,
@@ -1043,6 +1043,10 @@
 	const ENDGAME_WARNING_STEPS = Math.round(120 / GravitySim.DT);
 
 	function checkEnded(career) {
+		if (freeFlyOn() && career.ended === CAREER_OPEN) {
+			career.recoverySteps = -1;
+			return CAREER_OPEN;
+		}
 		if (career.ended !== CAREER_OPEN) return career.ended;
 		/* a swapped fleet context never judges the company: a fleet loss is
 		 * a notice, and no fleet call may tick or clear the recovery (0.7.45) */

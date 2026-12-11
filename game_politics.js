@@ -12,7 +12,7 @@
 	'use strict';
 	const {
 		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, BRIBE_OPEN, TASK_MEDIC, CAREER_OPEN,
-		COMMERCIAL_PAD, refitShip, rotScaleOf, politicsSeconds, planetProfitUnscaledAt, planetProfit,
+		COMMERCIAL_PAD, freeFlyOn, refitShip, rotScaleOf, politicsSeconds, planetProfitUnscaledAt, planetProfit,
 		visitReports, setCommercial, refreshNetwork, padLift, refreshMedicSlot, refreshCareerMedic,
 		dropContract
 	} = inner;
@@ -36,7 +36,7 @@
 		return politics;
 	}
 	function politicsOn() {
-		return politics;
+		return politics && !freeFlyOn();
 	}
 
 	/* --- politics: rot, bribes, arrest, rebellion (0.5.12) ---------------- */
@@ -60,7 +60,7 @@
 
 	function advancePolitics(market, trade, runStep) {
 		const galaxy = market.galaxy;
-		if (!politics || !galaxy || runStep === market.politicsStep) return 0;
+		if (!politicsOn() || !galaxy || runStep === market.politicsStep) return 0;
 		const previousStep = Math.max(0, market.politicsStep);
 		market.politicsStep = runStep;
 		const seconds = politicsSeconds(market, runStep);
@@ -154,6 +154,7 @@
 	 * rebellion plants the patients the medical quest has to ferry out.
 	 */
 	function seizePlanet(market, galaxy, planet, runStep) {
+		if (freeFlyOn()) return null;
 		market.rebel[planet] = 1;
 		market.seized[planet] = 1;
 		market.rebelSinceStep[planet] = runStep;
@@ -234,6 +235,7 @@
 	}
 
 	function bribeRefusal(career, market, planet) {
+		if (freeFlyOn()) return 'no politics here';
 		if (!career || career.ended !== CAREER_OPEN) return 'career over';
 		if (!market || !market.galaxy) return 'no politics here';
 		if (career.arrested) return 'under arrest';
@@ -305,6 +307,7 @@
 	 * anywhere, but refitting it does not un-silence the planet.
 	 */
 	function quietRefusal(career, market, planet) {
+		if (freeFlyOn()) return 'no politics here';
 		if (!career || career.ended !== CAREER_OPEN) return 'career over';
 		if (!market || !market.galaxy) return 'no politics here';
 		if (career.arrested) return 'under arrest';
@@ -350,6 +353,7 @@
 	/* the Capital's slow transport: no fee, no reward, no medics, no planning.
 	 * ARREST_SECONDS is game seconds like every political span */
 	function arrestCareer(career, market, sim, runStep) {
+		if (freeFlyOn()) return false;
 		const capital = career.capitalPlanet;
 		if (capital < 0) return false;
 		career.arrestUntilStep = runStep +

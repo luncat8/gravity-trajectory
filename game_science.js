@@ -12,7 +12,7 @@
 	'use strict';
 	const {
 		OrbitWorld, OrbitTech, OrbitScience, CAREER_OPEN, price, canPay, round2, RADAR_COST, ownPart,
-		setShipCondition
+		setShipCondition, freeFlyOn
 	} = inner;
 
 	const SALT_GIFT = 0xd1;
@@ -161,7 +161,7 @@
 	/* invent a parameter point: the purse pays the hull-distance fee and the
 	 * point expands the career's knowledge hull regardless of ship position */
 	function researchPoint(career, family, params, label) {
-		if (career.ended !== CAREER_OPEN) return false;
+		if (freeFlyOn() || career.ended !== CAREER_OPEN) return false;
 		if (family === HULL_FAMILY) return researchHull(career, params[0]);
 		if (SCIENCE_KINDS.indexOf(family) < 0) return false;
 		const p = OrbitScience.previewHull(career.science, family, params);

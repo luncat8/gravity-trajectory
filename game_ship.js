@@ -10,7 +10,7 @@
 	: attach => globalThis.GravityGame.part('game_ship.js', attach)
 )(function (GravityGame, inner) {
 	'use strict';
-	const { GravitySim, OrbitTech, EXPERIMENT, CAREER, CAREER_OPEN, price } = inner;
+	const { GravitySim, OrbitTech, EXPERIMENT, CAREER, CAREER_OPEN, price, freeFlyOn } = inner;
 
 	/* ship wear (0.7.2): condition 1 = new, 0 = worn out. Space wear is priced
 	 * per game second of flight, never per orbit minute or playback pace. */
@@ -51,7 +51,7 @@
 	/* the one writer of condition, so the report flag is never stale: a ship
 	 * that wears out between two harvests stops paying at the next visit */
 	function setShipCondition(career, value) {
-		career.ship.condition = value <= WEAR_EPS ? 0 : value > 1 ? 1 : value;
+		career.ship.condition = freeFlyOn() ? 1 : value <= WEAR_EPS ? 0 : value > 1 ? 1 : value;
 		career.ledger.reports = career.ship.obs.fitted && career.ship.condition > 0;
 	}
 
@@ -67,7 +67,7 @@
 
 	/* wear drains fixed strength, so it costs a stronger pool a smaller share */
 	function wearFactor(career) {
-		return career.wearScale * WEAR_HULL_REF / shipStrength(career);
+		return freeFlyOn() ? 0 : career.wearScale * WEAR_HULL_REF / shipStrength(career);
 	}
 
 	/* The experimental knob changes space ageing, not launch, landing or burns. */
@@ -267,6 +267,7 @@
 	}
 
 	function canEvacuate(career) {
+		if (freeFlyOn()) return false;
 		const target = evacTarget(career);
 		return target >= 0 && career.ended === CAREER_OPEN && !career.flying &&
 			!career.arrested && !career.evacuating && career.at !== target;

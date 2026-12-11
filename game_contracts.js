@@ -14,7 +14,7 @@
 		GravitySim, OrbitWorld, OrbitEcon, OrbitTech, CAREER, COMPETE_SLOT,
 		MEDIC_SLOT, BOARD_SIZE, TASK_NONE, TASK_DELIVERY, TASK_COMPETE, TASK_MEDIC, TASK_OFFERED,
 		TASK_ACCEPTED, TASK_LOADED, LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS,
-		LEG_CREDIT, CAREER_OPEN, SALT_TASK, CAPITAL_REFUND, specialPlanetsOn, clearTask, price,
+		LEG_CREDIT, CAREER_OPEN, SALT_TASK, CAPITAL_REFUND, specialPlanetsOn, freeFlyOn, clearTask, price,
 		draw01, round2, careerShipUsable, refitShip, repairCost, planetInPlay, colonyInPlay,
 		commercialPadAt, padAt, padOwner, commercialFee, fragileBreaks, sportStateOf, sportAttemptLive,
 		syncSportSlot, syncSportMirrors, announceSport, expireSport, emptyWorld, starWorld, careerGravity
@@ -292,6 +292,7 @@
 
 	/* PRNG-free refresh of MEDIC_SLOT while landed; never runs in flight */
 	function refreshMedicSlot(career, market, step) {
+		if (freeFlyOn()) return;
 		if (!career || career.flying || !market || !market.galaxy) return;
 		const medic = career.tasks[MEDIC_SLOT];
 		if (medic.kind === TASK_MEDIC) {
@@ -396,6 +397,7 @@
 	 * board; the shared sport event expires, announces and syncs here first —
 	 * one galaxy-wide event, whoever's refresh sees it first */
 	function refreshBoard(career, trade, step) {
+		if (freeFlyOn()) return;
 		expireSport(career, step);
 		announceSport(career, trade, step);
 		syncSportMirrors(career);
@@ -417,6 +419,7 @@
 	}
 
 	function canAccept(career, index) {
+		if (freeFlyOn()) return false;
 		if (!career || career.ended !== CAREER_OPEN || career.flying ||
 			career.evacuating || career.arrested) return false;
 		if (index < 0 || index >= BOARD_SIZE) return false;
