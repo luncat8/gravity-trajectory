@@ -278,6 +278,13 @@ function updateLiveHud() {
 	if (aimEl) aimEl.classList.toggle('lowAccuracy', aimLowAccuracy);
 	if (predVisitEl) predVisitEl.classList.toggle('lowAccuracy', aimLowAccuracy);
 	if (predProfitEl) predProfitEl.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperScanBtn) helperScanBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperFocusBtn) helperFocusBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperTweakBtn) helperTweakBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperProfitBtn) helperProfitBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperEmcBtn) helperEmcBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperQuestBtn) helperQuestBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (helperPlanQuestBtn) helperPlanQuestBtn.classList.toggle('lowAccuracy', aimLowAccuracy);
 	const text = aiming || armed || burnAiming || burnArmed ? aimLabel : '—';
 	if (text !== hudAimText) {
 		hudAimText = text;

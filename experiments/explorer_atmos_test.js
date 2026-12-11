@@ -441,16 +441,27 @@ function flyThrough(withCollector, tankCap, fuelKg, opts = {}) {
 	assert.strictEqual(ctx.eval('game.atmos'), true, 'careerAdv defaults atmos on');
 	assert.strictEqual(ctx.eval('GravityGame.atmosphereOn()'), true, 'the rule flag is on');
 	const read = (expr) => Array.from(ctx.eval(expr));
-	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'),
-		read('Array.from(GravityGame.atmosphereRadii(game.market, tradeSim))'),
-		'cargoSim carries the run radii');
-	assert.deepStrictEqual(read('Array.from(bot.probe.atmosR)'),
-		read('Array.from(cargoSim.atmosR)'), 'bot probe parity');
-	assert.deepStrictEqual(read('Array.from(bot.player.sim.atmosR)'),
-		read('Array.from(cargoSim.atmosR)'), 'bot player parity');
+	const fullAtmos = read('Array.from(GravityGame.atmosphereRadii(game.market, tradeSim))');
+	const fogAtmos = read('Array.from(fogAtmosphereR)');
+	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'), fogAtmos,
+		'parked cargo prediction carries only revealed atmosphere radii');
+	assert.deepStrictEqual(read('Array.from(fogViewSim.atmosR)'), fogAtmos,
+		'the fog view sim shares the masked gas field');
+	assert.ok(fullAtmos.some((r, p) => r > 0 && fogAtmos[p] === 0),
+		'unrevealed gas is removed from the parked prediction');
+	assert.deepStrictEqual(read('Array.from(bot.probe.atmosR)'), fullAtmos,
+		'bot probe keeps the true run radii');
+	assert.deepStrictEqual(read('Array.from(bot.player.sim.atmosR)'), fullAtmos,
+		'bot-controlled player keeps the true run radii');
 	assert.ok(ctx.eval('bot.rivals.length') > 0, 'rivals exist on this seed');
-	assert.deepStrictEqual(read('Array.from(bot.rivals[0].sim.atmosR)'),
-		read('Array.from(cargoSim.atmosR)'), 'rival parity');
+	assert.deepStrictEqual(read('Array.from(bot.rivals[0].sim.atmosR)'), fullAtmos,
+		'rival keeps the true run radii');
+	ctx.eval('cargoSim.status = STATUS_FLYING; syncFogPrediction()');
+	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'), fullAtmos,
+		'live flight restores full atmosphere physics');
+	ctx.eval('cargoSim.status = STATUS_IDLE; syncFogPrediction()');
+	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'), fogAtmos,
+		'parking again restores the fog-masked atmosphere');
 
 	/* FC-1 gates and the shop row: a starter ship carries the tier-0 FT-0
 	 * placeholder, so the collector gate names the missing tank first */

@@ -184,6 +184,26 @@ check('impact and stepInsideAt span the seam', function () {
 	assert.strictEqual(inside[0], 1, 'system 0 is inside across the seam');
 });
 
+check('periodic impact and visit fast paths respect an updated mask', function () {
+	const W = 1600, H = 1000;
+	const sim = makePeriodicSim(W, H, [{ x: 10, y: 500, r: 20 }]);
+	const mask = Uint8Array.from([1]);
+	sim.setPlanetMask(mask);
+	mask[0] = 0; // the CSR still has this cell; the hot path must check the live mask too
+	assert.strictEqual(sim.impact(W - 5, 500), Sim.NO_BODY, 'masked planet is not hittable');
+
+	const inside = new Uint8Array(Sim.MAX_BODIES);
+	const entered = new Int32Array(Sim.MAX_BODIES);
+	inside[0] = 1;
+	assert.strictEqual(sim.stepInsideAt(W - 5, 500, inside, entered), 0,
+		'masked planet does not count as an entry');
+	assert.strictEqual(inside[0], 0, 'a masked system is cleared from inside state');
+
+	const seen = new Uint8Array(Sim.MAX_BODIES);
+	assert.strictEqual(sim.markSystemsAt(W - 5, 500, seen), 0, 'masked planet is not marked visited');
+	assert.strictEqual(seen[0], 0);
+});
+
 /* ── drift across a seam matches the min-image oracle (small, not ~W) ── */
 check('fieldDrift across the seam is the min-image distance', function () {
 	const W = 1600, H = 1000;

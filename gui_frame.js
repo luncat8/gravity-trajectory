@@ -181,7 +181,7 @@ function frame(now) {
 	} else if (sim.status === STATUS_FLYING) {
 		if (burnAiming || burnArmed) {
 			if (dirty) {
-				sim.predictBurn(burnAngle, burnDv, budgetMs);
+				predictFoggedFlight(sim, burnAngle, burnDv, budgetMs, true);
 				refreshPredGain();
 				refreshAimLabel();
 				dirty = false;
@@ -189,7 +189,7 @@ function frame(now) {
 		} else if (dirty || (autoSkip === 0 && !isBurnPaused())) {
 			/* a fogged map traces only the stretch it knows (0.8.22): the
 			 * rest of a 120 s preview would be invented bodies */
-			sim.predictFlight(budgetMs, aimAheadSeconds());
+			predictFoggedFlight(sim, 0, 0, budgetMs, false);
 			refreshPredGain();
 			dirty = false;
 			autoSkip = interval - 1;

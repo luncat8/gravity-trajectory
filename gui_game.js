@@ -445,7 +445,8 @@ let fogRevision = 0;
 let fogViewKey = '';
 let fogPredMask = null;   /* Uint8Array: planetMask && revealed — sim prediction mask */
 let fogStrength = null;   /* Float64Array: prediction gravity, 0 at unrevealed bodies */
-let fogPredSim = null;    /* the sim currently carrying the fog prediction field */
+let fogAtmosphereR = null; /* Float64Array: atmosphere radii, 0 at unrevealed bodies */
+let fogPredSim = null;    /* the parked sim currently carrying the fog prediction field */
 
 function fogViewCareer() {
 	if (!careerRule() || !game.on || !game.fog) return null;
@@ -461,24 +462,40 @@ function syncFogMasks() {
 	if (!career) {
 		fogPredMask = null;
 		fogStrength = null;
+		fogAtmosphereR = null;
 		return false;
 	}
 	const mask = new Uint8Array(PLANETS);
 	const str = new Float64Array(PLANETS);
+	const atmosR = GravityGame.atmosphereRadii(game.market, tradeSim);
+	const knownAtmosR = atmosR ? new Float64Array(PLANETS) : null;
+	let knownGas = false;
 	for (let i = 0; i < PLANETS; i++) {
 		if (planetMask[i] && career.revealed[i]) {
 			mask[i] = 1;
 			str[i] = planetStrength[i];
+			if (knownAtmosR) {
+				knownAtmosR[i] = atmosR[i];
+				if (atmosR[i] > 0) knownGas = true;
+			}
 		}
 	}
 	fogPredMask = mask;
 	fogStrength = str;
+	fogAtmosphereR = knownGas ? knownAtmosR : null;
 	return true;
 }
 
-/* the field/potential overlay renders the fog-masked field while fog is on,
- * so gravity wells of undiscovered bodies never paint; its grid is rebuilt
- * only when syncFogView runs (discovery events), never per frame */
+function setFogPredictionField(sim) {
+	if (mode === MODE_PORTS) {
+		sim.setField(tradeSim.portCount, portRadius, fogPortStrength, fillFogPorts, false);
+		return;
+	}
+	sim.setField(activePlanetExtent(), tradeSim.planetR, fogStrength, fillPlanets, true);
+}
+
+/* the field/potential overlay and flight forecast use the revealed field only;
+ * it is rebuilt on discovery, never during the frame's live flight step */
 function syncFogViewSim() {
 	if (!fogViewCareer() || !fogPredMask) return;
 	const cap = tradeSim.planetCount || PLANETS;
@@ -488,9 +505,11 @@ function syncFogViewSim() {
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 		tradeSim.reportScale2);
 	fogViewSim.setPlanetMask(fogPredMask);
-	fogViewSim.setAtmosphere(GravityGame.atmosphereRadii(game.market, tradeSim));
-	fogViewSim.setField(activePlanetExtent(), tradeSim.planetR, fogStrength, fillPlanets, true);
+	fogViewSim.setAtmosphere(fogAtmosphereR);
+	setFogPredictionField(fogViewSim);
 	fogViewSim.setScales(cargoSim.gravityScale, cargoSim.forceScale);
+	fogViewSim.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile);
+	fogViewSim.aimMask = fogPredMask;
 	fogViewSim.fieldT = cargoSim.fieldT;
 	fogViewSim.fieldRate = cargoSim.fieldRate;
 }
@@ -516,8 +535,8 @@ function syncFogView(force) {
 	if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
 	if (fogPredSim && on) {
 		fogPredSim.setPlanetMask(fogPredMask);
-		fogPredSim.setField(activePlanetExtent(), tradeSim.planetR,
-			fogStrength, fillPlanets, true);
+		fogPredSim.setAtmosphere(fogAtmosphereR);
+		setFogPredictionField(fogPredSim);
 	}
 	/* a discovery widens what the flight preview may read: the mask is the
 	 * same array the aim swap uses, so it just has to be re-pointed */
@@ -526,16 +545,14 @@ function syncFogView(force) {
 	hudAt = -Infinity;
 }
 
-/* the aim/helper prediction runs on the revealed field only while the viewed
- * human ship is parked; in flight the sim keeps the true world so stepOne,
- * predictFlight and the burn preview all stay on full physics. What the flight
- * preview may *show* is bounded by `aimMask` and `aimAheadSeconds()` below,
- * which never touch the live step. */
+/* the live ship always flies the true field. Parked aim previews swap that
+ * field in temporarily; a flying preview traces on fogViewSim instead, leaving
+ * the live sim and its precalculated field untouched. */
 function fogPredictActive() {
 	if (!fogViewCareer()) return false;
 	if (!game.on || slotIsBot(activeSlotIndex())) return false;
 	if (activeSim().status === STATUS_FLYING) return false;
-	return mode === MODE_PLANETS;
+	return mode === MODE_PLANETS || mode === MODE_PORTS;
 }
 
 function fogPreviewActive() {
@@ -544,12 +561,13 @@ function fogPreviewActive() {
 
 function fogSwapIn(sim) {
 	sim._fogSaved = {
-		mask: sim.planetMask, count: sim.bodyCount, bodyR: sim.bodyR,
+		mask: sim.planetMask, atmosphere: sim.atmosR, count: sim.bodyCount, bodyR: sim.bodyR,
 		strength: sim.strength, fill: sim.fillField, stat: sim.fieldStatic
 	};
 	fogPredSim = sim;
 	sim.setPlanetMask(fogPredMask);
-	sim.setField(activePlanetExtent(), tradeSim.planetR, fogStrength, fillPlanets, true);
+	sim.setAtmosphere(fogAtmosphereR);
+	setFogPredictionField(sim);
 }
 
 function fogSwapOut(sim) {
@@ -557,6 +575,7 @@ function fogSwapOut(sim) {
 	if (!saved) return;
 	sim._fogSaved = null;
 	sim.setPlanetMask(saved.mask);
+	sim.setAtmosphere(saved.atmosphere);
 	sim.setField(saved.count, saved.bodyR, saved.strength, saved.fill, saved.stat);
 }
 
@@ -572,17 +591,80 @@ function withTrueWorld(sim, fn) {
 	return out;
 }
 
+function copyFogFlightPrediction(sim, prediction) {
+	sim.routeActive = prediction.routeActive;
+	sim.routeStartStep = prediction.routeStartStep;
+	sim.routeStride = prediction.routeStride;
+	sim.routeCount = prediction.routeCount;
+	sim.routeReason = prediction.routeReason;
+	sim.routeHit = prediction.routeHit;
+	sim.routeSteps = prediction.routeSteps;
+	sim.routeTime = prediction.routeTime;
+	sim.routeLength = prediction.routeLength;
+	sim.routeFieldT = prediction.routeFieldT;
+	sim.routeMs = prediction.routeMs;
+	sim.routeSliceMs = prediction.routeSliceMs;
+	sim.routeFuelCap = prediction.routeFuelCap;
+	sim.routeFuelKg = prediction.routeFuelKg;
+	sim.routeFuelGain = prediction.routeFuelGain;
+	sim.predStartX = prediction.predStartX;
+	sim.predStartY = prediction.predStartY;
+	sim.predFarthest = prediction.predFarthest;
+	sim.predFarthestX = prediction.predFarthestX;
+	sim.predFarthestY = prediction.predFarthestY;
+	sim.predFarthestStep = prediction.predFarthestStep;
+	sim.predCount = prediction.predCount;
+	sim.predTime = prediction.predTime;
+	sim.predLength = prediction.predLength;
+	sim.predReason = prediction.predReason;
+	sim.predBody = prediction.predBody;
+	sim.predSteps = prediction.predSteps;
+	sim.predMs = prediction.predMs;
+	sim.predFieldT = prediction.predFieldT;
+	sim.predRate = prediction.predRate;
+	sim.predVisits = prediction.predVisits;
+	sim.predNewVisits = prediction.predNewVisits;
+	sim.aimLostBody = prediction.aimLostBody;
+	sim.predVisit.set(prediction.predVisit);
+	sim.predInside.set(prediction.predInside);
+	sim.predLogCount = prediction.predLogCount;
+	sim.predOpenCount = prediction.predOpenCount;
+	for (let i = 0; i < prediction.predLogCount; i++) {
+		sim.predLogPlanet[i] = prediction.predLogPlanet[i];
+		sim.predLogStep[i] = prediction.predLogStep[i];
+		sim.predLogDwell[i] = prediction.predLogDwell[i];
+	}
+}
+
+function predictFoggedFlight(sim, angle, dv, budgetMs, burn) {
+	const ahead = aimAheadSeconds();
+	const fogged = fogViewCareer() !== null && !slotIsBot(activeSlotIndex()) &&
+		fogPredMask !== null && sim.aimMask === fogPredMask;
+	if (!fogged) {
+		if (burn) sim.predictBurn(angle, dv, budgetMs, ahead);
+		else sim.predictFlight(budgetMs, ahead);
+		return;
+	}
+	const prediction = fogViewSim;
+	prediction.predX = sim.predX;
+	prediction.predY = sim.predY;
+	prediction.setScales(sim.gravityScale, sim.forceScale);
+	prediction.setCollector(sim.collector, sim.atmosDrag, sim.atmosProfile);
+	prediction.ship = sim.ship;
+	prediction.aimMask = fogPredMask;
+	prediction.fieldT = sim.fieldT;
+	prediction.fieldRate = sim.fieldRate;
+	prediction.traceFromCargo(sim, angle, burn ? dv : 0, budgetMs, true, ahead);
+	copyFogFlightPrediction(sim, prediction);
+}
+
 /* called from the frame pump before any game step: cheap when nothing changed */
 /*
- * The flight preview vs the fog (0.8.22).
- *
- * A live sim keeps the true field — `stepOne` must, or the shot would fly a
- * lie — so the preview ahead of a flying ship is bounded on the trace side:
- * `aimMask` stops the trace at the first body the player has not revealed
- * (`GravitySim.END_LOST`), and `aimAheadSeconds()` shortens the horizon to the
- * stretch the map has earned. A hidden body beyond that is still a real well
- * in the field, but nothing is drawn over it and the cut names the reason, so
- * the map is not unrolled by the prediction line.
+ * The live sim always keeps the true field. Parked aim traces use a temporary
+ * fog swap; in-flight traces use fogViewSim, a separate masked sim whose path
+ * buffers are shared with the active HUD. Hidden gravity, collisions, visits
+ * and gas therefore cannot bend the preview, while the next live step remains
+ * unchanged. aimAheadSeconds() still limits how far a fog forecast is drawn.
  */
 function syncFogAimMask() {
 	const on = fogViewCareer() !== null && !slotIsBot(activeSlotIndex()) &&

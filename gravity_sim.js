@@ -1150,7 +1150,7 @@
 			let added = 0;
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
-				if (mask[i]) continue;
+				if ((this.planetMask && !this.planetMask[i]) || mask[i]) continue;
 				const dx = GravityFFT.minImage(x - px[i], W);
 				const dy = GravityFFT.minImage(y - py[i], H);
 				if (dx * dx + dy * dy > bound[i]) continue;
@@ -1234,6 +1234,7 @@
 			let entered = 0;
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
+				if (this.planetMask && !this.planetMask[i]) { prevInside[i] = 0; continue; }
 				const dx = GravityFFT.minImage(x - px[i], W);
 				const dy = GravityFFT.minImage(y - py[i], H);
 				if (dx * dx + dy * dy > bound[i]) { prevInside[i] = 0; continue; }
@@ -1566,6 +1567,7 @@
 			const px = this.planetX, py = this.planetY, pr = this.planetR;
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
+				if (this.planetMask && !this.planetMask[i]) continue;
 				const dx = GravityFFT.minImage(px[i] - x, W);
 				const dy = GravityFFT.minImage(py[i] - y, H);
 				const reach = pr[i] + CARGO_R;
@@ -1601,6 +1603,7 @@
 		const W = this.worldW, H = this.worldH;
 		for (let i = 0; i < this.planetCount; i++) {
 			if (mask[i]) continue;
+			if (this.planetMask && !this.planetMask[i]) continue;
 			let dx = x - px[i];
 			let dy = y - py[i];
 			if (this.periodic) {
@@ -1755,7 +1758,7 @@
 		/* systems the trace starts inside: a step-0 row waits for the first
 		 * step, where the stay-pay collects its lump (0.7.39) */
 		for (let p = 0; p < this.planetCount && this.predLogCount < PRED_LOG_MAX; p++) {
-			if (!this.predInside[p]) continue;
+			if (!this.predInside[p] || (this.aimMask && !this.aimMask[p])) continue;
 			this.predLogPlanet[this.predLogCount] = p;
 			this.predLogStep[this.predLogCount] = 0;
 			this.predLogDwell[this.predLogCount] = 0;
@@ -1885,6 +1888,7 @@
 			}
 			for (let e = 0; e < entered; e++) {
 				const p = enteredBuf[e];
+				if (this.aimMask && !this.aimMask[p]) continue;
 				visit[p] = 1;
 				if (this.predLogCount < PRED_LOG_MAX) {
 					const row = this.predLogCount;
@@ -1931,6 +1935,7 @@
 		let newVisits = 0;
 		for (let i = 0; i < this.planetCount; i++) {
 			if (!visit[i]) continue;
+			if (this.aimMask && !this.aimMask[i]) continue;
 			totalVisits += 1;
 			if (!this.visited[i]) newVisits += 1;
 		}
@@ -2065,8 +2070,8 @@
 		this.traceFromCargo(this, 0, 0, budgetMs, true, aheadSec);
 	};
 
-	GravitySim.prototype.predictBurn = function (angle, dv, budgetMs) {
-		this.traceFromCargo(this, angle, dv, budgetMs, true);
+	GravitySim.prototype.predictBurn = function (angle, dv, budgetMs, aheadSec) {
+		this.traceFromCargo(this, angle, dv, budgetMs, true, aheadSec);
 	};
 
 	GravitySim.prototype.predictBurnFast = function (source, angle, dv) {

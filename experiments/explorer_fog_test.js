@@ -255,6 +255,30 @@ for (let c = 0; c < fogGame.galaxy.actors.length; c++) {
 	assert.strictEqual(run('helperProbe.strength[' + near + ']'), 0);
 	assert.notStrictEqual(run('bot.probe.strength[' + near + ']'), 0, 'bots plan on the true world');
 
+	/* the low-accuracy state is visible on every trajectory helper, not only
+	 * the readout pills. */
+	run('cargoSim.predCount = 2; cargoSim.aimLostBody = ' + near + ';' +
+		'cargoSim.predX[0] = tradeSim.planetX[' + near + '];' +
+		'cargoSim.predY[0] = tradeSim.planetY[' + near + '];' +
+		'cargoSim.predX[1] = tradeSim.planetX[' + near + '];' +
+		'cargoSim.predY[1] = tradeSim.planetY[' + near + ']; updateLiveHud()');
+	for (const id of ['helperScan', 'helperFocus', 'helperTweak', 'helperProfit',
+		'helperEmc', 'helperQuest', 'helperPlanQuest']) {
+		assert.strictEqual(page.elements.get(id).classList.contains('lowAccuracy'), true,
+			id + ' gets the fog warning border');
+	}
+	run('cargoSim.predCount = 0; cargoSim.aimLostBody = -1; updateLiveHud()');
+	assert.strictEqual(page.elements.get('helperScan').classList.contains('lowAccuracy'), false,
+		'the warning clears when there is no predicted path');
+	const hiddenStartLogs = run('(() => { const s = new GravitySim(tradeSim.worldW, tradeSim.worldH);' +
+		's.setPeriodic(periodicMode, null);' +
+		's.setPlanets(tradeSim.planetCount, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,' +
+		' tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2);' +
+		's.setPlanetMask(planetMask); s.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);' +
+		's.aimMask = fogPredMask; s.predict(' + near + ', 0, 1, 400);' +
+		'return Array.from(s.predLogPlanet.subarray(0, s.predLogCount)); })()');
+	assert.ok(!hiddenStartLogs.includes(near), 'an aim-masked body is not logged even when the trace starts inside it');
+
 	/* aiming straight at a hidden body: the true field lands there, the fog
 	 * preview cannot even see it */
 	const origin = run('game.career.at');
@@ -305,6 +329,68 @@ for (let c = 0; c < fogGame.galaxy.actors.length; c++) {
 	assert.ok(run('aimAheadSeconds()') <= run('GravitySim.FLY_HORIZON') * 0.5,
 		'a fogged preview never traces past half the flight cap');
 	assert.ok(run('aimAheadSeconds()') >= 4, 'and keeps at least one short slice');
+
+	/* A flying preview traces on the separate revealed field, not the true
+	 * cargo field. Place the ship near a hidden well and compare both paths. */
+	const spoiler = hidden.find(p => run('planetStrength[' + p + '] !== 0')) || near;
+	run('cargoSim.cargo.x = GravitySim.wrap(tradeSim.planetX[' + spoiler + '] - tradeSim.planetR[' + spoiler + '] - 100, tradeSim.worldW);' +
+		'cargoSim.cargo.y = tradeSim.planetY[' + spoiler + ']; cargoSim.cargo.vx = 0; cargoSim.cargo.vy = 0;' +
+		'cargoSim.fieldT = tradeSim.t; cargoSim.flightFieldT = tradeSim.t; cargoSim.liveSteps = 37; cargoSim.stepStale = true;');
+	run('predictFoggedFlight(cargoSim, 0, 0, 1e9, false)');
+	const fogCount = run('cargoSim.predCount');
+	assert.ok(fogCount >= 2, 'fog flight forecast produced a path');
+	assert.strictEqual(run('cargoSim.routeStartStep'), 37, 'copied forecast metadata retains the live step offset');
+	assert.strictEqual(run('cargoSim.routeStride'), run('fogViewSim.routeStride'), 'path stride metadata is copied');
+	assert.strictEqual(run('fogViewSim.planetMask[' + spoiler + ']'), 0, 'the forecast sim excludes hidden bodies');
+	assert.strictEqual(run('fogViewSim.strength[' + spoiler + ']'), 0, 'hidden gravity is absent from the forecast');
+	assert.strictEqual(run('fogViewSim.atmosR[' + spoiler + ']'), 0, 'hidden gas is absent from the forecast');
+	assert.notStrictEqual(run('cargoSim.strength[' + spoiler + ']'), 0, 'the live sim still has the true well');
+	const fogEndX = run('cargoSim.predX[' + (fogCount - 1) + ']');
+	const fogEndY = run('cargoSim.predY[' + (fogCount - 1) + ']');
+	const trueEnd = run('(() => { const s = new GravitySim(tradeSim.worldW, tradeSim.worldH);' +
+		's.setPeriodic(periodicMode, null);' +
+		's.setPlanets(tradeSim.planetCount, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,' +
+		' tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2);' +
+		's.setPlanetMask(planetMask); s.setAtmosphere(GravityGame.atmosphereRadii(game.market, tradeSim));' +
+		's.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);' +
+		's.setScales(cargoSim.gravityScale, cargoSim.forceScale);' +
+		's.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile); s.ship = cargoSim.ship;' +
+		's.traceFromCargo(cargoSim, 0, 0, 1e9, true, aimAheadSeconds());' +
+		'return { x: s.predX[s.predCount - 1], y: s.predY[s.predCount - 1] }; })()');
+	const pathDelta = run('Math.hypot(worldDeltaX(' + fogEndX + ' - ' + trueEnd.x + '),' +
+		'worldDeltaY(' + fogEndY + ' - ' + trueEnd.y + '))');
+	assert.ok(pathDelta > 1e-4, 'hidden gravity does not bend the flight forecast (Δ ' + pathDelta + ')');
+	for (let i = 0; i < run('cargoSim.predLogCount'); i++) {
+		assert.notStrictEqual(run('cargoSim.predLogPlanet[' + i + ']'), spoiler,
+			'forecast readouts do not list hidden P' + spoiler);
+	}
+
+	if (hiddenPortBody !== undefined) {
+		let knownPortBody = -1;
+		for (let p = 0; p < mask.length; p++) {
+			if (mask[p] && career.revealed[p] && run('tradeSim.planetPort[' + p + ']') >= 0) {
+				knownPortBody = p;
+				break;
+			}
+		}
+		assert.ok(knownPortBody >= 0, 'the fogged port field has a revealed port to retain');
+		const hiddenPort = run('tradeSim.planetPort[' + hiddenPortBody + ']');
+		const knownPort = run('tradeSim.planetPort[' + knownPortBody + ']');
+		run('setSource(MODE_PORTS, false); helperAttachWorld(); predictFoggedFlight(cargoSim, 0, 0, 1e9, false)');
+		assert.strictEqual(run('fogViewSim.fillField === fillFogPorts'), true,
+			'the flying forecast uses the separate masked port field');
+		assert.strictEqual(run('fogViewSim.strength[' + hiddenPort + ']'), 0,
+			'a hidden port exerts no forecast gravity');
+		assert.notStrictEqual(run('fogViewSim.strength[' + knownPort + ']'), 0,
+			'a revealed port remains in the forecast field');
+		assert.strictEqual(run('helperProbe.strength[' + hiddenPort + ']'), 0,
+			'the helper probe also uses the masked port field');
+		assert.notStrictEqual(run('helperProbe.strength[' + knownPort + ']'), 0);
+		assert.notStrictEqual(run('cargoSim.strength[' + hiddenPort + ']'), 0,
+			'the live flight still uses the true port field');
+		run('setSource(MODE_PLANETS, false); helperAttachWorld()');
+	}
+
 	run('game.fog = false');
 	assert.strictEqual(run('aimAheadSeconds()'), run('GravitySim.FLY_HORIZON'),
 		'with the fog off the same call returns the full cap');

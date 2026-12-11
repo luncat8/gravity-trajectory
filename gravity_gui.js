@@ -30,6 +30,7 @@ const planetBaseStrength = new Float64Array(PLANETS).fill(1);
 const planetStrength = new Float64Array(PLANETS).fill(1);
 const portPlanetStrength = new Float64Array(PLANETS).fill(1);
 const portStrength = new Float64Array(OrbitSim.PORTS).fill(1);
+const fogPortStrength = new Float64Array(OrbitSim.PORTS);
 const portRadius = new Float64Array(OrbitSim.PORTS).fill(PORT_R);
 /* the field's port → planet roster; a game flight keeps the one taken at launch */
 const fieldPortPlanet = new Int16Array(OrbitSim.PORTS).fill(-1);
@@ -42,10 +43,10 @@ function fillPlanets(t, outX, outY, count) {
 }
 
 /* closed-form port positions, keeping strength bound to each port's planet */
-function fillPorts(t, outX, outY, count) {
+function fillPortField(t, outX, outY, count, strengths, mask) {
 	for (let p = 0; p < count; p++) {
 		const planet = fieldPortPlanet[p];
-		portStrength[p] = planetMask[planet] ? portPlanetStrength[planet] : 0;
+		strengths[p] = mask && mask[planet] ? portPlanetStrength[planet] : 0;
 		const angle = tradeSim.orbitPhase[planet] + tradeSim.orbitOmega[planet] * t;
 		const rx = tradeSim.orbitRX[planet] * Math.cos(angle);
 		const ry = tradeSim.orbitRY[planet] * Math.sin(angle);
@@ -56,6 +57,14 @@ function fillPorts(t, outX, outY, count) {
 		outX[p] = periodicMode ? GravitySim.wrap(x, tradeSim.worldW) : x;
 		outY[p] = periodicMode ? GravitySim.wrap(y, tradeSim.worldH) : y;
 	}
+}
+
+function fillPorts(t, outX, outY, count) {
+	fillPortField(t, outX, outY, count, portStrength, planetMask);
+}
+
+function fillFogPorts(t, outX, outY, count) {
+	fillPortField(t, outX, outY, count, fogPortStrength, fogPredMask);
 }
 
 function syncPlanetGravity() {
@@ -469,6 +478,9 @@ const helperProbe = new GravitySim(OrbitSim.WORLD_W, OrbitSim.WORLD_H);
 /* 0.8.21 §4: the field/potential overlay's fog-masked copy of the world
  * (gui_game.js syncs it on discovery events only) */
 const fogViewSim = new GravitySim(OrbitSim.WORLD_W, OrbitSim.WORLD_H);
+/* the fog flight trace writes the same path buffers consumed by the active HUD */
+fogViewSim.predX = cargoSim.predX;
+fogViewSim.predY = cargoSim.predY;
 const helperState = {
 	active: false, mode: '', goal: 'score', candidates: null, index: 0,
 	best: null, bestScore: -Infinity, horizon: 60, startedAt: 0,

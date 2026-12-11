@@ -646,8 +646,9 @@ function drawPrediction() {
 	ctx.stroke();
 	ctx.setLineDash(NO_DASH);
 	if (known < count) {
+		const tailStart = known > 0 ? known - 1 : 0;
 		ctx.beginPath();
-		traceWorldPolyline(pathX, pathY, count, stride);
+		traceWorldPolylineRange(pathX, pathY, tailStart, count, stride);
 		ctx.strokeStyle = RED_PREVIEW_DIM;
 		ctx.lineWidth = (isLeader ? 1.5 : 1.0) * px;
 		ctx.setLineDash(PRED_DASH);
@@ -655,7 +656,7 @@ function drawPrediction() {
 		ctx.setLineDash(NO_DASH);
 		/* the red half is a guess: a faint haze over it says so at a glance */
 		ctx.beginPath();
-		traceWorldPolyline(pathX, pathY, count, stride);
+		traceWorldPolylineRange(pathX, pathY, tailStart, count, stride);
 		ctx.strokeStyle = RED_PREVIEW;
 		ctx.lineWidth = (isLeader ? 1.1 : 0.8) * px;
 		ctx.setLineDash(LOW_ACCURACY_DASH);

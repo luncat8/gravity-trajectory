@@ -147,7 +147,10 @@ function helperAttachWorld() {
 	 * no scan candidate or price can leak them. Bots keep their true probes. */
 	const hFog = fogViewCareer() !== null && !slotIsBot(activeSlotIndex());
 	const hMask = hFog && fogPredMask ? fogPredMask : planetMask;
-	const hStrength = hFog && fogStrength ? fogStrength : sim.strength;
+	const hStrength = hFog
+		? (mode === MODE_PORTS ? fogPortStrength : fogStrength)
+		: sim.strength;
+	const hFill = hFog && mode === MODE_PORTS ? fillFogPorts : sim.fillField;
 	let maskChanged = !helperMaskSynced || helperProbe.planetMask !== hMask;
 	if (!maskChanged) {
 		for (let i = 0; i < cap; i++) {
@@ -164,9 +167,9 @@ function helperAttachWorld() {
 		helperProbe.bodyCount !== sim.bodyCount ||
 		helperProbe.bodyR !== sim.bodyR ||
 		helperProbe.strength !== hStrength ||
-		helperProbe.fillField !== sim.fillField ||
+		helperProbe.fillField !== hFill ||
 		helperProbe.fieldStatic !== sim.fieldStatic) {
-		helperProbe.setField(sim.bodyCount, sim.bodyR, hStrength, sim.fillField, sim.fieldStatic);
+		helperProbe.setField(sim.bodyCount, sim.bodyR, hStrength, hFill, sim.fieldStatic);
 	} else if (!sim.fieldStatic) {
 		helperProbe.refreshField();
 	}

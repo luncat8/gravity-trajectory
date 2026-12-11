@@ -339,21 +339,22 @@ function evacBendAngle(trip, t) {
 		trip.evacToX - trip.evacFromX);
 }
 
-/* traces a path array, breaking wrapped steps at the seam instead of drawing chords */
-function traceWorldPolyline(pathX, pathY, count, stride) {
-	if (count < 2) return;
-	ctx.moveTo(pathX[0], pathY[0]);
+/* traces a path segment, breaking wrapped steps at the seam instead of drawing chords */
+function traceWorldPolylineRange(pathX, pathY, start, count, stride) {
+	if (start < 0) start = 0;
+	if (count - start < 2) return;
+	ctx.moveTo(pathX[start], pathY[start]);
 	if (!periodicMode) {
-		for (let i = stride; i < count; i += stride) ctx.lineTo(pathX[i], pathY[i]);
+		for (let i = start + stride; i < count; i += stride) ctx.lineTo(pathX[i], pathY[i]);
 		const last = count - 1;
-		if (last % stride !== 0) ctx.lineTo(pathX[last], pathY[last]);
+		if ((last - start) % stride !== 0) ctx.lineTo(pathX[last], pathY[last]);
 		return;
 	}
 	const halfW = tradeSim.worldW * 0.5;
 	const halfH = tradeSim.worldH * 0.5;
-	let px = pathX[0];
-	let py = pathY[0];
-	for (let i = stride; i < count; i += stride) {
+	let px = pathX[start];
+	let py = pathY[start];
+	for (let i = start + stride; i < count; i += stride) {
 		const nx = pathX[i];
 		const ny = pathY[i];
 		if (Math.abs(nx - px) > halfW || Math.abs(ny - py) > halfH) {
@@ -367,7 +368,7 @@ function traceWorldPolyline(pathX, pathY, count, stride) {
 		py = ny;
 	}
 	const last = count - 1;
-	if (last % stride !== 0) {
+	if ((last - start) % stride !== 0) {
 		const nx = pathX[last];
 		const ny = pathY[last];
 		if (Math.abs(nx - px) > halfW || Math.abs(ny - py) > halfH) {
@@ -378,6 +379,10 @@ function traceWorldPolyline(pathX, pathY, count, stride) {
 		}
 		ctx.lineTo(nx, ny);
 	}
+}
+
+function traceWorldPolyline(pathX, pathY, count, stride) {
+	traceWorldPolylineRange(pathX, pathY, 0, count, stride);
 }
 
 function planetAt(wx, wy) {
@@ -558,7 +563,7 @@ function setBodyStrength(body, value) {
 	cancelHelperForChange('gravity');
 	/* while the fog prediction field is swapped in, cargoSim.strength is the
 	 * masked copy: keep the true vector in step so the swap restores it */
-	if (fogPreviewActive() && body >= 0 && body < PLANETS) {
+	if (fogPreviewActive() && mode === MODE_PLANETS && body >= 0 && body < PLANETS) {
 		planetStrength[body] = value;
 		if (fogStrength) fogStrength[body] = fogHidden(body) ? 0 : value;
 	}

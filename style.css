@@ -948,12 +948,7 @@ body {
 	color: var(--warn);
 }
 
-/*
- * The aim helpers are predictions (0.8.22): with fog on, a reading that leans
- * on an unrevealed body is a guess, so its box is ringed red instead of
- * pretending to be exact. The class rides the same row as profitable/neutral,
- * so whatever colour the value took keeps its meaning.
- */
+/* Fog guesses ring the readouts and the aim-helper actions red (0.8.22). */
 #predVisitReadout.lowAccuracy,
 #predProfitReadout.lowAccuracy,
 #aimReadout.lowAccuracy {
@@ -2137,6 +2132,11 @@ polyline.sciKnownHull {
 
 .helperActions .miniBtn {
 	flex: 1 1 70px;
+}
+
+.helperActions .miniBtn.lowAccuracy {
+	border-color: rgba(255, 106, 92, 0.9);
+	box-shadow: 0 0 0 1px rgba(255, 106, 92, 0.32) inset;
 }
 
 .helperProgress {

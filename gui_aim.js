@@ -571,6 +571,10 @@ function setSource(next, restartRoute = true) {
 	if (careerInputLocked()) return;
 	if (next === mode && cargoSim.fillField) return;
 	cancelHelperForChange('gravity source');
+	if (fogPredSim === activeSim()) {
+		fogSwapOut(fogPredSim);
+		fogPredSim = null;
+	}
 	mode = next;
 	if (!careerActionReplay.active && !replay.on) saveSetting('source', mode);
 	careerRecordingMark();
@@ -588,6 +592,8 @@ function setSource(next, restartRoute = true) {
 	refreshHoverLabel();
 	setSelected(-1);
 	applyMode();
+	syncFogView(true);
+	syncFogPrediction();
 	refreshViewUi();
 	syncTradeViewRadios();
 	if (activeSim().status === STATUS_FLYING) dirty = true;
