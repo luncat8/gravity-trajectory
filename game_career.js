@@ -830,7 +830,8 @@
 
 	/* The practice hull (0.8.22 §5): the stock career ship. The parts menu is
 	 * free in a practice, so the outfitting is not the subject — the flight is.
-	 * The tank comes full, which is the one free thing the practice hands out. */
+	 * The opening flight refits the tank and fills it to the practice ration
+	 * (half an FT-2, see `openPracticeFlight`). */
 	function practiceShip(career) {
 		career.ship.hold = OrbitTech.HOLDS[0];
 		career.ship.engine = OrbitTech.ENGINES[1];
@@ -1164,6 +1165,17 @@
 	 * wants there before the seeded heading is kept */
 	const PRACTICE_OPEN_LOOK_SEC = 45;
 	const PRACTICE_OPEN_LOOK_PAD_PX = 90;
+	/* the practice fit's tank (2026-12-11): IMP-2 with a half-full FT-2, so a
+	 * dive has a reason — the scoop is the first thing the practice teaches,
+	 * and a full tank would fly the whole first lesson without it. Every
+	 * practice flight starts on the same ration, a resumed one included. */
+	const PRACTICE_FUEL_FRAC = 0.5;
+
+	/* the practice ration on a tank: what a fresh flight opens with and what a
+	 * resumed one gets back (never a full tank, never nothing) */
+	function practiceFuelKg(tank) {
+		return tank ? Math.round(tank.fuelCap * PRACTICE_FUEL_FRAC) : 0;
+	}
 
 	function practiceSpawnAt(world, mask, seed) {
 		if (!world || !world.planetX) return { x: 0, y: 0 };
@@ -1330,12 +1342,12 @@
 		if (career.ship && !career.ship.fuelCollector) {
 			fitCollectorOnStart(career);
 		}
-		/* the tanks a space start carries, so a long dive has fuel to leave
-		 * on: an FT-2 holds the anchor fills of drafts/fuel-collector.md */
+		/* the practice fit: an FT-2, half full, so the first dive is a dive for
+		 * fuel and not a sightseeing lap on a full tank */
 		if (career.cheat !== CHEAT_ENDGAME) {
 			career.ship.tank = OrbitTech.TANKS[2];
 			ownPart(career, career.ship.tank);
-			career.ship.fuelKg = career.ship.tank.fuelCap;
+			career.ship.fuelKg = practiceFuelKg(career.ship.tank);
 			refitShip(career);
 		}
 		return true;
@@ -1489,11 +1501,11 @@
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
 		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, spaceSpawnAt, openPracticeFlight,
-		practiceSpawnAt, practiceClearance, practiceResume
+		practiceSpawnAt, practiceClearance, practiceResume, practiceFuelKg
 	});
 	Object.assign(inner, {
 		placeShip, checkEnded, liquidateCareer, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, fitCollectorOnStart, openPracticeFlight,
-		practiceSpawnAt, practiceClearance, practiceResume
+		practiceSpawnAt, practiceClearance, practiceResume, practiceFuelKg
 	});
 });

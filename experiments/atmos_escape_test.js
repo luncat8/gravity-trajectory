@@ -12,6 +12,10 @@
  * ~90-120 deep inside — the whole reason a full FT-1 on IMP-2 (~22 px/s)
  * cannot leave, while IMP-2 on an FT-2 (~48) and IMP-3 on an FT-3 (~133) can.
  *
+ * The practice opens on half an FT-2 (2026-12-11), so one check measures the
+ * ration too: ~24 px/s leaves from 0.85 R and stalls at 0.8, which is what
+ * makes the scoop, not the tank, the way deeper.
+ *
  * Run: node experiments/atmos_escape_test.js
  */
 'use strict';
@@ -78,12 +82,14 @@ function needDv(p, r0) {
 /* fly the fit for real: place it at `frac` of the disc, spend the whole tank
  * outward (each burn at the law's own cap), then coast until it is out of the
  * air or back on the ground */
-function flyOut(p, frac, engineId, tankId, collector) {
+function flyOut(p, frac, engineId, tankId, collector, fuelFrac) {
+	const fuelShare = Number.isFinite(fuelFrac) ? fuelFrac : 1;
 	return get(`(() => {
 		const engine = OrbitTech.ENGINES.filter(e => e.id === '${engineId}')[0];
 		const tank = OrbitTech.TANKS.filter(t => t.id === '${tankId}')[0];
 		const ship = { hold: OrbitTech.HOLDS[0], engine: engine, tank: tank, obs: OrbitTech.OBS[0],
-			fuelCollector: ${collector ? 'true' : 'false'}, fuelKg: tank.fuelCap };
+			fuelCollector: ${collector ? 'true' : 'false'},
+			fuelKg: Math.round(tank.fuelCap * ${fuelShare}) };
 		const mass = OrbitTech.shipMass(ship, 0);
 		cargoSim.ship = ship;
 		cargoSim.launch(${p}, 0, 0);
@@ -137,6 +143,21 @@ check('the practice fit climbs out of both gas worlds at 0.75 R', () => {
 		assert.strictEqual(run.escaped, true,
 			'planet ' + world.p + ' at 0.75 R (needs ' + need.toFixed(0) + ' px/s)');
 	}
+});
+
+check('the opening half tank leaves the rim, not the middle', () => {
+	/* the practice opens on half an FT-2 (2026-12-11), so the first dive has a
+	 * ceiling: it leaves from ~0.85 R and stalls at 0.8 R. The scoop on the way
+	 * down is what buys a deeper start, which is the lesson the ration is for */
+	for (const world of GAS) {
+		const rim = JSON.parse(flyOut(world.p, 0.85, PRACTICE, PRACTICE_TANK, true, 0.5));
+		assert.strictEqual(rim.escaped, true, 'planet ' + world.p + ' leaves from 0.85 R');
+	}
+	const deep = JSON.parse(flyOut(GAS[0].p, 0.8, PRACTICE, PRACTICE_TANK, true, 0.5));
+	assert.strictEqual(deep.escaped, false, 'and stalls at 0.8 R');
+	const full = JSON.parse(flyOut(GAS[0].p, 0.85, PRACTICE, PRACTICE_TANK, true));
+	assert.ok(full.burned > deep.burned * 1.8,
+		'half a tank is half the Δv: ' + deep.burned.toFixed(1) + ' of ' + full.burned.toFixed(1));
 });
 
 check('a full FT-1 on IMP-2 is not enough (the reported fit)', () => {

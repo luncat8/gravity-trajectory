@@ -68,7 +68,7 @@ check('the practice opens in space, coasting, with the collector on', () => {
 	assert.strictEqual(get(env, 'game.career.ship.engine.id'), 'IMP-2');
 	assert.strictEqual(get(env, 'game.career.ship.tank.id'), 'FT-2', 'a tank the scoop can top up');
 	assert.strictEqual(get(env, 'game.career.ship.obs.id'), 'OBS-0');
-	assert.strictEqual(get(env, 'game.career.ship.fuelKg'), 90, 'a full tank');
+	assert.strictEqual(get(env, 'game.career.ship.fuelKg'), 45, 'half a tank: the scoop is the lesson');
 	assert.strictEqual(get(env, 'game.career.ship.condition'), 1);
 });
 
@@ -710,8 +710,9 @@ check('a lost practice flight resumes where it stopped', () => {
 	}
 	assert.strictEqual(ended.at, -1, 'still in space');
 	assert.strictEqual(get(page, 'game.career.flying'), true, 'the practice flies on');
-	assert.strictEqual(get(page, 'game.career.ship.fuelKg'), get(page, 'game.career.ship.tank.fuelCap'),
-		'refuelled');
+	assert.strictEqual(get(page, 'game.career.ship.fuelKg'),
+		get(page, 'GravityGame.practiceFuelKg(game.career.ship.tank)'),
+		'refuelled to the practice ration');
 	const opening = get(page, `(() => {
 		const spawn = GravityGame.practiceSpawnAt(tradeSim.world, game.career.planetMask, game.seed);
 		return { x: spawn.x, y: spawn.y };

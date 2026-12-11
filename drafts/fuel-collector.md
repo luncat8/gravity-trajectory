@@ -5,6 +5,28 @@
 
 **Balance pass (2026-12-11, gas escape):** the reported defect — a scooped tank could not climb back out of a gas world — was two things at once. `FUEL_COLLECT_KG_PER_SEC` is now **56** (×4 the 14 above), so a graze of a 300 px disc fills ≈26 kg and a dive a whole FT-2; and the IMP ladder became an *escape* ladder: IMP-1 keeps 260 s (the space nudge, unchanged so `maxdist-imp` is untouched), IMP-2 goes to 32 kN / 1200 s and IMP-3 to 48 kN / 2000 s with the same masses. Measured on the shipped practice field (seed 21250, `experiments/atmos_escape_test.js`): the escape Δv of a gas disc is 3 px/s at 0.95 of its radius, ~14 at 0.9, ~31 at 0.8, ~50 at 0.7 and 88–116 at 0.4 — so a full FT-1 on IMP-2 (≈22 px/s) still cannot leave, the practice fit (IMP-2 + FT-2 + FC-1, ≈48) clears 0.75 R, IMP-3 + FT-2 (≈77) 0.5–0.6 R and IMP-3 + FT-3 (≈133) the deepest start. Fuel, not thrust, is the binding constraint per tank; the per-burn cap (thrust × `BURN_SEC` / wet mass) sets how many burns a climb takes.
 
+→ **decisions (2026-12-11, asked after the practice repair)** — three answers,
+kept as given:
+
+- *"IMP-2 + 50% FT-2,"* — the practice fit is IMP-2 with a **half-full FT-2**, so a
+  dive is for fuel: `PRACTICE_FUEL_FRAC` 0.5 and `practiceFuelKg` in
+  `game_career.js`, used by `openPracticeFlight` and by `practiceReturn`. Measured
+  (`atmos_escape_test`, new check): ~24 px/s of Δv leaves from 0.85 R and stalls
+  at 0.8 R, where a full FT-2 (~48) clears 0.75 — the scoop is what buys a deeper
+  start.
+- *"draft said - random commercial facilities. so build random level comercial EMC
+  with bat and soler"* — already shipped as `random commercial rails` (`&rc=1`):
+  `commercialPadRecord` rolls one tier per planet and returns that tier's EMC with
+  its matching solar panel, battery and full charge, so nothing to change. The
+  practice's free pad *gear* is not a problem to solve: the practice is the
+  sandbox, the rolled rails belong to the seeded world.
+- *"there are no limits. remove if some low quality LLM hallucinate such. we made
+  proposed collection speed and draft said quick panel in this mode to adjust this
+  and other settings as draft said"* — no artificial dive-yield ceiling: one dive
+  may fill a whole FT-2 (≈26 kg at ×4 the old rate). The `#freeflyPanel` knobs
+  (radius/density/gas worlds/all-atmospheres/stars, all live since 0.8.24) are the
+  way to tune the gas economy, not a cap on a dive.
+
 **Universal rule (2026-12-11):** the collector only scoops while the ship's distance to the planet *decreases* — ascending switches it off, so a launch cannot refuel itself and an `IMP` pair can climb out of a gas world after a fill. The scoop rate doubled (4 → 14 kg/s) and became density-weighted, so the fly-through anchor (≈8 kg, 20 % of an FT-1) still holds on a graze while a deep dive fills a whole FT-1. `ATMOS_DRAG` is now the *whole-disc* brake, not a flat constant: a rim graze barely brakes, a deep pass pays the whole number, ×5 more while the ram scoop works. Friction scale slider (`atmosDrag`, 0…4×) and prediction-parity fuel (`routeFuelKg`) are page-side.
 
 heavy endgame career ship's equipment. 

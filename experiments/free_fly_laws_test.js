@@ -209,7 +209,9 @@ try {
 	assert.strictEqual(career.at, -1, 'the hull is back in space');
 	assert.strictEqual(career.flying, true, 'coasting again');
 	assert.strictEqual(career.stranded, false);
-	assert.strictEqual(career.ship.fuelKg, career.ship.tank.fuelCap, 'refuelled');
+	/* the practice ration (2026-12-11): half a tank, so a dive is for fuel */
+	assert.strictEqual(career.ship.fuelKg, Game.practiceFuelKg(career.ship.tank),
+		'refuelled to the practice ration');
 	assert.strictEqual(career.ship.fuelCollector, true, 'collector still fitted');
 	assert.ok(Math.hypot(sim.cargo.x - midX, sim.cargo.y - midY) < 120,
 		'the hull resumed where it stopped · ' + Math.round(sim.cargo.x) + ',' + Math.round(sim.cargo.y));
@@ -227,7 +229,8 @@ try {
 	assert.strictEqual(career.ended, Game.CAREER_OPEN, 'a star contact does not end the practice');
 	assert.strictEqual(career.at, -1, 'the hull came back from the star');
 	assert.strictEqual(career.ship.condition, 1, 'the hull is sound');
-	assert.strictEqual(career.ship.fuelKg, career.ship.tank.fuelCap, 'the hull is refuelled');
+	assert.strictEqual(career.ship.fuelKg, Game.practiceFuelKg(career.ship.tank),
+		'the hull is refuelled to the practice ration');
 	market.star[star] = 0;
 
 	/* the startup: one company, a random field, the stock hull */
@@ -250,7 +253,9 @@ try {
 	assert.strictEqual(fresh.career.ship.engine, Tech.ENGINES[1]);
 	assert.strictEqual(fresh.career.ship.tank, Tech.TANKS[2], 'the practice tank holds a scoop anchor');
 	assert.strictEqual(fresh.career.ship.obs, Tech.OBS[0]);
-	assert.strictEqual(fresh.career.ship.fuelKg, fresh.career.ship.tank.fuelCap, 'a full tank');
+	assert.strictEqual(fresh.career.ship.fuelKg, Game.practiceFuelKg(fresh.career.ship.tank),
+		'half a tank: the scoop is the first lesson');
+	assert.ok(fresh.career.ship.fuelKg < fresh.career.ship.tank.fuelCap, 'never a full one');
 	assert.strictEqual(fresh.career.ship.condition, 1);
 	assert.strictEqual(fresh.career.tasks.every(t => t.kind === Game.TASK_NONE), true);
 	assert.strictEqual(Game.checkEnded(fresh.career), Game.CAREER_OPEN, 'the practice never ends');

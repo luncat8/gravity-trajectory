@@ -20,7 +20,8 @@
 		padOwner, setCommercial, launchFee, fragileBreaks, returnLandingVisits, returnLandingVisit,
 		sportStateOf, settleSport, sportGunStep, refreshMedicSlot, loadMedics, finishContract,
 		dropContract, refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip,
-		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST, practiceResume
+		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST, practiceResume,
+		practiceFuelKg
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
@@ -342,7 +343,10 @@ function careerAdvanceShip(career, steps, flightStep) {
 		career.ship.cargoTons = 0;
 		refitShip(career);
 		setShipCondition(career, 1);
-		career.ship.fuelKg = career.ship.tank.fuelCap;
+		/* the practice ration, not a full tank (2026-12-11): the scoop is the
+		 * subject, so a resumed flight gets the same half tank a fresh one opens
+		 * with */
+		career.ship.fuelKg = practiceFuelKg(career.ship.tank);
 		/* the field the run flies in comes from the career's own sim (the flight
 		 * sim a caller passes may be a bare end-state record in a headless run):
 		 * its planet tables are what the resume reads, and it is the sim the new
