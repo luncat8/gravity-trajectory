@@ -293,6 +293,42 @@ for (let c = 0; c < fogGame.galaxy.actors.length; c++) {
 	assert.strictEqual(run('fogPreviewActive()'), true);
 	assert.strictEqual(run('cargoSim.strength[' + near + ']'), 0);
 
+	/* 2b. the flight preview is cut by the fog, never lengthened (0.8.22):
+	 * the aim mask names the bodies the trace may read, and the horizon is
+	 * half the flight cap — the outer half of what is left is drawn as a
+	 * guess (previewFogSplit), so no line is drawn over unknown ground */
+	run('cargoSim.status = 1'); /* STATUS_FLYING */
+	run('syncFogPrediction()');
+	assert.strictEqual(run('cargoSim.aimMask !== null'), true, 'a flying human sim traces with the fog mask');
+	assert.notStrictEqual(run('cargoSim.aimMask[' + capital + ']'), 0, 'the mask lets a revealed body through');
+	assert.strictEqual(run('cargoSim.aimMask[' + near + ']'), 0, 'the mask refuses a hidden body');
+	assert.ok(run('aimAheadSeconds()') <= run('GravitySim.FLY_HORIZON') * 0.5,
+		'a fogged preview never traces past half the flight cap');
+	assert.ok(run('aimAheadSeconds()') >= 4, 'and keeps at least one short slice');
+	run('game.fog = false');
+	assert.strictEqual(run('aimAheadSeconds()'), run('GravitySim.FLY_HORIZON'),
+		'with the fog off the same call returns the full cap');
+	run('game.fog = true');
+	/* an unrevealed body in the way ends the trace with the reason the HUD names */
+	const cut = run('(() => { const s = new GravitySim(tradeSim.worldW, tradeSim.worldH);' +
+		's.setPeriodic(periodicMode, null);' +
+		's.setPlanets(tradeSim.planetCount, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,' +
+		' tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin, tradeSim.reportScale2);' +
+		's.setPlanetMask(planetMask);' +
+		's.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);' +
+		's.aimMask = fogPredMask;' +
+		'const ang = Math.atan2(worldDeltaY(tradeSim.planetY[' + near + '] - tradeSim.planetY[' + origin + ']),' +
+		' worldDeltaX(tradeSim.planetX[' + near + '] - tradeSim.planetX[' + origin + ']));' +
+		's.predict(' + origin + ', ang, speedCeiling(' + origin + '), 400);' +
+		'return { reason: s.predReason, body: s.aimLostBody }; })()');
+	assert.strictEqual(cut.reason, run('END_LOST'), 'a shot into the fog ends with END_LOST');
+	assert.strictEqual(cut.body, near, 'and names the body the mask withheld');
+	/* the HUD/notice wording knows that reason too */
+	assert.strictEqual(run('GravityGame.flightOutcomeText({ endReason: END_LOST, endBody: -1 }, game.career)'),
+		'no landing · lost in the fog', 'the outcome sentence names the fog cut');
+	run('cargoSim.status = 0');
+	run('syncFogPrediction()');
+
 	/* the fog grid rebuilds on discovery only, never per frame */
 	const solves0 = run('GravityFFT.solves');
 	page.runFrames(30, 16.7);

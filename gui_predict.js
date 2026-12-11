@@ -601,6 +601,44 @@ function aimTraceSeconds() {
 	return maxDistRule() ? MAXDIST_SECONDS : ruleSpec().horizon;
 }
 
+/*
+ * How much of the flight cap the *in-flight* preview may trace (0.8.22).
+ *
+ * A shot in the air re-traces ahead every frame, and the trace runs to the
+ * flight cap or to the impact. On a fogged, unknown map half of that trace is
+ * invented: no body past the fog may be read, so drawing the whole 120 s
+ * spends the frame budget on information the player does not have. The rule:
+ *
+ *   - no fog: the full cap (the map is known, the trace is fact);
+ *   - fog on: `FOG_AHEAD_SHARE` of the cap, and never more than the sky has
+ *     earned — `FOG_AHEAD_BASE` seconds plus `FOG_AHEAD_KNOWN` per revealed
+ *     body, floored at one short slice.
+ *
+ * The outer half of whatever remains is drawn as a guess
+ * (`previewFogSplit`), and a body the aim mask withholds ends the trace even
+ * sooner (`GravitySim.END_LOST`). `aimAheadSeconds()` reads the sim the trace
+ * runs on, so a test can pin it.
+ */
+const FOG_AHEAD_SHARE = 0.5;
+const FOG_AHEAD_BASE = 6;
+const FOG_AHEAD_KNOWN = 0.6;
+const FOG_AHEAD_MIN = 4;
+
+function aimAheadSeconds() {
+	const cap = GravitySim.FLY_HORIZON;
+	const career = fogViewCareer();
+	if (!career || !career.revealed) return cap;
+	const field = syncExplorerFogField();
+	let known = 0;
+	for (let p = 0; p < field.count; p++) {
+		if (field.mask && field.mask[p] !== 1) continue;
+		if (career.revealed[p]) known += 1;
+	}
+	const half = cap * FOG_AHEAD_SHARE;
+	const earned = FOG_AHEAD_BASE + FOG_AHEAD_KNOWN * known;
+	return Math.max(FOG_AHEAD_MIN, Math.min(half, earned));
+}
+
 /* a flown slot stops when the purse cannot cover a launch; a career when it ended */
 function slotBroke(slot) {
 	if (careerRule()) return slotCareer(slot).ended !== GravityGame.CAREER_OPEN;

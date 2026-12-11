@@ -11,7 +11,7 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		GravitySim, OrbitEcon, OrbitTech, CAREER, TASK_COMPETE, TASK_MEDIC, TASK_ACCEPTED,
+		GravitySim, OrbitEcon, OrbitTech, CAREER, CAP_SECONDS, TASK_COMPETE, TASK_MEDIC, TASK_ACCEPTED,
 		TASK_LOADED, CAREER_OPEN, CAREER_STAR_BURN, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL,
 		releaseEnergy, starWorld,
 		round2, pay, careerShipUsable, setShipCondition, refitShip, careerPadSeconds,
@@ -223,6 +223,34 @@ function careerAdvanceShip(career, steps, flightStep) {
 		spaceWear(career, steps));
 }
 
+	/*
+	 * How a finished flight reads in one line. The flight log said `lost in
+	 * space` for an exit, a timeout and a truncated countdown alike, and the
+	 * player could not tell what ended the ship. The reason is already on the
+	 * sim, so the word comes from there — and every layer prints this one
+	 * sentence: the bot trace, the HUD tag, the notice row and the toast.
+	 * Empty while the flight is still open — and empty for a clean landing,
+	 * which every panel already names.
+	 */
+	function flightOutcomeText(sim, career) {
+		if (!sim || sim.endReason === GravitySim.END_OPEN) return '';
+		if (sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0 &&
+			!(career && starWorld(career, sim.endBody))) return '';
+		return 'no landing · ' + noLandingWhy(sim, career);
+	}
+
+	/* the half sentence for a flight that never touched a planet */
+	function noLandingWhy(sim, career) {
+		const reason = sim.endReason;
+		if (reason === GravitySim.END_IMPACT && sim.endBody >= 0) return 'burned up in a star';
+		if (reason === GravitySim.END_EXIT) return 'left the map';
+		if (reason === GravitySim.END_TIME) return 'flight cap ' + Math.round(CAP_SECONDS) + ' s';
+		if (reason === GravitySim.END_TRUNCATED) return 'trace cut short';
+		if (reason === GravitySim.END_ABORT) return 'aborted';
+		if (reason === GravitySim.END_LOST) return 'lost in the fog';
+		return 'no impact';
+	}
+
 	/* a landing settles contracts; a vessel that left the map or timed out is
 	 * lost in space (at = -1) and only an evacuation brings it back. A contact
 	 * with a lone star (0.8.21 §6) is no landing at all: the vessel burns up. */
@@ -384,6 +412,7 @@ function careerAdvanceShip(career, steps, flightStep) {
 
 	Object.assign(GravityGame, {
 		ENDGAME_LIMIT_STEPS, advanceEvacuation, settleMedic, careerBeginFlight, careerBurn,
-		modeBurn, careerAdvance, careerAdvanceShip, careerEndFlight, starBurn, evacuate
+		modeBurn, careerAdvance, careerAdvanceShip, careerEndFlight, starBurn, evacuate,
+		flightOutcomeText
 	});
 });

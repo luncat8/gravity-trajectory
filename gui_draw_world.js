@@ -544,6 +544,81 @@ function drawPortVelocities() {
 	ctx.lineCap = 'butt';
 }
 
+/*
+ * The flight preview (0.8.22): while fog is on, the trace past the last body
+ * the player has revealed is a guess. Two halves tell that apart without a
+ * legend — the known stretch stays gold, the guess is drawn half as long and
+ * in red, so the eye reads `this part I can fly, that part I cannot see`.
+ * Under a fogged map the whole line is also cut by `aimAheadSeconds()` (the
+ * sim side): the red tail is what is left after that cut, not a second trace.
+ */
+const RED_PREVIEW = 'rgba(255, 106, 92, 0.85)';
+const RED_PREVIEW_DIM = 'rgba(255, 106, 92, 0.55)';
+/* the trace index where the fog ends and the guess starts, and whether the
+ * guess ends on a body the aim mask refused (a real end, not a horizon) */
+let previewKnownCount = 0;
+let previewGuessCount = 0;
+
+/* the first trace sample inside an unrevealed body's reach, or -1 while the
+ * whole trace stays on known ground. Shared by the paint split and the HUD's
+ * low-accuracy ring, so both agree on where the guess starts */
+function previewGuessStart(sim) {
+	if (fogViewCareer() === null || sim.aimMask === null || sim.aimLostBody < 0) return -1;
+	const mask = sim.aimMask;
+	const field = syncExplorerFogField();
+	const p = sim.aimLostBody;
+	if (p < 0 || p >= field.count || mask[p]) return -1;
+	const X = sim.predX;
+	const Y = sim.predY;
+	const reach = tradeSim.planetR[p] + GravitySim.AIM_LOST_BODY;
+	for (let i = sim.predCount - 1; i >= 0; i--) {
+		const dx = worldDeltaX(X[i] - field.planetX[p]);
+		const dy = worldDeltaY(Y[i] - field.planetY[p]);
+		if (dx * dx + dy * dy <= reach * reach) return i;
+	}
+	return -1;
+}
+
+function previewFogSplit(sim, count) {
+	if (fogViewCareer() === null || sim.aimMask === null) {
+		previewKnownCount = count;
+		previewGuessCount = 0;
+		return;
+	}
+	/* the fog rule (0.8.22): the preview is half as long as the map allows
+	 * and its outer half is the guess, so the far part never reads as fact.
+	 * A body the aim mask withheld cuts it earlier than that half. */
+	let known = count >> 1;
+	const start = previewGuessStart(sim);
+	if (start >= 0 && start < known) known = start;
+	previewKnownCount = known;
+	previewGuessCount = count - known;
+}
+
+/* the red half is a guess: a haze along it, and a ring where the known line
+ * ends, so the cut reads even before the eye follows the dashes */
+function drawLowAccuracyTail(sim, known, count) {
+	if (known <= 0 || known >= count) return;
+	const px = 1 / view.scale;
+	const X = sim.predX;
+	const Y = sim.predY;
+	/* the ring at the fog boundary */
+	ctx.beginPath();
+	ctx.arc(X[known], Y[known], 6 * px, 0, TAU);
+	ctx.strokeStyle = RED_PREVIEW;
+	ctx.lineWidth = 1.2 * px;
+	ctx.setLineDash(NO_DASH);
+	ctx.stroke();
+	ctx.beginPath();
+	ctx.moveTo(X[known] - 9 * px, Y[known]);
+	ctx.lineTo(X[known] + 9 * px, Y[known]);
+	ctx.moveTo(X[known], Y[known] - 9 * px);
+	ctx.lineTo(X[known], Y[known] + 9 * px);
+	ctx.strokeStyle = 'rgba(255, 106, 92, 0.45)';
+	ctx.lineWidth = 0.9 * px;
+	ctx.stroke();
+}
+
 function drawPrediction() {
 	const slot = activeSlotIndex();
 	const sim = slotSim(slot);
@@ -552,23 +627,46 @@ function drawPrediction() {
 	const px = 1 / view.scale;
 	PRED_DASH[0] = 6 * px;
 	PRED_DASH[1] = 6 * px;
+	LOW_ACCURACY_DASH[0] = 2 * px;
+	LOW_ACCURACY_DASH[1] = 10 * px;
 	const pathX = sim.predX;
 	const pathY = sim.predY;
 	const stride = count > 6000 ? 4 : count > 1400 ? 2 : 1;
 	const isLeader = routeRule() &&
 		((slot === 0 && routeLeader === -1) || (slot > 0 && routeLeader === slot - 1));
+	previewFogSplit(sim, count);
+	const known = previewKnownCount;
+	/* the known half, then the fogged half: half the length and red */
 	ctx.beginPath();
-	traceWorldPolyline(pathX, pathY, count, stride);
+	traceWorldPolyline(pathX, pathY, known, stride);
 	const last = count - 1;
 	ctx.strokeStyle = isLeader ? GOLD : 'rgba(255, 207, 110, 0.78)';
 	ctx.lineWidth = (isLeader ? 2.1 : 1.3) * px;
 	ctx.setLineDash(PRED_DASH);
 	ctx.stroke();
 	ctx.setLineDash(NO_DASH);
+	if (known < count) {
+		ctx.beginPath();
+		traceWorldPolyline(pathX, pathY, count, stride);
+		ctx.strokeStyle = RED_PREVIEW_DIM;
+		ctx.lineWidth = (isLeader ? 1.5 : 1.0) * px;
+		ctx.setLineDash(PRED_DASH);
+		ctx.stroke();
+		ctx.setLineDash(NO_DASH);
+		/* the red half is a guess: a faint haze over it says so at a glance */
+		ctx.beginPath();
+		traceWorldPolyline(pathX, pathY, count, stride);
+		ctx.strokeStyle = RED_PREVIEW;
+		ctx.lineWidth = (isLeader ? 1.1 : 0.8) * px;
+		ctx.setLineDash(LOW_ACCURACY_DASH);
+		ctx.stroke();
+		ctx.setLineDash(NO_DASH);
+		drawLowAccuracyTail(sim, known, count);
+	}
 
-	/* one dot per simulated second */
-	ctx.fillStyle = 'rgba(255, 207, 110, 0.6)';
+	/* one dot per simulated second, red past the split */
 	for (let i = 119; i < count; i += 120) {
+		ctx.fillStyle = i < known ? 'rgba(255, 207, 110, 0.6)' : 'rgba(255, 106, 92, 0.6)';
 		ctx.beginPath();
 		ctx.arc(pathX[i], pathY[i], 1.7 * px, 0, TAU);
 		ctx.fill();
@@ -576,12 +674,18 @@ function drawPrediction() {
 
 	const ex = pathX[last];
 	const ey = pathY[last];
+	const guessed = last >= known;
+	/* a landing inside the guess is not a promise either: it only reads gold
+	 * on known ground (0.8.22 fog) */
+	const landed = sim.predReason === END_IMPACT && !guessed;
 	ctx.beginPath();
 	ctx.arc(ex, ey, 5 * px, 0, TAU);
-	ctx.strokeStyle = sim.predReason === END_IMPACT ? GOLD : 'rgba(190, 210, 230, 0.65)';
+	ctx.strokeStyle = landed ? GOLD
+		: sim.predReason === END_LOST ? RED_PREVIEW
+		: guessed ? RED_PREVIEW : 'rgba(190, 210, 230, 0.65)';
 	ctx.lineWidth = 1.2 * px;
 	ctx.stroke();
-	if (sim.predReason === END_IMPACT) {
+	if (landed) {
 		ctx.beginPath();
 		ctx.arc(ex, ey, 2 * px, 0, TAU);
 		ctx.fillStyle = GOLD;

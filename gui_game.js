@@ -519,13 +519,18 @@ function syncFogView(force) {
 		fogPredSim.setField(activePlanetExtent(), tradeSim.planetR,
 			fogStrength, fillPlanets, true);
 	}
+	/* a discovery widens what the flight preview may read: the mask is the
+	 * same array the aim swap uses, so it just has to be re-pointed */
+	syncFogAimMask();
 	dirty = true;
 	hudAt = -Infinity;
 }
 
 /* the aim/helper prediction runs on the revealed field only while the viewed
  * human ship is parked; in flight the sim keeps the true world so stepOne,
- * predictFlight and the burn preview all stay on full physics */
+ * predictFlight and the burn preview all stay on full physics. What the flight
+ * preview may *show* is bounded by `aimMask` and `aimAheadSeconds()` below,
+ * which never touch the live step. */
 function fogPredictActive() {
 	if (!fogViewCareer()) return false;
 	if (!game.on || slotIsBot(activeSlotIndex())) return false;
@@ -568,7 +573,32 @@ function withTrueWorld(sim, fn) {
 }
 
 /* called from the frame pump before any game step: cheap when nothing changed */
+/*
+ * The flight preview vs the fog (0.8.22).
+ *
+ * A live sim keeps the true field — `stepOne` must, or the shot would fly a
+ * lie — so the preview ahead of a flying ship is bounded on the trace side:
+ * `aimMask` stops the trace at the first body the player has not revealed
+ * (`GravitySim.END_LOST`), and `aimAheadSeconds()` shortens the horizon to the
+ * stretch the map has earned. A hidden body beyond that is still a real well
+ * in the field, but nothing is drawn over it and the cut names the reason, so
+ * the map is not unrolled by the prediction line.
+ */
+function syncFogAimMask() {
+	const on = fogViewCareer() !== null && !slotIsBot(activeSlotIndex()) &&
+		fogPredMask !== null;
+	const sim = activeSim();
+	const mask = on ? fogPredMask : null;
+	if (sim.aimMask !== mask) sim.aimMask = mask;
+	/* a rival sim or a probe never carries the human's mask */
+	for (let i = 0; i < bot.count; i++) {
+		const rival = bot.rivals[i].sim;
+		if (rival && rival.aimMask !== null) rival.aimMask = null;
+	}
+}
+
 function syncFogPrediction() {
+	syncFogAimMask();
 	const want = fogPredictActive();
 	const sim = activeSim();
 	if (want && fogPredSim === sim) return;
@@ -1690,6 +1720,10 @@ function endGameFlight() {
 		const competitions = career.competitions;
 		GravityGame.careerEndFlight(career, cargoSim, tradeSim, game.clockSteps);
 		bot.traceCareerLanding(career, cargoSim, game.clockSteps);
+		/* a miss is announced, not left for the player to infer from a HUD tag:
+		 * the same sentence the trace and the status line print */
+		const outcome = GravityGame.flightOutcomeText(cargoSim, career);
+		if (outcome !== '') careerNotice(outcome + ' · the tow is the way back');
 		autoRepairOnLanding();
 		if (career.delivered > delivered) careerPhoto('delivery');
 		else if (career.competitions > competitions) careerPhoto('sport');

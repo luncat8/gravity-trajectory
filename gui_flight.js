@@ -292,6 +292,10 @@ function flightStateText() {
 	if (burnAiming) return 'aiming impulse';
 	if (career && careerPaused && sim.status === STATUS_FLYING) return 'flight paused';
 	if (sim.status === STATUS_FLYING) return 'coasting';
+	/* the flight just ended: the tag keeps saying how until the next aim */
+	const outcome = sim.status === STATUS_ENDED
+		? GravityGame.flightOutcomeText(sim, career) : '';
+	if (outcome) return outcome;
 	if (game.on && playerIsBot()) return 'bot flying';
 	if (career) {
 		if (career.at >= 0 && sim.status !== STATUS_FLYING) return 'landed ' + planetName(career.at);

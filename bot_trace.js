@@ -311,18 +311,21 @@
 
 	GravityBot.prototype.traceCareerLanding = function (career, sim, step) {
 		this.traceAdd(careerTraceIndex(career), 'land', careerLandingText(career, sim) +
+			' (v' + sim.speed.toFixed(0) + ' · ' + sim.liveSteps * GravitySim.DT + ' s)' +
 			' · purse ' + career.ledger.purse.toFixed(2) + ' · ' + career.padCount + ' pads',
 			step, [career.at, sim.endReason, sim.liveSteps]);
 	};
 
 	/* where the flight ended, in the words every log uses: a lone star says so
-	 * instead of passing for an anonymous impact (0.8.21 §6) */
+	 * instead of passing for an anonymous impact (0.8.21 §6), and a miss names
+	 * what ended it (exit, cap, cut trace) rather than one `lost in space` */
 	function careerLandingText(career, sim) {
+		const outcome = GravityGame.flightOutcomeText(sim, career);
 		if (sim.endReason === GravitySim.END_IMPACT && sim.endBody >= 0 &&
 			GravityGame.starWorld(career, sim.endBody)) {
 			return 'P' + sim.endBody + ' · burned up in a star';
 		}
-		return career.at < 0 ? 'lost in space' : 'P' + career.at;
+		return outcome === '' ? 'P' + career.at : 'lost in space · ' + outcome;
 	}
 	GravityBot.TRACE_MAX = TRACE_MAX;
 

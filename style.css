@@ -948,6 +948,20 @@ body {
 	color: var(--warn);
 }
 
+/*
+ * The aim helpers are predictions (0.8.22): with fog on, a reading that leans
+ * on an unrevealed body is a guess, so its box is ringed red instead of
+ * pretending to be exact. The class rides the same row as profitable/neutral,
+ * so whatever colour the value took keeps its meaning.
+ */
+#predVisitReadout.lowAccuracy,
+#predProfitReadout.lowAccuracy,
+#aimReadout.lowAccuracy {
+	color: var(--warn);
+	box-shadow: 0 0 0 1px rgba(255, 148, 120, 0.55) inset;
+	border-radius: 3px;
+}
+
 .stat.goalStat b {
 	color: var(--mint);
 }

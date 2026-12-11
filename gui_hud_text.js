@@ -242,6 +242,7 @@ function endText(reason, body) {
 	if (reason === END_TIME) return 'time cap';
 	if (reason === END_TRUNCATED) return 'budget cap';
 	if (reason === END_ABORT) return 'aborted';
+	if (reason === END_LOST) return 'fog · unknown body';
 	return 'open';
 }
 
@@ -269,6 +270,14 @@ function updateLiveHud() {
 		predProfitEl.classList.toggle('neutral', guidedCareer && aimGuidance === 0);
 		predProfitEl.classList.toggle('unlaunchable', guidedCareer && aimGuidance === 2);
 	}
+	/* 0.8.22: fog makes these numbers a guess past the known map — ring them.
+	 * Asked of the trace itself, so the HUD does not depend on the paint
+	 * order (the canvas splits the line later in the same frame) */
+	const aimLowAccuracy = fogViewCareer() !== null && sim.predCount >= 2 &&
+		previewGuessStart(sim) >= 0;
+	if (aimEl) aimEl.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (predVisitEl) predVisitEl.classList.toggle('lowAccuracy', aimLowAccuracy);
+	if (predProfitEl) predProfitEl.classList.toggle('lowAccuracy', aimLowAccuracy);
 	const text = aiming || armed || burnAiming || burnArmed ? aimLabel : '—';
 	if (text !== hudAimText) {
 		hudAimText = text;
@@ -764,6 +773,13 @@ function statusText() {
 	const careerNote = careerRule() ? careerOverText() : '';
 	if (careerNote) return careerNote;
 	if (game.on && slotBroke(slot)) return whoPrefix + 'purse empty · run over';
+	/* a miss says what ended it: `lost in space` alone never told the player */
+	const outcome = sim.status === STATUS_ENDED
+		? GravityGame.flightOutcomeText(sim, careerRule() ? slotCareer(slot) : null) : '';
+	if (outcome) {
+		return whoPrefix + outcome +
+			(careerRule() && GravityGame.canEvacuate(slotCareer(slot)) ? ' · evacuate' : '');
+	}
 	const rest = sim.status === STATUS_ENDED
 		? endText(sim.endReason, sim.endBody)
 		: sim.landedBody >= 0 ? 'landed ' + planetName(sim.landedBody) : 'ready';

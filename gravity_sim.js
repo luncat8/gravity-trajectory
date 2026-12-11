@@ -99,6 +99,12 @@
 	const ATMOS_PROFILE_LINEAR = 0;
 	const ATMOS_PROFILE_SQUARED = 1;
 
+	/* the flight preview may be cut by the world's own knowledge: a flight
+	 * that comes near an unrevealed body loses the exact trace from there on.
+	 * `aimMask` marks the bodies the tracing sim may read (null = all); the
+	 * trace ends at the first step inside a masked-out body's reach. */
+	const AIM_LOST_BODY = 6;
+
 	const STATUS_IDLE = 0;
 	const STATUS_FLYING = 1;
 	const STATUS_ENDED = 2;
@@ -109,6 +115,8 @@
 	const END_TIME = 3;
 	const END_TRUNCATED = 4;
 	const END_ABORT = 5;
+	/* the preview crossed into a body the aim mask denies it (fog) */
+	const END_LOST = 6;
 	const FULL_BUDGET_MS = 1e9;
 	/* rows = spawn-inside systems (step 0) + entries, so long loop flights
 	 * keep every tail visit and its dwell */
@@ -207,6 +215,9 @@
 		this.collector = false;
 		this.atmosDrag = 1;
 		this.atmosProfile = ATMOS_PROFILE_LINEAR;
+		/* the aim mask the prediction may read (fog); null keeps every body */
+		this.aimMask = null;
+		this.aimLostBody = NO_BODY;
 		this.sysCos = new Float64Array(MAX_BODIES);
 		this.sysSin = new Float64Array(MAX_BODIES);
 		this.sysInvRX = new Float64Array(MAX_BODIES);
@@ -1578,6 +1589,30 @@
 		return NO_BODY;
 	};
 
+	/* the first masked-out body whose system reach contains (x, y), or NO_BODY;
+	 * the preview loses its accuracy from that step on (fog). Zero allocations
+	 * and a null mask costs one compare, so a clear sky adds nothing. */
+	GravitySim.prototype.aimBlindBody = function (x, y) {
+		const mask = this.aimMask;
+		if (mask === null || this.planetCount <= 0) return NO_BODY;
+		const px = this.planetX;
+		const py = this.planetY;
+		const pr = this.planetR;
+		const W = this.worldW, H = this.worldH;
+		for (let i = 0; i < this.planetCount; i++) {
+			if (mask[i]) continue;
+			let dx = x - px[i];
+			let dy = y - py[i];
+			if (this.periodic) {
+				dx = GravityFFT.minImage(dx, W);
+				dy = GravityFFT.minImage(dy, H);
+			}
+			const reach = pr[i] + AIM_LOST_BODY;
+			if (dx * dx + dy * dy <= reach * reach) return i;
+		}
+		return NO_BODY;
+	};
+
 	GravitySim.prototype.outside = function (x, y) {
 		if (this.periodic) return false;
 		return x < -this.padX || x > this.worldW + this.padX ||
@@ -1737,6 +1772,7 @@
 		this.routeStorePath = true;
 		this.predX[0] = state.x;
 		this.predY[0] = state.y;
+		this.aimLostBody = NO_BODY;
 		this.routeStartStep = startStep;
 		this.routeT0 = t0;
 		this.routeHorizon = horizonSec;
@@ -1860,6 +1896,13 @@
 					this.predLogCount = row + 1;
 				}
 			}
+			/* a hidden body the preview may not read ends the exact trace */
+			const blind = this.aimBlindBody(state.x, state.y);
+			if (blind !== NO_BODY) {
+				this.aimLostBody = blind;
+				reason = END_LOST;
+				break;
+			}
 			hit = this.impact(state.x, state.y);
 			if (hit >= 0) {
 				reason = END_IMPACT;
@@ -1960,7 +2003,7 @@
 
 	/* continues trajectory forward from `source`'s live cargo with an optional
 	 * velocity impulse (angle, dv); `storePath` false skips predX/predY writes */
-	GravitySim.prototype.traceFromCargo = function (source, angle, dv, budgetMs, storePath) {
+	GravitySim.prototype.traceFromCargo = function (source, angle, dv, budgetMs, storePath, aheadSec) {
 		if (source.status !== STATUS_FLYING) return;
 		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
 		const self = source === this;
@@ -1991,8 +2034,9 @@
 			this.fillStep(t0);
 			if (!self) this.stepStale = false;
 		}
-		let horizon = FLY_HORIZON;
-		let maxSteps = Math.min(PATH_MAX - 1, Math.ceil(FLY_HORIZON / DT) + 2);
+		let horizon = Number.isFinite(aheadSec) && aheadSec > 0
+			? Math.min(FLY_HORIZON, aheadSec) : FLY_HORIZON;
+		let maxSteps = Math.min(PATH_MAX - 1, Math.ceil(horizon / DT) + 2);
 		if (Number.isFinite(source.stepLimit)) {
 			const rem = source.stepLimit > source.liveSteps ? source.stepLimit - source.liveSteps : 0;
 			if (rem * DT < horizon) horizon = rem * DT;
@@ -2014,8 +2058,11 @@
 		}
 	};
 
-	GravitySim.prototype.predictFlight = function (budgetMs) {
-		this.traceFromCargo(this, 0, 0, budgetMs, true);
+	/* `aheadSec` (optional) caps the horizon: a fogged map traces only the
+	 * stretch the player can actually know, so the preview follows the data
+	 * instead of spending the frame on an invented trajectory */
+	GravitySim.prototype.predictFlight = function (budgetMs, aheadSec) {
+		this.traceFromCargo(this, 0, 0, budgetMs, true, aheadSec);
 	};
 
 	GravitySim.prototype.predictBurn = function (angle, dv, budgetMs) {
@@ -2270,6 +2317,8 @@
 	GravitySim.END_TIME = END_TIME;
 	GravitySim.END_TRUNCATED = END_TRUNCATED;
 	GravitySim.END_ABORT = END_ABORT;
+	GravitySim.END_LOST = END_LOST;
+	GravitySim.AIM_LOST_BODY = AIM_LOST_BODY;
 	GravitySim.PERIODIC_STRENGTH = GravityFFT ? GravityFFT.PERIODIC_STRENGTH : 0.5;
 	GravitySim.minImage = GravityFFT ? GravityFFT.minImage : null;
 	GravitySim.wrap = GravityFFT ? GravityFFT.wrap : null;

@@ -21,6 +21,8 @@ const END_EXIT = GravitySim.END_EXIT;
 const END_TIME = GravitySim.END_TIME;
 const END_TRUNCATED = GravitySim.END_TRUNCATED;
 const END_ABORT = GravitySim.END_ABORT;
+/* the preview that stopped at an unrevealed body (fog) */
+const END_LOST = GravitySim.END_LOST;
 const DT = GravitySim.DT;
 const PLANETS = OrbitSim.PLANETS;
 let periodicMode = false;
@@ -294,6 +296,8 @@ const JAM_DASH = [0, 0];
 const DEBRIS_DASH = [0, 0];
 const LOCK_DASH = [0, 0];
 const RADAR_DASH = [0, 0];
+/* the low-accuracy half of a fogged flight preview: long dashes and a dot */
+const LOW_ACCURACY_DASH = [0, 0];
 const COMMON_HELP = 'Drag from a planet or pad to aim; hold Shift for 1/20 fine control. ' +
 	'Release to preview; in flight modes, Enter or launch fires and landing stages the next shot. ' +
 	'Esc cancels an aim or queued launch. Planet gravity is seeded from −1 to +5; ' +

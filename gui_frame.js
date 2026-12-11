@@ -187,7 +187,9 @@ function frame(now) {
 				dirty = false;
 			}
 		} else if (dirty || (autoSkip === 0 && !isBurnPaused())) {
-			sim.predictFlight(budgetMs);
+			/* a fogged map traces only the stretch it knows (0.8.22): the
+			 * rest of a 120 s preview would be invented bodies */
+			sim.predictFlight(budgetMs, aimAheadSeconds());
 			refreshPredGain();
 			dirty = false;
 			autoSkip = interval - 1;
