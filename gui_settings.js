@@ -112,6 +112,7 @@ const SETTINGS_DEFS = {
 	fogAdv: boolField('gravity.fogAdv', true),
 	atmos: boolField('gravity.atmos', false),
 	atmosAdv: boolField('gravity.atmosAdv', true),
+	atmosDrag: numField('gravity.atmosDrag', 1, 0, 4),
 	obsDt: boolField('gravity.obsDt', false),
 	obsDtAdv: boolField('gravity.obsDtAdv', true),
 	giftAll: intField('gravity.ga', 0, 0, GIFT_MAX),
@@ -158,7 +159,7 @@ const GAMEPLAY_KEYS = [
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'fleet', 'explorerRoster', 'auction', 'auctionAdv', 'fog', 'fogAdv',
-	'atmos', 'atmosAdv', 'obsDt', 'obsDtAdv',
+	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
 ];
 
@@ -645,6 +646,9 @@ function primeStoredGameplay() {
 		padScale = stored.padScale;
 		rotScale = stored.rotScale;
 		payScale = stored.payScale;
+		atmosDrag = stored.atmosDrag;
+		if (expAtmosDragEl) expAtmosDragEl.value = String(atmosDrag);
+		if (expAtmosDragLabelEl) expAtmosDragLabelEl.textContent = atmosDragLabel(atmosDrag);
 		game.bot = stored.bot;
 		game.playerCount = stored.players;
 		game.planetUniverse = stored.universe;

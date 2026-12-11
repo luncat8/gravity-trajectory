@@ -221,9 +221,13 @@ function gasRows(w) {
 			let crossed = false;
 			let stepsInside = 0;
 			ship.fuelKg = 0;
+			let densitySum = 0;
 			const sim = fly(w, ship, planet, angle, speed, (s) => {
 				if (!inside(s)) return;
 				stepsInside++;
+				/* the drag is `ATMOS_DRAG · Σd`, so its Δv is the density
+				 * integral along the crossing, not a constant per step */
+				densitySum += w.Sim.ATMOS_DRAG * s._gasDensity;
 				crossed = true;
 			});
 			/* the twin without the atmosphere rule: same aim, same clock */
@@ -239,7 +243,7 @@ function gasRows(w) {
 			out.crossed++;
 			out.kg.push(ship.fuelKg);
 			/* the drag is a constant deceleration, so its Δv is the time inside */
-			out.lost.push(stepsInside * w.Sim.DT * w.Sim.ATMOS_DRAG);
+			out.lost.push(densitySum * w.Sim.DT);
 			if (sim.endBody !== twin.endBody || sim.endReason !== twin.endReason) out.changed++;
 			if (sim.endReason === w.Sim.END_IMPACT && w.market.gas[sim.endBody]) out.captured++;
 		}

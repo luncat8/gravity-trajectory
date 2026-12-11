@@ -238,6 +238,17 @@
 		GravitySim.readyPrecalc(sim);
 	};
 
+	/* the experimental friction scale (0.8.22) reaches every bot-owned sim */
+	GravityBot.prototype.setCollector = function (dragMul) {
+		const sims = [this.probe, this.exitProbe, this.burnShotSim, this.player.sim];
+		for (let i = 0; i < this.rivals.length; i++) sims.push(this.rivals[i].sim);
+		for (let i = 0; i < this.fleet.length; i++) if (this.fleet[i].sim) sims.push(this.fleet[i].sim);
+		for (let i = 0; i < sims.length; i++) {
+			const sim = sims[i];
+			if (sim) sim.setCollector(sim.collector, dragMul);
+		}
+	};
+
 	/* gas-atmosphere radii (0.8.21 §5): every bot-owned sim mirrors them —
 	 * the run's gas disc set is world truth, exactly like the planet mask */
 	GravityBot.prototype.setAtmosphere = function (atmosR) {

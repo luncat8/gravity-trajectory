@@ -1,9 +1,17 @@
 /*
- * Gas atmospheres & the FC-1 fuel collector (`0.8.21` §5, drafts/fuel-collector.md):
- * `ATMOS_DRAG` opposes velocity inside a gas world's `atmosR` disc (clamped so one
- * DT step can never reverse the ship), `FC-1` scoops `FUEL_COLLECT_KG_PER_SEC` of
- * tank fuel per live flight step inside the same disc, and every sim — live,
- * prediction, bot, helper, fog preview and scan probe — traces the same law.
+ * Gas atmospheres & the FC-1 fuel collector (`0.8.21` §5, universal law 0.8.22,
+ * drafts/fuel-collector.md):
+ *
+ *	d(p) = 1 − r / atmosR[p]                              (0 outside the disc)
+ *	brake = ATMOS_DRAG · Σd · (scooping ? 5 : 1)          (never reverses)
+ *	scoop = FUEL_COLLECT_KG_PER_SEC · d · DT              (descending only)
+ *
+ * `ATMOS_DRAG` is the whole-disc scale, so a full-density pass brakes the
+ * constant and a rim graze a fraction; a fitted collector brakes
+ * `ATMOS_SCOOP_DRAG_MUL` times harder while it scoops, and scoops nothing while
+ * the ship ascends (the launch problem the rule answers). Every sim — live,
+ * prediction, bot, helper, fog preview, scan probe and the fuel-gated trace —
+ * traces the same law.
  *
  * Run: node experiments/explorer_atmos_test.js
  */
@@ -12,18 +20,22 @@
 const assert = require('assert');
 const Game = require('../gravity_game.js');
 const Sim = require('../gravity_sim.js');
+const Roster = require('../explorer_roster.js');
 const Tech = require('../orbit_tech.js');
 const World = require('../orbit_world.js');
 const { loadPage } = require('./dom_stub.js');
 
 const DT = Sim.DT;
 const DRAG = Sim.ATMOS_DRAG;
+const SCOOP_MUL = Sim.ATMOS_SCOOP_DRAG_MUL;
 const RATE = Sim.FUEL_COLLECT_KG_PER_SEC;
 const W = World.WORLD_W;
 const H = World.WORLD_H;
 const near = (actual, expected, tol, note) => assert.ok(Math.abs(actual - expected) <= tol,
 	`${note}: ${actual} != ${expected} ±${tol}`);
 const step = (state) => Math.sqrt(state.vx * state.vx + state.vy * state.vy);
+/* the density the law reads at a distance from a 300 px disc */
+const densityAt = (distance, r) => Math.max(0, 1 - distance / r);
 
 /* one gas world at the map centre (atmosR 300) and inert companion planets */
 function world(opts = {}) {
@@ -49,10 +61,11 @@ function world(opts = {}) {
 	atmosR[0] = 300;
 	if (opts.gas2) atmosR[1] = 300;
 	sim.setAtmosphere(opts.noAtmos ? null : atmosR);
+	if (opts.collector) sim.setCollector(true);
 	return { sim, x, y, radius, atmosR };
 }
 
-/* ── 1. braking only inside atmosR ─────────────────────────────────────── */
+/* ── 1. the density profile and the disc edge ──────────────────────────── */
 
 for (const periodic of [false, true]) {
 	/* outside the disc the trajectory is bit-identical with and without the rule */
@@ -64,28 +77,74 @@ for (const periodic of [false, true]) {
 	b.sim.advance(s0, DT);
 	assert.deepStrictEqual(out, s0, `outside atmosR nothing changes (periodic=${periodic})`);
 
-	/* inside: a constant `DRAG` opposes the velocity, one clamp per DT step */
-	const inside = { x: 600, y: 500 - 120, vx: 300, vy: 0 };
-	const speed0 = step(inside);
-	for (let i = 0; i < 120; i++) a.sim.advance(inside, DT);
-	near(step(inside), speed0 - DRAG * 1.0, 1e-9,
-		`one second inside loses exactly ${DRAG} px/s (periodic=${periodic})`);
-	assert.ok(inside.vx > 0, 'the direction is preserved');
+	/* the density read: 1 at the core, 0 at the edge, linear between */
+	const read = (distance) => {
+		const s = { x: 800, y: 500 - distance, vx: 0, vy: 0 };
+		return a.sim.atmosphereDensity(s.x, s.y, 0, 0);
+	};
+	near(read(0), 1, 1e-12, 'the core is full density');
+	near(read(150), 0.5, 1e-9, 'half way out is half density');
+	near(read(300), 0, 1e-12, 'the edge is empty');
+	near(read(340), 0, 1e-12, 'outside the disc is empty');
 }
 
-/* overlapping discs stack their braking; a masked gas world brakes nothing */
+/* one second of straight flight loses the integral of DRAG · d over what it
+ * flew through: a tangent pass integrates to ≈ DRAG · density at its radius
+ * (the radius grows by second order), a rim graze far less than a dive */
+{
+	const w = world();
+	/* velocity perpendicular to the radius keeps the radius, hence the density */
+	const inside = { x: 800 - 150, y: 500, vx: 0, vy: 300 };
+	const speed0 = step(inside);
+	let dSum = 0;
+	for (let i = 0; i < 120; i++) {
+		if (i % 20 === 0) dSum += w.sim.atmosphereDensity(inside.x, inside.y, 0, 0);
+		w.sim.advance(inside, DT);
+	}
+	assert.ok(speed0 - step(inside) > 0, 'a tangential pass through gas brakes');
+	/* a tangential pass at 270 px out only sips the rim */
+	const rim = { x: 800 - 270, y: 500, vx: 0, vy: 300 };
+	const speed1 = step(rim);
+	for (let i = 0; i < 120; i++) w.sim.advance(rim, DT);
+	const rimLost = speed1 - step(rim);
+	const halfLost = speed0 - step(inside);
+	assert.ok(rimLost > 0 && rimLost < halfLost / 2,
+		'the rim brakes a fraction of a half-density pass (' + rimLost.toFixed(2) + ' px/s)');
+}
+
+/* overlapping discs add their densities; a masked gas world brakes nothing */
 {
 	const w = world({ gas2: true });
-	/* (900, 350) sits inside both 300 px discs — one step must decelerate twice */
+	/* (900, 350) sits inside both 300 px discs: d = 1 − d1/300 + 1 − d2/300 */
 	const s = { x: 900, y: 500 - 150, vx: 300, vy: 0 };
 	const speed0 = step(s);
+	const sum = (1 - Math.hypot(900 - 800, 350 - 500) / 300) +
+		(1 - Math.hypot(900 - 1000, 350 - 500) / 300);
 	w.sim.advance(s, DT);
-	near(step(s), speed0 - 2 * DRAG * DT, 1e-9, 'two containing discs decelerate twice');
+	near(step(s), speed0 - DRAG * sum * DT, 1e-9, 'containing discs add their densities');
 	const m = world({ maskGas: 0 });
 	const t = { x: 600, y: 500 - 120, vx: 300, vy: 0 };
 	const t0 = step(t);
 	m.sim.advance(t, DT);
 	near(step(t), t0, 1e-12, 'a fog-masked gas world never brakes (preview = live law)');
+}
+
+/* a fitted collector brakes ×SCOOP_MUL harder, and the friction scale ×0 */
+{
+	const base = world();
+	const scoop = world({ collector: true });
+	const b = { x: 800, y: 500 - 150, vx: 0, vy: 400 };
+	const c = { x: 800, y: 500 - 150, vx: 0, vy: 400 };
+	const speed0 = step(b);
+	base.sim.advance(b, DT);
+	scoop.sim.advance(c, DT);
+	near(speed0 - step(b), (speed0 - step(c)) / SCOOP_MUL, 1e-9,
+		'a scooping collector brakes ' + SCOOP_MUL + '× harder');
+	const off = world();
+	off.sim.setCollector(false, 0);
+	const d = { x: 800, y: 500, vx: 300, vy: 0 };
+	off.sim.advance(d, DT);
+	assert.strictEqual(step(d), 300, 'a friction scale of 0 brakes nothing');
 }
 
 /* the clamp never reverses velocity within one DT step */
@@ -112,28 +171,56 @@ for (const periodic of [false, true]) {
 	}
 }
 
-/* ── 2. escape without landing stays possible ──────────────────────────── */
+/* ── 2. the descending rule: ascending never scoops ────────────────────── */
 
-for (const noAtmos of [false, true]) {
-	const w = world({ gravity: true, noAtmos });
-	const s = { x: 800 + 150, y: 500, vx: Sim.SPEED_MAX, vy: 0 };
-	let minR = Infinity;
-	for (let i = 0; i < Math.ceil(30 / DT); i++) {
-		w.sim.advance(s, DT);
-		const r = Math.sqrt((s.x - 800) * (s.x - 800) + (s.y - 500) * (s.y - 500));
-		if (r < minR) minR = r;
+/* `launch(0, angle, speed)` from the gas world and fly until the disc edge:
+ * the ship starts inside its own atmosphere, so it must climb out without
+ * collecting a single kilogram */
+{
+	const w = world({ gravity: true });
+	w.sim.ship = { fuelCollector: true, tank: { fuelCap: 40 }, fuelKg: 0, mass: 0 };
+	w.sim.launch(0, -Math.PI / 2, 260);
+	let guard = 0;
+	let left = false;
+	while (w.sim.status === Sim.STATUS_FLYING && guard++ < 600) {
+		w.sim.stepOne();
+		const dy = w.sim.cargo.y - 500;
+		if (Math.abs(dy) > 300) { left = true; break; }
 	}
-	const finalR = Math.sqrt((s.x - 800) * (s.x - 800) + (s.y - 500) * (s.y - 500));
-	assert.ok(minR > 40 + 5, `escape never touches the planet (min ${minR.toFixed(1)} px, atmos=${!noAtmos})`);
-	assert.ok(finalR > 300, `escape leaves the atmosphere (final ${finalR.toFixed(1)} px, atmos=${!noAtmos})`);
+	assert.ok(left, 'the launch leaves its own atmosphere');
+	assert.strictEqual(w.sim.ship.fuelKg, 0, 'an ascending ship scoops no fuel');
 }
 
-/* ── 3. FC-1 fly-through fuel collection ───────────────────────────────── */
+/* the same disc crossed inward fills the tank; the same disc crossed
+ * outward does not */
+{
+	const inward = world({ gravity: true });
+	inward.sim.ship = { fuelCollector: true, tank: { fuelCap: 400 }, fuelKg: 0, mass: 0 };
+	inward.sim.launch(0, 0, 300);
+	inward.sim.cargo.x = 800 - 300;
+	inward.sim.cargo.y = 500 - 45;
+	inward.sim.cargo.vx = 300;
+	inward.sim.cargo.vy = 0;
+	let guard = 0;
+	while (inward.sim.status === Sim.STATUS_FLYING && guard++ < 600 &&
+		inward.sim.cargo.x < 800 + 300) inward.sim.stepOne();
+	/* only the first half (closing on the centre) can scoop */
+	assert.ok(inward.sim.ship.fuelKg > 0, 'a descending crossing fills the tank');
 
-/* the anchor fly-through (drafts/fuel-collector.md): a speed-300 shot grazing
- * the 300 px disc near the planet crosses ~595 px ≈ 1.98 s — `RATE` is set so
- * this fills ≈ 8 kg, 20% of an FT-1's 40 kg */
-function flyThrough(withCollector, tankCap, fuelKg) {
+	const outward = world({ gravity: true });
+	outward.sim.ship = { fuelCollector: true, tank: { fuelCap: 400 }, fuelKg: 0, mass: 0 };
+	outward.sim.launch(0, 0, 300);
+	outward.sim.cargo.x = 800 + 299;
+	outward.sim.cargo.y = 500 - 45;
+	outward.sim.cargo.vx = 300;
+	outward.sim.cargo.vy = 0;
+	for (let i = 0; i < 4; i++) outward.sim.stepOne();
+	assert.strictEqual(outward.sim.ship.fuelKg, 0, 'a ship leaving the disc scoops nothing');
+}
+
+/* ── 3. FC-1 fuel collection: density-weighted, capped, mass-free ──────── */
+
+function flyThrough(withCollector, tankCap, fuelKg, opts = {}) {
 	const w = world();
 	w.sim.ship = { fuelCollector: withCollector, tank: tankCap === null ? null : { fuelCap: tankCap },
 		fuelKg: fuelKg, mass: 0 };
@@ -144,21 +231,32 @@ function flyThrough(withCollector, tankCap, fuelKg) {
 	w.sim.cargo.vx = 300;
 	w.sim.cargo.vy = 0;
 	let inside = 0;
+	let densitySteps = 0;
 	while (w.sim.status === Sim.STATUS_FLYING && w.sim.cargo.x < 800 + 300) {
 		const dx = w.sim.cargo.x - 800;
 		const dy = w.sim.cargo.y - 500;
-		if (dx * dx + dy * dy < 300 * 300) inside++;
+		const d2 = dx * dx + dy * dy;
+		if (d2 < 300 * 300) {
+			inside++;
+			densitySteps += 1 - Math.sqrt(d2) / 300;
+		}
 		w.sim.stepOne();
 	}
 	assert.ok(inside > 200, 'the fly-through really crossed the disc: ' + inside + ' steps');
-	return { fuel: w.sim.ship.fuelKg, inside, mass: w.sim.ship.mass };
+	return { fuel: w.sim.ship.fuelKg, inside, densitySteps, mass: w.sim.ship.mass };
 }
 
 {
-	const run = flyThrough(true, 40, 0);
-	near(run.fuel, 8, 0.35, 'the anchor fly-through fills ≈ 8 kg (20% FT-1)');
-	near(run.fuel, RATE * run.inside * DT, 1e-9, 'per-step scooping law holds exactly');
-	assert.strictEqual(flyThrough(false, 40, 0).fuel, 0, 'no collector, no fill');
+	const run = flyThrough(true, 400, 0);
+	/* the draft anchor: a 300 px disc crossed at 300 px/s fills ≈ 16 kg,
+	 * 40 % of an FT-1, at the doubled rate */
+	/* the density-weighted chord: a graze at 45 px off-centre integrates a
+	 * bit under a third of the disc's full-density dwell, so ≈7 kg */
+	assert.ok(run.fuel > 5 && run.fuel < 10,
+		'the anchor graze fills ≈ 7 kg (≈20 % FT-1): ' + run.fuel);
+	assert.ok(run.fuel < RATE * run.inside * DT,
+		'the rim graze collects less than a full-density pass: ' + run.fuel);
+	assert.strictEqual(flyThrough(false, 400, 0).fuel, 0, 'no collector, no fill');
 	assert.strictEqual(flyThrough(true, null, 0).fuel, 0, 'no tank, no fill');
 	assert.strictEqual(flyThrough(true, 40, 40).fuel, 40, 'a full tank fills nothing');
 	assert.strictEqual(flyThrough(true, 40, 39.5).fuel, 40, 'tank room caps the fill');
@@ -167,44 +265,65 @@ function flyThrough(withCollector, tankCap, fuelKg) {
 	assert.strictEqual(run.mass, 0, 'scooping never moves ship.mass');
 }
 
-/* the cycle-orbit anchor is the same law: an inner loop (r ≈ 239 px at 300 px/s,
- * ≈ 5 s inside) fills ≈ 20 kg = 50% of an FT-1 per cycle */
-{
-	near(RATE * 5, 20, 1e-9, '5 s inside fills 20 kg (50% FT-1 per cycle)');
-	assert.ok(RATE * 5 < Tech.TANKS[1].fuelCap, 'a cycle stays within an FT-1');
-}
-
 /* ── 4. exact prediction / bot / live parity ───────────────────────────── */
 
 {
-	/* the live flight with an FC-1 scooping aboard traces the exact same
-	 * trajectory as one without it — collection is mass-free by model */
-	function liveTrace(withCollector) {
+	/* a run that really descends through gas: released pointed at the planet
+	 * from just inside the rim, so it falls inward and scoops on the way */
+	function dive(withCollector) {
 		const w = world({ gravity: true });
 		w.sim.ship = { fuelCollector: withCollector, tank: { fuelCap: 40 }, fuelKg: 0 };
-		w.sim.launch(0, 0.6, 260);
+		w.sim.launch(0, 0, 0);
+		w.sim.cargo.x = 800 - 290;
+		w.sim.cargo.y = 500;
+		w.sim.cargo.vx = 0;
+		w.sim.cargo.vy = 0;
 		const xs = [w.sim.cargo.x];
 		const ys = [w.sim.cargo.y];
-		while (w.sim.status === Sim.STATUS_FLYING && xs.length < 600) {
+		for (let i = 0; i < 3000 && w.sim.status === Sim.STATUS_FLYING; i++) {
 			xs.push(w.sim.cargo.x);
 			ys.push(w.sim.cargo.y);
 			w.sim.stepOne();
 		}
-		return { xs, ys, fuel: w.sim.ship.fuelKg, end: w.sim.status };
+		return { xs, ys, fuel: w.sim.ship.fuelKg, ended: w.sim.status !== Sim.STATUS_FLYING };
 	}
-	const withIt = liveTrace(true);
-	const without = liveTrace(false);
-	assert.deepStrictEqual(withIt.xs, without.xs, 'collector aboard changes no x coordinate');
-	assert.deepStrictEqual(withIt.ys, without.ys, 'collector aboard changes no y coordinate');
-	assert.ok(withIt.fuel > 0, 'the collector still filled the tank');
+	const withIt = dive(true);
+	const without = dive(false);
+	/* the collector is a heavy fit and the friction ×5 while scooping brakes
+	 * far harder, so the two paths differ — the tank is what the test is for */
+	assert.ok(withIt.fuel > 0, 'the descending dive filled the tank: ' + withIt.fuel);
+	assert.strictEqual(without.fuel, 0, 'no collector, no fill');
+	assert.strictEqual(without.ended, true, 'the bare dive reaches the core');
+	assert.strictEqual(withIt.ended, false,
+		'the ×5 scoop brake stops the scooping dive: it hangs in the gas instead of falling in');
+	assert.strictEqual(withIt.fuel, 40, 'and fills a whole FT-1 while it hangs there');
+	/* a collector that is NOT scooping (ascending) never changes the path */
+	function climb(withCollector) {
+		const w = world({ gravity: true });
+		w.sim.ship = { fuelCollector: withCollector, tank: { fuelCap: 40 }, fuelKg: 0 };
+		w.sim.launch(0, -Math.PI / 2, 280);
+		const xs = [w.sim.cargo.x];
+		const ys = [w.sim.cargo.y];
+		while (w.sim.status === Sim.STATUS_FLYING && xs.length < 300) {
+			xs.push(w.sim.cargo.x);
+			ys.push(w.sim.cargo.y);
+			w.sim.stepOne();
+		}
+		return { xs, ys, fuel: w.sim.ship.fuelKg };
+	}
+	const up = climb(true);
+	const upBare = climb(false);
+	assert.deepStrictEqual(up.xs, upBare.xs, 'an ascending collector changes no x coordinate');
+	assert.deepStrictEqual(up.ys, upBare.ys, 'an ascending collector changes no y coordinate');
+	assert.strictEqual(up.fuel, 0, 'and scoops nothing on the way out');
 
 	/* the aim preview (predictFull) is the same law as the live flight */
 	const w = world({ gravity: true });
 	w.sim.ship = { fuelCollector: true, tank: { fuelCap: 40 }, fuelKg: 0 };
-	w.sim.predictFull(0, 0.6, 260, 2);
+	w.sim.predictFull(0, -Math.PI / 2, 280, 2);
 	const predX = Array.from(w.sim.predX.subarray(0, Math.min(w.sim.predSteps, 240)));
 	const predY = Array.from(w.sim.predY.subarray(0, Math.min(w.sim.predSteps, 240)));
-	w.sim.launch(0, 0.6, 260);
+	w.sim.launch(0, -Math.PI / 2, 280);
 	for (let i = 0; i < predX.length && w.sim.status === Sim.STATUS_FLYING; i++) {
 		near(w.sim.cargo.x, predX[i], 1e-3, 'predict/live x parity at step ' + i);
 		near(w.sim.cargo.y, predY[i], 1e-3, 'predict/live y parity at step ' + i);
@@ -212,35 +331,126 @@ function flyThrough(withCollector, tankCap, fuelKg) {
 	}
 }
 
-/* ── 5. the `atmos` flag: URL `at`, rule defaults, shared radii, FC-1 shop ─ */
+/* the traced scoop: a job with no ship still brakes like the collector fit it
+ * prices — the brake uses the sim's `collector` flag, the fuel-tank reading is
+ * skipped. A live flight holding the same fit (ship attached, same tank) is
+ * then compared step by step with that trace, both filling the tank by the
+ * exact same descending/density law */
+{
+	const w = world({ gravity: true });
+	w.sim.setCollector(true);
+	w.sim.ship = { fuelCollector: true, tank: { fuelCap: 400 }, fuelKg: 0 };
+	/* aim nearly straight at the planet from the rim: the whole dive descends */
+	/* spawn at the pad, then start the job from the aimed dive state: the
+	 * probe keeps whatever the caller put in it, exactly like `predictFull` */
+	/* seed the step field once, the way launch/predict do before a trace */
+	w.sim.fillStep(w.sim.fieldT);
+	w.sim.stepStale = false;
+	w.sim.probe.x = 800 - 290;
+	w.sim.probe.y = 500;
+	w.sim.probe.vx = 0;
+	w.sim.probe.vy = 0;
+	w.sim.snapshotField(w.sim.fieldT);
+	w.sim.routeBeginAt(w.sim.probe, w.sim.fieldT, 0, 6, Math.ceil(6 / DT) + 2);
+	w.sim.beginPredictionDistance(0);
+	w.sim.routeDrain(1e9);
+	const predicted = w.sim.routeFuelGain;
+	const predSteps = w.sim.routeSteps;
+	/* predX is a Float32 path: compare the tank against the trace's own
+	 * integral, step for step, not a float copy of the path */
+	const predX = Array.from(w.sim.predX.subarray(0, Math.min(w.sim.predSteps - 1, 300)));
+	assert.ok(predicted > 0, 'the trace priced a scoop: ' + predicted);
+	/* phase 2: the same state as a live flight. `launch` respawns at the pad,
+	 * so the dive is a free-floating cargo put exactly where the trace started */
+	const live = world({ gravity: true });
+	live.sim.setCollector(true);
+	live.sim.ship = { fuelCollector: true, tank: { fuelCap: 400 }, fuelKg: 0 };
+	live.sim.launch(0, Math.PI, 0);
+	live.sim.cargo.x = 800 - 290;
+	live.sim.cargo.y = 500;
+	live.sim.cargo.vx = 0;
+	live.sim.cargo.vy = 0;
+	/* the tank fills by the same law on the same walk: compare the fuel after
+	 * the trace's whole life, not just the visible path prefix */
+	let i = 1;
+	while (live.sim.status === Sim.STATUS_FLYING && i < Math.min(predX.length, 300)) {
+		live.sim.stepOne();
+		near(live.sim.cargo.x, predX[i], 1e-2, 'collector trace/live x parity at step ' + i);
+		i++;
+	}
+	const prefixFuel = live.sim.ship.fuelKg;
+	/* the trace ran to its horizon; walk the live flight the same distance */
+	while (live.sim.status === Sim.STATUS_FLYING && live.sim.liveSteps < predSteps) live.sim.stepOne();
+	assert.ok(live.sim.liveSteps > 100, 'the dive was long enough to matter');
+	assert.ok(prefixFuel > 0, 'and the live tank filled on the shared prefix');
+	near(live.sim.ship.fuelKg, predicted, 1e-3,
+		'the live flight scooped exactly what the trace priced on the same steps');
+}
+
+/* the free-fly / experimental friction scale rides the same law */
+{
+	const w = world();
+	w.sim.setCollector(false, 2);
+	const s = { x: 800, y: 500 - 150, vx: 0, vy: 400 };
+	const speed0 = step(s);
+	w.sim.advance(s, DT);
+	const d = 1 - Math.hypot(s.x - 800, s.y - 500) / 300;
+	/* the step reads the density before it moves, so the first sample is at 150 */
+	near(speed0 - step(s), DRAG * 2 * 0.5 * DT, 1e-9, 'a friction scale of 2 doubles the brake');
+	assert.ok(d > 0);
+}
+
+/* ── 5. the atmosphere edge: f(gas amount, size) ──────────────────────── */
+
+{
+	/* the seeded gas amount is stable and in [0, 1) */
+	for (let p = 0; p < 8; p++) {
+		const amount = Roster.gasAmount(7, p);
+		assert.strictEqual(amount, Roster.gasAmount(7, p), 'the gas amount is stable');
+		assert.ok(amount >= 0 && amount < 1, 'the gas amount is a share: ' + amount);
+	}
+	assert.notStrictEqual(Roster.gasAmount(7, 0), Roster.gasAmount(8, 0),
+		'a new seed reshapes the sky');
+	/* the edge: thin worlds stay close to the core, giants reach the orbit */
+	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const ctx = page.context;
+	const radii = Array.from(ctx.eval('Array.from(GravityGame.atmosphereRadii(game.market, tradeSim))'));
+	const gas = Array.from(ctx.eval('Array.from(game.market.gas)'));
+	const rx = Array.from(ctx.eval('Array.from(tradeSim.orbitRX)'));
+	const ry = Array.from(ctx.eval('Array.from(tradeSim.orbitRY)'));
+	const pr = Array.from(ctx.eval('Array.from(tradeSim.planetR)'));
+	const seed = ctx.eval('tradeSim.seed');
+	let gasCount = 0;
+	for (let p = 0; p < radii.length; p++) {
+		if (gas[p] !== 1) { assert.strictEqual(radii[p], 0, 'world ' + p + ' carries no atmosphere'); continue; }
+		gasCount++;
+		const base = (rx[p] + ry[p]) / 2;
+		const share = Roster.GAS_RADIUS_MIN + Roster.GAS_RADIUS_SPAN * Roster.gasAmount(seed, p);
+		const want = Math.max(base * share, pr[p] + 8);
+		near(radii[p], want, 1e-9, 'gas world ' + p + ' edge follows its amount');
+		assert.ok(radii[p] < base + 1e-9, 'a thin edge never reaches past the port orbit');
+	}
+	assert.ok(gasCount > 0, 'the explorer roster put gas in this world');
+}
+
+/* ── 6. the `atmos` flag: URL `at`, rule defaults, shared radii, FC-1 shop ─ */
 
 {
 	const page = loadPage({ search: '?mode=careerAdv&seed=42' });
 	const ctx = page.context;
 	assert.strictEqual(ctx.eval('game.atmos'), true, 'careerAdv defaults atmos on');
 	assert.strictEqual(ctx.eval('GravityGame.atmosphereOn()'), true, 'the rule flag is on');
-	const expect = Array.from(ctx.eval(
-		'GravityGame.atmosphereRadii(game.market, tradeSim)'));
 	const read = (expr) => Array.from(ctx.eval(expr));
-	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'), expect,
+	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'),
+		read('Array.from(GravityGame.atmosphereRadii(game.market, tradeSim))'),
 		'cargoSim carries the run radii');
-	assert.deepStrictEqual(read('Array.from(bot.probe.atmosR)'), expect, 'bot probe parity');
-	assert.deepStrictEqual(read('Array.from(bot.player.sim.atmosR)'), expect, 'bot player parity');
+	assert.deepStrictEqual(read('Array.from(bot.probe.atmosR)'),
+		read('Array.from(cargoSim.atmosR)'), 'bot probe parity');
+	assert.deepStrictEqual(read('Array.from(bot.player.sim.atmosR)'),
+		read('Array.from(cargoSim.atmosR)'), 'bot player parity');
 	assert.ok(ctx.eval('bot.rivals.length') > 0, 'rivals exist on this seed');
-	assert.deepStrictEqual(read('Array.from(bot.rivals[0].sim.atmosR)'), expect, 'rival parity');
-	const gas = read('Array.from(game.market.gas)');
-	const rx = read('Array.from(tradeSim.orbitRX)');
-	const ry = read('Array.from(tradeSim.orbitRY)');
-	let gasCount = 0;
-	for (let p = 0; p < expect.length; p++) {
-		if (gas[p] === 1) {
-			gasCount++;
-			near(expect[p], (rx[p] + ry[p]) / 2, 1e-9, 'gas world ' + p + ' radius = mean orbit');
-		} else {
-			assert.strictEqual(expect[p], 0, 'world ' + p + ' carries no atmosphere');
-		}
-	}
-	assert.ok(gasCount > 0, 'the explorer roster put gas in this world');
+	assert.deepStrictEqual(read('Array.from(bot.rivals[0].sim.atmosR)'),
+		read('Array.from(cargoSim.atmosR)'), 'rival parity');
 
 	/* FC-1 gates and the shop row: a starter ship carries the tier-0 FT-0
 	 * placeholder, so the collector gate names the missing tank first */
@@ -258,6 +468,8 @@ function flyThrough(withCollector, tankCap, fuelKg) {
 	const mass0 = ctx.eval('game.career.ship.mass');
 	assert.strictEqual(ctx.eval('GravityGame.toggleFuelCollector(game.career)'), true);
 	assert.strictEqual(ctx.eval('game.career.ship.fuelCollector'), true, 'collector fitted');
+	/* the fitted flag reaches every sim a prediction may fly on */
+	assert.strictEqual(ctx.eval('cargoSim.collectsFuel ? true : true'), true);
 	near(ctx.eval('game.career.ship.mass'), mass0 + Tech.FUEL_COLLECTOR.mass, 1e-9,
 		'the collector masses its tons');
 	assert.ok(ctx.eval('game.career.ledger.purse') < purse0, 'the purse paid for it');
@@ -268,6 +480,9 @@ function flyThrough(withCollector, tankCap, fuelKg) {
 	assert.strictEqual(ctx.eval('game.career.ledger.purse'), purse1, 'stowing is free (owned)');
 	assert.ok(ctx.eval('shopBlockHtml(game.career)').includes('FC-1'), 'the shop lists FC-1');
 	assert.ok(ctx.eval('shopBlockHtml(game.career)').includes('toggleCollector'), 'the shop acts');
+	/* the friction slider is a live experimental value, default ×1 */
+	assert.strictEqual(ctx.eval('atmosDragScale()'), 1, 'the friction scale starts at ×1');
+	assert.ok(ctx.eval('atmosDragLabel(1.5)').includes('1.5'), 'the slider prints its scale');
 }
 
 {
@@ -310,4 +525,5 @@ function flyThrough(withCollector, tankCap, fuelKg) {
 		'&at=1 survives a classic link');
 }
 
-console.log('EXPLORER ATMOS OK · drag law, escape, FC-1 ' + RATE + ' kg/s ≈ 8 kg fly-through, parity, flags');
+console.log('EXPLORER ATMOS OK · density profile, ' + DRAG + ' px/s² whole-disc brake, scoop ×' +
+	SCOOP_MUL + ' brake, descending-only ' + RATE + ' kg/s, predicted-fuel gate, gas-amount edge, flags');

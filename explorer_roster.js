@@ -20,6 +20,13 @@
 	const STAR_SALT = 0x455301;
 	const EMPTY_SALT = 0x455302;
 	const GAS_SALT = 0x455303;
+	/* gas amount (0…1, hashed per world) drives the atmosphere edge as a share
+	 * of the world's base port-orbit disc: a thin envelope stays close to the
+	 * core, a giant reaches the drawn orbit. `GAS_MIN_R` keeps a low-amount
+	 * world collectable only by a close pass (drafts/fuel-collector.md). */
+	const GAS_RADIUS_MIN = 0.35;
+	const GAS_RADIUS_SPAN = 0.65;
+	const GAS_AMOUNT_SALT = 0x455304;
 
 	function pick(seed, candidates, salt, count, flags) {
 		const ranked = candidates.slice();
@@ -45,6 +52,13 @@
 			a - b);
 		const limit = Math.min(count, ranked.length);
 		for (let i = 0; i < limit; i++) flags[ranked[i]] = 1;
+	}
+
+	/* the gas amount of a gas world, 0…1 on the seed's own salt: the one draw
+	 * the atmosphere edge and any future scoop rate read, so a world's sky is
+	 * stable across saves (ExplorerRoster.VERSION pins the derivation) */
+	function gasAmount(seed, planet) {
+		return OrbitWorld.hash01(seed >>> 0, planet, GAS_AMOUNT_SALT);
 	}
 
 	/* `mask` indexes the world's stable body IDs; special worlds remain settled
@@ -89,7 +103,8 @@
 
 	const ExplorerRoster = {
 		VERSION, BODY_COUNT, STAR_SHARE, EMPTY_SHARE, GAS_SHARE, STAR_GRAVITY,
-		STAR_SALT, EMPTY_SALT, GAS_SALT, derive
+		STAR_SALT, EMPTY_SALT, GAS_SALT, GAS_RADIUS_MIN, GAS_RADIUS_SPAN,
+		GAS_AMOUNT_SALT, gasAmount, derive
 	};
 	if (typeof module !== 'undefined' && module.exports) module.exports = ExplorerRoster;
 	else root.ExplorerRoster = ExplorerRoster;

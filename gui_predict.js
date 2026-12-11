@@ -274,6 +274,10 @@ function applyExperiment() {
 	cargoSim.setScales(gravityScale, forceScale);
 	helperProbe.setScales(gravityScale, forceScale);
 	bot.setScales(gravityScale, forceScale);
+	/* the atmosphere friction scale (0.8.22) acts on every sim, not the field */
+	cargoSim.setCollector(cargoSim.collector, atmosDrag);
+	helperProbe.setCollector(helperProbe.collector, atmosDrag);
+	bot.setCollector(atmosDrag);
 	/* every company prices its own pads with the panel's force multiplier */
 	for (let s = 0; s < slotCount(); s++) {
 		const career = slotCareer(s);

@@ -1,7 +1,9 @@
 
 ## fuel collector
 
-→ **in code** · `orbit_tech.js` `FUEL_COLLECTOR` (`FC-1`: 24 cr, 10 t), `gravity_sim.js` `FUEL_COLLECT_KG_PER_SEC` 4 kg/s inside `atmosR`, `ATMOS_DRAG` 1.5 px/s² · `../0.8.21-plan-explorer-career.md` §5 · measured (`../experiments/logs/0.8.21-explorer-balance.txt`): a crossing scoops 8–13 kg median (≈ 20 % of an FT-1, 40 kg at best), worth under 1 cr at the fuel price, so the collector is range gear, not income; the drag changes the end of 40–69 % of crossing flights and captures 7–28 %.
+→ **in code** · `orbit_tech.js` `FUEL_COLLECTOR` (`FC-1`: 24 cr, 10 t), `gravity_sim.js` `ATMOS_DRAG` 6 px/s² × the local density (`atmosphereDensity`: 1 at the core → 0 at the edge, ×5 while scooping), `FUEL_COLLECT_KG_PER_SEC` 14 kg/s **descending only** · `../0.8.21-plan-explorer-career.md` §5, universal rule `0.8.22` · measured (`../experiments/logs/0.8.22-explorer-balance.txt`): a crossing scoops 3–5 kg median (40 kg at best = a full FT-1), worth 0.2–0.4 cr at the fuel price, so the collector is range gear, not income; the drag changes the end of 53–75 % of crossing flights and captures 12–31 %; the atmosphere edge is `f(gas amount)` (`ExplorerRoster.gasAmount`), 0.35–1.0 × the port-orbit disc.
+
+**Universal rule (2026-12-11):** the collector only scoops while the ship's distance to the planet *decreases* — ascending switches it off, so a launch cannot refuel itself and an `IMP` pair can climb out of a gas world after a fill. The scoop rate doubled (4 → 14 kg/s) and became density-weighted, so the fly-through anchor (≈8 kg, 20 % of an FT-1) still holds on a graze while a deep dive fills a whole FT-1. `ATMOS_DRAG` is now the *whole-disc* brake, not a flat constant: a rim graze barely brakes, a deep pass pays the whole number, ×5 more while the ram scoop works. Friction scale slider (`atmosDrag`, 0…4×) and prediction-parity fuel (`routeFuelKg`) are page-side.
 
 heavy endgame career ship's equipment. 
 

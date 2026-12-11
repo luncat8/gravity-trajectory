@@ -272,10 +272,13 @@
 			career.market.gas[planet] === 1;
 	}
 
-	/* gas-atmosphere rules (0.8.21 §5): the drag + FC-1 collection toggle,
-	 * default on in `careerAdv`, a classic `career` opts in. Radii derive from
-	 * the run's gas mask and each world's base port-orbit disc (the mean of the
-	 * semi-axes, `atmosR[p]`) — never the weather/OBS-scaled ellipse. */
+	/* gas-atmosphere rules (0.8.21 §5, gas-amount edge 0.8.22): the drag +
+	 * FC-1 collection toggle, default on in `careerAdv`, a classic `career`
+	 * opts in. Radii derive from the run's gas mask, each world's base
+	 * port-orbit disc (the mean of the semi-axes) and the world's seeded gas
+	 * amount — never the weather/OBS-scaled ellipse. A thin envelope stays
+	 * close to the core (`GAS_RADIUS_MIN`), a giant reaches the drawn orbit;
+	 * the planet's own landing disc is always covered. */
 	let atmosOn = false;
 
 	function setAtmosphereRule(on) {
@@ -287,15 +290,34 @@
 		return atmosOn;
 	}
 
+	/* the disc edge of one gas world (px): the draft's `f(gas amount, size)`,
+	 * the mean port-orbit radius scaled by the world's seeded gas amount */
+	function gasAtmosphereRadius(trade, seed, planet, out) {
+		const base = (trade.orbitRX[planet] + trade.orbitRY[planet]) / 2;
+		if (!(base > 0)) return 0;
+		const amount = ExplorerRoster.gasAmount(seed >>> 0, planet);
+		const share = ExplorerRoster.GAS_RADIUS_MIN + ExplorerRoster.GAS_RADIUS_SPAN * amount;
+		let r = base * share;
+		/* the edge never sinks inside the world's own core */
+		const core = trade.planetR ? trade.planetR[planet] + 8 : 0;
+		if (r < core) r = core;
+		if (out) out[planet] = r;
+		return r;
+	}
+
 	function atmosphereRadii(market, trade, out) {
 		const radii = out || new Float64Array(OrbitWorld.PLANETS);
 		radii.fill(0);
 		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
 		const count = Math.min(OrbitWorld.PLANETS, trade.planetCount || OrbitWorld.PLANETS);
+		/* the run's seed keys the gas amount; a market without one keeps the
+		 * old mean-orbit edge so older saved runs are not re-shaped */
+		const seed = Number.isFinite(market.politicsSeed) ? market.politicsSeed : -1;
 		let any = 0;
 		for (let p = 0; p < count; p++) {
 			if (market.gas[p] !== 1) continue;
-			const r = (trade.orbitRX[p] + trade.orbitRY[p]) / 2;
+			const r = seed >= 0 ? gasAtmosphereRadius(trade, seed, p, radii)
+				: (trade.orbitRX[p] + trade.orbitRY[p]) / 2;
 			if (r > 0) { radii[p] = r; any++; }
 		}
 		/* no gas, no atmospheres: sims keep their zero-cost null fast path */
@@ -931,7 +953,7 @@
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii, gasAtmosphereRadius,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 	Object.assign(inner, {
@@ -940,7 +962,7 @@
 		walkProfitLog, estimateProfitLog, applyMarketUniverse, planetInPlay, colonyInPlay,
 		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii, gasAtmosphereRadius,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 });

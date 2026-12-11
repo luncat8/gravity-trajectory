@@ -657,7 +657,51 @@ function playerCareer() {
 function activeCareerSim() {
 	const sim = activeSim();
 	if (careerRule()) sim.attachCareer(playerCareer());
+	/* the FC-1 flag and the experimental friction scale act on every sim
+	 * without a career ship: the aim probe, a rival's trace, the free-fly lab.
+	 * Cheap on equal values, so the pump may call it per frame. */
+	sim.setCollector(activeShip() ? Boolean(activeShip().fuelCollector) : sim.collector,
+		atmosDragScale());
 	return sim;
+}
+
+/* the experimental friction scale (0.8.22 §atmosphere: "try increase"): the
+ * atmosphere `ATMOS_DRAG` multiplied by this slider, 0 = no friction at all.
+ * The slider is the one value both the experimental panel and the free-fly
+ * mode write; `atmosDrag` is the resolved number the sims read. */
+let atmosDrag = 1;
+
+function atmosDragScale() {
+	return atmosDrag;
+}
+
+function atmosDragLabel(value) {
+	return 'friction ×' + (Math.round(value * 10) / 10);
+}
+
+/* a live change: every sim that brakes on gas reads `atmosDrag` already, so
+ * the prediction re-traces itself next frame and nothing restarts */
+function setAtmosDrag(next, persist) {
+	const value = Number.isFinite(next) && next >= 0 ? Math.round(next * 100) / 100 : 1;
+	if (value === atmosDrag) return false;
+	atmosDrag = value;
+	if (persist !== false) saveSetting('atmosDrag', value);
+	if (expAtmosDragEl) expAtmosDragEl.value = String(value);
+	if (expAtmosDragLabelEl) expAtmosDragLabelEl.textContent = atmosDragLabel(value);
+	for (const sim of [cargoSim, helperProbe]) if (sim) sim.setCollector(sim.collector, value);
+	if (bot && bot.setCollector) bot.setCollector(value);
+	cancelHelperForChange('friction');
+	fieldChanged();
+	hudAt = -Infinity;
+	return true;
+}
+
+function onAtmosDragInput() {
+	if (careerInputLocked() || replay.on) {
+		if (expAtmosDragEl) expAtmosDragEl.value = String(atmosDrag);
+		return;
+	}
+	setAtmosDrag(Number(expAtmosDragEl.value));
 }
 
 /* the ship the burn and the fuel HUD read: the selected career's ship in

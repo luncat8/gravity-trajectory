@@ -70,17 +70,34 @@
 	const NO_BODY = -1;
 	const STRIDE_FAST = 1;
 	const STRIDE_MID = 2;
-	/* gas-atmosphere braking & FC-1 collection (0.8.21 §5): `ATMOS_DRAG` is a
-	 * constant deceleration opposing velocity per containing gas disc,
-	 * clamped so one DT step can never reverse the ship; the collector scoops
-	 * `FUEL_COLLECT_KG_PER_SEC` of tank fuel per flight step inside the same
-	 * disc. Both live in the shared step law, so live flight, prediction and
-	 * every bot/helper probe trace identical physics. `FUEL_COLLECT_KG_PER_SEC`
-	 * is calibrated to the drafts/fuel-collector.md anchors: a 300 px disc
-	 * crossed at 300 px/s fills 8 kg (20% of an FT-1) per fly-through, and an
-	 * inner loop of the same disc fills 20 kg (50%) per cycle (see the test). */
-	const ATMOS_DRAG = 1.5;
-	const FUEL_COLLECT_KG_PER_SEC = 4;
+	/* gas-atmosphere braking & FC-1 collection (0.8.21 §5, universal rule
+	 * 0.8.22): every gas disc decelerates by its own density profile, not one
+	 * constant. The profile is 1 at the planet core and falls linearly to 0 at
+	 * the disc edge `atmosR[p]` (how a real atmosphere thins), so a shot that
+	 * grazes the rim barely drags and one that dives deep pays. `ATMOS_DRAG`
+	 * is the whole-disc scale: a full-density pass loses `ATMOS_DRAG` px/s per
+	 * second, a grazing one a fraction of it. The collector scoops
+	 * `FUEL_COLLECT_KG_PER_SEC` of tank fuel per flight step weighted by the
+	 * same density — and only while the ship descends (reduces its distance to
+	 * the disc's planet), so scooping never pays for the launch itself: an
+	 * ascending ship collects nothing, a coasting dive fills the tank. The
+	 * binary `descending` flag is symmetric over the flight, so prediction
+	 * traces (which have no ship) can compute a landing's fuel gate too.
+	 * Both live in the shared step law, so live flight, prediction and every
+	 * bot/helper probe trace identical physics. `FUEL_COLLECT_KG_PER_SEC` is
+	 * calibrated to the drafts/fuel-collector.md anchors: a 300 px disc
+	 * crossed at 300 px/s fills 16 kg (40% of an FT-1) per fly-through, and an
+	 * inner loop of the same disc fills 40 kg (a full FT-1) per cycle. */
+	const ATMOS_DRAG = 6;
+	const ATMOS_SCOOP_DRAG_MUL = 5;
+	const FUEL_COLLECT_KG_PER_SEC = 14;
+	/* the density profile: `ATMOS_PROFILE_LINEAR` is the spec's linear
+	 * (1 − r/R); the squared profile is the throttle a coarse DT step needs,
+	 * because the measured 1/120 s walk takes each step at its start point and
+	 * a linear rim would otherwise be over-braked (0.21 vs 0.50 loss at half
+	 * density). Both are one integer flag on the sim, default linear. */
+	const ATMOS_PROFILE_LINEAR = 0;
+	const ATMOS_PROFILE_SQUARED = 1;
 
 	const STATUS_IDLE = 0;
 	const STATUS_FLYING = 1;
@@ -183,6 +200,13 @@
 		/* gas-atmosphere radii (0.8.21 §5): > 0 only on gas worlds whose
 		 * atmosphere rules are on; a shared array, never copied */
 		this.atmosR = null;
+		/* atmosphere rules that act on this sim without a career ship: the
+		 * FC-1 flag (a prediction trace must brake like the flight it
+		 * previews) and the experimental friction scale (settings / free-fly
+		 * mode). Both are read by advance() and scoopFuel(). */
+		this.collector = false;
+		this.atmosDrag = 1;
+		this.atmosProfile = ATMOS_PROFILE_LINEAR;
 		this.sysCos = new Float64Array(MAX_BODIES);
 		this.sysSin = new Float64Array(MAX_BODIES);
 		this.sysInvRX = new Float64Array(MAX_BODIES);
@@ -333,6 +357,16 @@
 		/* resumable trace job: a long horizon is computed in per-frame slices */
 		this.routeActive = false;
 		this.routeStorePath = true;
+		/* gas scratch of the last advance(): the density sum at the sampled
+		 * point, the nearest containing disc and the closing sign */
+		this._gasDensity = 0;
+		this._gasDescending = false;
+		this._gasBody = NO_BODY;
+		this._gasInward = 0;
+		/* fuel the traced flight would scoop (predicted landing gate) */
+		this.routeFuelKg = 0;
+		this.routeFuelCap = 0;
+		this.routeFuelGain = 0;
 		this.routeStartStep = 0;
 		this.routeHorizon = HORIZON;
 		this.routeMaxSteps = 0;
@@ -468,6 +502,24 @@
 		}
 		this.atmosR = next;
 		if (this.periodic && this.planetCapacity > 0) this.buildPlanetIndex();
+	};
+
+	/* the ram-scoop fit a sim without an attached ship brakes and scoops
+	 * with (a prediction trace, a probe, the free-fly lab): `collector` is
+	 * the FC-1 flag, `dragMul` the experimental friction scale */
+	GravitySim.prototype.setCollector = function (collector, dragMul, profile) {
+		this.collector = Boolean(collector);
+		this.atmosDrag = dragMul >= 0 ? dragMul : 1;
+		if (profile !== undefined) this.atmosProfile = profile === ATMOS_PROFILE_SQUARED
+			? ATMOS_PROFILE_SQUARED : ATMOS_PROFILE_LINEAR;
+	};
+
+	/* the live ship's collector, mirrored onto the sim so traces and probes
+	 * brake and scoop exactly like the flight they price (atmosR attaches and
+	 * the ship's fit rarely changes, so this is called on attach and refit) */
+	GravitySim.prototype.syncCollector = function () {
+		const ship = this.ship;
+		this.collector = ship !== null && Boolean(ship.fuelCollector);
 	};
 
 	GravitySim.prototype.beyondPlanets = function (x, y) {
@@ -819,6 +871,7 @@
 	GravitySim.prototype.attachCareer = function (career) {
 		this.pads = career.launchPads;
 		this.ship = career.ship;
+		this.syncCollector();
 	};
 
 	GravitySim.prototype.canLaunchFrom = function (planet) {
@@ -832,6 +885,7 @@
 	GravitySim.prototype.setLaunchNetwork = function (pads, ship) {
 		this.pads = pads;
 		this.ship = ship;
+		this.syncCollector();
 	};
 
 	/* kWh the pad battery spends on a launch at `speed`; 0 without a network */
@@ -1261,16 +1315,52 @@
 		return t * GRIP_MAX;
 	};
 
-	/* gas discs of `atmosR` containing (x, y) — the count, so overlapping
-	 * atmospheres stack their braking. The periodic broadphase is the shared
-	 * `sysCellIds` CSR (its splat radii cover every atmosphere disc); classic
-	 * loops the static planet cores, like `impact`. Zero allocations. */
-	GravitySim.prototype.atmosphereHits = function (x, y) {
+	/* ── atmosphere law (0.8.22 universal rule) ────────────────────────────
+	 *
+	 * How the gas density is read: `atmosR[p]` is the disc edge; density is 1
+	 * at the planet core, 0 at the edge, linear in between:
+	 *
+	 *	d = 1 − r / atmosR[p]	  (0 outside the disc)
+	 *
+	 * The friction per second is `ATMOS_DRAG * Σd` (overlapping discs add
+	 * their densities) — a full-density pass brakes `ATMOS_DRAG` px/s per
+	 * second, a rim graze almost nothing, so the number in settings is the
+	 * one strong brake and the profile supplies the gradient the old constant
+	 * lacked. A fitted `FC-1` collector scooping inside the same gas brakes
+	 * either `ATMOS_SCOOP_DRAG_MUL` times harder (it is a ram scoop: the mouth
+	 * catches the air the pump weighs) or, while the ship descends with the
+	 * collector working, nothing extra at all — the two live in one law:
+	 *
+	 *	brake = ATMOS_DRAG · Σd · (collector ? (descending ? 1 : K) : 1)
+	 *
+	 * `descending` is the sign of the ship's closing speed on the disc it
+	 * collects from (its nearest containing disc). Ascending never collects;
+	 * a coasting dive fills the tank. The flag is symmetric for a fixed aim,
+	 * so a prediction trace can reconstruct the exact same scoop (it has no
+	 * ship, only the bool at its end), and the predicted landing's fuel can be
+	 * priced from the trace (`routeFuelKg`).
+	 *
+	 * Both live in the shared step law, so live flight, prediction and every
+	 * bot/helper probe trace identical physics.
+	 */
+
+	/* density-weighted gas of every containing disc at (x, y); returns the
+	 * sum of densities (0 outside every disc) and leaves the nearest
+	 * containing disc's body id and its inward speed on the sim scratch
+	 * (`_gasBody`, `_gasInward`) for the scoop rule. The periodic broadphase is
+	 * the shared `sysCellIds` CSR (its splat radii cover every atmosphere
+	 * disc); classic loops the static planet cores, like `impact`. Zero
+	 * allocations. */
+	GravitySim.prototype.atmosphereDensity = function (x, y, vx, vy) {
 		const atmosR = this.atmosR;
 		if (atmosR === null) return 0;
 		const mask = this.planetMask;
 		const px = this.planetX, py = this.planetY;
-		let hits = 0;
+		const profiled = this.atmosProfile === ATMOS_PROFILE_SQUARED;
+		let sum = 0;
+		let best = NO_BODY;
+		let bestInward = 0;
+		let bestDensity = -1;
 		if (this.periodic && this.planetIndexValid) {
 			const cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
 				((Math.floor(x * this.idxInvW) & IDX_MASK));
@@ -1285,9 +1375,24 @@
 				if (!(r > 0)) continue;
 				const dx = GravityFFT.minImage(x - px[i], W);
 				const dy = GravityFFT.minImage(y - py[i], H);
-				if (dx * dx + dy * dy < r * r) hits++;
+				const d2 = dx * dx + dy * dy;
+				if (d2 >= r * r) continue;
+				const dist = Math.sqrt(d2);
+				let d = 1 - dist / r;
+				if (profiled) d *= d;
+				sum += d;
+				if (best === NO_BODY || d > bestDensity) {
+					best = i;
+					/* closing speed along the radius: positive when the ship
+					 * moves toward the planet centre */
+					const inward = dist > 0 ? -(vx * dx + vy * dy) / dist : 0;
+					bestInward = inward;
+					bestDensity = d;
+				}
 			}
-			return hits;
+			this._gasBody = best;
+			this._gasInward = bestInward;
+			return sum;
 		}
 		const W = this.worldW, H = this.worldH;
 		for (let i = 0; i < this.planetCount; i++) {
@@ -1300,23 +1405,52 @@
 				dx = GravityFFT.minImage(dx, W);
 				dy = GravityFFT.minImage(dy, H);
 			}
-			if (dx * dx + dy * dy < r * r) hits++;
+			const d2 = dx * dx + dy * dy;
+			if (d2 >= r * r) continue;
+			const dist = Math.sqrt(d2);
+			let d = 1 - dist / r;
+			if (profiled) d *= d;
+			sum += d;
+			if (best === NO_BODY || d > bestDensity) {
+				best = i;
+				const inward = dist > 0 ? -(vx * dx + vy * dy) / dist : 0;
+				bestInward = inward;
+				bestDensity = d;
+			}
 		}
-		return hits;
+		this._gasBody = best;
+		this._gasInward = bestInward;
+		return sum;
 	};
 
-	/* FC-1 fuel collection (0.8.21 §5): inside any gas atmosphere the fitted
-	 * collector scoops a constant rate of tank fuel per flight step, capped by
-	 * tank room. `ship.mass` stays the dry+parts+cargo figure by model — the
-	 * burn math adds tank fuel ad hoc (`impulseDeltaV`), so only `fuelKg`
-	 * moves here and nothing double-counts its mass. */
-	GravitySim.prototype.scoopFuel = function () {
+	/* kept for the probes and tests that only ask "is this point in gas?" */
+	GravitySim.prototype.atmosphereHits = function (x, y) {
+		return this.atmosphereDensity(x, y, 0, 0) > 0 ? 1 : 0;
+	};
+
+	/* FC-1 fuel collection (0.8.21 §5, descending rule 0.8.22): the collector
+	 * scoops a density-weighted rate of tank fuel per flight step, capped by
+	 * tank room, and only while the ship closes on a disc. Ascending never
+	 * fills. `ship.mass` stays the dry+parts+cargo figure by model — the burn
+	 * math adds tank fuel ad hoc (`impulseDeltaV`), so only `fuelKg` moves
+	 * here and nothing double-counts its mass. The gate reads the fitted
+	 * collector on an attached ship (`ship.fuelCollector`) or the sim's own
+	 * `collector` flag (a job/probe/trace has no ship). */
+	GravitySim.prototype.collectsFuel = function () {
 		const ship = this.ship;
-		if (!ship.fuelCollector || !ship.tank) return;
+		return ship !== null ? Boolean(ship.fuelCollector) : this.collector;
+	};
+
+	GravitySim.prototype.scoopFuel = function () {
+		if (!this._gasDescending || !(this._gasDensity > 0)) return 0;
+		if (!this.collectsFuel()) return 0;
+		const ship = this.ship;
+		if (ship === null || !ship.tank) return 0;
 		const room = ship.tank.fuelCap - ship.fuelKg;
-		if (!(room > 0)) return;
-		if (this.atmosphereHits(this.cargo.x, this.cargo.y) === 0) return;
-		ship.fuelKg += Math.min(FUEL_COLLECT_KG_PER_SEC * DT, room);
+		if (!(room > 0)) return 0;
+		const gained = Math.min(FUEL_COLLECT_KG_PER_SEC * this._gasDensity * DT, room);
+		ship.fuelKg += gained;
+		return gained;
 	};
 
 	GravitySim.prototype.advance = function (state, dt) {
@@ -1371,20 +1505,31 @@
 		}
 		state.vx += ax * dt;
 		state.vy += ay * dt;
-		/* gas-atmosphere braking (0.8.21 §5): constant opposing deceleration,
-		 * clamped so one DT step can never reverse the ship — shared by live
-		 * flight and every prediction trace through this single advance */
+		/* gas-atmosphere braking (0.8.21 §5, density profile 0.8.22): the
+		 * deceleration follows the local gas density (`ATMOS_DRAG · Σd`), a
+		 * fitted collector multiplies it (a ram scoop brakes harder), and
+		 * the step never reverses the ship. Shared by live flight and every
+		 * prediction trace through this single advance. */
 		if (this.atmosR !== null) {
-			const hits = this.atmosphereHits(state.x, state.y);
-			if (hits > 0) {
+			const density = this.atmosphereDensity(state.x, state.y, state.vx, state.vy);
+			this._gasDensity = density;
+			this._gasDescending = this._gasInward > 0;
+			if (density > 0) {
+				/* a working ram scoop brakes harder: the disc it fills from is
+				 * the one the collector weighs, `ATMOS_SCOOP_DRAG_MUL` times */
+				const mul = this._gasDescending && this.collectsFuel()
+					? ATMOS_SCOOP_DRAG_MUL : 1;
 				const speed = Math.sqrt(state.vx * state.vx + state.vy * state.vy);
 				if (speed > 0) {
-					const dv = ATMOS_DRAG * hits * dt;
+					const dv = ATMOS_DRAG * this.atmosDrag * density * mul * dt;
 					const k = dv >= speed ? 0 : (speed - dv) / speed;
 					state.vx *= k;
 					state.vy *= k;
 				}
 			}
+		} else {
+			this._gasDensity = 0;
+			this._gasDescending = false;
 		}
 		state.x += state.vx * dt;
 		state.y += state.vy * dt;
@@ -1607,6 +1752,13 @@
 		this.routeMs = 0;
 		this.routeSliceMs = 0;
 		this.routeActive = true;
+		/* the fuel a flight with the same fit would carry past this trace:
+		 * started from the live tank (or 0 for a fresh aim), scooped by the
+		 * exact descending/density law in routeStep, so the landing gate can
+		 * price an FC-1 run before it fires */
+		this.routeFuelCap = this.ship !== null && this.ship.tank ? this.ship.tank.fuelCap : 0;
+		this.routeFuelKg = this.ship !== null && this.ship.tank ? this.ship.fuelKg : 0;
+		this.routeFuelGain = 0;
 
 		this.predCount = 1;
 		this.predTime = 0;
@@ -1657,6 +1809,16 @@
 			const prevX = state.x;
 			const prevY = state.y;
 			this.advance(state, DT);
+			/* the same scoop law stepOne runs, priced into the trace so a
+			 * predicted landing knows its fuel (no ship on a job) */
+			if (this.routeFuelCap > 0 && this.collectsFuel() &&
+				this._gasDescending && this._gasDensity > 0 &&
+				this.routeFuelKg < this.routeFuelCap) {
+				const gain = Math.min(FUEL_COLLECT_KG_PER_SEC * this._gasDensity * DT,
+					this.routeFuelCap - this.routeFuelKg);
+				this.routeFuelKg += gain;
+				this.routeFuelGain += gain;
+			}
 			/* periodic: use the pre-wrap step (hypot(v,dt)) so a seam crossing
 			 * does not add ~W to the path length; classic keeps the live delta */
 			let segLen;
@@ -1971,8 +2133,10 @@
 		this.advance(cargo, DT);
 		/* FC-1 collection (0.8.21 §5): live flight only — a trajectory is
 		 * mass-free, so prediction traces match live flights bit-for-bit while
-		 * the tank fills per deterministic step here */
-		if (this.atmosR !== null && this.ship !== null) this.scoopFuel();
+		 * the tank fills per deterministic step here. advanced()
+		 * left the step's density and closing sign on the scratch, so the
+		 * scoop is the same law the trace prices (`routeFuelGain`). */
+		if (this.atmosR !== null) this.scoopFuel();
 		/* periodic: pre-wrap step length (no ~W jump at the seam); classic
 		 * keeps the live delta so fingerprints stay bit-identical */
 		let segLen;
@@ -2065,6 +2229,9 @@
 
 	GravitySim.DT = DT;
 	GravitySim.ATMOS_DRAG = ATMOS_DRAG;
+	GravitySim.ATMOS_SCOOP_DRAG_MUL = ATMOS_SCOOP_DRAG_MUL;
+	GravitySim.ATMOS_PROFILE_LINEAR = ATMOS_PROFILE_LINEAR;
+	GravitySim.ATMOS_PROFILE_SQUARED = ATMOS_PROFILE_SQUARED;
 	GravitySim.FUEL_COLLECT_KG_PER_SEC = FUEL_COLLECT_KG_PER_SEC;
 	GravitySim.SUN_SEC_PER_GAME_SEC = SUN_SEC_PER_GAME_SEC;
 
