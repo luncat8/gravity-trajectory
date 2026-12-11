@@ -66,6 +66,7 @@
 			trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
 		probeSim.setPlanetMask(mask || null);
 		probeSim.setAtmosphere(sourceSim ? sourceSim.atmosR : null);
+		probeSim.setGas(sourceSim ? sourceSim.gasR : null);
 		probeStrengths.fill(0);
 		if (strengths) {
 			const lim = Math.min(strengths.length, probeStrengths.length);

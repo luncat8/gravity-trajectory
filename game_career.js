@@ -186,6 +186,7 @@
 			trade.reportScale2);
 		shipSim.setPlanetMask(sim.planetMask);
 		shipSim.setAtmosphere(sim.atmosR);
+		shipSim.setGas(sim.gasR);
 		shipSim.setScales(sim.gravityScale, sim.forceScale);
 		shipSim.setField(sim.bodyCount, sim.bodyR, sim.strength, sim.fillField, sim.fieldStatic);
 		GravitySim.readyPrecalc(shipSim);
@@ -1074,12 +1075,270 @@
 	 * no rivals, no opening search, no special planets and no end state; the
 	 * career law everywhere else. The caller owns the world and the galaxy
 	 * (the market is bound to the galaxy already); this opens the profile
-	 * switch and starts the company on them. */
+	 * switch and starts the company on them.
+	 *
+	 * A practice opens in SPACE (0.8.23): a coasting, fuelled hull on a clear
+	 * point of the field, FC-1 fitted, nothing yet fallen into. The gas is the
+	 * subject, so the first thing the player does is dive into a sky — not
+	 * launch out of one. The home world stays `career.hq` (the field's seeded
+	 * people world), so the panel's "new field" and a crash return
+	 * (`practiceReturn`) land where they always did. */
 	function startFreeFly(career, sim, seed, trade, galaxy) {
 		setFreeFly(true);
 		setSpecialPlanets(false);
 		startCareer(career, sim, seed, trade, null, galaxy, undefined, START_PLANET, false);
+		openPracticeFlight(career, sim, trade.world, seed);
 		return career;
+	}
+
+	/* the sim the run actually flies: `startCareer` attaches the career to the
+	 * sim a caller passes, but every later field rebuild (the panel's geometry
+	 * knobs) goes to the page's live sim, which can be another object. The
+	 * space opening lands on that one, so the coast a player sees is the coast
+	 * the career's ship record describes. */
+	function practiceFlightSim(career, fallback) {
+		return career && career.sim && career.sim.planetX ? career.sim : fallback;
+	}
+
+	/* the smallest room the opening coast needs beyond a core; a wider pocket
+	 * is better but not at the price of flying a corner of the map */
+	const PRACTICE_OPEN_MIN_PX = 80;
+
+	/* FC-1 fitted by a start rather than by the shop: the practice carries
+	 * the collector from frame one. The toggle's own refusal is ground-only
+	 * (the shop fits parts on a world) and a practice opens in space, so this
+	 * books the part and the refit directly — and charges nothing, because a
+	 * practice profile pays for nothing (`freeFlyOn` does the same for the
+	 * shop's toggle). */
+	function fitCollectorOnStart(career) {
+		if (!career || !career.ship || career.ship.fuelCollector) return false;
+		ownPart(career, OrbitTech.FUEL_COLLECTOR);
+		career.ship.fuelCollector = true;
+		refitShip(career);
+		refreshCareerMedic(career);
+		return true;
+	}
+
+	/* how far a point sits outside the nearest in-play core, in px: the
+	 * practice's one test for "is there room here" (a spawn, a coast, a test) */
+	function practiceClearance(world, mask, x, y) {
+		if (!world || !world.planetX) return Infinity;
+		const W = world.width || OrbitWorld.WORLD_W;
+		const H = world.height || OrbitWorld.WORLD_H;
+		const limit = world.planetCount || OrbitWorld.PLANETS;
+		let worst = Infinity;
+		for (let p = 0; p < limit; p++) {
+			if (mask && mask[p] === 0) continue;
+			const core = world.planetR ? world.planetR[p] : 0;
+			if (!(core > 0)) continue;
+			let dx = x - world.planetX[p];
+			let dy = y - world.planetY[p];
+			if (world.periodic) {
+				dx = GravitySim.minImage(dx, W);
+				dy = GravitySim.minImage(dy, H);
+			}
+			const gap = Math.sqrt(dx * dx + dy * dy) - core;
+			if (gap < worst) worst = gap;
+		}
+		return worst;
+	}
+
+	/* the widest pocket the field leaves: the point farthest outside every
+	 * world's core, so a practice opens where nothing is about to swallow it.
+	 * The space start's own spawn only guarantees "not inside a world" — on a
+	 * crowded field the world centre is inside some sky, and a hull at rest
+	 * falls in within a second or two. A deterministic golden-angle spiral
+	 * over the map is scored against each in-play core (a lone star included:
+	 * its gravity is the strongest thing on the field), and the best point
+	 * wins. `pad` is the clearance a point wants beyond a core: enough room
+	 * to see a disc, aim and burn before the well takes over. */
+	const PRACTICE_SPAWN_PAD_PX = 150;
+	/* a pocket this wide beyond a core is safe enough to open in; the pull
+	 * then trades surplus clearance for a view of the field */
+	const PRACTICE_SPAWN_SAFE_PX = 240;
+	const PRACTICE_SPAWN_CENTRE_PULL = 0.35;
+	/* the opening coast (px/s): slow enough to read the field, fast enough
+	 * that the nearest well is a shape to steer by, not a fall */
+	const PRACTICE_OPEN_SPEED = 18;
+	/* how far ahead the opening coast looks for a world, and the room it
+	 * wants there before the seeded heading is kept */
+	const PRACTICE_OPEN_LOOK_SEC = 45;
+	const PRACTICE_OPEN_LOOK_PAD_PX = 90;
+
+	function practiceSpawnAt(world, mask, seed) {
+		if (!world || !world.planetX) return { x: 0, y: 0 };
+		const W = world.width || OrbitWorld.WORLD_W;
+		const H = world.height || OrbitWorld.WORLD_H;
+		const limit = world.planetCount || OrbitWorld.PLANETS;
+		const periodic = Boolean(world.periodic);
+		const gapAt = (x, y, pad) => {
+			let worst = Infinity;
+			for (let p = 0; p < limit; p++) {
+				if (mask && mask[p] === 0) continue;
+				const core = world.planetR ? world.planetR[p] : 0;
+				if (!(core > 0)) continue;
+				let dx = x - world.planetX[p];
+				let dy = y - world.planetY[p];
+				if (periodic) {
+					dx = GravitySim.minImage(dx, W);
+					dy = GravitySim.minImage(dy, H);
+				}
+				const gap = Math.sqrt(dx * dx + dy * dy) - core - pad;
+				if (gap < worst) worst = gap;
+			}
+			return worst;
+		};
+		const clearance = (x, y) => gapAt(x, y, PRACTICE_SPAWN_PAD_PX);
+		/* a coarse grid, offset by the seed's own turn so no two seeds probe the
+		 * same points: the field is a handful of wells, so the best cell is
+		 * always the best pocket within a few tens of px. Cheap enough for a
+		 * start (about a thousand distance sums) and deterministic. */
+		const turn = (OrbitWorld.hashBits(seed >>> 0, 0, SALT_HQ) & 0xffff) / 65536;
+		const cols = 40;
+		const rows = 26;
+		/* clearance beyond a core is what keeps the opening safe, but past
+		 * `PRACTICE_SPAWN_SAFE_PX` more of it buys nothing and only pushes the
+		 * spawn to a far corner; the second term pulls it back toward the
+		 * field's middle, where the worlds (and so the sky to dive into) are */
+		const scoreAt = (x, y) => Math.min(clearance(x, y), PRACTICE_SPAWN_SAFE_PX) -
+			PRACTICE_SPAWN_CENTRE_PULL *
+				Math.sqrt((x - W * 0.5) * (x - W * 0.5) + (y - H * 0.5) * (y - H * 0.5));
+		let bestX = W * 0.5;
+		let bestY = H * 0.5;
+		let bestScore = scoreAt(bestX, bestY);
+		/* the roomiest cell too: a coarse grid can miss a pocket between two
+		 * cells, so the best cell is refined by a short seeded walk before it
+		 * is trusted (the practice never opens inside a sky) */
+		let cellX = bestX;
+		let cellY = bestY;
+		for (let row = 0; row < rows; row++) {
+			const y = H * (row + 0.5) / rows;
+			for (let col = 0; col < cols; col++) {
+				const x = W * (col + 0.5) / cols;
+				/* a seeded per-cell nudge, so the pocket is not read off the
+				 * grid lines and two seeds do not share a spawn point */
+				const nudgeX = ((col * 7 + row * 3) % 5 - 2) * turn * 3;
+				const nudgeY = ((col * 3 + row * 5) % 5 - 2) * (1 - turn) * 3;
+				const px = Math.max(8, Math.min(W - 8, x + nudgeX));
+				const py = Math.max(8, Math.min(H - 8, y + nudgeY));
+				const score = scoreAt(px, py);
+				if (score > bestScore) {
+					bestScore = score;
+					cellX = px;
+					cellY = py;
+				}
+			}
+		}
+		/* refine: a seeded ring around the winning cell, kept only when it is
+		 * both roomier and still in the middle of the field */
+		bestX = cellX;
+		bestY = cellY;
+		for (let k = 0; k < 24; k++) {
+			const ang = turn * Math.PI * 2 + k * 2.399963229728653;
+			const rad = 4 + k * 2.5;
+			const px = Math.max(8, Math.min(W - 8, cellX + Math.cos(ang) * rad));
+			const py = Math.max(8, Math.min(H - 8, cellY + Math.sin(ang) * rad));
+			const score = scoreAt(px, py);
+			if (score > bestScore) {
+				bestScore = score;
+				bestX = px;
+				bestY = py;
+			}
+		}
+		return { x: bestX, y: bestY };
+	}
+
+	/* the heading of the opening coast: the seeded direction when the first
+	 * stretch of it stays clear of every core, else the direction whose
+	 * stretch stays clear by the widest margin. The stretch is
+	 * `PRACTICE_OPEN_LOOK_SEC` of travel — long enough to read the field, and
+	 * short enough that the ship is the player's before the coast runs out.
+	 * `want` is the room that direction asks for beyond a core; a field can be
+	 * tighter than that, so the seeded heading survives when it already meets
+	 * the smaller of `want` and what the field can offer at all. */
+	function practiceOpenHeading(world, mask, spawn, seeded, want) {
+		if (!world || !world.planetX) return seeded;
+		const W = world.width || OrbitWorld.WORLD_W;
+		const H = world.height || OrbitWorld.WORLD_H;
+		const limit = world.planetCount || OrbitWorld.PLANETS;
+		const periodic = Boolean(world.periodic);
+		const reach = PRACTICE_OPEN_SPEED * PRACTICE_OPEN_LOOK_SEC;
+		const clearAhead = (heading) => {
+			const cos = Math.cos(heading);
+			const sin = Math.sin(heading);
+			let worst = Infinity;
+			for (let step = 0; step <= 12; step++) {
+				let x = spawn.x + cos * reach * step / 12;
+				let y = spawn.y + sin * reach * step / 12;
+				if (periodic) { x = GravitySim.wrap(x, W); y = GravitySim.wrap(y, H); }
+				for (let p = 0; p < limit; p++) {
+					if (mask && mask[p] === 0) continue;
+					const core = world.planetR ? world.planetR[p] : 0;
+					if (!(core > 0)) continue;
+					let dx = x - world.planetX[p];
+					let dy = y - world.planetY[p];
+					if (periodic) {
+						dx = GravitySim.minImage(dx, W);
+						dy = GravitySim.minImage(dy, H);
+					}
+					const gap = Math.sqrt(dx * dx + dy * dy) - core;
+					if (gap < worst) worst = gap;
+				}
+			}
+			return worst;
+		};
+		const safe = Math.max(24, Math.min(PRACTICE_OPEN_LOOK_PAD_PX,
+			want === undefined ? PRACTICE_OPEN_LOOK_PAD_PX : want));
+		let best = seeded;
+		let bestGap = clearAhead(seeded);
+		if (bestGap >= safe) return seeded;
+		for (let k = 1; k < 16; k++) {
+			const heading = seeded + k * (Math.PI * 2 / 16);
+			const gap = clearAhead(heading);
+			if (gap > bestGap) { bestGap = gap; best = heading; }
+			if (gap >= safe) return heading;
+		}
+		/* nothing meets the ask: keep the roomiest, which is still the best
+		 * heading on this field */
+		return best;
+	}
+
+	/* the practice's opening flight: the space-start pose, and a slow coast
+	 * (a ship at rest would just fall — the field is the subject, not a
+	 * wait). The hull is the ordinary practice one plus the collector; the
+	 * space-start gifts are not paid, since a practice is not a career. */
+	function openPracticeFlight(career, sim, world, seed) {
+		if (!career || !sim || !world) return false;
+		/* the career's own sim when it has one: the panel rebuilds the field on
+		 * the live sim, and the opening must live on the same one */
+		sim = practiceFlightSim(career, sim);
+		let spawn = practiceSpawnAt(world, career.planetMask, seed >>> 0);
+		openSpaceStartFlight(career, sim, spawn);
+		/* a slow drift, not a still: a ship at rest only falls. The heading
+		 * is the seeded one unless the coast ahead runs into a world, in which
+		 * case the clear direction that keeps the most room is taken — the
+		 * practice opens with a body to steer by, never with an impact. */
+		const seeded = ((OrbitWorld.hashBits(seed >>> 0, 1, SALT_HQ) & 0xffff) / 65536) * Math.PI * 2;
+		const heading = practiceOpenHeading(world, career.planetMask, spawn, seeded,
+			PRACTICE_OPEN_MIN_PX);
+		sim.cargo.vx = Math.cos(heading) * PRACTICE_OPEN_SPEED;
+		sim.cargo.vy = Math.sin(heading) * PRACTICE_OPEN_SPEED;
+		sim.speed = PRACTICE_OPEN_SPEED;
+		/* the collector is the point of the practice (§5): fitted on the ground
+		 * by `applyPracticePanel`, and re-fitted here for a caller that starts
+		 * the practice without the page's panel (a headless run, a test) */
+		if (career.ship && !career.ship.fuelCollector) {
+			fitCollectorOnStart(career);
+		}
+		/* the tanks a space start carries, so a long dive has fuel to leave
+		 * on: an FT-2 holds the anchor fills of drafts/fuel-collector.md */
+		if (career.cheat !== CHEAT_ENDGAME) {
+			career.ship.tank = OrbitTech.TANKS[2];
+			ownPart(career, career.ship.tank);
+			career.ship.fuelKg = career.ship.tank.fuelCap;
+			refitShip(career);
+		}
+		return true;
 	}
 
 	/* ── end ── covered planets, checkEnded, liquidateCareer */
@@ -1156,16 +1415,18 @@
 
 	Object.assign(GravityGame, {
 		coveredPlanets, careerStats, mapStats, sampleStats, START_PLANET, START_SPACE, START_CAPITAL, START_AUCTION,
-		SPACE_START_FUEL_KG, SPACE_START_BONUS, CAPITAL_START_BONUS, AUCTION_START_PURSE, spaceSpawnAt, CAREER_BROKE,
-		CAREER_COMPLETE, createCareer, resetCareer, startCareer, startFreeFly, checkEnded, placeShip,
+		SPACE_START_FUEL_KG, SPACE_START_BONUS, CAPITAL_START_BONUS, AUCTION_START_PURSE,
+		CAREER_BROKE, CAREER_COMPLETE, createCareer, resetCareer, startCareer, startFreeFly, checkEnded, placeShip,
 		ENDGAME_WARNING_STEPS, capitalCovered, joinGalaxy, installStockUpgrades,
 		FLEET_COST, FLEET_RESERVE, FLEET_GAP, createFlightBlock, saveCareerContext,
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
 		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,
-		launchSatellite, stepSatellites
+		launchSatellite, stepSatellites, spaceSpawnAt, openPracticeFlight,
+		practiceSpawnAt, practiceClearance
 	});
 	Object.assign(inner, {
 		placeShip, checkEnded, liquidateCareer, careerShipSim, satelliteRefusal,
-		launchSatellite, stepSatellites
+		launchSatellite, stepSatellites, fitCollectorOnStart, openPracticeFlight,
+		practiceSpawnAt, practiceClearance
 	});
 });

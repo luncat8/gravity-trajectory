@@ -26,6 +26,11 @@
 	 * world collectable only by a close pass (drafts/fuel-collector.md). */
 	const GAS_RADIUS_MIN = 0.35;
 	const GAS_RADIUS_SPAN = 0.65;
+	/* the thin skin of a world that is not a fuel gas world (the practice's
+	 * "all atmospheres" box): a rim graze, never the drawn orbit. `VERSION`
+	 * does not move — no stored field reads it, the edge is derived live. */
+	const EVERY_GAS_RADIUS_MIN = 0.22;
+	const EVERY_GAS_RADIUS_SPAN = 0.28;
 	const GAS_AMOUNT_SALT = 0x455304;
 
 	function pick(seed, candidates, salt, count, flags) {
@@ -104,6 +109,7 @@
 	const ExplorerRoster = {
 		VERSION, BODY_COUNT, STAR_SHARE, EMPTY_SHARE, GAS_SHARE, STAR_GRAVITY,
 		STAR_SALT, EMPTY_SALT, GAS_SALT, GAS_RADIUS_MIN, GAS_RADIUS_SPAN,
+		EVERY_GAS_RADIUS_MIN, EVERY_GAS_RADIUS_SPAN,
 		GAS_AMOUNT_SALT, gasAmount, derive
 	};
 	if (typeof module !== 'undefined' && module.exports) module.exports = ExplorerRoster;

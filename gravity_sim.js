@@ -205,9 +205,14 @@
 		this.planetX = null;
 		this.planetY = null;
 		this.planetR = null;
-		/* gas-atmosphere radii (0.8.21 §5): > 0 only on gas worlds whose
-		 * atmosphere rules are on; a shared array, never copied */
+		/* gas-atmosphere radii (0.8.21 §5): > 0 only on worlds whose
+		 * atmosphere rules are on; a shared array, never copied. `atmosR` is
+		 * the world's air (the brake + the drawn sky), `gasR` the subset a
+		 * ram scoop may fill from — null keeps the two sets identical, which
+		 * is the plain gas-world rule; the practice's "all atmospheres" box
+		 * makes `atmosR` wide and `gasR` the two fuel-gas discs. */
 		this.atmosR = null;
+		this.gasR = null;
 		/* atmosphere rules that act on this sim without a career ship: the
 		 * FC-1 flag (a prediction trace must brake like the flight it
 		 * previews) and the experimental friction scale (settings / free-fly
@@ -369,8 +374,11 @@
 		/* resumable trace job: a long horizon is computed in per-frame slices */
 		this.routeActive = false;
 		this.routeStorePath = true;
-		/* gas scratch of the last advance(): the density sum at the sampled
-		 * point, the nearest containing disc and the closing sign */
+		/* gas scratch of the last advance(): the density sum of the whole sky
+		 * at the sampled point (`_skyDensity`, the brake) and of the fuel-gas
+		 * discs alone (`_gasDensity`, the scoop), plus the closing sign on the
+		 * disc the collector would weigh */
+		this._skyDensity = 0;
 		this._gasDensity = 0;
 		this._gasDescending = false;
 		this._gasBody = NO_BODY;
@@ -501,7 +509,8 @@
 	/* gas-atmosphere radii (0.8.21 §5): a shared `Float64Array`, 0 where a world
 	 * carries no atmosphere. Rare, so the proximity index splat widens once to
 	 * cover every atmosphere disc — but only when the radii really changed,
-	 * since every world attach re-pushes the run's array */
+	 * since every world attach re-pushes the run's array. The radii are the
+	 * world's air: the brake, and whatever draws the disc. */
 	GravitySim.prototype.setAtmosphere = function (atmosR) {
 		const next = atmosR || null;
 		if (this.atmosR === next) return;
@@ -514,6 +523,14 @@
 		}
 		this.atmosR = next;
 		if (this.periodic && this.planetCapacity > 0) this.buildPlanetIndex();
+	};
+
+	/* the discs a ram scoop may fill from: the fuel-gas subset of the air.
+	 * null means "the same discs" — a world with a fuel-gas sky is a world a
+	 * collector fills in, so the plain rule costs no second array; a practice
+	 * that brakes on every world's air still fills only on the gas giants. */
+	GravitySim.prototype.setGas = function (gasR) {
+		this.gasR = gasR || null;
 	};
 
 	/* the ram-scoop fit a sim without an attached ship brakes and scoops
@@ -1371,10 +1388,17 @@
 	 * (`_gasBody`, `_gasInward`) for the scoop rule. The periodic broadphase is
 	 * the shared `sysCellIds` CSR (its splat radii cover every atmosphere
 	 * disc); classic loops the static planet cores, like `impact`. Zero
-	 * allocations. */
-	GravitySim.prototype.atmosphereDensity = function (x, y, vx, vy) {
+	 * allocations.
+	 *
+	 * `scoopOnly` asks about the fuel-gas subset (`gasR`, or every disc when
+	 * that subset is the whole sky): only the discs a ram scoop may fill from,
+	 * whose inward speed is what the collector's descending gate reads. The
+	 * brake always asks the whole air — a world that carries a sky but no fuel
+	 * breathes on the ship and fills nothing. */
+	GravitySim.prototype.atmosphereDensity = function (x, y, vx, vy, scoopOnly) {
 		const atmosR = this.atmosR;
 		if (atmosR === null) return 0;
+		const gasR = scoopOnly ? this.gasR : null;
 		const mask = this.planetMask;
 		const px = this.planetX, py = this.planetY;
 		const profiled = this.atmosProfile === ATMOS_PROFILE_SQUARED;
@@ -1396,7 +1420,7 @@
 				const i = ids[j];
 				if (mask && !mask[i]) continue;
 				const r = atmosR[i];
-				if (!(r > 0)) continue;
+				if (!(r > 0) || (gasR !== null && !(gasR[i] > 0))) continue;
 				const dx = GravityFFT.minImage(x - px[i], W);
 				const dy = GravityFFT.minImage(y - py[i], H);
 				const d2 = dx * dx + dy * dy;
@@ -1423,7 +1447,7 @@
 		for (let i = 0; i < this.planetCount; i++) {
 			if (mask && !mask[i]) continue;
 			const r = atmosR[i];
-			if (!(r > 0)) continue;
+			if (!(r > 0) || (gasR !== null && !(gasR[i] > 0))) continue;
 			let dx = x - px[i];
 			let dy = y - py[i];
 			if (this.periodic) {
@@ -1452,6 +1476,29 @@
 	/* kept for the probes and tests that only ask "is this point in gas?" */
 	GravitySim.prototype.atmosphereHits = function (x, y) {
 		return this.atmosphereDensity(x, y, 0, 0) > 0 ? 1 : 0;
+	};
+
+	/* the sky a body carries, as the HUD and the help drawer name it: the
+	 * edge the drawn disc and the law share, the brake at the core and the
+	 * core scoop rate. Reads the sim's own arrays and knobs, so whatever a
+	 * run put in the sky is exactly what a player can look up. */
+	GravitySim.prototype.atmosphereInfo = function (planet) {
+		const atmosR = this.atmosR;
+		if (atmosR === null || planet < 0 || planet >= this.planetCount) return null;
+		const edge = atmosR[planet];
+		if (!(edge > 0)) return null;
+		const gasR = this.gasR;
+		const fills = gasR === null || gasR[planet] > 0;
+		return {
+			planet: planet,
+			edge: edge,
+			/* the whole-disc brake at full density, the friction slider and
+			 * the gas knob included: `ATMOS_DRAG` is what ×1 buys */
+			brake: ATMOS_DRAG * this.atmosDensity * this.atmosDrag,
+			/* a scoop fills only where the gas is fuel: 14 kg/s at the core,
+			 * falling with the same density the brake reads */
+			scoop: fills ? FUEL_COLLECT_KG_PER_SEC : 0
+		};
 	};
 
 	/* FC-1 fuel collection (0.8.21 §5, descending rule 0.8.22): the collector
@@ -1537,23 +1584,29 @@
 		 * the step never reverses the ship. Shared by live flight and every
 		 * prediction trace through this single advance. */
 		if (this.atmosR !== null) {
-			const density = this.atmosphereDensity(state.x, state.y, state.vx, state.vy);
-			this._gasDensity = density;
+			/* two reads of one broadphase pass: the whole sky brakes, the
+			 * fuel-gas discs alone are what the scoop may weigh */
+			const sky = this.atmosphereDensity(state.x, state.y, state.vx, state.vy, false);
+			const gas = this.gasR === null ? sky
+				: this.atmosphereDensity(state.x, state.y, state.vx, state.vy, true);
+			this._skyDensity = sky;
+			this._gasDensity = gas;
 			this._gasDescending = this._gasInward > 0;
-			if (density > 0) {
+			if (sky > 0) {
 				/* a working ram scoop brakes harder: the disc it fills from is
 				 * the one the collector weighs, `ATMOS_SCOOP_DRAG_MUL` times */
 				const mul = this._gasDescending && this.collectsFuel()
 					? ATMOS_SCOOP_DRAG_MUL : 1;
 				const speed = Math.sqrt(state.vx * state.vx + state.vy * state.vy);
 				if (speed > 0) {
-					const dv = ATMOS_DRAG * this.atmosDrag * density * mul * dt;
+					const dv = ATMOS_DRAG * this.atmosDrag * sky * mul * dt;
 					const k = dv >= speed ? 0 : (speed - dv) / speed;
 					state.vx *= k;
 					state.vy *= k;
 				}
 			}
 		} else {
+			this._skyDensity = 0;
 			this._gasDensity = 0;
 			this._gasDescending = false;
 		}

@@ -207,4 +207,47 @@ for (const seed of SEEDS) {
 		'seed ' + seed + ': the bot career is still open after the space landing');
 }
 
-console.log('CAREER SPACE START OK · ' + (SEEDS.length * 43) + ' checks');
+/* --- the practice's space opening (0.8.23) ------------------------------
+ * The free-fly practice opens in space too, but at rest-turned-coast and with
+ * out the space start's gifts: its own spawn keeps clear of every world, and
+ * its return is another coast rather than a landing. The space start itself
+ * must be untouched by that, which the checks above already pin. */
+for (const seed of SEEDS) {
+	const world = makeWorld(seed);
+	GravityGame.setFreeFly(true);
+	GravityGame.setSpecialPlanets(false);
+	const career = GravityGame.createCareer(GravityGame.createLedger());
+	GravityGame.startFreeFly(career, world.sim, seed, world.trade, world.galaxy);
+	assert.strictEqual(career.at, -1, 'seed ' + seed + ': the practice opened in space');
+	assert.strictEqual(career.flying, true, 'seed ' + seed + ': coasting');
+	assert.strictEqual(world.sim.status, GravitySim.STATUS_FLYING);
+	assert.strictEqual(career.ship.fuelCollector, true, 'seed ' + seed + ': FC-1 fitted');
+	/* clear of every in-play core, by a wide margin (the run's mask, not the
+	 * trade world's own 48-wide count: the practice only ever flies 16) */
+	const clear = GravityGame.practiceClearance(world.trade.world, world.mask,
+		world.sim.cargo.x, world.sim.cargo.y);
+	/* the field sets the ceiling — a crowded seed has no huge pocket — so the
+	 * ask is a real margin around the cores (every core is < 12 px), and the
+	 * coast below is the proof that the margin is enough */
+	assert.ok(clear > 60, 'seed ' + seed + ': opened clear (' + Math.round(clear) + ' px)');
+	/* the page opens a practice paused, so the opening is read before it is
+	 * flown: the flight only has to survive the first seconds of a coast — the
+	 * player aims from there, and a lost flight is another coast anyway */
+	let steps = 0;
+	while (world.sim.status === GravitySim.STATUS_FLYING && steps < 3 / GravitySim.DT) {
+		world.sim.stepOne();
+		steps += 1;
+	}
+	assert.strictEqual(world.sim.status, GravitySim.STATUS_FLYING,
+		'seed ' + seed + ': the opening coast holds the first 3 s');
+	assert.strictEqual(career.sim, world.sim, 'seed ' + seed + ': the coast is on the run’s own sim');
+	/* the space start's gifts stay off: no SPACE_START_BONUS, and the stock
+	 * IMP-2 stays fitted (the space start swaps in IMP-1 and pays the bonus) */
+	assert.ok(career.ledger.purse >= 0 && career.ledger.purse < GravityGame.SPACE_START_BONUS,
+		'seed ' + seed + ': no space-start bonus in a practice');
+	assert.strictEqual(career.ship.engine.id, 'IMP-2', 'seed ' + seed + ': the stock engine');
+	GravityGame.setFreeFly(false);
+	GravityGame.setSpecialPlanets(true);
+}
+
+console.log('CAREER SPACE START OK · ' + (SEEDS.length * 48) + ' checks');

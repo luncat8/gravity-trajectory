@@ -140,6 +140,13 @@
 	const colonyGlow = makeGlow(COLONY_GLOW);
 	const starGlow = makeGlow('rgba(255, 206, 128, 0.85)');
 
+	/* the fuel-gas discs inside `atmosR`; null = every disc in it is fuel */
+	let gasR = null;
+	/* the shared atmosphere sprite: a gas law's density profile, painted as a
+	 * radial ramp so the disc reads as *thick near the core, thin at the rim* —
+	 * the shape the brake and the scoop actually have (`1 − r/atmosR`) */
+	let airGlow = null;
+	let airGlowFuel = null;
 	/* the cargo layer's active planet subset; null = every planet drawn */
 	let planetMask = null;
 	/* lone-star bodies (`careerAdv` / `explorerRoster`): bright stellar disc, no moons/orbits */
@@ -211,6 +218,16 @@
 		fogMask = next;
 		stillDirty = true;
 	}
+	/* the scoop subset of `atmosR` (a practice with the all-atmospheres box
+	 * ticked): the discs a ram scoop fills in, painted darker than the rest of
+	 * the air. null means the same set, i.e. every disc refuels */
+	function setGasR(radii) {
+		const next = radii || null;
+		if (next === gasR) return;
+		gasR = next;
+		stillDirty = true;
+	}
+
 	function setAtmosR(radii) {
 		const next = radii || null;
 		if (next === atmosR) return;
@@ -317,6 +334,39 @@
 	const stillSpec = new Uint8Array(OrbitSim.PLANETS);
 
 	/* ── backdrop & layout ── glow, rounded rects, the painted backdrop, resize, frames, positions, hover */
+
+	/* the atmosphere sprite: `fill` at the core, transparent at the rim, on the
+	 * same linear profile the sim brakes with — a wide ramp (0.55 → 0.18) so
+	 * the density a dive crosses is visible, and a hard-ish stop at 0.92 so the
+	 * disc keeps a readable edge instead of dissolving into the map. Rebuilt
+	 * only when the tint changes (the free-fly practice's two tints). */
+	function makeAirGlow(fill) {
+		const size = 128;
+		const sprite = document.createElement('canvas');
+		sprite.width = size;
+		sprite.height = size;
+		const paint = sprite.getContext('2d');
+		if (!paint || !paint.createRadialGradient) return sprite;
+		const gradient = paint.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+		gradient.addColorStop(0, fill.replace('ALPHA', '0.55'));
+		gradient.addColorStop(0.55, fill.replace('ALPHA', '0.18'));
+		gradient.addColorStop(0.92, fill.replace('ALPHA', '0.05'));
+		gradient.addColorStop(1, fill.replace('ALPHA', '0'));
+		paint.fillStyle = gradient;
+		paint.fillRect(0, 0, size, size);
+		return sprite;
+	}
+
+	/* one sprite per tint, made on first use (a run with no atmosphere never
+	 * allocates one) */
+	function airSprite(fuel) {
+		if (fuel) {
+			if (airGlowFuel === null) airGlowFuel = makeAirGlow('rgba(126, 214, 214, ALPHA)');
+			return airGlowFuel;
+		}
+		if (airGlow === null) airGlow = makeAirGlow('rgba(96, 158, 214, ALPHA)');
+		return airGlow;
+	}
 
 	function makeGlow(fill) {
 		const sprite = document.createElement('canvas');
@@ -876,19 +926,38 @@
 				});
 				continue;
 			}
-		forOrbitWrap(sim.planetX[planet], sim.planetY[planet], r + 5, r + 5, (x, y) => {
-			/* the faint gas-atmosphere disc (0.8.21 §5): `planetInPlay` already
-			 * keeps fog-hidden worlds out, so unrevealed gas never paints */
-			const ar = atmosR ? atmosR[planet] : 0;
-			if (ar > r + 2) {
+		const ar = atmosR ? atmosR[planet] : 0;
+		const airX = ar > r + 2 ? ar : 0;
+		/* a colour for the wrap padding: the painted disc reaches `airX` */
+		forOrbitWrap(sim.planetX[planet], sim.planetY[planet], Math.max(r + 5, airX), Math.max(r + 5, airX), (x, y) => {
+			/* the gas disc (0.8.21 §5, painted 0.8.23): `planetInPlay` already
+			 * keeps fog-hidden worlds out, so unrevealed gas never paints.
+			 *
+			 * The fill is the sim's own density ramp (`1 − r/atmosR`), so what a
+			 * dive crosses is what the player sees: dense and bright at the
+			 * core, dissolving at the rim. The rim ring marks the exact edge
+			 * the law uses, and the fuel-gas discs (the ones a scoop fills in)
+			 * carry a paler, greener air and a double rim, so "brake here" and
+			 * "fill here" are two different colours on the map. */
+			if (airX > 0) {
+				const fuel = gasR === null || gasR[planet] > 0;
+				ctx.globalAlpha = 1;
+				ctx.drawImage(airSprite(fuel), x - airX, y - airX, airX * 2, airX * 2);
 				ctx.beginPath();
-				ctx.arc(x, y, ar, 0, TAU);
-				ctx.fillStyle = 'rgba(96, 158, 214, 0.05)';
-				ctx.fill();
-				ctx.strokeStyle = 'rgba(96, 158, 214, 0.16)';
+				ctx.arc(x, y, airX, 0, TAU);
+				ctx.strokeStyle = fuel ? 'rgba(150, 226, 214, 0.34)' : 'rgba(96, 158, 214, 0.22)';
 				ctx.lineWidth = 1;
 				ctx.setLineDash(NO_DASH);
 				ctx.stroke();
+				if (fuel) {
+					/* the scoop ring: a second, tighter circle reads as "the
+					 * tank fills in here" without any text on the map */
+					ctx.beginPath();
+					ctx.arc(x, y, airX * 0.62, 0, TAU);
+					ctx.strokeStyle = 'rgba(150, 226, 214, 0.13)';
+					ctx.lineWidth = 1;
+					ctx.stroke();
+				}
 			}
 			ctx.beginPath();
 			ctx.arc(x, y, r, 0, TAU);
@@ -1630,6 +1699,7 @@
 		starsOn: () => showStars,
 		setFogMask: setFogMask,
 		setAtmosR: setAtmosR,
+		setGasR: setGasR,
 		fogHidden: fogHidden,
 		/* test hooks: the fog boundary gates every drawn trade layer */
 		planetInPlay: planetInPlay,

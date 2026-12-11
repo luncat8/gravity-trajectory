@@ -20,7 +20,7 @@
 		padOwner, setCommercial, launchFee, fragileBreaks, returnLandingVisits, returnLandingVisit,
 		sportStateOf, settleSport, sportGunStep, refreshMedicSlot, loadMedics, finishContract,
 		dropContract, refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip,
-		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST
+		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST, openPracticeFlight
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
@@ -328,7 +328,12 @@ function careerAdvanceShip(career, steps, flightStep) {
 
 	/* The practice hull comes home (0.8.22 §3.2): a practice run never ends,
 	 * so a lost flight is not the end of it. The hull returns to the home
-	 * planet, sound and refuelled, and the practice carries on. */
+	 * planet, sound and refuelled, and the practice carries on.
+	 *
+	 * A practice that opens in space (0.8.23) comes home to space instead: a
+	 * fresh coast on a clear pocket of the same field, the collector on and a
+	 * full tank, so a lost dive is another dive rather than a walk back out
+	 * from a world the mode never meant to land on. */
 	function practiceReturn(career, sim) {
 		career.flying = false;
 		career.sportShot = false;
@@ -337,6 +342,19 @@ function careerAdvanceShip(career, steps, flightStep) {
 		refitShip(career);
 		setShipCondition(career, 1);
 		career.ship.fuelKg = career.ship.tank.fuelCap;
+		/* the field the run flies in comes from the career's own sim (the flight
+		 * sim a caller passes may be a bare end-state record in a headless run):
+		 * its planet tables are what `practiceSpawnAt` reads, and it is the sim
+		 * the new coast is placed on */
+		const field = career.sim && career.sim.planetX ? career.sim : sim;
+		const world = field && field.planetX ? {
+			planetX: field.planetX, planetY: field.planetY, planetR: field.planetR,
+			planetCount: field.planetCount, width: field.worldW, height: field.worldH,
+			periodic: field.periodic
+		} : null;
+		if (freeFlyOn() && world && openPracticeFlight(career, field, world, career.seed)) {
+			return CAREER_OPEN;
+		}
 		placeShip(career, sim, career.hq);
 		return CAREER_OPEN;
 	}

@@ -355,7 +355,25 @@
 		return r;
 	}
 
+	/* The fuel-gas discs: the sky a ram scoop fills from, and the plain rules'
+	 * only sky. `count` only when the caller asked for every-world air, so the
+	 * two readers share one edge and one seeded gas amount. */
 	function atmosphereRadii(market, trade, out, radiusMul) {
+		return deriveAtmosRadii(market, trade, out, radiusMul, false);
+	}
+
+	/* Every in-play world's air (the practice's "all atmospheres" box): a
+	 * world that is not a fuel gas world carries a thinner envelope, its disc
+	 * still reaching the mean port orbit and never inside the core. Air
+	 * everywhere is still fuel only at the gas giants — `gasRadii` stays the
+	 * scoop set, so the drawn sky and the brake widen while the tank fills
+	 * where it filled before. Hidden worlds and unworldly cores carry none,
+	 * so the fog boundary and the drawn set never disagree. */
+	function worldAtmosphereRadii(market, trade, out, radiusMul) {
+		return deriveAtmosRadii(market, trade, out, radiusMul, true);
+	}
+
+	function deriveAtmosRadii(market, trade, out, radiusMul, everyWorld) {
 		const radii = out || new Float64Array(OrbitWorld.PLANETS);
 		radii.fill(0);
 		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
@@ -366,12 +384,42 @@
 		const seed = Number.isFinite(market.politicsSeed) ? market.politicsSeed : -1;
 		let any = 0;
 		for (let p = 0; p < count; p++) {
-			if (market.gas[p] !== 1) continue;
-			const r = gasAtmosphereRadius(trade, seed, p, null, scale);
+			let r = 0;
+			if (market.gas[p] === 1 && (!market.star || market.star[p] !== 1)) {
+				r = gasAtmosphereRadius(trade, seed, p, null, scale);
+			} else if (everyWorld && planetAiry(market, trade, p)) {
+				r = everydayAtmosphereRadius(trade, seed, p, scale);
+			}
 			if (r > 0) { radii[p] = r; any++; }
 		}
-		/* no gas, no atmospheres: sims keep their zero-cost null fast path */
+		/* no air at all: sims keep their zero-cost null fast path */
 		return any > 0 ? radii : null;
+	}
+
+	/* the worlds the plain rules never breathe on anyway: an in-play people
+	 * world with a real core (a lone star is a hazard, not a sky) */
+	function planetAiry(market, trade, planet) {
+		if (market.star && market.star[planet] === 1) return false;
+		const core = trade.planetR ? trade.planetR[planet] : 0;
+		return core > 0;
+	}
+
+	/* a non-fuel world's envelope, in px: the same seeded draw and the same
+	 * `f(size, gas amount)` shape as a fuel gas world, but on the thinner
+	 * `EVERY_GAS_RADIUS_MIN…SPAN` band — a skin that still brakes a dive and
+	 * never reaches the drawn orbit, so the fat, dark discs stay the worlds
+	 * that refuel and the thin skins stay the worlds that only slow a ship */
+	function everydayAtmosphereRadius(trade, seed, planet, radiusMul) {
+		const base = (trade.orbitRX[planet] + trade.orbitRY[planet]) / 2;
+		if (!(base > 0)) return 0;
+		const amount = ExplorerRoster.gasAmount(seed >>> 0, planet);
+		const share = ExplorerRoster.EVERY_GAS_RADIUS_MIN +
+			ExplorerRoster.EVERY_GAS_RADIUS_SPAN * amount;
+		const scale = radiusMul === undefined ? 1 : setAtmosphereRadiusScale(radiusMul);
+		let r = base * share * scale;
+		const core = trade.planetR ? trade.planetR[planet] + 8 : 0;
+		if (r < core) r = core;
+		return r;
 	}
 
 	/* how many of the run's in-play worlds are still uninhabited */
@@ -1003,8 +1051,8 @@
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii, gasAtmosphereRadius,
-		derivePracticeGas, setAtmosphereRadiusScale,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii, worldAtmosphereRadii,
+		gasAtmosphereRadius, derivePracticeGas, setAtmosphereRadiusScale,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 	Object.assign(inner, {
@@ -1013,8 +1061,8 @@
 		walkProfitLog, estimateProfitLog, applyMarketUniverse, planetInPlay, colonyInPlay,
 		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii, gasAtmosphereRadius,
-		derivePracticeGas, setAtmosphereRadiusScale,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii, worldAtmosphereRadii,
+		gasAtmosphereRadius, derivePracticeGas, setAtmosphereRadiusScale,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
 });

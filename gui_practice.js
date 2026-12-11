@@ -1,20 +1,26 @@
 /*
  * The free-fly practice panel (0.8.22 §6):
  *
- *	atmosphere radius ×   ffAtmosR       0…2   multiplies every gas disc
+ *	atmosphere radius ×   ffAtmosR       0…2   multiplies every air disc
  *	atmosphere density ×  ffAtmosD       0…2   the gas itself (brake + scoop)
- *	gas worlds            ffGasWorlds    0…6   how many worlds carry gas
+ *	gas worlds            ffGasWorlds    0…6   how many worlds refuel a scoop
+ *	all atmospheres       ffAllAtmos on/off   brake everywhere, scoop on gas
  *	stars                 ffStars     on/off   the practice starfield
  *	↺ new field / new seed             reseed and clear the trail
  *
  * The friction × slider (the experimental `atmosDrag`) is the practice's too,
  * so it is not duplicated here. Two classes of knob:
  *
- *  - density, friction and the sim clocks apply live to the live step and the
- *    next prediction trace (the sims read them every frame);
+ *  - density, friction, the all-atmospheres box and the sim clocks apply live
+ *    to the live step and the next prediction trace (the sims read them every
+ *    frame);
  *  - radius and the gas roster change geometry, so they land on the restart
  *    `startGame` runs — and a change made in flight waits for the next landing
  *    (`practicePanelIdle`), so the environment never changes under a flight.
+ *
+ * The practice opens in space (0.8.23): a coasting ship in the middle of the
+ * field, clock running, tank full and FC-1 fitted, so the first thing a dive
+ * into a sky does is brake and scoop — the gas is the subject.
  *
  * Part of the gui family (0.5 plan): a flat global script, no IIFE, no build,
  * file:// friendly. Loaded by index.html after gui_predict.js.
@@ -26,6 +32,7 @@ const freeflyPanelEl = $('freeflyPanel');
 const ffAtmosREl = $('ffAtmosR');
 const ffAtmosDEl = $('ffAtmosD');
 const ffGasWorldsEl = $('ffGasWorlds');
+const ffAllAtmosEl = $('ffAllAtmos');
 const ffStarsEl = $('ffStars');
 const ffAtmosRLabelEl = $('ffAtmosRLabel');
 const ffAtmosDLabelEl = $('ffAtmosDLabel');
@@ -38,6 +45,7 @@ const ffPanelTagEl = $('ffPanelTag');
 let practiceAtmosRadius = readSetting('ffAtmosR');
 let practiceAtmosDensity = readSetting('ffAtmosD');
 let practiceGasWorlds = readSetting('ffGasWorlds');
+let practiceAllAtmos = readSetting('ffAllAtmos');
 let practiceStars = readSetting('ffStars');
 /* the geometry a live run was built with: a practice in flight compares its
  * knobs against this, so a pending change can wait for the landing */
@@ -135,10 +143,13 @@ function practiceFieldChanged(reason) {
 	return true;
 }
 
-/* the practice never pauses the world for a shot, so "landed" is the whole
- * condition: a live flight keeps the field it launched into */
+/* A practice has no landing to wait for (0.8.23): it opens in space and
+ * coasts, so a geometry edit is applied at once — the field is rebuilt on the
+ * panel's knobs exactly like ↺ new field, and the practice is flying the new
+ * discs a frame later. The `practicePending` machinery stays for the notice
+ * and the tag, but nothing can leave it pending now. */
 function practicePanelIdle() {
-	return cargoSim.status !== STATUS_FLYING;
+	return true;
 }
 
 /* a pending geometry change lands with the flight: the run is rebuilt on the
@@ -219,9 +230,53 @@ function onPracticeGasWorldsInput() {
 	else refreshPracticePanelUi();
 }
 
+/* "all atmospheres" is a live knob: the box widens (or narrows) every sim's
+ * air right here — the drawn discs, the brake and the next prediction trace —
+ * while the scoop set never moves off the fuel gas worlds. Only the disc
+ * geometry is seeded, so nothing needs a rebuild; a flight in progress keeps
+ * flying and finds the new air where the box put it. */
+function setPracticeAllAtmos(next, persist) {
+	const want = Boolean(next);
+	if (want === practiceAllAtmos) {
+		if (ffAllAtmosEl) ffAllAtmosEl.checked = want;
+		return false;
+	}
+	practiceAllAtmos = want;
+	if (persist !== false) saveSetting('ffAllAtmos', want);
+	if (ffAllAtmosEl) ffAllAtmosEl.checked = want;
+	/* the box is the practice's subject: ticking it opens the rule it needs */
+	if (want && !GravityGame.atmosphereOn()) {
+		game.atmos = true;
+		GravityGame.setAtmosphereRule(true);
+		if (expAtmosEl) expAtmosEl.checked = true;
+		saveSetting('atmos', true);
+	}
+	const atmosR = worldAtmosphereRadii();
+	const gasR = worldGasRadii();
+	cargoSim.setAtmosphere(atmosR);
+	cargoSim.setGas(gasR);
+	helperProbe.setAtmosphere(atmosR);
+	helperProbe.setGas(gasR);
+	if (bot.setAtmosphere) bot.setAtmosphere(atmosR, gasR);
+	if (scene.setAtmosR) scene.setAtmosR(atmosR);
+	if (scene.setGasR) scene.setGasR(gasR);
+	refreshPracticePanelUi();
+	hudAt = -Infinity;
+	return true;
+}
+
+function onPracticeAllAtmosChange() {
+	if (replay.on || careerActionReplay.active) {
+		if (ffAllAtmosEl) ffAllAtmosEl.checked = practiceAllAtmos;
+		return;
+	}
+	setPracticeAllAtmos(Boolean(ffAllAtmosEl && ffAllAtmosEl.checked));
+}
+
 function onPracticeStarsChange() {
 	if (replay.on || careerActionReplay.active) {
-		if (ffStarsEl) ffStarsEl.checked = practiceStars;
+		if (ffAllAtmosEl) ffAllAtmosEl.checked = practiceAllAtmos;
+	if (ffStarsEl) ffStarsEl.checked = practiceStars;
 		return;
 	}
 	practiceStars = Boolean(ffStarsEl && ffStarsEl.checked);
@@ -254,11 +309,12 @@ function practiceNewSeed() {
 
 /* the link, the stored settings and a preset all come through here, so the
  * fields, the labels and the sims never disagree */
-function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist) {
+function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos) {
 	const r = Number.isFinite(atmosR) ? Math.max(0, Math.min(2, Math.round(atmosR * 100) / 100)) : 1;
 	const d = Number.isFinite(atmosD) ? Math.max(0, Math.min(2, Math.round(atmosD * 100) / 100)) : 1;
 	const g = Number.isInteger(Number(gasWorlds)) ? Math.max(0, Math.min(6, Number(gasWorlds))) : 2;
 	const s = stars === undefined ? true : Boolean(stars);
+	const a = allAtmos === undefined ? true : Boolean(allAtmos);
 	practiceAtmosRadius = r;
 	practiceAtmosDensity = d;
 	practiceGasWorlds = g;
@@ -269,6 +325,7 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist) {
 		saveSetting('ffGasWorlds', g);
 		saveSetting('ffStars', s);
 	}
+	setPracticeAllAtmos(a, persist);
 	applyPracticeDensity();
 	if (scene.setStars) scene.setStars(s);
 	refreshPracticePanelUi();
@@ -312,15 +369,47 @@ function practiceStatsTag() {
 	const atmosR = cargoSim.atmosR;
 	if (!GravityGame.atmosphereOn() || !atmosR) return 'no atmospheres';
 	let count = 0;
+	let fuel = 0;
+	const gasR = cargoSim.gasR;
 	for (let p = 0; p < cargoSim.planetCount && p < PLANETS; p++) {
-		if (atmosR[p] > 0) count += 1;
+		if (!(atmosR[p] > 0)) continue;
+		count += 1;
+		if (gasR === null || gasR[p] > 0) fuel += 1;
 	}
-	return count > 0 ? count + ' · gas' : 'no atmospheres';
+	if (count <= 0) return 'no atmospheres';
+	/* the wide sky says which of its discs refuel, since the others only brake */
+	if (gasR !== null && count > fuel) return count + ' · air · ' + fuel + ' fuel';
+	return count + ' · gas';
+}
+
+/* the all-atmospheres box, live: a practice run with the row ticked widens
+ * the sky to every in-play world; everywhere else (and in a plain career that
+ * never shows the row) the sky stops at the fuel gas worlds, as before */
+function practiceAllAtmosOn() {
+	return practiceRun() && practiceAllAtmos;
 }
 
 /* every call site that used to compute atmosphere discs now goes through this
  * one, so the practice's radius knob reaches every sim and the drawn disc */
 function worldAtmosphereRadii() {
-	return GravityGame.atmosphereRadii(game.market, tradeSim, null,
-		practiceRun() ? practiceFieldAtmosRadius() : 1);
+	const scale = practiceRun() ? practiceFieldAtmosRadius() : 1;
+	if (practiceAllAtmosOn()) {
+		return GravityGame.worldAtmosphereRadii(game.market, tradeSim, null, scale);
+	}
+	return GravityGame.atmosphereRadii(game.market, tradeSim, null, scale);
+}
+
+/* the scoop set under those same discs: the fuel gas worlds alone, so the
+ * wider sky brakes everywhere and still fills the tank only at a gas giant.
+ * `null` when the discs themselves are the fuel gas set — the sims' fast path
+ * then costs nothing, which is every run outside the practice's ticked box */
+function worldGasRadii() {
+	if (!practiceAllAtmosOn()) return null;
+	const fuel = GravityGame.atmosphereRadii(game.market, tradeSim, null,
+		practiceFieldAtmosRadius());
+	if (fuel !== null) return fuel;
+	/* no fuel world has air, but the wide sky is up: the scoop set is an
+	 * explicit all-zero array, not `null` — `null` means "the two sets agree",
+	 * which would make every thin disc a fuel disc */
+	return new Float64Array(PLANETS);
 }

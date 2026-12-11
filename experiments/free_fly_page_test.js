@@ -48,15 +48,24 @@ check('the practice radio starts a practice run', () => {
 	assert.strictEqual(get(env, 'document.getElementById("modeCareer").checked'), false);
 });
 
-check('the practice run is one company with the stock hull', () => {
+check('the practice opens in space, coasting, with the collector on', () => {
 	assert.strictEqual(get(env, 'game.galaxy.actors.length'), 1);
-	assert.strictEqual(get(env, 'game.career.at'), get(env, 'game.career.hq'));
-	assert.strictEqual(get(env, 'game.career.hq') >= 0, true);
+	assert.strictEqual(get(env, 'game.career.at'), -1, 'opened in space');
+	assert.strictEqual(get(env, 'game.career.flying'), true, 'coasting');
+	assert.strictEqual(get(env, 'cargoSim.status'), 1, 'the live sim is flying');
+	assert.strictEqual(get(env, 'game.career.hq') >= 0, true, 'a home still exists');
+	assert.strictEqual(get(env, 'game.career.ship.fuelCollector'), true, 'FC-1 fitted');
+	assert.strictEqual(get(env, 'game.career.owned["FC-1"]'), true, 'and owned');
+	/* the opening point keeps clear of every world, and the coast points at
+	 * open field: the practice never begins inside a sky or on a collision */
+	assert.ok(get(env, `GravityGame.practiceClearance(tradeSim.world, game.career.planetMask, cargoSim.cargo.x, cargoSim.cargo.y)`) > 100,
+		'opened clear of every core');
+	assert.ok(get(env, 'Math.hypot(cargoSim.cargo.vx, cargoSim.cargo.vy)') > 4, 'coasting, not still');
 	assert.strictEqual(get(env, 'game.career.ship.hold.id'), 'HOLD-0');
 	assert.strictEqual(get(env, 'game.career.ship.engine.id'), 'IMP-2');
-	assert.strictEqual(get(env, 'game.career.ship.tank.id'), 'FT-1');
+	assert.strictEqual(get(env, 'game.career.ship.tank.id'), 'FT-2', 'a tank the scoop can top up');
 	assert.strictEqual(get(env, 'game.career.ship.obs.id'), 'OBS-0');
-	assert.strictEqual(get(env, 'game.career.ship.fuelKg'), 40, 'a full tank');
+	assert.strictEqual(get(env, 'game.career.ship.fuelKg'), 90, 'a full tank');
 	assert.strictEqual(get(env, 'game.career.ship.condition'), 1);
 });
 
@@ -179,7 +188,12 @@ check('the gas-world count changes the field and the link', () => {
 	assert.strictEqual(get(env, 'GravityGame.freeFlyOn()'), true, 'and so did the law');
 	env.setValue('ffGasWorlds', 0);
 	assert.strictEqual(get(env, 'Array.from(game.market.gas).filter(g => g === 1).length'), 0);
-	assert.strictEqual(get(env, 'cargoSim.atmosR'), null, 'no gas, no discs');
+	/* the all-atmospheres box is on (0.8.23): with no fuel world left, every
+	 * in-play world still carries its thin braking skin, and *none* of them
+	 * fills a tank — the two sets are what the box exists to separate */
+	assert.notStrictEqual(get(env, 'cargoSim.atmosR'), null, 'the sky is still there');
+	assert.strictEqual(get(env, 'cargoSim.gasR !== null && Array.from(cargoSim.gasR).every(r => r === 0)'), true,
+		'no disc is a fuel disc');
 	env.setValue('ffGasWorlds', 2);
 	/* the panel rides the link, so a fork flies the same field */
 	env.setValue('ffAtmosR', 1.5);
@@ -214,6 +228,100 @@ check('a non-practice link refuses the panel keys', () => {
 	const bad = loadPage({ search: '?rule=career&seed=7&ff=1&fad=9' });
 	bad.runFrames(2, 16);
 	assert.strictEqual(get(bad, 'game.freeFly'), false, 'an out-of-range knob refuses the practice');
+});
+
+/* --- the all-atmospheres box (0.8.23) ----------------------------------- */
+
+check('the box is on in the practice and covers every in-play world', () => {
+	assert.strictEqual(get(env, `!!document.getElementById('ffAllAtmos')`), true, 'the row exists');
+	assert.strictEqual(get(env, 'practiceAllAtmos'), true, 'on by default in the profile');
+	assert.strictEqual(get(env, 'document.getElementById("ffAllAtmos").checked'), true);
+	assert.strictEqual(get(env, 'practiceAllAtmosOn()'), true);
+	/* every in-play world that is not a lone star carries air … */
+	const worlds = get(env, `(() => {
+		const atmosR = cargoSim.atmosR;
+		let airy = 0, inPlay = 0, stars = 0;
+		for (let p = 0; p < cargoSim.planetCount; p++) {
+			if (cargoSim.planetMask && cargoSim.planetMask[p] === 0) continue;
+			inPlay += 1;
+			if (game.market.star[p] === 1) { stars += 1; continue; }
+			if (atmosR && atmosR[p] > 0) airy += 1;
+		}
+		return { airy: airy, inPlay: inPlay, stars: stars };
+	})()`);
+	assert.strictEqual(worlds.airy, worlds.inPlay - worlds.stars, 'air on every living world');
+	/* … and a disc always clears its own core, so the ring is a rim */
+	assert.strictEqual(get(env, `(() => {
+		const atmosR = cargoSim.atmosR;
+		for (let p = 0; p < cargoSim.planetCount; p++) {
+			if (!(atmosR && atmosR[p] > 0)) continue;
+			if (atmosR[p] < cargoSim.planetR[p] + 8) return false;
+		}
+		return true;
+	})()`), true, 'no disc inside its planet');
+});
+
+check('the fuel discs stay the scoop set under the wide sky', () => {
+	/* the drawn air and the brake widen; the tank still fills only at the
+	 * gas worlds, which is the whole point of the two arrays */
+	assert.notStrictEqual(get(env, 'cargoSim.gasR'), null, 'the scoop set is explicit');
+	const fuel = get(env, 'Array.from(cargoSim.gasR).filter(r => r > 0).length');
+	assert.strictEqual(fuel, 2, 'two fuel discs');
+	const gasR = get(env, 'game.market.gas');
+	assert.strictEqual(get(env, `(() => {
+		const gasR = cargoSim.gasR;
+		for (let p = 0; p < cargoSim.planetCount; p++) {
+			if ((gasR[p] > 0) !== (game.market.gas[p] === 1)) return false;
+		}
+		return true;
+	})()`), true, 'the scoop set is exactly the gas worlds');
+	/* a point inside a thin non-fuel disc brakes and does not scoop */
+	const st = get(env, `(() => {
+		const sim = new GravitySim(1600, 1000);
+		sim.setPlanets(cargoSim.planetCount, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
+			tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin);
+		sim.setPlanetMask(cargoSim.planetMask);
+		sim.setAtmosphere(cargoSim.atmosR);
+		sim.setGas(cargoSim.gasR);
+		let thin = -1, fuelP = -1;
+		for (let p = 0; p < sim.planetCount; p++) {
+			if (sim.atmosR[p] > 0 && sim.gasR[p] === 0) { thin = p; break; }
+		}
+		for (let p = 0; p < sim.planetCount; p++) {
+			if (sim.gasR[p] > 0) { fuelP = p; break; }
+		}
+		const probe = (p) => sim.atmosphereDensity(sim.planetX[p] + sim.planetR[p] * 1.2,
+			sim.planetY[p], 0, 0);
+		const scoop = (p) => sim.atmosphereDensity(sim.planetX[p] + sim.planetR[p] * 1.2,
+			sim.planetY[p], 0, 0, true);
+		return { thin: probe(thin), thinScoop: scoop(thin), fuel: probe(fuelP), fuelScoop: scoop(fuelP) };
+	})()`);
+	assert.ok(st.fuel > 0 && st.fuelScoop > 0, 'a fuel disc brakes and scoops');
+	assert.ok(st.thin > 0, 'a thin disc brakes');
+	assert.strictEqual(st.thinScoop, 0, 'a thin disc never fills the tank');
+});
+
+check('the box is editable in either direction, live', () => {
+	const before = get(env, 'game.seed');
+	env.toggle('ffAllAtmos');
+	env.runFrames(1, 16);
+	assert.strictEqual(get(env, 'practiceAllAtmos'), false);
+	assert.strictEqual(get(env, 'cargoSim.gasR'), null, 'one set again: the fuel discs');
+	const fuelOnly = get(env, 'Array.from(cargoSim.atmosR).filter(r => r > 0).length');
+	assert.strictEqual(fuelOnly, 2, 'only the fuel discs are drawn');
+	assert.strictEqual(get(env, 'game.seed'), before, 'a paint/law knob never restarts the run');
+	env.toggle('ffAllAtmos');
+	env.runFrames(1, 16);
+	assert.strictEqual(get(env, 'practiceAllAtmos'), true);
+	assert.strictEqual(get(env, 'cargoSim.gasR !== null'), true, 'the wide sky is back');
+	/* the link carries the off state (on is the profile default) */
+	env.toggle('ffAllAtmos');
+	const url = get(env, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
+	assert.ok(url.includes('faa=0'), 'a turned-off box rides the link · ' + url);
+	env.toggle('ffAllAtmos');
+	const urlOn = get(env, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
+	assert.ok(!urlOn.includes('faa'), 'the default stays off the link · ' + urlOn);
+	assert.strictEqual(get(loadPage({ search: '?rule=career&seed=7&ff=1&faa=0' }), 'practiceAllAtmos'), false);
 });
 
 check('the ★ box paints only, and ↺ new field restarts', () => {
@@ -254,6 +362,7 @@ check('a gas pass reads density and the scoop state', () => {
 		const ship = game.career.ship;
 		ship.fuelCollector = true;
 		ship.fuelKg = 10;
+		cargoSim._skyDensity = 0.5;
 		cargoSim._gasDensity = 0.5;
 		cargoSim._gasDescending = true;
 		updateFlightGas(cargoSim, ship, true);
@@ -266,7 +375,16 @@ check('a gas pass reads density and the scoop state', () => {
 		return document.getElementById('flightGas').textContent;
 	})()`);
 	assert.strictEqual(brake, '50 % · brake · scoop needs a dive', 'climbing out · ' + brake);
-	get(env, '(() => { cargoSim._gasDensity = 0; cargoSim._gasDescending = false; })()');
+	/* a thin, non-fuel disc of the wide sky: it brakes and never fills */
+	const thin = get(env, `(() => {
+		cargoSim._skyDensity = 0.4;
+		cargoSim._gasDensity = 0;
+		cargoSim._gasDescending = true;
+		updateFlightGas(cargoSim, game.career.ship, true);
+		return document.getElementById('flightGas').textContent;
+	})()`);
+	assert.strictEqual(thin, '40 % · brake · no fuel here', 'thin air · ' + thin);
+	get(env, '(() => { cargoSim._skyDensity = 0; cargoSim._gasDensity = 0; cargoSim._gasDescending = false; })()');
 });
 
 check('alt+drag arms an impulse on a coasting practice ship', () => {
@@ -321,6 +439,51 @@ check('the gas knobs do not leak into a plain career', () => {
 });
 
 /* --- 5. a non-career rule refuses the practice --------------------------- */
+
+/* --- the help drawer's gas example (0.8.23) ---------------------------- */
+
+check('the help drawer explains the gas atmosphere with a drawn example', () => {
+	const drawer = loadPage({ search: '?rule=career&seed=7&ff=1' });
+	drawer.runFrames(2, 16);
+	get(drawer, 'setHelpOpen(true)');
+	const section = get(drawer, `document.getElementById('helpAtmosSection')`);
+	assert.ok(section, 'the example section exists');
+	assert.strictEqual(section.hidden, false, 'shown where worlds carry air');
+	const svg = get(drawer, `document.getElementById('helpAtmosDemo')`);
+	assert.ok(svg, 'the schematic is drawn');
+	/* the stub does not model SVG, so the picture is read off the page source:
+	 * shapes inline (never an external file, which the drawer's iframe blocks),
+	 * described for a reader, and both airs painted */
+	const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+	const markup = page.slice(page.indexOf('id="helpAtmosSection"'), page.indexOf('id="helpRivalsTitle"'));
+	assert.ok(markup.includes('<svg'), 'the schematic is inline');
+	assert.ok(markup.includes('role="img"') && markup.includes('aria-label='), 'described as an image');
+	assert.ok(markup.includes('airThin') && markup.includes('airFuel'), 'both airs are painted');
+	assert.ok(markup.includes('dive') && markup.includes('climb'), 'the descending rule is shown');
+	assert.ok(/descend/i.test(markup), 'the text names the descending gate');
+	assert.ok(/scoop|fills/i.test(markup), 'and the fill');
+	assert.ok(markup.includes('all atmospheres'), 'and the practice box it relates to');
+});
+
+check('the example hides where no world carries air', () => {
+	const plain = loadPage({ search: '?mode=lab&seed=7' });
+	plain.runFrames(2, 16);
+	get(plain, 'setHelpOpen(true)');
+	assert.strictEqual(get(plain, 'GravityGame.atmosphereOn()'), false);
+	assert.strictEqual(get(plain, `document.getElementById('helpAtmosSection').hidden`), true,
+		'no air, no example');
+	/* a lab can force the rule on, but derives no gas roster: the example would
+	 * picture discs that no lab field carries, so it stays hidden there */
+	const atmos = loadPage({ search: '?mode=lab&seed=7&at=1' });
+	atmos.runFrames(2, 16);
+	get(atmos, '(() => { GravityGame.setAtmosphereRule(true); game.atmos = true; setHelpOpen(true); })()');
+	assert.strictEqual(get(atmos, 'atmosHelpShown()'), false, 'a lab is not an air world');
+	const career = loadPage({ search: '?rule=career&seed=7&at=1' });
+	career.runFrames(2, 16);
+	get(career, 'setHelpOpen(true)');
+	assert.strictEqual(get(career, `document.getElementById('helpAtmosSection').hidden`), false,
+		'a career with the rule on shows it');
+});
 
 check('a non-career rule refuses ff=1', () => {
 	const lab = loadPage({ search: '?mode=lab&seed=7&ff=1' });

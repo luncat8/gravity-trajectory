@@ -112,6 +112,9 @@ const SETTINGS_DEFS = {
 	ffAtmosR: numField('gravity.ffAtmosR', 1, 0, 2),
 	ffAtmosD: numField('gravity.ffAtmosD', 1, 0, 2),
 	ffGasWorlds: intField('gravity.ffGasWorlds', 2, 0, 6),
+	/* every in-play world's air, not only the fuel gas worlds: the practice's
+	 * one live box (0.8.23) — on in the profile, kept once it is turned off */
+	ffAllAtmos: boolField('gravity.ffAllAtmos', true),
 	ffStars: boolField('gravity.ffStars', true),
 	fleet: boolField('gravity.fleet', true),
 	explorerRoster: boolField('gravity.explorerRoster', false),
@@ -168,7 +171,7 @@ const GAMEPLAY_KEYS = [
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
-	'ffAtmosR', 'ffAtmosD', 'ffGasWorlds', 'ffStars', 'fleet', 'explorerRoster',
+	'ffAtmosR', 'ffAtmosD', 'ffGasWorlds', 'ffAllAtmos', 'ffStars', 'fleet', 'explorerRoster',
 	'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
@@ -178,7 +181,7 @@ const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
-	'far', 'fad', 'fgw', 'fst',
+	'far', 'fad', 'fgw', 'faa', 'fst',
 	'fft', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
@@ -191,7 +194,7 @@ const PRESETS = [
 	{ id: 'career-space', label: 'career · space start', values: { mode: RULE_CAREER, startMode: GravityGame.START_SPACE } },
 	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
 	{ id: 'career-gifts', label: 'career · starter gifts', values: { mode: RULE_CAREER, giftAll: 10 } },
-	{ id: 'career-freefly', label: 'career · free-fly practice', values: { mode: RULE_CAREER, freeFly: true, negativeBalance: true, randomCommercial: true, bot: BOT_OFF, players: 1, atmos: true, atmosDrag: 1, ffAtmosR: 1, ffAtmosD: 1, ffGasWorlds: 2, ffStars: true } },
+	{ id: 'career-freefly', label: 'career · free-fly practice', values: { mode: RULE_CAREER, freeFly: true, negativeBalance: true, randomCommercial: true, bot: BOT_OFF, players: 1, atmos: true, atmosDrag: 1, ffAtmosR: 1, ffAtmosD: 1, ffGasWorlds: 2, ffAllAtmos: true, ffStars: true } },
 	{ id: 'career-hard', label: 'career · hard · entrenched', values: { mode: RULE_CAREER, bot: BOT_HARD, permanentCorruption: true, spaceWearScale: 1.5 } },
 	{ id: 'career-casual', label: 'career · relaxed', values: { mode: RULE_CAREER, bot: BOT_EASY, spaceWearScale: 0.5, padScale: 1.5, payScale: 1.5, giftHuman: 8 } },
 	{ id: 'career-crowded', label: 'career · 6 companies', values: { mode: RULE_CAREER, universe: 24, players: 6 } },
@@ -366,7 +369,9 @@ function presetMatchesLive(preset) {
 		GravityGame.randomCommercialOn() === want.randomCommercial &&
 		Boolean(game.freeFly) === want.freeFly &&
 		(practiceAtmosRadius === want.ffAtmosR && practiceAtmosDensity === want.ffAtmosD &&
-			practiceGasWorlds === want.ffGasWorlds && Boolean(practiceStars) === (want.ffStars !== false)) &&
+			practiceGasWorlds === want.ffGasWorlds &&
+			Boolean(practiceAllAtmos) === (want.ffAllAtmos !== false) &&
+			Boolean(practiceStars) === (want.ffStars !== false)) &&
 		fleetOn === want.fleet &&
 		rosterOn === wantRoster &&
 		auctionOn === wantAuction &&
@@ -476,6 +481,9 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		else params.delete('fad');
 		if (practiceGasWorlds !== 2) params.set('fgw', String(practiceGasWorlds));
 		else params.delete('fgw');
+		/* the box is on in the profile, so only turning it off rides the link */
+		if (!practiceAllAtmos) params.set('faa', '0');
+		else params.delete('faa');
 		if (!practiceStars) params.set('fst', '0');
 		else params.delete('fst');
 	} else {
@@ -483,6 +491,7 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		params.delete('far');
 		params.delete('fad');
 		params.delete('fgw');
+		params.delete('faa');
 		params.delete('fst');
 	}
 	const rosterCustom = Boolean(expExplorerEl && expExplorerEl.checked);
@@ -584,7 +593,7 @@ function applyGameplaySettings(values, options = {}) {
 		GravityGame.setFreeFly(game.freeFly);
 		/* its panel knobs ride the preset too (0.8.22 §6) */
 		setPracticePanel(target.ffAtmosR, target.ffAtmosD, target.ffGasWorlds,
-			target.ffStars !== false, false);
+			target.ffStars !== false, false, target.ffAllAtmos !== false);
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
@@ -732,7 +741,7 @@ function primeStoredGameplay() {
 		if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 		/* the practice panel (0.8.22 §6) is remembered with the rest */
 		setPracticePanel(stored.ffAtmosR, stored.ffAtmosD, stored.ffGasWorlds,
-			stored.ffStars, false);
+			stored.ffStars, false, stored.ffAllAtmos !== false);
 	} finally {
 		applyingSettings = prevApplying;
 	}

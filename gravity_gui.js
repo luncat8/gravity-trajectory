@@ -248,6 +248,7 @@ const helpDetailLabelEl = $('helpDetailLabel');
 const helpDetailEl = $('helpDetail');
 const helpControlsEl = $('helpControls');
 const helpModeControlsEl = $('helpModeControls');
+const helpAtmosSectionEl = $('helpAtmosSection');
 const tradeCanvas = $('c');
 const modeTagEl = $('modeTag');
 const modeEls = [
@@ -781,6 +782,7 @@ if (expAtmosDragEl) expAtmosDragEl.addEventListener('input', onAtmosDragInput);
 if (ffAtmosREl) ffAtmosREl.addEventListener('input', onPracticeAtmosRadiusInput);
 if (ffAtmosDEl) ffAtmosDEl.addEventListener('input', onPracticeAtmosDensityInput);
 if (ffGasWorldsEl) ffGasWorldsEl.addEventListener('input', onPracticeGasWorldsInput);
+if (ffAllAtmosEl) ffAllAtmosEl.addEventListener('change', onPracticeAllAtmosChange);
 if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
 if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
 if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);

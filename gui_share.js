@@ -318,7 +318,7 @@ const PRACTICE_PANEL_BOUNDS = {
 };
 
 function readUrlPracticePanel(params) {
-	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, stars: true };
+	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, allAtmos: true, stars: true };
 	for (const key in PRACTICE_PANEL_BOUNDS) {
 		if (!params.has(key)) continue;
 		const value = Number(params.get(key));
@@ -330,6 +330,9 @@ function readUrlPracticePanel(params) {
 		} else if (key === 'far') out.atmosR = Math.round(value * 100) / 100;
 		else if (key === 'fad') out.atmosD = Math.round(value * 100) / 100;
 	}
+	const allAtmos = readUrlBool(params, 'faa', true);
+	if (allAtmos === null) return null;
+	out.allAtmos = allAtmos;
 	const stars = readUrlBool(params, 'fst', true);
 	if (stars === null) return null;
 	out.stars = stars;
@@ -396,7 +399,8 @@ function loadSearchParams() {
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('nb') ||
 		params.has('rc') || params.has('ff') || params.has('af') ||
-		params.has('far') || params.has('fad') || params.has('fgw') || params.has('fst') ||
+		params.has('far') || params.has('fad') || params.has('fgw') ||
+		params.has('faa') || params.has('fst') ||
 		params.has('er') || params.has('au') || params.has('fg') || params.has('at') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
@@ -542,7 +546,8 @@ function loadSearchParams() {
 	 * read whole or refused above */
 	game.freeFly = isCareerUrl && ffFlag;
 	GravityGame.setFreeFly(game.freeFly);
-	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds, ffPanel.stars, false);
+	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
+		ffPanel.stars, false, ffPanel.allAtmos);
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

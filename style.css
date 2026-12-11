@@ -866,6 +866,32 @@ body {
 	line-height: 1.45;
 }
 
+/* the gas-atmosphere example (0.8.23): a schematic of the canvas, drawn in the
+ * canvas's own palette and proportion (dark navy, thin blue air, pale fuel air)
+ * so the live view can be read against it at a glance */
+.atmosDemo {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 8px 0 0;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+}
+
+.atmosDemoLabel {
+	fill: var(--text);
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.atmosDemoNote {
+	fill: var(--dim);
+	font-size: 7.5px;
+	letter-spacing: 0.03em;
+}
+
 .kicker {
 	color: var(--accent);
 	font-size: 10px;

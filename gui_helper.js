@@ -137,7 +137,7 @@ function helperAttachWorld() {
 		helperProbe.setPlanets(cap, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 			tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 			tradeSim.reportScale2);
-		helperProbe.setAtmosphere(worldAtmosphereRadii());
+		helperProbe.setAtmosphere(worldAtmosphereRadii(), worldGasRadii());
 	}
 	/* the helper searches visits with the flown ship's OBS reach */
 	sim.syncObsReach();

@@ -152,6 +152,7 @@
 				trade.planetX, trade.planetY, trade.planetR,
 				trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
 			openingSim.setAtmosphere(sourceSim ? sourceSim.atmosR : null);
+			openingSim.setGas(sourceSim ? sourceSim.gasR : null);
 		}
 	}
 

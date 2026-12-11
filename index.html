@@ -423,10 +423,11 @@
 			<input id="ffAtmosD" type="range" min="0" max="2" step="0.1" value="1">
 			<output id="ffAtmosDLabel">density ×1</output>
 		</label>
-		<label class="ctl" title="free-fly only · how many of the in-play worlds carry a gas atmosphere (gas giants first, then ice giants); the plain career field derives none, so this is what gives a practice its skies. Restarts a landed practice"><span>gas worlds</span>
+		<label class="ctl" title="free-fly only · how many of the in-play worlds are fuel gas worlds (gas giants first, then ice giants): these are the fat discs a ram scoop fills in. The plain career field derives none, so this is what gives a practice its skies. Restarts a landed practice"><span>fuel worlds</span>
 			<input id="ffGasWorlds" type="range" min="0" max="6" step="1" value="2">
 			<output id="ffGasWorldsLabel">2 worlds</output>
 		</label>
+		<label class="ctl" title="free-fly only · give every in-play world an atmosphere, not only the fuel gas worlds: a thin skin that brakes a dive and never fills the tank. Live, and kept when you leave the profile"><input id="ffAllAtmos" type="checkbox" checked> all atmospheres</label>
 		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
 		<div class="actions freeflyActions">
 			<button id="ffReseed" class="miniBtn" type="button" title="fresh run of the same seed: replays the field and clears the trail and prediction">↺ new field</button>
@@ -594,6 +595,63 @@
 	<section aria-labelledby="helpAllTitle">
 		<h3 id="helpAllTitle" class="helpSectionTitle">all modes</h3>
 		<p id="helpControls" class="helpControls"></p>
+	</section>
+	<section id="helpAtmosSection" aria-labelledby="helpAtmosTitle">
+		<h3 id="helpAtmosTitle" class="helpSectionTitle">gas atmospheres</h3>
+		<p class="helpControls">A world's air is a disc: full density at the core, thinning to the rim where it ends. Inside it the ship brakes, harder the deeper it is, and an FC-1 collector fills the tank while the ship <em>descends</em> — climbing out fills nothing. The flight HUD's gas row reads the density the ship is in.</p>
+		<svg id="helpAtmosDemo" class="atmosDemo" viewBox="0 0 286 132" role="img"
+			aria-label="Two worlds: a thin blue atmosphere that only brakes, and a fuel gas world with a pale double rim where a descending ship fills its tank">
+			<defs>
+				<radialGradient id="airThin" cx="50%" cy="50%" r="50%">
+					<stop offset="0" stop-color="#609ed6" stop-opacity="0.55"/>
+					<stop offset="0.55" stop-color="#609ed6" stop-opacity="0.18"/>
+					<stop offset="0.92" stop-color="#609ed6" stop-opacity="0.05"/>
+					<stop offset="1" stop-color="#609ed6" stop-opacity="0"/>
+				</radialGradient>
+				<radialGradient id="airFuel" cx="50%" cy="50%" r="50%">
+					<stop offset="0" stop-color="#7ed6d6" stop-opacity="0.55"/>
+					<stop offset="0.55" stop-color="#7ed6d6" stop-opacity="0.18"/>
+					<stop offset="0.92" stop-color="#7ed6d6" stop-opacity="0.05"/>
+					<stop offset="1" stop-color="#7ed6d6" stop-opacity="0"/>
+				</radialGradient>
+				<marker id="diveHead" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+					<path d="M0 0 L6 3 L0 6 z" fill="#8ef0c0"/>
+				</marker>
+				<marker id="climbHead" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+					<path d="M0 0 L6 3 L0 6 z" fill="#728ca6"/>
+				</marker>
+			</defs>
+			<rect x="0" y="0" width="286" height="132" rx="4" fill="#060d19"/>
+			<circle cx="24" cy="18" r="0.8" fill="#d6e7f5" opacity="0.5"/>
+			<circle cx="262" cy="26" r="0.7" fill="#d6e7f5" opacity="0.4"/>
+			<circle cx="148" cy="10" r="0.6" fill="#d6e7f5" opacity="0.35"/>
+			<circle cx="40" cy="112" r="0.7" fill="#d6e7f5" opacity="0.3"/>
+			<circle cx="252" cy="104" r="0.8" fill="#d6e7f5" opacity="0.4"/>
+			<!-- left: a world that only brakes -->
+			<circle cx="72" cy="52" r="26" fill="url(#airThin)"/>
+			<circle cx="72" cy="52" r="26" fill="none" stroke="#609ed6" stroke-opacity="0.22"/>
+			<circle cx="72" cy="52" r="8" fill="#08111d" stroke="#4e6c8a" stroke-opacity="0.7"/>
+			<circle cx="72" cy="52" r="13" fill="none" stroke="#609ed6" stroke-opacity="0.1" stroke-dasharray="1 3"/>
+			<text x="72" y="90" class="atmosDemoLabel" text-anchor="middle">thin air</text>
+			<text x="72" y="101" class="atmosDemoNote" text-anchor="middle">brakes only · no fuel</text>
+			<!-- right: a fuel gas world, dived into on the way in and left on the way out -->
+			<circle cx="206" cy="52" r="40" fill="url(#airFuel)"/>
+			<circle cx="206" cy="52" r="40" fill="none" stroke="#96e2d6" stroke-opacity="0.34"/>
+			<circle cx="206" cy="52" r="25" fill="none" stroke="#96e2d6" stroke-opacity="0.13"/>
+			<circle cx="206" cy="52" r="11" fill="#08111d" stroke="#4e6c8a" stroke-opacity="0.7"/>
+			<path d="M248 20 C 236 32, 228 40, 219 46" fill="none" stroke="#8ef0c0" stroke-opacity="0.8"
+				stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#diveHead)"/>
+			<text x="262" y="16" class="atmosDemoNote" text-anchor="end">dive · fills</text>
+			<path d="M170 84 C 182 78, 190 72, 196 64" fill="none" stroke="#728ca6" stroke-opacity="0.8"
+				stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#climbHead)"/>
+			<text x="150" y="94" class="atmosDemoNote" text-anchor="middle">climb · empty</text>
+			<text x="206" y="106" class="atmosDemoLabel" text-anchor="middle">fuel gas</text>
+			<text x="206" y="117" class="atmosDemoNote" text-anchor="middle">brakes + scoop (FC-1)</text>
+			<!-- the edge and the core, the two numbers the law uses -->
+			<line x1="72" y1="52" x2="72" y2="26" stroke="#4e6c8a" stroke-opacity="0.6" stroke-width="0.7"/>
+			<text x="76" y="28" class="atmosDemoNote">rim · air ends</text>
+		</svg>
+		<p class="helpControls">The disc a world is drawn with <em>is</em> the disc the law uses: the pale green air with a second, inner ring is a fuel gas world — a ram scoop fills there and a world without it only costs speed. Free fly's <strong>all atmospheres</strong> box gives every world the thin blue air and still fills only at the fuel worlds.</p>
 	</section>
 	<section aria-labelledby="helpRivalsTitle">
 		<h3 id="helpRivalsTitle" class="helpSectionTitle">rivals &amp; sharing</h3>

@@ -38,9 +38,24 @@ function fillHelp(help) {
 	}
 }
 
+/* the example is only true where worlds can carry air: the atmosphere rule on
+ * and a career field alive (the lab and the tournaments derive no gas roster,
+ * so a picture of discs there would describe nothing) */
+function atmosHelpShown() {
+	if (!game.on) return false;
+	if (!GravityGame.atmosphereOn()) return false;
+	return GravityGame.ruleIsCareer(game.rule);
+}
+
+function refreshAtmosHelp() {
+	if (!helpAtmosSectionEl) return;
+	helpAtmosSectionEl.hidden = !atmosHelpShown();
+}
+
 function setHelpOpen(open, preview = false) {
 	if (!preview) helpPinned = open;
 	if (open && !preview) updateHelp(selectedHelpRule());
+	if (open) refreshAtmosHelp();
 	helpOpen = open;
 	if (helpDrawer) helpDrawer.classList.toggle('open', open);
 	if (helpBtn) helpBtn.classList.toggle('on', open);

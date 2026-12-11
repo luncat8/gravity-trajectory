@@ -229,6 +229,7 @@
 			trade.orbitTiltCos, trade.orbitTiltSin, trade.reportScale2
 		);
 		sim.setAtmosphere(this.atmosR_ || null);
+		sim.setGas(this.gasR_ || null);
 		const mask = this.probe.planetMask;
 		let count = mask ? PLANETS : capacity;
 		if (mask) while (count > 0 && !mask[count - 1]) count--;
@@ -252,16 +253,29 @@
 	};
 
 	/* gas-atmosphere radii (0.8.21 §5): every bot-owned sim mirrors them —
-	 * the run's gas disc set is world truth, exactly like the planet mask */
-	GravityBot.prototype.setAtmosphere = function (atmosR) {
+	 * the run's gas disc set is world truth, exactly like the planet mask.
+	 * `gasR` is the fuel-gas subset when the air is wider than the fuel (the
+	 * practice's all-atmospheres box); null, the usual case, means the two
+	 * sets agree and the sims take their no-second-array fast path. */
+	GravityBot.prototype.setAtmosphere = function (atmosR, gasR) {
 		this.atmosR_ = atmosR || null;
+		this.gasR_ = gasR || null;
 		this.probe.setAtmosphere(this.atmosR_);
 		this.exitProbe.setAtmosphere(this.atmosR_);
 		this.burnShotSim.setAtmosphere(this.atmosR_);
+		this.probe.setGas(this.gasR_);
+		this.exitProbe.setGas(this.gasR_);
+		this.burnShotSim.setGas(this.gasR_);
 		this.player.sim.setAtmosphere(this.atmosR_);
-		for (let i = 0; i < this.rivals.length; i++) this.rivals[i].sim.setAtmosphere(this.atmosR_);
+		this.player.sim.setGas(this.gasR_);
+		for (let i = 0; i < this.rivals.length; i++) {
+			this.rivals[i].sim.setAtmosphere(this.atmosR_);
+			this.rivals[i].sim.setGas(this.gasR_);
+		}
 		for (let i = 0; i < this.fleet.length; i++) {
-			if (this.fleet[i].sim) this.fleet[i].sim.setAtmosphere(this.atmosR_);
+			if (!this.fleet[i].sim) continue;
+			this.fleet[i].sim.setAtmosphere(this.atmosR_);
+			this.fleet[i].sim.setGas(this.gasR_);
 		}
 	};
 

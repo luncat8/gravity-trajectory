@@ -81,7 +81,15 @@ try {
 
 	/* §3.1 the systems the practice keeps */
 	const KEPT = [
-		['the home planet has the starter rail', () => sim.canLaunchFrom(career.hq)],
+		/* a practice opens in space (0.8.23), so the rail is proved the way a
+		 * player reaches it: land on the home, then read the network there */
+		['the home planet has the starter rail', () => {
+			Game.placeShip(career, sim, career.hq);
+			const ok = sim.canLaunchFrom(career.hq);
+			const spawn = Game.practiceSpawnAt(trade.world, career.planetMask, 43);
+			Game.openPracticeFlight(career, sim, trade.world, 43, spawn);
+			return ok;
+		}],
 		['the rail ladder still costs', () => Game.buildGear(career, career.hq,
 			Tech.KIND_CATAPULT, Tech.CATAPULTS[1]) === false],
 		['the pads still charge on the sun clock', () => {
@@ -140,7 +148,13 @@ try {
 	Game.researchPoint(career, 'hull', [10]);
 	assert.strictEqual(career.ledger.purse, purse, 'the practice buys nothing by accident');
 
-	/* the free refit: the parts menu replaces research (0.8.22 §3.2) */
+	/* the free refit: the parts menu replaces research (0.8.22 §3.2). A refit
+	 * is a ground job, and the practice now opens in flight (0.8.23), so the
+	 * check lands it on the home first — the same refusal an in-flight refit
+	 * gets is asserted below. */
+	assert.strictEqual(Game.partRefusal(career, Tech.KIND_ENGINE, Tech.ENGINES[2]),
+		'land on a planet to refit', 'a flight refits nothing');
+	Game.placeShip(career, sim, career.hq);
 	const top = Tech.ENGINES[Tech.ENGINES.length - 1];
 	assert.strictEqual(Game.partRefusal(career, Tech.KIND_ENGINE, top), '', 'any part fits');
 	assert.strictEqual(Game.installPart(career, Tech.KIND_ENGINE, top), true);
@@ -166,15 +180,23 @@ try {
 	career.at = career.hq;
 	sim.relocate(career.hq);
 
-	/* a lost flight brings the hull home: the practice never ends */
+	/* back to the opening coast for the lost-flight block */
+	Game.openPracticeFlight(career, sim, trade.world, 43);
+	assert.strictEqual(career.at, -1, 'the practice re-opened in space');
+
+	/* a lost flight is put down again: the practice never ends, and its
+	 * space opening is the home it returns to (0.8.23) — a fresh coast on a
+	 * clear point of the same field, fuelled and fitted, not a landing */
 	const home = career.hq;
 	career.flying = true;
 	career.at = -1;
 	Game.careerEndFlight(career, endedFlight(Sim.END_EXIT), trade, 10);
 	assert.strictEqual(career.ended, Game.CAREER_OPEN, 'a missed landing does not end the practice');
-	assert.strictEqual(career.at, home, 'the hull came home');
+	assert.strictEqual(career.at, -1, 'the hull is back in space');
+	assert.strictEqual(career.flying, true, 'coasting again');
 	assert.strictEqual(career.stranded, false);
-	assert.strictEqual(career.flying, false);
+	assert.strictEqual(career.ship.fuelKg, career.ship.tank.fuelCap, 'refuelled');
+	assert.strictEqual(career.ship.fuelCollector, true, 'collector still fitted');
 
 	/* a star contact does not end it either */
 	const star = home === 1 ? 2 : 1;
@@ -182,7 +204,7 @@ try {
 	career.flying = true;
 	Game.careerEndFlight(career, endedFlight(Sim.END_IMPACT, star), trade, 20);
 	assert.strictEqual(career.ended, Game.CAREER_OPEN, 'a star contact does not end the practice');
-	assert.strictEqual(career.at, home, 'the hull came home from the star');
+	assert.strictEqual(career.at, -1, 'the hull came back from the star');
 	assert.strictEqual(career.ship.condition, 1, 'the hull is sound');
 	assert.strictEqual(career.ship.fuelKg, career.ship.tank.fuelCap, 'the hull is refuelled');
 	market.star[star] = 0;
@@ -193,12 +215,19 @@ try {
 	assert.strictEqual(fresh.galaxy.actors.length, 1, 'the practice has one company');
 	assert.strictEqual(fresh.galaxy.mapSeats, null, 'the practice seats nobody');
 	assert.strictEqual(fresh.career.hq >= 0, true, 'the practice has a home');
-	assert.strictEqual(fresh.career.at, fresh.career.hq);
+	/* it opens in space (0.8.23): coasting clear of every core, with the
+	 * fuel-gas collector of §5 already fitted */
+	assert.strictEqual(fresh.career.at, -1, 'opened in space');
+	assert.strictEqual(fresh.career.flying, true, 'coasting');
+	assert.strictEqual(fresh.sim.status, Sim.STATUS_FLYING);
+	assert.strictEqual(fresh.career.ship.fuelCollector, true, 'FC-1 fitted');
+	assert.ok(Game.practiceClearance(trade.world, fresh.career.planetMask,
+		fresh.sim.cargo.x, fresh.sim.cargo.y) > 100, 'opened clear of every world');
 	assert.strictEqual(fresh.career.capitalPlanet, -1, 'no Capital in a practice');
 	assert.strictEqual(fresh.career.arfPlanet, -1, 'no A.R.F. in a practice');
 	assert.strictEqual(fresh.career.ship.hold, Tech.HOLDS[0]);
 	assert.strictEqual(fresh.career.ship.engine, Tech.ENGINES[1]);
-	assert.strictEqual(fresh.career.ship.tank, Tech.TANKS[1]);
+	assert.strictEqual(fresh.career.ship.tank, Tech.TANKS[2], 'the practice tank holds a scoop anchor');
 	assert.strictEqual(fresh.career.ship.obs, Tech.OBS[0]);
 	assert.strictEqual(fresh.career.ship.fuelKg, fresh.career.ship.tank.fuelCap, 'a full tank');
 	assert.strictEqual(fresh.career.ship.condition, 1);

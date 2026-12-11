@@ -383,12 +383,19 @@ function updateFlightGas(sim, ship, flying) {
 		flightHud.gas = '';
 		return;
 	}
-	const density = flying ? sim._gasDensity : 0;
-	const descending = flying && sim._gasDescending;
+	/* the row reads the air the ship is *in*, which under the practice's
+	 * all-atmospheres box is not always fuel air: `_skyDensity` is the brake
+	 * over every disc, `_gasDensity` the fuel-gas part of it (0.8.23). A thin
+	 * disc brakes and says so; only a fuel disc can scoop. */
+	const density = flying ? (sim._skyDensity > 0 ? sim._skyDensity : sim._gasDensity) : 0;
+	const fuelDensity = flying ? sim._gasDensity : 0;
+	const fuelAir = flying && fuelDensity > 0;
+	const descending = fuelAir && sim._gasDescending;
 	const pct = Math.round(density * 100);
 	let text;
 	if (!flying) text = '— · landed';
 	else if (!(density > 0)) text = '0 % · clear';
+	else if (!fuelAir) text = pct + ' % · brake · no fuel here';
 	else {
 		const state = sim.collectsFuel()
 			? descending ? 'scoop' : 'brake · scoop needs a dive'
@@ -396,7 +403,7 @@ function updateFlightGas(sim, ship, flying) {
 		text = pct + ' % · ' + state;
 		/* a scoop that is actually filling the tank, in kg per second of gas */
 		const rate = descending && sim.collectsFuel() && ship.tank.fuelCap > ship.fuelKg
-			? GravitySim.FUEL_COLLECT_KG_PER_SEC * density : 0;
+			? GravitySim.FUEL_COLLECT_KG_PER_SEC * fuelDensity : 0;
 		if (rate > 0) text += ' · ' + rate.toFixed(1) + ' kg/s';
 	}
 	if (text !== flightHud.gas) {

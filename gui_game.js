@@ -750,8 +750,9 @@ function finishCareerStart(seed) {
 	bot.startCareers(game.galaxy, seed, tradeSim, effStart);
 	pinCareerStrengths();
 	bot.setPlanetMask(planetMask, planetCount);
-	/* gas atmospheres (0.8.21 §5): every bot-owned sim shares the run's radii */
-	bot.setAtmosphere(worldAtmosphereRadii());
+	/* gas atmospheres (0.8.21 §5): every bot-owned sim shares the run's radii
+	 * — and, under the practice's all-atmospheres box, the narrower scoop set */
+	bot.setAtmosphere(worldAtmosphereRadii(), worldGasRadii());
 	/* YOU as a bot: the page keeps the ship, the bot plans and shops for it */
 	bot.attachCareerPlayer(game.career, cargoSim);
 	/* the bought fleet (0.7.45): an empty alias on a fresh company, and the
@@ -761,9 +762,14 @@ function finishCareerStart(seed) {
 	game.career.forceScale = cargoSim.forceScale;
 	/* a gifted radar turns the view on from step 0, like building it */
 	if (game.career.radar) predRivalsOn = true;
-	/* the ship starts landed on HQ: the landing pause applies from turn one,
-	 * but a bot-run YOU never needs the clock stopped to aim */
-	for (let s = 0; s < slotCount(); s++) slotPaused[s] = pauseOnLanding && !slotIsBot(s);
+	/* the ship starts landed on HQ — a practice opens in space instead, and a
+	 * flight must not open frozen — so the landing pause applies from turn one
+	 * only to a company whose ship is on a world, and a bot-run YOU never
+	 * needs the clock stopped to aim */
+	const opensLanded = Boolean(game.career && game.career.at >= 0);
+	for (let s = 0; s < slotCount(); s++) {
+		slotPaused[s] = pauseOnLanding && !slotIsBot(s) && opensLanded;
+	}
 	careerPaused = otherPlayerPaused(-1);
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
