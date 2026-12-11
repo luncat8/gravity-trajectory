@@ -195,9 +195,19 @@ const careerTabs = [
 ];
 
 function refreshCareerTabs() {
+	/* the practice has no research (0.8.22 §3.2): the free parts menu replaces
+	 * the lab, so the tab is gone rather than empty */
+	const practice = GravityGame.freeFlyOn();
+	if (practice && careerTab === 'science') careerTab = 'upgrades';
 	for (let i = 0; i < careerTabs.length; i++) {
 		const tab = careerTabs[i];
 		if (!tab.button || !tab.panel) continue;
+		if (tab.name === 'science' && practice) {
+			tab.button.hidden = true;
+			tab.panel.hidden = true;
+			continue;
+		}
+		tab.button.hidden = false;
 		const on = tab.name === careerTab;
 		tab.panel.hidden = !on;
 		tab.button.classList.toggle('on', on);

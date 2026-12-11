@@ -237,6 +237,9 @@ function loadLink(hash = location.hash) {
 	if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
 	GravityGame.setRandomCommercial(link.randomCommercial === true);
 	if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
+	/* the practice profile, before the run starts its one company */
+	game.freeFly = link.freeFly === true;
+	GravityGame.setFreeFly(game.freeFly);
 	game.chars = null;
 	scene.setSpeed(link.rate);
 	setExperimentScales(link.gravityScale, link.forceScale, link.harvestTick,
@@ -351,21 +354,22 @@ function loadSearchParams() {
 	const afFlag = readUrlBool(params, 'af', true);
 	const nbFlag = readUrlBool(params, 'nb', false);
 	const rcFlag = readUrlBool(params, 'rc', false);
+	const ffFlag = readUrlBool(params, 'ff', false);
 	const erFlag = readUrlBool(params, 'er', false);
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
 	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
 	const atRaw = params.has('at') ? readUrlBool(params, 'at', false) : undefined;
 	const odRaw = params.has('od') ? readUrlBool(params, 'od', false) : undefined;
 	if (htFlag === null || pcFlag === null || afFlag === null || nbFlag === null ||
-		rcFlag === null || erFlag === null || auRaw === null || fgRaw === null ||
-		atRaw === null || odRaw === null) return false;
+		rcFlag === null || ffFlag === null || erFlag === null || auRaw === null ||
+		fgRaw === null || atRaw === null || odRaw === null) return false;
 	const gifts = readUrlGifts(params);
 	if (!gifts) return false;
 	const modeParam = params.get('mode');
 	const gameParam = params.get('game');
 	const modeRule = modeParam && RULES[modeParam] ? modeParam : null;
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('nb') ||
-		params.has('rc') || params.has('af') ||
+		params.has('rc') || params.has('ff') || params.has('af') ||
 		params.has('er') || params.has('au') || params.has('fg') || params.has('at') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
@@ -412,6 +416,9 @@ function loadSearchParams() {
 		if (expNegativeEl) expNegativeEl.checked = false;
 		GravityGame.setRandomCommercial(false);
 		if (expRandomCommercialEl) expRandomCommercialEl.checked = false;
+		/* no career on this link: the practice profile is inert with the rest */
+		GravityGame.setFreeFly(false);
+		game.freeFly = false;
 		if (expExplorerEl) expExplorerEl.checked = false;
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
@@ -501,6 +508,9 @@ function loadSearchParams() {
 	if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
 	GravityGame.setRandomCommercial(isCareerUrl && rcFlag);
 	if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
+	/* the practice profile, before the run starts its one company */
+	game.freeFly = isCareerUrl && ffFlag;
+	GravityGame.setFreeFly(game.freeFly);
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

@@ -532,10 +532,13 @@ function attachWorld() {
 
 function syncModeRadios() {
 	const current = game.on ? game.rule : PLAY_LAB;
+	/* the practice radio is the career radio with the profile on (0.8.22 §1) */
+	const practice = game.on && current === RULE_CAREER && game.freeFly;
 	for (let i = 0; i < modeEls.length; i++) {
 		const el = modeEls[i][1];
-		if (el) el.checked = modeEls[i][0] === current;
+		if (el) el.checked = !practice && modeEls[i][0] === current;
 	}
+	if (freeFlyEl) freeFlyEl.checked = practice;
 	syncStartRadios();
 }
 

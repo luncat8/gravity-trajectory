@@ -13,9 +13,11 @@ function careerRuleText() {
 	const career = activeCareer();
 	const pads = career.padCount + ' / ' + planetCount + ' pads';
 	const tag = GravityGame.careerEndedTag(career);
-	if (tag === 'broke') return 'career · broke · ' + pads;
-	if (tag) return 'career · ' + tag;
-	return 'career · ' + pads + (career.cheat ? ' · ' + career.cheat : '');
+	/* the practice names itself (0.8.22 §1) */
+	const name = GravityGame.freeFlyOn() ? 'practice' : 'career';
+	if (tag === 'broke') return name + ' · broke · ' + pads;
+	if (tag) return name + ' · ' + tag;
+	return name + ' · ' + pads + (career.cheat ? ' · ' + career.cheat : '');
 }
 
 /* the scoreboard tag drops the pad count — that lives on the pads/planets
@@ -23,8 +25,9 @@ function careerRuleText() {
 function careerScoreTag() {
 	const career = activeCareer();
 	const tag = GravityGame.careerEndedTag(career);
-	if (tag) return 'career · ' + tag;
-	return 'career' + (career.cheat ? ' · ' + career.cheat : '');
+	const name = GravityGame.freeFlyOn() ? 'practice' : 'career';
+	if (tag) return name + ' · ' + tag;
+	return name + (career.cheat ? ' · ' + career.cheat : '');
 }
 
 /* --- career drawer: pad readout, shop, task board ------------------- */
@@ -793,7 +796,10 @@ function partButtonHtml(career, row, item, back) {
 	const landed = career.at >= 0;
 	const at = landed ? career.at : career.hq;
 	const owned = item === null || Boolean(career.owned[item.id]);
-	const price = owned ? 0 : careerCost(career, item.buildCost);
+	/* the practice refit is free (0.8.22 §3.2): the parts menu replaces
+	 * research, so the outfitting is never the subject of a practice */
+	const free = owned || GravityGame.freeFlyOn();
+	const price = free ? 0 : careerCost(career, item.buildCost);
 	const fits = row.kind !== OrbitTech.KIND_HOLD || item.capacity >= career.ship.cargoTons;
 	const name = item === null ? 'no engine' : item.id;
 	const mass = OrbitTech.refitMass(career.ship, row.kind, item, career.ship.cargoTons);
@@ -813,7 +819,7 @@ function partButtonHtml(career, row, item, back) {
 		(fits ? '' : ' · drops ' + career.ship.cargoTons + ' t cargo first') +
 		(refusal ? ' · ' + refusal : '');
 	const label = back ? 'back ' + name
-		: (owned ? 'fit ' : 'buy ') + name + ' · ' + costText(price);
+		: (free ? 'fit ' : 'buy ') + name + ' · ' + costText(price);
 	const poor = purseTooSmall(career, price);
 	return shopButton(label, 'part', row.kind,
 		item === null ? NO_TIER : tierIndex(row.table, item),
@@ -1018,10 +1024,11 @@ function shopBlockHtml(career) {
 			(kitReason ? ' · ' + kitReason : '') + '</div>';
 	}
 	const collectorReason = GravityGame.collectorRefusal(career);
+	const collectorFree = GravityGame.freeFlyOn() || career.owned[OrbitTech.FUEL_COLLECTOR.id];
 	html += '<div class="careerLine">FC-1 Fuel Collector · ' +
 		OrbitTech.FUEL_COLLECTOR.mass + ' t · ' +
 		(career.owned[OrbitTech.FUEL_COLLECTOR.id]
-			? 'owned' : careerCost(career, OrbitTech.FUEL_COLLECTOR.cost).toFixed(2) + ' cr') + ' ' +
+			? 'owned' : collectorFree ? 'free' : careerCost(career, OrbitTech.FUEL_COLLECTOR.cost).toFixed(2) + ' cr') + ' ' +
 		'<button class="miniBtn" data-act="toggleCollector" title="' +
 		(collectorReason || (career.ship.fuelCollector ? 'stow the collector' : 'scoop tank fuel inside a gas atmosphere')) + '"' +
 		(collectorReason ? ' disabled' : '') + '>' +

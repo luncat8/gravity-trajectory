@@ -13,7 +13,7 @@
 	const {
 		GravitySim, OrbitEcon, OrbitTech, CHEAT_COMMUNISM, CAREER_OPEN, OWNER_COMMERCIAL,
 		price, canPay, refitShip, rebelRail, claimOwner, syncCareerNetwork, refreshCareerMedic,
-		uninstallRefusal, emptyWorld, starWorld, syncNonTradeMask, emptyInPlay
+		uninstallRefusal, emptyWorld, starWorld, syncNonTradeMask, emptyInPlay, freeFlyOn
 	} = inner;
 
 	function fitPad(career, planet, catapult, panel, battery) {
@@ -199,7 +199,7 @@
 		if (career.ship.fuelCollector) return '';
 		if (career.at < 0) return 'land to fit the collector';
 		if (!career.ship.tank || career.ship.tank.fuelCap <= 0) return 'fit a fuel tank first';
-		if (!career.owned[OrbitTech.FUEL_COLLECTOR.id] &&
+		if (!career.owned[OrbitTech.FUEL_COLLECTOR.id] && !freeFlyOn() &&
 			!canPay(career, OrbitTech.FUEL_COLLECTOR.cost)) return 'purse too small';
 		return '';
 	}
@@ -210,8 +210,10 @@
 			career.ship.fuelCollector = false;
 		} else {
 			if (!career.owned[OrbitTech.FUEL_COLLECTOR.id]) {
-				career.ledger.purse -= price(career, OrbitTech.FUEL_COLLECTOR.cost);
-				career.buildSpent += price(career, OrbitTech.FUEL_COLLECTOR.cost);
+				if (!freeFlyOn()) {
+					career.ledger.purse -= price(career, OrbitTech.FUEL_COLLECTOR.cost);
+					career.buildSpent += price(career, OrbitTech.FUEL_COLLECTOR.cost);
+				}
 				ownPart(career, OrbitTech.FUEL_COLLECTOR);
 			}
 			career.ship.fuelCollector = true;
@@ -398,15 +400,21 @@
 			OrbitTech.partStrength(kind, item) < OrbitTech.partStrength(kind, career.ship[kind])) {
 			return HULL_WEAK;
 		}
-		if (!career.owned[item.id] && !canPay(career, item.buildCost)) return 'purse too small';
+		/* the practice refit is free (0.8.22 §3.2): the parts menu replaces
+		 * research, so the outfitting is never the subject of a practice */
+		if (!freeFlyOn() && !career.owned[item.id] && !canPay(career, item.buildCost)) {
+			return 'purse too small';
+		}
 		return '';
 	}
 
 	function installPart(career, kind, item) {
 		if (partRefusal(career, kind, item) !== '') return false;
 		if (item !== null && !career.owned[item.id]) {
-			career.ledger.purse -= price(career, item.buildCost);
-			career.buildSpent += price(career, item.buildCost);
+			if (!freeFlyOn()) {
+				career.ledger.purse -= price(career, item.buildCost);
+				career.buildSpent += price(career, item.buildCost);
+			}
 			ownPart(career, item);
 		}
 		/* the refit keeps the hull level, clamped to the new strength pool */

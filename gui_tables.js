@@ -40,6 +40,9 @@ const RULE_ROUTE = GravityGame.RULE_ROUTE;
 const RULE_MONEY = GravityGame.RULE_MONEY;
 const RULE_CAREER = GravityGame.RULE_CAREER;
 const RULE_CAREER_ADV = GravityGame.RULE_CAREER_ADV;
+/* the practice profile is a career, not a rule: the radio carries this name
+ * and the run keeps `rule = career` with the profile switch on (0.8.22 §1) */
+const MODE_FREEFLY = 'freefly';
 const RULE_MAXDIST_EMC = GravityGame.RULE_MAXDIST_EMC;
 const RULE_MAXDIST_IMP = GravityGame.RULE_MAXDIST_IMP;
 const MAXDIST_W = GravityGame.MAXDIST_W;
@@ -415,5 +418,16 @@ const RULE_HELP = {
 			'Companies begin landed at the Capital with ' + GravityGame.AUCTION_START_PURSE.toFixed(2) +
 			' cr (3 × EMC-1) plus any start gifts, ready to bid on settled planets at natural gravity.',
 		controls: 'Same flight, shop, contract and impulse controls as career; explore carefully around 5g lone stars.'
+	},
+	freefly: {
+		name: 'free fly practice',
+		goal: 'Practise the flight, the rail ladder and the gas atmospheres on a random field.',
+		score: 'No score. The practice has no end state: it never completes and never breaks.',
+		detailLabel: 'Practice',
+		detail: 'One company on a seeded random field: no rivals, no task board, no politics, no research and no special worlds. ' +
+			'Every planet keeps its natural gravity, the wells are where the seed put them, and the home planet is a plain seeded pick — there is no fair-start seating. ' +
+			'The hull is the stock career ship with a full tank, and the parts menu is free, so any engine, hold, tank or collector can be fitted at any time. ' +
+			'The rails are not free: a catapult, panel and battery cost what a career charges, and a commercial rail still rents for its own price.',
+		controls: 'The career flight controls: drag from a planet to aim, release to fire, space pauses the clock. A lost flight brings the hull home — the practice never ends.'
 	}
 };

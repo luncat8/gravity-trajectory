@@ -158,12 +158,27 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	game.fixedRate = fixedRate;
 	if (rule) game.rule = rule;
 	game.cheat = GravityGame.ruleIsCareer(game.rule) && GravityGame.CHEATS[cheat] ? cheat : null;
+	/* the practice profile (0.8.22 §3): one company, a random field, no
+	 * special worlds and no end state. The switch follows the run, so a plain
+	 * career never inherits it and the specials come back with it. */
+	const practice = GravityGame.ruleIsCareer(game.rule) && Boolean(game.freeFly);
+	GravityGame.setFreeFly(practice);
+	GravityGame.setSpecialPlanets(!practice);
+	/* the practice runs the plain seeded field (0.8.22 §4): no roster-derived
+	 * lone stars, empty worlds or gas atmospheres — the practice panel's own
+	 * gas-world slider is what gives a practice its atmospheres */
+	if (practice && game.explorerRoster) {
+		game.explorerRoster = false;
+		if (expExplorerEl) expExplorerEl.checked = false;
+	}
 	/* both ladders share their rungs, but a rung means a different pace in each:
 	 * a mode switch returns to the pace that mode is balanced at */
 	if (careerRule() !== wasCareer) resetPlayback();
 	if (botLevel) game.bot = botLevel;
 	/* 0 means "follow the difficulty level's rival count" */
 	if (game.playerCount > 0) game.playerCount = Math.max(1, Math.min(MAX_PLAYERS, game.playerCount));
+	/* the practice is one company: the roster is fixed at one seat */
+	if (practice) game.playerCount = 1;
 	/* every rule hands any slot to either the keyboard or the bot; a career's
 	 * rival setting still picks how many companies share the map */
 	if (playerType) {
@@ -283,7 +298,8 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
  * natural seeded gravity (`0.8.21` §1/§3) while specials still pin `g = 1`. */
 function pinCareerStrengths() {
 	const fixed = [game.career.capitalPlanet, game.career.arfPlanet];
-	if (!careerAdvRule() && game.startMode !== GravityGame.START_AUCTION) {
+	/* the practice keeps every well at its natural gravity (0.8.22 §4) */
+	if (!careerAdvRule() && !game.freeFly && game.startMode !== GravityGame.START_AUCTION) {
 		for (let i = 0; i < game.galaxy.actors.length; i++) fixed.push(game.galaxy.actors[i].hq);
 	}
 	for (let i = 0; i < fixed.length; i++) {
@@ -302,6 +318,13 @@ function pinCareerStrengths() {
 function startCareerRun(seed) {
 	cancelTurret();
 	GravityGame.resetGalaxy(game.galaxy, seed);
+	/* the practice seats nobody (0.8.22 §3): one company, a plain seeded home
+	 * and no opening search. The galaxy keeps no seats, so the career history
+	 * is not recorded either — a practice has nothing to replay. */
+	if (game.freeFly) {
+		startFreeFlyRun(seed);
+		return;
+	}
 	/* 0.7.47 WS4: the opening seat search is a resumable walk. Run it
 	 * synchronously for the synchronous budget; a roster that cannot be
 	 * seated fairly inside it becomes the planning state instead. */
@@ -342,12 +365,20 @@ function startCareerRun(seed) {
 	startCareerWithPlan(null, seed, startMode);
 }
 
+/* The practice run (0.8.22 §3): one company on the field the seed made. No
+ * seat search and no seat plan — the home is a plain seeded pick — and the
+ * galaxy keeps no seats, so the career history is not recorded either. */
+function startFreeFlyRun(seed) {
+	game.galaxy.mapSeats = null;
+	GravityGame.startFreeFly(game.career, cargoSim, seed, tradeSim, game.galaxy);
+	finishCareerStart(seed);
+}
+
 /* take a completed, accepted search's plan and finish the start exactly as
  * the synchronous path does today */
 function applySeatPlan(search, seed) {
 	applySeatPlanPlan(search.bestPlan(), seed);
 }
-
 /* apply a plan snapshot directly — the WS4 decisions carry the tier that
  * was complete when they appeared, not the live search */
 function applySeatPlanPlan(plan, seed) {
@@ -963,9 +994,20 @@ function setPlayMode(next) {
 		refreshPresetUi();
 		return;
 	}
+	/* the practice radio is a career profile, not a rule (0.8.22 §1) */
+	if (next === MODE_FREEFLY) {
+		setFreeFlyMode(true);
+		return;
+	}
 	if (!RULES[next]) {
 		syncModeRadios();
 		refreshPresetUi();
+		return;
+	}
+	/* the plain career radio leaves the practice: the profile is a property
+	 * of the run, so the run starts again without it */
+	if (next === RULE_CAREER && game.freeFly) {
+		setFreeFlyMode(false);
 		return;
 	}
 	if (next === RULE_ROUTE && periodicMode) {
@@ -1020,6 +1062,33 @@ function setPlayMode(next) {
 }
 
 /*
+ * The practice profile (0.8.22 §1): the `free fly practice` radio is a
+ * preset, not a rule. The run keeps `rule = career` and the profile rides it,
+ * so the run restarts when the profile changes — one company, no rivals, no
+ * end state.
+ */
+function setFreeFlyMode(on) {
+	const want = Boolean(on);
+	if (game.on && game.rule === RULE_CAREER && Boolean(game.freeFly) === want) {
+		syncModeRadios();
+		refreshPresetUi();
+		return;
+	}
+	game.freeFly = want;
+	saveSetting('freeFly', want);
+	if (want) {
+		game.bot = BOT_OFF;
+		saveSetting('bot', BOT_OFF);
+		syncBotRadios();
+	}
+	cancelCareerPlanning();
+	saveSetting('mode', RULE_CAREER);
+	updateRuleHelp(want ? MODE_FREEFLY : RULE_CAREER);
+	startGame(game.on ? game.seed : tradeSim.seed, game.on ? game.fixedRate : false, RULE_CAREER);
+	refreshPresetUi();
+}
+
+/*
  * Difficulty is the skill of the controllers, not a world parameter. A live run
  * keeps its field, purses, pads and clock: only the next bot decision is planned
  * at the new level, so a switch costs no world rebuild. `off` still restarts,
@@ -1028,6 +1097,8 @@ function setPlayMode(next) {
  * one.
  */
 function setBot(next) {
+	/* the practice has one company: the level row is off with the run */
+	if (game.freeFly) return;
 	if (replay.on || careerInputLocked() || next === game.bot) return;
 	saveSetting('bot', next);
 	/* a live search is bound to the current roster: a difficulty change
@@ -1079,6 +1150,8 @@ function playerCountShown() {
 }
 
 function setPlayerCount(delta, replayPlanet) {
+	/* the practice has one company: the roster row is off with the run */
+	if (game.freeFly) return false;
 	if (replay.on || careerInputLocked()) return false;
 	/* a roster edit is the fix for an unfair roster: apply the delta and
 	 * cancel the live search, restarting it with the new count (WS4 guards) */

@@ -15,7 +15,7 @@
 		GravitySim, OrbitWorld, OrbitTech, OrbitScience, ExplorerFog, STATS_SAMPLES, RULES, CHEAT_ENDGAME,
 		CAREER, BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
 		COMMERCIAL_PAD,
-		specialPlanetsOn, freeFlyOn, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, padAt, padOwner, launchFee,
+		specialPlanetsOn, freeFlyOn, setFreeFly, setSpecialPlanets, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, padAt, padOwner, launchFee,
 		releaseEnergy, canPay,
 		price, round2, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
 		openFlight, planetInPlay, createLaunchBook, resetLaunchBook, createSportRecord,
@@ -152,6 +152,8 @@
 	}
 
 	function fleetBuyRefusal(career, sim) {
+		/* the practice has one company and no second ship (0.8.22 §3.2) */
+		if (freeFlyOn()) return 'the practice has one company';
 		if (!career.fleetUnlocked) return 'enable allow automatic ships in experimental';
 		if (career.ended !== CAREER_OPEN) return 'career over';
 		if (career.at < 0 || !planetInPlay(career, career.at) || emptyWorld(career, career.at)) {
@@ -695,8 +697,12 @@
 		}
 		for (let i = 0; i < OrbitWorld.PLANETS; i++) career.launchPads[i] = COMMERCIAL_PAD;
 		fillLight(career, trade.world);
-		career.hq = homePlanet === undefined ? pickHq(career.seed, trade.world, hqMask(career),
-			career.planetMask, career.planetCount, trade, sim) : homePlanet;
+		career.hq = homePlanet === undefined
+			? (freeFlyOn()
+				? practiceHome(trade.world, career.market, career.planetMask, career.planetCount, career.seed)
+				: pickHq(career.seed, trade.world, hqMask(career),
+					career.planetMask, career.planetCount, trade, sim))
+			: homePlanet;
 		career.at = career.hq;
 		returnLandingVisits.delete(career);
 		career.flying = false;
@@ -716,9 +722,11 @@
 		career.ship.engine = grant.ship.engine;
 		career.ship.tank = grant.ship.tank;
 		career.ship.obs = grant.ship.obs;
+		if (freeFlyOn()) practiceShip(career);
 		career.ship.cargoTons = 0;
 		career.ship.colonyKit = false;
-		career.ship.fuelKg = career.cheat === CHEAT_ENDGAME ? career.ship.tank.fuelCap : 0;
+		career.ship.fuelKg = (career.cheat === CHEAT_ENDGAME || freeFlyOn())
+			? career.ship.tank.fuelCap : 0;
 		career.ship.condition = 1;
 		career.wearScale = 1;
 		career.repairs = 0;
@@ -734,6 +742,7 @@
 		ownPart(career, career.ship.tank);
 		ownPart(career, OrbitTech.OBS[0]);
 		ownPart(career, career.ship.obs);
+		ownPart(career, career.ship.engine);
 		if (career.hq >= 0) {
 			fitPad(career, career.hq, grant.pad.catapult, grant.pad.panel, grant.pad.battery);
 		}
@@ -809,6 +818,42 @@
 
 	function topTier(table) {
 		return table[table.length - 1];
+	}
+
+	/* ── free-fly practice (0.8.22 §3, §5) ──────────────────────────────── */
+
+	/* The practice hull (0.8.22 §5): the stock career ship. The parts menu is
+	 * free in a practice, so the outfitting is not the subject — the flight is.
+	 * The tank comes full, which is the one free thing the practice hands out. */
+	function practiceShip(career) {
+		career.ship.hold = OrbitTech.HOLDS[0];
+		career.ship.engine = OrbitTech.ENGINES[1];
+		career.ship.tank = OrbitTech.TANKS[1];
+		career.ship.obs = OrbitTech.OBS[0];
+	}
+
+	/* The practice home (0.8.22 §3): a plain seeded pick among the in-play,
+	 * buildable worlds. No fair-start analysis and no seat search — the field
+	 * is the field the seed made, and the home is only where the hull starts. */
+	function practiceHome(world, market, mask, count, seed) {
+		const limit = world && world.planetCount ? world.planetCount : OrbitWorld.PLANETS;
+		let total = 0;
+		for (let i = 0; i < limit; i++) {
+			if (mask && mask[i] === 0) continue;
+			if (market && market.empty[i] === 1) continue;
+			if (market && market.star[i] === 1) continue;
+			total += 1;
+		}
+		if (total === 0) return 0;
+		let pick = OrbitWorld.hashBits(seed, 0, SALT_HQ) % total;
+		for (let i = 0; i < limit; i++) {
+			if (mask && mask[i] === 0) continue;
+			if (market && market.empty[i] === 1) continue;
+			if (market && market.star[i] === 1) continue;
+			if (pick === 0) return i;
+			pick -= 1;
+		}
+		return 0;
 	}
 
 	/* endgame cheat: every pad at top tier, every ship part owned and the ship fully fitted */
@@ -982,7 +1027,9 @@
 		if (mode === START_AUCTION && career.cheat !== CHEAT_ENDGAME) {
 			career.ledger.purse = price(career, AUCTION_START_PURSE);
 		}
-		if (career.cheat !== CHEAT_ENDGAME) grantStartGifts(career, giftBudget(isBot === true));
+		if (career.cheat !== CHEAT_ENDGAME && !freeFlyOn()) {
+			grantStartGifts(career, giftBudget(isBot === true));
+		}
 		career.forceScale = sim.forceScale;
 		if (galaxy) joinGalaxy(career, galaxy);
 		else syncCareerNetwork(career);
@@ -1016,6 +1063,18 @@
 			return;
 		}
 		placeShip(career, sim, career.hq);
+	}
+
+	/* The practice run (0.8.22 §3): one company on the field the seed made —
+	 * no rivals, no opening search, no special planets and no end state; the
+	 * career law everywhere else. The caller owns the world and the galaxy
+	 * (the market is bound to the galaxy already); this opens the profile
+	 * switch and starts the company on them. */
+	function startFreeFly(career, sim, seed, trade, galaxy) {
+		setFreeFly(true);
+		setSpecialPlanets(false);
+		startCareer(career, sim, seed, trade, null, galaxy, undefined, START_PLANET, false);
+		return career;
 	}
 
 	/* ── end ── covered planets, checkEnded, liquidateCareer */
@@ -1093,7 +1152,7 @@
 	Object.assign(GravityGame, {
 		coveredPlanets, careerStats, mapStats, sampleStats, START_PLANET, START_SPACE, START_CAPITAL, START_AUCTION,
 		SPACE_START_FUEL_KG, SPACE_START_BONUS, CAPITAL_START_BONUS, AUCTION_START_PURSE, spaceSpawnAt, CAREER_BROKE,
-		CAREER_COMPLETE, createCareer, resetCareer, startCareer, checkEnded, placeShip,
+		CAREER_COMPLETE, createCareer, resetCareer, startCareer, startFreeFly, checkEnded, placeShip,
 		ENDGAME_WARNING_STEPS, capitalCovered, joinGalaxy, installStockUpgrades,
 		FLEET_COST, FLEET_RESERVE, FLEET_GAP, createFlightBlock, saveCareerContext,
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,

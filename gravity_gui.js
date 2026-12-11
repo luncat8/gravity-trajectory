@@ -260,6 +260,9 @@ const modeEls = [
 	[RULE_MAXDIST_EMC, $('modeMaxdistEmc')],
 	[RULE_MAXDIST_IMP, $('modeMaxdistImp')]
 ];
+/* the practice radio: career plus the profile (0.8.22 §1). It is not a rule,
+ * so it stays out of `modeEls` and carries its own wiring. */
+const freeFlyEl = $('modeFreeFly');
 const runBoxEl = $('runBox');
 const rivalGroupEl = $('rivalGroup');
 const careerBoxEl = $('careerBox');
@@ -510,7 +513,7 @@ function makeAimSlot() {
  */
 const game = { on: false, seed: 0, fixedRate: false, rule: RULE_TOUR, bot: BOT_NORMAL,
 	player: PLAYER_USER, cheat: null, chars: null, playerCount: 0, planetUniverse: 0,
-	startMode: GravityGame.START_PLANET, explorerRoster: false, fog: false,
+	startMode: GravityGame.START_PLANET, explorerRoster: false, fog: false, freeFly: false,
 	gravityScale: 1, forceScale: 1, spaceWearScale: 1, padScale: 1, rotScale: 1, payScale: 1, harvestTick: false,
 	giftAll: 0, giftBot: 0, giftHuman: 0,
 	shots: [], steps: 0, clockSteps: 0, doneSteps: -1, length: 0, farthest: 0,
@@ -832,6 +835,11 @@ for (let mIdx = 0; mIdx < modeEls.length; mIdx++) {
 		if (el.checked) setPlayMode(value);
 	});
 }
+if (freeFlyEl) {
+	freeFlyEl.addEventListener('change', () => {
+		if (freeFlyEl.checked) setPlayMode(MODE_FREEFLY);
+	});
+}
 for (let sIdx = 0; sIdx < startEls.length; sIdx++) {
 	const el = startEls[sIdx][1];
 	if (!el) continue;
@@ -908,9 +916,9 @@ if (careerPlanetEl) {
 	careerPlanetEl.addEventListener('change', pickPlanet);
 	careerPlanetEl.addEventListener('input', pickPlanet);
 }
-for (let rIdx = 0; rIdx < modeEls.length; rIdx++) {
-	const el = modeEls[rIdx][1];
-	if (!el) continue;
+/* the rule help preview on a mode radio: press-and-hold, hover and focus */
+function wireRuleHelp(el) {
+	if (!el) return;
 	const targets = el.parentElement && el.parentElement !== el
 		? [el, el.parentElement] : [el];
 	for (let tIdx = 0; tIdx < targets.length; tIdx++) {
@@ -933,6 +941,10 @@ for (let rIdx = 0; rIdx < modeEls.length; rIdx++) {
 		else if (!ruleHelpHold) setHelpOpen(false, true);
 	});
 }
+for (let rIdx = 0; rIdx < modeEls.length; rIdx++) {
+	wireRuleHelp(modeEls[rIdx][1]);
+}
+wireRuleHelp(freeFlyEl);
 
 for (let s = 0; s < scoreRowEls.length; s++) {
 	const row = scoreRowEls[s];

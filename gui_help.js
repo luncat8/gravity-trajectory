@@ -9,7 +9,10 @@
 
 /* the flat mode row drives both the help drawer and the running rule */
 function selectedHelpRule() {
-	return game.on ? game.rule : PLAY_LAB;
+	if (!game.on) return PLAY_LAB;
+	/* the practice is a career profile, but the drawer names it (0.8.22 §1) */
+	if (game.freeFly && game.rule === RULE_CAREER) return MODE_FREEFLY;
+	return game.rule;
 }
 
 function updateHelp(rule) {

@@ -24,11 +24,12 @@ function refreshGameUi() {
 		? activeSlotNow > 0 && !playerIsBot()
 			? (route ? 'run · planner · ' : 'run · ') + slotName(activeSlotNow)
 			: route ? 'run · planner · no launch'
-			: career ? 'career · world clock'
+			: career ? (game.freeFly ? 'practice · world clock' : 'career · world clock')
 			: 'run · clock runs in flight'
 		: 'lab · free clock');
 	if (goalRoleEl) {
-		goalRoleEl.textContent = career ? 'catapult network · pads & tasks'
+		goalRoleEl.textContent = career
+			? (game.freeFly ? 'practice · pads & rails' : 'catapult network · pads & tasks')
 			: route ? 'one plan · longest trajectory'
 			: game.on ? (moneyRule() ? 'ten launches · visit profit' : 'visit every system')
 			: 'one ship · gravity only';
@@ -65,10 +66,13 @@ function refreshGameUi() {
 			if (el.parentElement && el.parentElement !== el) el.parentElement.title = routeTip;
 		}
 	}
-	if (botOffEl) botOffEl.disabled = playback || (replay.on && replay.career);
-	if (botEasyEl) botEasyEl.disabled = playback || (replay.on && replay.career);
-	if (botNormalEl) botNormalEl.disabled = playback || (replay.on && replay.career);
-	if (botHardEl) botHardEl.disabled = playback || (replay.on && replay.career);
+	/* the practice radio is a mode too: a flight locks it like the rest */
+	if (freeFlyEl) freeFlyEl.disabled = flightLock;
+	/* the practice has no rivals: the level row is off with the run */
+	if (botOffEl) botOffEl.disabled = playback || (replay.on && replay.career) || game.freeFly;
+	if (botEasyEl) botEasyEl.disabled = playback || (replay.on && replay.career) || game.freeFly;
+	if (botNormalEl) botNormalEl.disabled = playback || (replay.on && replay.career) || game.freeFly;
+	if (botHardEl) botHardEl.disabled = playback || (replay.on && replay.career) || game.freeFly;
 	syncScoreControls();
 	refreshFleetRows();
 	refreshStatsStrip();

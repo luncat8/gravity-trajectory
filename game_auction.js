@@ -22,7 +22,7 @@
 	'use strict';
 	const {
 		OrbitWorld, OrbitTech, CHEAT_COMMUNISM, round2, fitPad,
-		syncCareerNetwork, starWorld, emptyWorld
+		syncCareerNetwork, starWorld, emptyWorld, freeFlyOn
 	} = inner;
 
 	const AUCTION_BID_STEP = 0.10;
@@ -204,6 +204,8 @@
 	}
 
 	function startAuction(galaxy, trade, mask, strengths, scan, humanMask) {
+		/* a practice run has no rights to buy (0.8.22 §3.2) */
+		if (freeFlyOn()) return null;
 		const auction = galaxy.auction || (galaxy.auction = createAuctionRecord());
 		auction.active = true;
 		auction.done = false;
@@ -319,6 +321,7 @@
 	}
 
 	function auctionBidRefusal(career, planet, amount) {
+		if (freeFlyOn()) return 'no auction in a practice';
 		const galaxy = career && career.galaxy;
 		const auction = galaxy && galaxy.auction;
 		if (!auction || !auction.active) return 'auction closed';

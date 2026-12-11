@@ -276,9 +276,11 @@ const STATS_SAMPLES = 256;
 		const economyPart = isCareer
 			? (game.negativeBalance ? '&nb=1' : '') + (game.randomCommercial ? '&rc=1' : '')
 			: '';
+		/* the practice profile is a career-only flag: `ff=1` */
+		const practicePart = isCareer && game.freeFly ? '&ff=1' : '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
 			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
-			atmosPart + obsDtPart + economyPart +
+			atmosPart + obsDtPart + economyPart + practicePart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
 				? scalePart('ws', game.spaceWearScale) + scalePart('ps', game.padScale) +
@@ -407,7 +409,11 @@ const STATS_SAMPLES = 256;
 		const railText = params.get('rc');
 		if (railText !== null && railText !== '1' && railText !== '0') return null;
 		const randomCommercial = railText === null ? false : railText === '1';
-		if (!rule.career && (negativeBalance || randomCommercial)) return null;
+		/* the practice profile (`ff`): a career-only flag, refused elsewhere */
+		const practiceText = params.get('ff');
+		if (practiceText !== null && practiceText !== '1' && practiceText !== '0') return null;
+		const freeFly = practiceText === '1';
+		if (!rule.career && (negativeBalance || randomCommercial || freeFly)) return null;
 		const list = params.get('shots');
 		const parts = list ? list.split('_') : [];
 		if ((rule.planner || rule.maxDist) && parts.length > 1) return null;
@@ -438,7 +444,7 @@ const STATS_SAMPLES = 256;
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,
 			giftAll: giftAll, giftBot: giftBot, giftHuman: giftHuman,
 			auction: auction, fog: fog, atmos: atmos, obsDt: obsDt,
-			negativeBalance: negativeBalance, randomCommercial: randomCommercial,
+			negativeBalance: negativeBalance, randomCommercial: randomCommercial, freeFly: freeFly,
 			shots: shots, end: end, length: length };
 	}
 
@@ -722,7 +728,7 @@ const STATS_SAMPLES = 256;
 		LEG_NONE, LEG_LOAD, LEG_DELIVER, LEG_MEDICS, LEG_PATIENTS, LEG_CREDIT, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
 		SALT_TASK, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD, CAPITAL_VISIT_PAY,
 		CAPITAL_REFUND, OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, specialPlanetsOn, releaseEnergy, clearTask, price, canPay,
-		draw01, round2, pay, ruleIsCareer, freeFlyOn
+		draw01, round2, pay, ruleIsCareer, freeFlyOn, setFreeFly, setSpecialPlanets
 	};
 
 	let attached = 0;

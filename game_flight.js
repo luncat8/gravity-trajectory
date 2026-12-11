@@ -20,7 +20,7 @@
 		padOwner, setCommercial, launchFee, fragileBreaks, returnLandingVisits, returnLandingVisit,
 		sportStateOf, settleSport, sportGunStep, refreshMedicSlot, loadMedics, finishContract,
 		dropContract, refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip,
-		checkEnded, liquidateCareer, SPORT_MAXDIST
+		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
@@ -269,6 +269,9 @@ function careerAdvanceShip(career, steps, flightStep) {
 				careerWearAt(career, sim.cargo.x, sim.cargo.y));
 		}
 		if (burned) return starBurn(career, sim);
+		/* a practice run has no end state: a flight that landed nowhere brings
+		 * the hull home instead of stranding the company (0.8.22 §3.2) */
+		if (!landed && freeFlyOn()) return practiceReturn(career, sim);
 		/* the one max-distance attempt ended with this flight, win or not */
 		career.sportShot = false;
 	career.at = landed ? sim.endBody : -1;
@@ -312,12 +315,30 @@ function careerAdvanceShip(career, steps, flightStep) {
 		career.stranded = true;
 		returnLandingVisits.delete(career);
 		if (career.fleetShip) return CAREER_OPEN;
+		career.burnBody = sim.endBody;
+		/* the practice hull is not lost: a practice run has no end state at
+		 * all (0.8.22 §3.2), so the hull comes home and the practice goes on */
+		if (freeFlyOn()) return practiceReturn(career, sim);
 		setShipCondition(career, 0);
 		/* a closed company has no one left to read the map */
 		career.satellite = null;
-		career.burnBody = sim.endBody;
 		career.ended = CAREER_STAR_BURN;
 		return career.ended;
+	}
+
+	/* The practice hull comes home (0.8.22 §3.2): a practice run never ends,
+	 * so a lost flight is not the end of it. The hull returns to the home
+	 * planet, sound and refuelled, and the practice carries on. */
+	function practiceReturn(career, sim) {
+		career.flying = false;
+		career.sportShot = false;
+		setCommercial(career, -1);
+		career.ship.cargoTons = 0;
+		refitShip(career);
+		setShipCondition(career, 1);
+		career.ship.fuelKg = career.ship.tank.fuelCap;
+		placeShip(career, sim, career.hq);
+		return CAREER_OPEN;
 	}
 
 	/* Evacuation is a paid, clock-driven ride, not a flight or an instant placeShip.

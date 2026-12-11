@@ -106,6 +106,7 @@ const SETTINGS_DEFS = {
 	harvestTick: boolField('gravity.ht', false),
 	negativeBalance: boolField('gravity.negativeBalance', false),
 	randomCommercial: boolField('gravity.randomCommercial', false),
+	freeFly: boolField('gravity.freeFly', false),
 	fleet: boolField('gravity.fleet', true),
 	explorerRoster: boolField('gravity.explorerRoster', false),
 	auction: boolField('gravity.auction', false),
@@ -160,7 +161,7 @@ const GAMEPLAY_KEYS = [
 	'mode', 'periodic', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
-	'harvestTick', 'negativeBalance', 'randomCommercial', 'fleet', 'explorerRoster',
+	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly', 'fleet', 'explorerRoster',
 	'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
@@ -169,7 +170,7 @@ const GAMEPLAY_KEYS = [
 const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
-	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'af', 'er', 'au', 'fg', 'at', 'od',
+	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
 	'fft', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
@@ -182,7 +183,7 @@ const PRESETS = [
 	{ id: 'career-space', label: 'career · space start', values: { mode: RULE_CAREER, startMode: GravityGame.START_SPACE } },
 	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
 	{ id: 'career-gifts', label: 'career · starter gifts', values: { mode: RULE_CAREER, giftAll: 10 } },
-	{ id: 'career-freefly', label: 'career · free-fly practice', values: { mode: RULE_CAREER, negativeBalance: true, randomCommercial: true, bot: BOT_OFF } },
+	{ id: 'career-freefly', label: 'career · free-fly practice', values: { mode: RULE_CAREER, freeFly: true, negativeBalance: true, randomCommercial: true, bot: BOT_OFF, players: 1 } },
 	{ id: 'career-hard', label: 'career · hard · entrenched', values: { mode: RULE_CAREER, bot: BOT_HARD, permanentCorruption: true, spaceWearScale: 1.5 } },
 	{ id: 'career-casual', label: 'career · relaxed', values: { mode: RULE_CAREER, bot: BOT_EASY, spaceWearScale: 0.5, padScale: 1.5, payScale: 1.5, giftHuman: 8 } },
 	{ id: 'career-crowded', label: 'career · 6 companies', values: { mode: RULE_CAREER, universe: 24, players: 6 } },
@@ -355,6 +356,7 @@ function presetMatchesLive(preset) {
 		Boolean(harvestTick) === want.harvestTick &&
 		GravityGame.negativeBalanceLaunchOn() === want.negativeBalance &&
 		GravityGame.randomCommercialOn() === want.randomCommercial &&
+		Boolean(game.freeFly) === want.freeFly &&
 		fleetOn === want.fleet &&
 		rosterOn === wantRoster &&
 		auctionOn === wantAuction &&
@@ -454,6 +456,9 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('nb');
 	if (game.on && careerRule() && GravityGame.randomCommercialOn()) params.set('rc', '1');
 	else params.delete('rc');
+	/* the practice profile rides the link too: `ff=1` */
+	if (game.on && careerRule() && game.freeFly) params.set('ff', '1');
+	else params.delete('ff');
 	const rosterCustom = Boolean(expExplorerEl && expExplorerEl.checked);
 	if (game.on && game.rule === RULE_CAREER && rosterCustom) params.set('er', '1');
 	else params.delete('er');
@@ -548,6 +553,9 @@ function applyGameplaySettings(values, options = {}) {
 		if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
 		GravityGame.setRandomCommercial(Boolean(target.randomCommercial));
 		if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
+		/* the practice profile: a career profile, so it only rides a career */
+		game.freeFly = GravityGame.ruleIsCareer(target.mode) && Boolean(target.freeFly);
+		GravityGame.setFreeFly(game.freeFly);
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
