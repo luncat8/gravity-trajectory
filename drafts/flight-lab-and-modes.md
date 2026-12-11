@@ -171,6 +171,28 @@ farthest), placed immediately after `../archive/0.8.0-plan-periodic-fft.md` (`48
 one screen). The KSP planner and the relaunch variant stay deferred; career
 `SPORT_MAXDIST` plugs into `../archive/0.7.41-plan-sport-competitions.md` (shipped, rival placement `sportGunStep`).
 
+### game mode: free-fly sandbox
+
+→ **plan** · `../0.8.22-plan-free-fly-mode.md` — a new `freefly` rule: no
+corruption/quest/career, no fair start, a seeded random field on either the
+classic `1600×1000` map or the periodic FFT torus, an optional pre-calculated
+gravity grid (`&pg=1`), one ship fitted from the ordinary `IMP-x`/`FT-x` rows,
+a live panel for atmosphere radius/density/friction, engine power, tank
+capacity and gas-world count, drag-anywhere impulse while flying, space =
+pause, the predicted trajectory always drawn, a star field, and an HUD that
+reads speed, fuel and the local gas density. It is the interactive proof of the
+`0.8.22` atmosphere law and the base for the fog prototype below.
+
+### fog modes: a partly known map
+
+→ **plan** · `../0.8.22-plan-fog-modes.md` — two free-fly test modes that differ
+in what the *predictor* may read. Object fog: hidden bodies do not exist for the
+trace (the career's `fogPredSim` shape). Mask fog: the trace reads a
+pre-calculated gravity field with the hidden cells skipped, cleared by a round
+brush around planets, the ship and a satellite. The live flight keeps the true
+field, so the preview is wrong on purpose — the plan ships the measurement (a
+divergence readout, a ghost trail, an A/B switch) rather than a career verdict.
+
 ## 1.3 the seed, the roster, the map ← `archive/draft.txt`
 
 ### url parameters to run specific game mode to fast start visual test

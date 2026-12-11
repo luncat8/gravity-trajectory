@@ -196,7 +196,6 @@ Terms defined only in design documents; nothing below is implemented.
 - **fuel collector (FC-1, gas atmosphere)** — heavy endgame ship equipment (10 t, 24 cr) that scoops tank fuel while the ship flies inside a gas world's atmosphere disc and **descends** (closing on the planet; ascending switches it off) — so a launch cannot refuel itself and an IMP can climb out after a fill; the same disc brakes every body inside it by the local gas density (`ATMOS_DRAG` × Σd, 1 at the core → 0 at the edge, ×`ATMOS_SCOOP_DRAG_MUL` while scooping, clamped never to reverse), on by default in `careerAdv` (`&at=` / `atmosAdv`) · `FUEL_COLLECT_KG_PER_SEC` 14 kg/s × density ≈ 7 kg (20 % of an FT-1) per graze, 40 kg (a whole FT-1) per deep dive · `gravity_sim.js` `atmosphereDensity`/`scoopFuel`/`routeFuelKg`, `game_market.js` `atmosphereRadii`, `orbit_tech.js` `FUEL_COLLECTOR` · `code` · `drafts/fuel-collector.md` · `0.8.21-plan-explorer-career.md` §5
 
 - **gas amount / atmosphere edge** — the seeded 0…1 share (`ExplorerRoster.gasAmount`) that sets a gas world's atmosphere radius to 0.35…1.0 × its mean port-orbit disc (`GAS_RADIUS_MIN`/`GAS_RADIUS_SPAN`), never inside its core; a thin sky needs a close pass, a giant reaches the drawn orbit · `game_market.js` `gasAtmosphereRadius` · `code` · `drafts/fuel-collector.md`
-
 - **friction scale** — the experimental `ATMOS_DRAG` multiplier (×0…×4, default ×1, 0 = no friction but a collector still scoops) written by the settings slider and by free-fly mode · `&`-less localStorage `gravity.atmosDrag` · `gui_view.js` `atmosDrag`, `gravity_sim.js` `setCollector` · `code`
 - **ship battery** — a ship battery at 10× less capacity than a pad battery, with solar and transfer variants · `drafts/new/battery-on-ship.md` · `draft`
 - **scout (SAT-1, OBS-0.5)** — a single-use observation satellite: bought and launched in one act from the rail the ship stands on (`2.00` cr + a mass-priced fee, `1.0 t` = 0.1 × dry mass, `0.2×` hull, `OBS-0.5` half-power half-reach device), it reveals the fog along its whole path and its impact circle, claims no pad, flies on the world clock as its own `GravitySim`, and is consumed by any flight end; one aloft at a time, never saved (`CAREER_SKIP`), earns 0 cr (measured ≤ 0.15 cr would-be income per launch, `experiments/logs/0.8.21-explorer-balance.txt`) · on by default with OBS-dt · `orbit_tech.js` `SATELLITE`/`SAT_OBS`/`satelliteShip`, `game_career.js` `satelliteRefusal`/`launchSatellite`/`stepSatellites`, `gui_draw_econ.js` `drawCareerSatellite` · `code` · `drafts/observation-satellite.md` · `0.8.21-plan-explorer-career.md` §7
@@ -211,6 +210,10 @@ Terms defined only in design documents; nothing below is implemented.
 - **max-visits competition** — a sport variation scored by visited systems · `drafts/rivals-sport-competitions.md` §5.2 · `draft`
 - **antigravity-landing competition** — a sport variation requiring a landing on a negative-gravity planet · `drafts/rivals-sport-competitions.md` §5.2 · `draft`
 - **Capital-only start** — a career start with every company at the Capital · `drafts/rivals-sport-competitions.md` §5.2 · `draft`
+- **free-fly (sandbox mode)** — planned `freefly` rule: no career, one ship, a seeded random field on the classic map or the periodic torus, optional precalc grid, live atmosphere/IMP/FT sliders, drag-anywhere impulse, pause, always-drawn predicted path, stars, and a gas-density HUD · `gravity_game.js` `RULE_FREEFLY` (planned) · `draft` · `0.8.22-plan-free-fly-mode.md`
+
+- **fog modes (object fog, mask fog)** — planned free-fly test toggles that differ in what the *predictor* reads: object fog drops hidden bodies from the trace field; mask fog skips masked cells of a pre-calculated gravity grid (round-brush reveal around planets, ship, satellite) · live flight keeps the true field, so the preview is wrong on purpose · `draft` · `0.8.22-plan-fog-modes.md`
+
 - **start splash** — the storyline splash shown while seats and precalc grids prepare · `drafts/start-splash.md` → `0.8.19-plan-start-splash.md` · `planned`
 - **skin** — visual panel skins, prototyped under `prototype/` · `drafts/skin.md` · `draft`
 
@@ -227,3 +230,4 @@ Terms defined only in design documents; nothing below is implemented.
 ### overlapping meaning
 
 - **heavy planet** — code and copy use “heavy” for three things: the EMC-1 flight class, the g ≥ 2 potential/debris threshold (`gravity_field.js` `HEAVY_G`, `game_debris.js` `HEAVY_G`), and the `market.heavy` empty-world flag. Use **heavy class**, **painted heavy** and **heavy-marked planet** until the names are separated in code and UI.
+
