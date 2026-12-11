@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game mode selector — prototype</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; color: #111; margin: 24px auto; max-width: 1020px; padding: 0 12px; }
+  h2 { margin: 0 0 14px; }
+  fieldset { border: 1px solid #999; margin: 0 0 10px; padding: 8px 10px 6px; }
+  fieldset legend { font-weight: bold; padding: 0 4px; }
+  fieldset label { display: inline-block; margin: 2px 18px 2px 0; }
+  table { border-collapse: collapse; }
+  caption { text-align: left; font-weight: bold; padding: 6px 2px; }
+  th, td { border: 1px solid #bbb; padding: 4px 9px; text-align: left; vertical-align: top; }
+  thead th { background: #eee; white-space: nowrap; }
+  thead th[data-select] { cursor: pointer; }
+  thead th[data-select]:hover { text-decoration: underline; }
+  tbody th { background: #f6f6f6; white-space: nowrap; }
+  td[data-param] { cursor: pointer; white-space: nowrap; }
+  td[data-param]:hover { background: #f2f2c6; }
+  .inh { color: #999; font-style: italic; }
+  .sel { background: #e2ecfa; }
+  small.sub { color: #777; font-weight: normal; }
+  p.legend { color: #555; font-size: 12px; margin: 8px 0 0; }
+  #actions { margin: 14px 0 0; }
+  #status { margin-top: 10px; color: #333; min-height: 18px; }
+  #tableBox { overflow-x: auto; }
+</style>
+</head>
+<body>
+  <h2>Game mode selector — prototype</h2>
+
+  <!-- radio selector: modes first, presets after -->
+  <fieldset id="modesBox"><legend>Game modes</legend></fieldset>
+  <fieldset id="presetsBox"><legend>Presets</legend></fieldset>
+
+  <!-- compare button near the radio buttons -->
+  <button id="btnCompare" type="button">Compare features</button>
+
+  <div id="compareWrap" hidden>
+    <div id="tableBox"></div>
+    <p class="legend">
+      Plain dark values are <b>set</b> by that mode / preset.
+      <span class="inh">· gray italic</span> values are <b>inherited</b> from the preset's base mode
+      (the preset does not set them — e.g. "Sprint" sets only the time limit).
+      Mode columns are base definitions, so nothing is inherited there.
+      Click a column name to select it. Click any value to change it:
+      on/off toggles, option values cycle, numbers ask for input.
+    </p>
+  </div>
+
+  <p id="actions">
+    <button id="btnPlay" type="button">Play</button>
+    <button id="btnCopy" type="button">Copy values as new preset</button>
+  </p>
+  <div id="status"></div>
+
+<script>
+'use strict';
+
+// ---------- feature definitions ----------
+const PARAMS = [
+  { key: 'respawn',      label: 'Respawn',         type: 'bool' },
+  { key: 'friendlyFire', label: 'Friendly fire',   type: 'bool' },
+  { key: 'difficulty',   label: 'Difficulty',      type: 'enum', options: ['easy', 'normal', 'hard'] },
+  { key: 'timeLimit',    label: 'Time limit (min)', type: 'number' },
+  { key: 'scoreLimit',   label: 'Score limit',     type: 'number' },
+  { key: 'powerups',     label: 'Powerups',        type: 'enum', options: ['off', 'rare', 'normal', 'frequent'] },
+  { key: 'lives',        label: 'Lives',           type: 'number' }
+];
+
+// ---------- game modes (base definitions) ----------
+const MODES = [
+  { id: 'classic', name: 'Classic', goal: 'Standard balanced match for all skill levels.',
+    params: { respawn: true, friendlyFire: false, difficulty: 'normal', timeLimit: 15, scoreLimit: 50, powerups: 'normal', lives: 3 } },
+  { id: 'arcade', name: 'Arcade', goal: 'Fast score attack - short, frantic rounds.',
+    params: { respawn: true, friendlyFire: false, difficulty: 'easy', timeLimit: 5, scoreLimit: 25, powerups: 'frequent', lives: 1 } },
+  { id: 'hardcore', name: 'Hardcore', goal: 'High stakes - one life, real damage, no hand-holding.',
+    params: { respawn: false, friendlyFire: true, difficulty: 'hard', timeLimit: 20, scoreLimit: 75, powerups: 'rare', lives: 1 } },
+  { id: 'sandbox', name: 'Sandbox', goal: 'Free building and experimentation, no pressure.',
+    params: { respawn: true, friendlyFire: false, difficulty: 'easy', timeLimit: 0, scoreLimit: 0, powerups: 'off', lives: 99 } }
+];
+
+// ---------- presets (override only some params, inherit the rest from base) ----------
+let PRESETS = [
+  { id: 'sprint', name: 'Sprint', base: 'classic',
+    goal: null,                                        // goal inherited from Classic
+    overrides: { timeLimit: 5 } },                     // sets ONLY 1 param, rest inherited
+  { id: 'turbo', name: 'Turbo Arcade', base: 'arcade',
+    goal: 'Quick blast - three-minute speed rounds.',
+    overrides: { timeLimit: 3, scoreLimit: 15, lives: 2 } },
+  { id: 'duel', name: 'Duel Practice', base: 'hardcore',
+    goal: '1v1 warm-up with respawns and no powerups.',
+    overrides: { respawn: true, powerups: 'off' } }
+];
+
+let selected = 'classic';   // id of the selected mode or preset
+let presetSeq = 0;          // counter for default new-preset names
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const modeById = id => MODES.find(m => m.id === id);
+const colById = id => modeById(id) || PRESETS.find(p => p.id === id);
+const isPreset = c => PRESETS.includes(c);
+const baseOf = c => modeById(isPreset(c) ? c.base : c.id);
+const effective = c => Object.assign({}, baseOf(c).params, isPreset(c) ? c.overrides : {});
+const fmt = (v, p) => p.type === 'bool' ? (v ? 'on' : 'off') : String(v);
+const setStatus = s => { $('#status').textContent = s; };
+
+// ---------- rendering ----------
+function renderRadios() {
+  $('#modesBox').innerHTML = MODES.map(m =>
+    '<label><input type="radio" name="gamesel" value="' + m.id + '"' + (m.id === selected ? ' checked' : '') +
+    '> ' + esc(m.name) + '</label>').join('');
+  $('#presetsBox').innerHTML = PRESETS.map(p =>
+    '<label><input type="radio" name="gamesel" value="' + p.id + '"' + (p.id === selected ? ' checked' : '') +
+    '> ' + esc(p.name) + ' <small class="sub">(on ' + esc(modeById(p.base).name) + ')</small></label>').join('');
+}
+
+function syncRadios() {
+  document.querySelectorAll('input[name=gamesel]').forEach(r => { r.checked = (r.value === selected); });
+}
+
+function renderTable() {
+  const cols = MODES.concat(PRESETS);   // modes first, presets after
+
+  const head1 =
+    '<tr>' +
+      '<th rowspan="2">Feature</th>' +
+      (MODES.length ? '<th colspan="' + MODES.length + '">Game modes</th>' : '') +
+      (PRESETS.length ? '<th colspan="' + PRESETS.length + '">Presets</th>' : '') +
+    '</tr>';
+
+  const head2 = '<tr>' + cols.map(c => {
+    const sub = isPreset(c) ? ' <small class="sub">(on ' + esc(modeById(c.base).name) + ')</small>' : '';
+    return '<th data-select="' + c.id + '" title="Select this column"' +
+           (c.id === selected ? ' class="sel"' : '') + '>' + esc(c.name) + sub + '</th>';
+  }).join('') + '</tr>';
+
+  const goalRow = '<tr><th>Goal</th>' + cols.map(c => {
+    const own = !isPreset(c) || c.goal;                 // modes always own their goal
+    const txt = own ? c.goal : baseOf(c).goal;
+    return '<td class="' + (own ? '' : 'inh') + (c.id === selected ? ' sel' : '') + '">' +
+           (own ? '' : '· ') + esc(txt) + '</td>';
+  }).join('') + '</tr>';
+
+  const paramRows = PARAMS.map(p => {
+    const tds = cols.map(c => {
+      const set = !isPreset(c) || (p.key in c.overrides);
+      const val = effective(c)[p.key];
+      const cls = (set ? '' : 'inh') + (c.id === selected ? ' sel' : '');
+      const title = set
+        ? 'Set by this ' + (isPreset(c) ? 'preset' : 'mode') + ' - click to change'
+        : 'Inherited from ' + baseOf(c).name + ' - click to change (it then becomes set by this preset)';
+      return '<td data-col="' + c.id + '" data-param="' + p.key + '" class="' + cls + '" title="' + title + '">' +
+             (set ? '' : '· ') + fmt(val, p) + '</td>';
+    }).join('');
+    return '<tr><th>' + esc(p.label) + '</th>' + tds + '</tr>';
+  }).join('');
+
+  const setCountRow = '<tr><th>Params set by this</th>' + cols.map(c => {
+    if (!isPreset(c)) return '<td>' + PARAMS.length + ' / ' + PARAMS.length + ' (base)</td>';
+    const n = PARAMS.filter(p => p.key in c.overrides).length;
+    return '<td>' + n + ' / ' + PARAMS.length + ' set</td>';
+  }).join('') + '</tr>';
+
+  $('#tableBox').innerHTML =
+    '<table>' +
+      '<caption>Game modes and presets — feature comparison</caption>' +
+      '<thead>' + head1 + head2 + '</thead>' +
+      '<tbody>' + goalRow + paramRows + setCountRow + '</tbody>' +
+    '</table>';
+}
+
+function updatePlayBtn() {
+  $('#btnPlay').textContent = 'Play — ' + colById(selected).name;
+}
+
+// ---------- interactions ----------
+function changeValue(colId, paramKey) {
+  const c = colById(colId);
+  const p = PARAMS.find(x => x.key === paramKey);
+  if (!c || !p) return;
+  const cur = effective(c)[paramKey];
+  let v;
+  if (p.type === 'bool') {
+    v = !cur;
+  } else if (p.type === 'enum') {
+    v = p.options[(p.options.indexOf(cur) + 1) % p.options.length];
+  } else {
+    const s = prompt('New value for "' + p.label + '" (current: ' + cur + '):', cur);
+    if (s === null || s.trim() === '') return;
+    v = Number(s);
+    if (!Number.isFinite(v)) { setStatus('Please enter a number for "' + p.label + '".'); return; }
+  }
+  if (isPreset(c)) c.overrides[paramKey] = v;   // clicking an inherited cell makes it set
+  else c.params[paramKey] = v;
+  renderTable();
+}
+
+document.addEventListener('change', e => {
+  if (e.target && e.target.name === 'gamesel') {
+    selected = e.target.value;
+    renderTable();
+    updatePlayBtn();
+  }
+});
+
+$('#tableBox').addEventListener('click', e => {
+  const th = e.target.closest('[data-select]');
+  if (th) {
+    selected = th.dataset.select;
+    syncRadios();
+    renderTable();
+    updatePlayBtn();
+    return;
+  }
+  const td = e.target.closest('td[data-param]');
+  if (td) changeValue(td.dataset.col, td.dataset.param);
+});
+
+$('#btnCompare').addEventListener('click', () => {
+  const w = $('#compareWrap');
+  w.hidden = !w.hidden;
+  $('#btnCompare').textContent = w.hidden ? 'Compare features' : 'Hide comparison';
+});
+
+$('#btnPlay').addEventListener('click', () => {
+  const c = colById(selected);
+  const eff = effective(c);
+  const src = isPreset(c) ? 'preset on ' + modeById(c.base).name : 'base mode';
+  setStatus('Playing: ' + c.name + ' (' + src + ') — ' +
+    PARAMS.map(p => p.label + ' ' + fmt(eff[p.key], p)).join(', '));
+});
+
+$('#btnCopy').addEventListener('click', () => {
+  const src = colById(selected);
+  presetSeq += 1;
+  const name = prompt('Name for the new preset:', 'My preset ' + presetSeq);
+  if (!name || !name.trim()) return;
+  const eff = effective(src);
+  const overrides = {};
+  PARAMS.forEach(p => { overrides[p.key] = eff[p.key]; });   // copy all effective values
+  const base = isPreset(src) ? src.base : src.id;
+  PRESETS.push({ id: 'user-' + Date.now(), name: name.trim(), base: base, goal: null, overrides: overrides });
+  selected = PRESETS[PRESETS.length - 1].id;
+  renderRadios();
+  renderTable();
+  updatePlayBtn();
+  setStatus('Created preset "' + name.trim() + '" on ' + modeById(base).name + ' — copied all ' +
+    PARAMS.length + ' values from "' + src.name + '", so every value shows as set (goal stays inherited). ' +
+    'It now appears in the preset list and as a new column.');
+});
+
+// ---------- init ----------
+renderRadios();
+renderTable();
+updatePlayBtn();
+setStatus('Select a mode or preset, then press Play. Click "Compare features" for the side-by-side table.');
+</script>
+</body>
+</html>

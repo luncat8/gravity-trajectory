@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Mode Selector — Prototype</title>
+<style>
+:root{
+  --bg:#0e1015;
+  --panel:#151922;
+  --panel-2:#1a1f2b;
+  --line:#242a38;
+  --line-2:#2e3547;
+  --text:#e7eaf2;
+  --muted:#8b93a8;
+  --dim:#59617a;
+  --accent:#5b8cff;
+  --accent-soft:rgba(91,140,255,.12);
+  --violet:#a78bfa;
+  --violet-soft:rgba(167,139,250,.12);
+  --ok:#3ecf8e;
+  --inherited:#79829b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1100px 560px at 85% -12%, #1c2231 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #171a2a 0%, transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+  overflow:hidden;
+}
+button{font:inherit;color:inherit}
+
+/* ---------- shell ---------- */
+.app{display:flex;flex-direction:column;height:100vh}
+.topbar{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 18px;
+  border-bottom:1px solid var(--line);
+  background:rgba(17,20,28,.82);
+  backdrop-filter:blur(8px);
+  flex:0 0 auto;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.2px}
+.brand .logo{
+  width:26px;height:26px;display:grid;place-items:center;border-radius:8px;
+  background:linear-gradient(140deg,var(--accent),var(--violet));
+  font-size:14px;
+}
+.brand small{color:var(--muted);font-weight:400;font-size:12px}
+.spacer{flex:1}
+
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:9px;
+  border:1px solid var(--line-2);
+  background:var(--panel-2);
+  cursor:pointer;
+  transition:.14s ease;
+  white-space:nowrap;
+}
+.btn:hover{background:#222839;border-color:#3b4359}
+.btn:active{transform:translateY(1px)}
+.btn.primary{
+  background:linear-gradient(140deg,#4d7cf5,#6a5cf0);
+  border-color:transparent;
+  box-shadow:0 6px 18px -8px rgba(91,140,255,.9);
+  font-weight:600;
+}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent}
+.btn.ghost:hover{background:var(--panel-2)}
+.btn.small{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn.on{border-color:var(--accent);color:#cfe0ff;background:var(--accent-soft)}
+
+/* ---------- layout ---------- */
+.layout{display:flex;flex:1;min-height:0}
+.sidebar{
+  width:312px;flex:0 0 312px;
+  border-right:1px solid var(--line);
+  padding:16px;
+  overflow:auto;
+  background:rgba(18,21,29,.5);
+}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.side-head h2{margin:0;font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.side-note{
+  margin:12px 2px 0;padding-left:2px;
+  font-size:11.5px;line-height:1.45;color:var(--dim);
+}
+.side-note b{color:var(--muted);font-weight:600}
+
+.main{flex:1;min-width:0;padding:16px;overflow:auto}
+
+/* ---------- mode radios ---------- */
+.mode-list{display:flex;flex-direction:column;gap:6px}
+.mode-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 11px;border-radius:10px;
+  border:1px solid transparent;
+  cursor:pointer;
+  transition:.13s ease;
+}
+.mode-item:hover{background:var(--panel-2)}
+.mode-item.is-active{
+  background:var(--accent-soft);
+  border-color:rgba(91,140,255,.45);
+}
+.mode-item input{
+  appearance:none;
+  width:16px;height:16px;flex:0 0 16px;margin-top:2px;
+  border-radius:50%;
+  border:1.5px solid #454e64;
+  background:#0e1119;
+  cursor:pointer;
+  transition:.13s ease;
+}
+.mode-item input:checked{
+  border-color:var(--accent);
+  box-shadow:inset 0 0 0 3.5px var(--accent);
+  background:#fff;
+}
+.mi-ico{font-size:15px;line-height:1.2;opacity:.85}
+.mi-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mi-name{font-weight:600;font-size:13.5px}
+.mi-desc{font-size:11.5px;color:var(--muted);line-height:1.35}
+
+/* ---------- info card ---------- */
+.info{
+  margin-top:16px;padding:13px 14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--panel);
+}
+.info-title{font-size:15px;font-weight:650;margin-bottom:7px}
+.info-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.tag{
+  font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;
+  padding:2px 7px;border-radius:20px;font-weight:600;
+}
+.tag.mode{background:var(--accent-soft);color:#a9c4ff}
+.tag.preset{background:var(--violet-soft);color:#c7b6ff}
+.tag.base{background:transparent;border:1px solid var(--line-2);color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500}
+.info-goal{
+  font-size:12.5px;color:#b9c1d4;line-height:1.45;
+  padding:9px 10px;border-radius:9px;
+  background:linear-gradient(90deg,rgba(255,255,255,.035),transparent);
+  border-left:2px solid var(--line-2);
+}
+.info-goal .dim{color:var(--dim)}
+.info-stats{margin-top:10px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.info-stats .arrow{color:var(--dim)}
+.info-stats .sep{color:var(--dim)}
+
+/* ---------- compare panel ---------- */
+.panel{
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--panel);
+  overflow:hidden;
+  box-shadow:0 24px 60px -40px #000;
+}
+.panel.collapsed{display:none}
+.table-wrap{overflow:auto;max-height:calc(100vh - 190px)}
+
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+caption{
+  caption-side:top;text-align:left;
+  padding:13px 16px 11px;
+  font-size:13px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#1a1f2b,#161a24);
+}
+caption b{font-weight:650;letter-spacing:.2px}
+.cap-sub{color:var(--muted);font-size:12px;margin-left:8px}
+
+col.c-feat{width:186px}
+col.c-data{width:148px}
+
+th,td{padding:0;text-align:center;vertical-align:middle}
+
+/* header rows */
+tr.row-groups th.grp{
+  font-size:11px;letter-spacing:1.1px;text-transform:uppercase;font-weight:700;
+  padding:7px 10px;
+  border-bottom:1px solid var(--line);
+}
+th.grp-mode{color:#a9c4ff;background:rgba(91,140,255,.07);border-left:1px solid var(--line)}
+th.grp-preset{color:#c7b6ff;background:rgba(167,139,250,.07);border-left:1px solid var(--line)}
+
+th.corner{
+  position:sticky;left:0;z-index:3;
+  background:#161a24;
+  text-align:left;
+  padding:8px 14px;
+  font-size:11px;letter-spacing:.8px;text-transform:uppercase;
+  color:var(--muted);font-weight:600;
+  border-right:1px solid var(--line-2);
+  border-bottom:1px solid var(--line);
+}
+
+th.colhead{
+  position:relative;
+  padding:9px 8px 8px;
+  border-left:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  cursor:pointer;
+  transition:background .13s ease;
+  user-select:none;
+}
+th.colhead:hover{background:#1e2431}
+th.colhead.sel{background:var(--accent-soft)}
+th.colhead.sel.preset{background:var(--violet-soft)}
+th.colhead.sel::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--violet));
+}
+.ch-name{display:block;font-size:13px;font-weight:650;letter-spacing:.15px}
+th.colhead.sel .ch-name{color:#fff}
+.ch-sub{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:3px;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.ch-tag{font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:700;padding:1px 5px;border-radius:10px}
+.ch-tag.mode{background:rgba(91,140,255,.16);color:#a9c4ff}
+.ch-tag.preset{background:rgba(167,139,250,.16);color:#c7b6ff}
+.ch-meta{color:var(--dim)}
+.ch-baseline{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:700;
+  color:#a9c4ff;background:rgba(91,140,255,.16);
+  padding:1px 6px;border-radius:10px;
+}
+.ch-baseline::before{content:"◉";font-size:8px}
+
+/* body rows */
+tbody th.rowhead{
+  position:sticky;left:0;z-index:2;
+  background:#161a24;
+  text-align:left;font-weight:500;font-size:12.5px;
+  padding:7px 14px;
+  color:#c2c9da;
+  border-right:1px solid var(--line-2);
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+tbody tr:hover th.rowhead{background:#1b2030}
+
+tr.row-base th.rowhead, tr.row-goal th.rowhead{
+  color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.8px;
+}
+
+td.base-cell{
+  padding:7px 8px;font-size:12px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);
+  color:var(--dim);
+}
+td.base-cell .chip{
+  display:inline-block;padding:1.5px 8px;border-radius:20px;
+  background:rgba(167,139,250,.13);color:#c7b6ff;font-size:11px;font-weight:600;
+}
+td.goal-cell{
+  padding:8px;font-size:11.5px;line-height:1.35;text-align:left;
+  border-left:1px solid var(--line);border-bottom:1px solid var(--line);
+  color:#aeb7ca;
+}
+td.goal-cell.inherited{color:var(--inherited);font-style:italic}
+
+tr.row-grouphead th{
+  text-align:left;
+  padding:6px 14px;
+  font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;
+  color:var(--dim);
+  background:#13161f;
+  border-bottom:1px solid var(--line);
+}
+
+td.cell{
+  position:relative;
+  padding:7px 8px;font-size:12.5px;
+  border-left:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  cursor:pointer;
+  transition:background .12s ease;
+  white-space:nowrap;
+}
+td.cell:hover{background:rgba(255,255,255,.035)}
+td.cell.sel{background:rgba(91,140,255,.07);box-shadow:inset 1px 0 0 rgba(91,140,255,.35),inset -1px 0 0 rgba(91,140,255,.35)}
+td.cell.sel:hover{background:rgba(91,140,255,.12)}
+td.cell.sel.editing{padding:3px}
+
+td.cell .val{font-variant-numeric:tabular-nums}
+td.cell.inherited .val{color:var(--inherited);font-style:italic}
+td.cell.inherited .arrow{color:#4d566d;font-size:11px;margin-right:4px;font-style:normal}
+
+td.cell .revert{
+  position:absolute;top:2px;right:2px;
+  width:15px;height:15px;line-height:13px;
+  border-radius:5px;border:none;
+  background:#2b3346;color:#9aa4bd;
+  font-size:10px;cursor:pointer;opacity:0;
+  transition:.12s ease;padding:0;
+}
+td.cell:hover .revert{opacity:1}
+td.cell .revert:hover{background:#4a3550;color:#ffb4c8}
+
+.cell-input{
+  width:100%;padding:3px 4px;border-radius:6px;
+  border:1px solid var(--accent);background:#0c1018;color:#fff;
+  font:inherit;font-size:12.5px;text-align:center;outline:none;
+}
+
+/* legend */
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  padding:10px 16px;border-top:1px solid var(--line);
+  background:#12151d;font-size:11.5px;color:var(--muted);
+}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.lg i{font-style:italic;color:var(--inherited)}
+.lg .arrow{color:#4d566d}
+.lg .base-dot{color:#8fb0ff;font-size:10px}
+.sw{width:9px;height:9px;border-radius:50%;display:inline-block}
+.sw.explicit{background:var(--ok)}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+  padding:11px 18px;border-radius:11px;
+  background:#1e2431;border:1px solid var(--line-2);
+  box-shadow:0 20px 50px -20px #000;
+  font-size:13px;opacity:0;pointer-events:none;
+  transition:.22s ease;max-width:min(720px,90vw);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.dim{color:var(--dim)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">⚔</span>
+      <span>Arena <small>— match setup</small></span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="copyBtn">⧉ Copy values as new preset</button>
+    <button class="btn primary" id="playBtn">▶ Play</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-head">
+        <h2>Game mode</h2>
+        <button class="btn ghost small on" id="compareBtn">▤ Compare features</button>
+      </div>
+      <div class="mode-list" id="modeList"></div>
+      <p class="side-note">
+        <b>◉ Baseline.</b> Presets inherit every value they don’t set from the
+        selected game mode. Switch modes and the grey values re-evaluate.
+      </p>
+      <div class="info" id="info"></div>
+    </aside>
+
+    <main class="main">
+      <section class="panel" id="comparePanel">
+        <div class="table-wrap">
+          <table id="cmpTable"></table>
+        </div>
+        <div class="legend">
+          <span class="lg"><span class="arrow">↳</span> <i>inherited</i> — not set by the preset, taken from the baseline mode</span>
+          <span class="lg"><span class="sw explicit"></span> set explicitly</span>
+          <span class="lg"><span class="base-dot">◉</span> baseline — the selected game mode</span>
+          <span class="lg">click a column / cell to select it · click again to edit</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   DATA
+   ============================================================ */
+const FEATURES = [
+  {group:'Match',  key:'winCondition', label:'Win condition', type:'select',
+     options:['Objectives','Score','Survive','Eliminate','No win']},
+  {group:'Match',  key:'rounds',       label:'Rounds to win', type:'number', min:1, max:9, step:1},
+  {group:'Match',  key:'roundTime',    label:'Round time',    type:'number', min:0, max:900, step:15, unit:'s', zeroLabel:'Unlimited'},
+
+  {group:'World',  key:'mapSize',      label:'Map size',      type:'select', options:['Small','Medium','Large','Huge']},
+  {group:'World',  key:'fog',          label:'Fog of war',    type:'bool'},
+  {group:'World',  key:'dayNight',     label:'Day / night cycle', type:'bool'},
+
+  {group:'Player', key:'gold',         label:'Starting gold', type:'number', min:0, max:5000, step:50},
+  {group:'Player', key:'unitCap',      label:'Unit cap',      type:'number', min:10, max:200, step:10},
+  {group:'Player', key:'healing',      label:'Regeneration',  type:'select', options:['Off','Slow','Fast']},
+  {group:'Player', key:'friendlyFire', label:'Friendly fire', type:'bool'},
+
+  {group:'AI',     key:'difficulty',   label:'AI difficulty', type:'select', options:['Easy','Normal','Hard','Brutal']},
+  {group:'AI',     key:'aiCount',      label:'AI opponents',  type:'number', min:0, max:7, step:1},
+];
+
+const MODES = [
+  {id:'campaign', name:'Campaign', icon:'🏰',
+   blurb:'Complete the scripted mission objectives.',
+   values:{winCondition:'Objectives', rounds:1, roundTime:0, mapSize:'Medium', fog:true, dayNight:true,
+           gold:500, unitCap:40, healing:'Slow', friendlyFire:false, difficulty:'Normal', aiCount:2}},
+
+  {id:'skirmish', name:'Skirmish', icon:'⚔️',
+   blurb:'Outscore your rivals before the timer runs out.',
+   values:{winCondition:'Score', rounds:3, roundTime:300, mapSize:'Medium', fog:true, dayNight:false,
+           gold:800, unitCap:60, healing:'Slow', friendlyFire:false, difficulty:'Normal', aiCount:3}},
+
+  {id:'survival', name:'Survival', icon:'💀',
+   blurb:'Hold out against endless waves — survive as long as you can.',
+   values:{winCondition:'Survive', rounds:1, roundTime:0, mapSize:'Small', fog:false, dayNight:true,
+           gold:300, unitCap:30, healing:'Fast', friendlyFire:false, difficulty:'Hard', aiCount:4}},
+
+  {id:'sandbox',  name:'Sandbox',  icon:'🧪',
+   blurb:'No win condition — build and experiment freely.',
+   values:{winCondition:'No win', rounds:1, roundTime:0, mapSize:'Huge', fog:false, dayNight:true,
+           gold:5000, unitCap:200, healing:'Fast', friendlyFire:true, difficulty:'Easy', aiCount:0}},
+];
+
+/* Presets are pure overlays: they only carry the values they actually change.
+   Everything else is inherited from the *currently selected* mode. */
+const PRESETS = [
+  {id:'blitz',    name:'Blitz',      overrides:{roundTime:120, gold:1500}},
+  {id:'hardcore', name:'Hardcore',   overrides:{healing:'Off', friendlyFire:true, difficulty:'Brutal', gold:100}},
+  {id:'zen',      name:'Zen Garden', overrides:{dayNight:false, aiCount:1}},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let baselineModeId = 'skirmish';                 // ◉ the selected game mode
+let focus = {type:'mode', id:'skirmish'};        // column being inspected / edited
+let uid = 0;
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const getMode   = id => MODES.find(m => m.id === id);
+const getPreset = id => PRESETS.find(p => p.id === id);
+
+function getCols(){
+  return [
+    ...MODES.map(m  => ({type:'mode',   id:m.id, name:m.name, mode:m})),
+    ...PRESETS.map(p=> ({type:'preset', id:p.id, name:p.name, preset:p})),
+  ];
+}
+const findCol = (type,id) => getCols().find(c => c.type === type && c.id === id);
+
+/* preset value = explicit override, otherwise inherited from the baseline mode */
+function resolve(col, key){
+  if (col.type === 'mode') return {value: col.mode.values[key], inherited:false};
+  if (Object.prototype.hasOwnProperty.call(col.preset.overrides, key))
+    return {value: col.preset.overrides[key], inherited:false};
+  return {value: getMode(baselineModeId).values[key], inherited:true};
+}
+
+function fmt(f, v){
+  if (f.type === 'bool')   return v ? 'On' : 'Off';
+  if (f.type === 'number') return (f.zeroLabel && v === 0) ? f.zeroLabel : v + (f.unit || '');
+  return v;
+}
+
+/* ============================================================
+   RENDER — mode radios
+   ============================================================ */
+function renderModes(){
+  $('#modeList').innerHTML = MODES.map(m => `
+    <label class="mode-item ${baselineModeId === m.id ? 'is-active' : ''}" data-mode="${m.id}">
+      <input type="radio" name="mode" ${baselineModeId === m.id ? 'checked' : ''}>
+      <span class="mi-ico">${m.icon}</span>
+      <span class="mi-body">
+        <span class="mi-name">${esc(m.name)}</span>
+        <span class="mi-desc">${esc(m.blurb)}</span>
+      </span>
+    </label>`).join('');
+}
+
+/* ============================================================
+   RENDER — comparison table
+   ============================================================ */
+function renderTable(){
+  const cols   = getCols();
+  const base   = getMode(baselineModeId);
+  const sel    = focus;
+  const mCount = MODES.length;
+  const pCount = PRESETS.length;
+
+  let h = '';
+  h += `<caption><b>Game modes &amp; presets</b>
+          <span class="cap-sub">presets inherit from the selected mode — switch modes to re-evaluate grey values</span>
+        </caption>`;
+  h += `<colgroup><col class="c-feat">${cols.map(() => '<col class="c-data">').join('')}</colgroup>`;
+
+  /* ---------- head ---------- */
+  h += `<thead>`;
+  h += `<tr class="row-groups"><th class="corner"></th>`;
+  h += `<th colspan="${mCount}" class="grp grp-mode">Game modes</th>`;
+  h += `<th colspan="${pCount}" class="grp grp-preset">Presets</th>`;
+  h += `</tr>`;
+
+  h += `<tr class="row-cols"><th class="corner">Feature</th>`;
+  cols.forEach(c => {
+    const isSel = sel.type === c.type && sel.id === c.id;
+    let sub;
+    if (c.type === 'mode'){
+      sub = (c.id === baselineModeId)
+        ? `<span class="ch-baseline">baseline</span>`
+        : `<span class="ch-tag mode">mode</span>`;
+    } else {
+      const n = Object.keys(c.preset.overrides).length;
+      sub = `<span class="ch-tag preset">preset</span>
+             <span class="ch-meta">${n} set · ↳${FEATURES.length - n}</span>`;
+    }
+    h += `<th class="colhead ${c.type} ${isSel ? 'sel' : ''}"
+             data-coltype="${c.type}" data-colid="${c.id}"
+             title="${c.type === 'mode' ? 'Click to make this mode the baseline' : 'Click to focus this preset'}">
+            <span class="ch-name">${esc(c.name)}</span>
+            <span class="ch-sub">${sub}</span>
+          </th>`;
+  });
+  h += `</tr></thead><tbody>`;
+
+  /* ---------- "based on" row (dynamic) ---------- */
+  h += `<tr class="row-base"><th class="rowhead">Based on</th>`;
+  cols.forEach(c => {
+    if (c.type === 'mode'){
+      h += `<td class="base-cell"><span class="dim">— full definition</span></td>`;
+    } else {
+      h += `<td class="base-cell" title="Inherits all unset values from the selected mode">
+              <span class="chip">${esc(base.name)}</span>
+            </td>`;
+    }
+  });
+  h += `</tr>`;
+
+  /* ---------- goal row (dynamic for presets) ---------- */
+  h += `<tr class="row-goal"><th class="rowhead">🎯 Goal</th>`;
+  cols.forEach(c => {
+    if (c.type === 'mode'){
+      h += `<td class="goal-cell">${esc(c.mode.blurb)}</td>`;
+    } else {
+      h += `<td class="goal-cell inherited"><span class="arrow">↳</span>${esc(base.blurb)}</td>`;
+    }
+  });
+  h += `</tr>`;
+
+  /* ---------- feature rows ---------- */
+  let group = null;
+  FEATURES.forEach(f => {
+    if (f.group !== group){
+      group = f.group;
+      h += `<tr class="row-grouphead"><th colspan="${cols.length + 1}">${esc(group)}</th></tr>`;
+    }
+    h += `<tr><th class="rowhead">${esc(f.label)}</th>`;
+    cols.forEach(c => h += renderCell(f, c, sel));
+    h += `</tr>`;
+  });
+
+  h += `</tbody>`;
+  $('#cmpTable').innerHTML = h;
+}
+
+function renderCell(f, c, sel){
+  const r = resolve(c, f.key);
+  const isSel = sel.type === c.type && sel.id === c.id;
+
+  const cls = ['cell'];
+  if (r.inherited) cls.push('inherited');
+  if (isSel) cls.push('sel');
+
+  const baseName = getMode(baselineModeId).name;
+  const title = r.inherited
+    ? `Inherited from ${baseName} — this preset does not set it`
+    : (c.type === 'preset' ? 'Set explicitly by this preset' : 'Set by this game mode');
+
+  let inner = '';
+  if (r.inherited) inner += `<span class="arrow">↳</span>`;
+  inner += `<span class="val">${esc(fmt(f, r.value))}</span>`;
+  if (c.type === 'preset' && !r.inherited)
+    inner += `<button class="revert" title="Revert to inherited value">✕</button>`;
+
+  return `<td class="${cls.join(' ')}"
+              data-coltype="${c.type}" data-colid="${c.id}" data-key="${f.key}"
+              title="${esc(title)}">${inner}</td>`;
+}
+
+/* ============================================================
+   RENDER — info card + buttons
+   ============================================================ */
+function renderInfo(){
+  const c = findCol(focus.type, focus.id);
+  const base = getMode(baselineModeId);
+
+  let h = `<div class="info-title">${esc(c.name)}</div>`;
+
+  if (c.type === 'mode'){
+    h += `<div class="info-tags">
+            <span class="tag mode">game mode</span>
+            ${c.id === baselineModeId ? `<span class="tag base">◉ baseline</span>` : ''}
+          </div>`;
+    h += `<div class="info-goal">🎯 ${esc(c.mode.blurb)}</div>`;
+    h += `<div class="info-stats">Defines all ${FEATURES.length} features</div>`;
+  } else {
+    const set = Object.keys(c.preset.overrides).length;
+    h += `<div class="info-tags">
+            <span class="tag preset">preset</span>
+            <span class="tag base">on ${esc(base.name)}</span>
+          </div>`;
+    h += `<div class="info-goal">🎯 ${esc(base.blurb)}
+            <span class="dim">(from ${esc(base.name)})</span></div>`;
+    h += `<div class="info-stats">
+            <span class="sw explicit"></span>${set} set
+            <span class="sep">·</span>
+            <span class="arrow">↳</span>${FEATURES.length - set} inherited
+          </div>`;
+  }
+  $('#info').innerHTML = h;
+}
+
+function renderButtons(){
+  const c = findCol(focus.type, focus.id);
+  $('#playBtn').textContent = focus.type === 'mode'
+    ? `▶ Play ${c.name}`
+    : `▶ Play ${c.name} on ${getMode(baselineModeId).name}`;
+}
+
+function renderAll(){
+  renderModes();
+  renderTable();
+  renderInfo();
+  renderButtons();
+}
+
+/* ============================================================
+   MUTATION
+   ============================================================ */
+function commitValue(col, f, v){
+  if (col.type === 'mode'){
+    col.mode.values[f.key] = v;
+  } else {
+    const baseVal = getMode(baselineModeId).values[f.key];
+    if (v === baseVal){
+      const had = Object.prototype.hasOwnProperty.call(col.preset.overrides, f.key);
+      delete col.preset.overrides[f.key];           // matches baseline → inherited again
+      if (had) toast(`“${f.label}” matches ${getMode(baselineModeId).name} — shown as inherited again.`);
+    } else {
+      col.preset.overrides[f.key] = v;
+    }
+  }
+  renderAll();
+}
+
+function setBaseline(id){
+  baselineModeId = id;
+  focus = {type:'mode', id};
+  renderAll();            // ← grey inherited values re-evaluate here
+}
+
+/* ============================================================
+   INTERACTION
+   ============================================================ */
+/* mode radios */
+$('#modeList').addEventListener('click', e => {
+  const item = e.target.closest('.mode-item');
+  if (!item) return;
+  setBaseline(item.dataset.mode);
+});
+
+/* compare toggle */
+$('#compareBtn').addEventListener('click', () => {
+  const panel = $('#comparePanel');
+  panel.classList.toggle('collapsed');
+  $('#compareBtn').classList.toggle('on', !panel.classList.contains('collapsed'));
+});
+
+/* table: select column / edit cell */
+$('#cmpTable').addEventListener('click', e => {
+  /* revert an override */
+  const rev = e.target.closest('.revert');
+  if (rev){
+    e.stopPropagation();
+    const td = rev.closest('td');
+    const c  = findCol(td.dataset.coltype, td.dataset.colid);
+    delete c.preset.overrides[td.dataset.key];
+    renderAll();
+    return;
+  }
+
+  /* column header */
+  const th = e.target.closest('th.colhead');
+  if (th){
+    const t = th.dataset.coltype, id = th.dataset.colid;
+    if (t === 'mode') setBaseline(id);              // mode header = baseline
+    else { focus = {type:'preset', id}; renderAll(); }
+    return;
+  }
+
+  /* cell */
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+  const c = findCol(td.dataset.coltype, td.dataset.colid);
+  const isFocus = focus.type === c.type && focus.id === c.id;
+
+  if (!isFocus){                                    // first click = select column
+    if (c.type === 'mode') setBaseline(c.id);
+    else { focus = {type:'preset', id:c.id}; renderAll(); }
+    return;
+  }
+  editCell(td, c);                                  // second click = edit value
+});
+
+function editCell(td, col){
+  const key = td.dataset.key;
+  const f   = FEATURES.find(x => x.key === key);
+  const cur = resolve(col, key).value;
+
+  if (f.type === 'bool'){ commitValue(col, f, !cur); return; }
+
+  if (f.type === 'select'){
+    const i = f.options.indexOf(cur);
+    commitValue(col, f, f.options[(i + 1) % f.options.length]);
+    return;
+  }
+
+  const inp = document.createElement('input');
+  inp.type = 'number';
+  inp.className = 'cell-input';
+  inp.value = cur;
+  if (f.min  != null) inp.min  = f.min;
+  if (f.max  != null) inp.max  = f.max;
+  if (f.step)         inp.step = f.step;
+
+  td.classList.add('editing');
+  td.innerHTML = '';
+  td.appendChild(inp);
+  inp.focus();
+  inp.select();
+
+  let done = false;
+  const finish = save => {
+    if (done) return;
+    done = true;
+    if (!save){ renderAll(); return; }
+    let v = Number(inp.value);
+    if (isNaN(v)) v = cur;
+    if (f.min != null) v = Math.max(f.min, v);
+    if (f.max != null) v = Math.min(f.max, v);
+    commitValue(col, f, v);
+  };
+  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
+    if (ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+  });
+}
+
+/* play */
+$('#playBtn').addEventListener('click', () => {
+  const c = findCol(focus.type, focus.id);
+  toast(focus.type === 'mode'
+    ? `▶ Launching match — ${c.name}`
+    : `▶ Launching match — ${c.name} on ${getMode(baselineModeId).name}`);
+});
+
+/* copy values as new preset (diffed against the baseline mode) */
+$('#copyBtn').addEventListener('click', () => {
+  const c    = findCol(focus.type, focus.id);
+  const base = getMode(baselineModeId);
+
+  const overrides = {};
+  FEATURES.forEach(f => {
+    const v = resolve(c, f.key).value;
+    if (v !== base.values[f.key]) overrides[f.key] = v;
+  });
+
+  const name = uniqueName(c.name + ' copy');
+  const id   = 'p' + (++uid) + '_' + Date.now();
+  PRESETS.push({id, name, overrides});
+  focus = {type:'preset', id};
+  renderAll();
+
+  const n = Object.keys(overrides).length;
+  toast(n === 0
+    ? `Created “${name}” — fully inherits ${base.name}. Pick a value to make it explicit.`
+    : `Created “${name}” — ${n} set, ${FEATURES.length - n} inherited from ${base.name}.`);
+});
+
+function uniqueName(base){
+  let n = base, i = 2;
+  while (PRESETS.some(p => p.name === n)) n = `${base} ${i++}`;
+  return n;
+}
+
+/* toast */
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+
+/* go */
+renderAll();
+</script>
+</body>
+</html>
