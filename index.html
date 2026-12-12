@@ -266,12 +266,6 @@
 			<label title="farthest path point on the long map, one impulse burn, land far"><input id="modeMaxdistImp" type="radio" name="playMode" value="maxdist-imp"> max distance · IMP · land far</label>
 		</div>
 		<button id="modeCompareBtn" class="miniBtn modeCompareBtn" type="button" aria-haspopup="dialog" aria-expanded="false">compare modes &amp; presets</button>
-		<div id="modeComparePanel" class="modeComparePanel" role="dialog" aria-modal="false" aria-labelledby="modeCompareTitle" hidden>
-			<div class="modeCompareHead"><div><h3 id="modeCompareTitle">Game modes &amp; presets</h3><p>Choose a column, compare its goals and settings, then play it or save its effective values as a new preset.</p></div><button id="modeCompareClose" class="miniBtn" type="button" aria-label="Close mode comparison">close</button></div>
-			<p id="modeCompareLegend" class="runHint">Gray ↳ values are inherited from your current settings. They update as you change settings; click a toggle cell to override it.</p>
-			<div id="modeCompareTables" class="modeCompareTables"></div>
-			<div class="modeCompareActions"><span id="modeCompareSelection" class="runHint" aria-live="polite">Select a mode or preset column.</span><button id="modeComparePlay" class="miniBtn primary" type="button" disabled>play</button><button id="modeCompareSave" class="miniBtn" type="button" disabled>copy values as new preset</button></div>
-		</div>
 		<div id="startRow" class="radioRow startRow" role="radiogroup" aria-label="start" hidden>
 			<label title="seat every company on its own HQ and plan the opening"><input id="startPlanet" type="radio" name="startMode" value="planet" checked> planet HQ</label>
 			<label title="no HQ: every company spawns in flight near the world centre"><input id="startSpace" type="radio" name="startMode" value="space"> space</label>
@@ -493,6 +487,13 @@
 
 	</div>
 </aside>
+
+<div id="modeComparePanel" class="modeComparePanel" role="dialog" aria-modal="false" aria-labelledby="modeCompareTitle" hidden>
+	<div class="modeCompareHead"><div><h3 id="modeCompareTitle">Game modes &amp; presets</h3><p>Choose a column, compare its goals and settings, then play it or save its effective values as a new preset.</p></div><button id="modeCompareClose" class="miniBtn" type="button" aria-label="Close mode comparison">close</button></div>
+	<p id="modeCompareLegend" class="runHint">Gray ↳ values are inherited from your current settings. They update as you change settings; click a toggle cell to override it.</p>
+	<div id="modeCompareTables" class="modeCompareTables"></div>
+	<div class="modeCompareActions"><span id="modeCompareSelection" class="runHint" aria-live="polite">Select a mode or preset column.</span><button id="modeComparePlay" class="miniBtn primary" type="button" disabled>play</button><button id="modeCompareSave" class="miniBtn" type="button" disabled>copy values as new preset</button></div>
+</div>
 
 <aside id="flightHud" class="panel" tabindex="0" aria-label="flight hud">
 	<div class="panelHead">

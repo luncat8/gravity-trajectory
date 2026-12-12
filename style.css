@@ -1743,11 +1743,14 @@ button.costly:disabled {
 .modeComparePanel {
 	position: fixed;
 	z-index: 120;
-	inset: 5vh 3vw auto;
-	max-height: 88vh;
+	inset: 3vh 2vw;
+	width: 96vw;
+	height: 94vh;
+	max-height: 94vh;
 	display: flex;
 	flex-direction: column;
-	padding: 12px;
+	overflow: hidden;
+	padding: 16px;
 	border: 1px solid rgba(126, 180, 230, 0.45);
 	border-radius: 12px;
 	background: rgba(5, 12, 23, 0.98);
@@ -1761,6 +1764,7 @@ button.costly:disabled {
 
 .modeCompareHead,
 .modeCompareActions {
+	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -1769,16 +1773,23 @@ button.costly:disabled {
 
 .modeCompareHead h3 {
 	margin: 0;
-	font-size: 15px;
+	font-size: 20px;
 }
 
 .modeCompareHead p {
-	margin: 3px 0 0;
+	margin: 4px 0 0;
 	color: var(--dim);
-	font-size: 11px;
+	font-size: 13px;
+}
+
+#modeCompareLegend {
+	flex: 0 0 auto;
+	margin: 8px 0;
+	font-size: 12px;
 }
 
 .modeCompareTables {
+	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;
 	margin: 4px 0 8px;
@@ -1788,24 +1799,26 @@ button.costly:disabled {
 .modeCompareTables h4 {
 	position: sticky;
 	left: 0;
-	margin: 10px 0 4px;
-	font-size: 12px;
+	margin: 12px 0 6px;
+	font-size: 15px;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	color: var(--accent);
 }
 
 .modeCompareTable {
+	width: max-content;
+	min-width: 100%;
 	border-collapse: separate;
-	border-spacing: 2px;
-	font-size: 10px;
+	border-spacing: 3px;
+	font-size: 12px;
 }
 
 .modeCompareTable th,
 .modeCompareTable td {
-	min-width: 92px;
-	max-width: 150px;
-	padding: 4px 6px;
+	min-width: 118px;
+	max-width: 190px;
+	padding: 7px 9px;
 	border: 1px solid rgba(126, 180, 230, 0.12);
 	background: rgba(18, 31, 48, 0.72);
 	text-align: left;
@@ -1817,7 +1830,7 @@ button.costly:disabled {
 	position: sticky;
 	left: 0;
 	z-index: 1;
-	min-width: 105px;
+	min-width: 132px;
 	background: #101b2a;
 	color: var(--dim);
 }
@@ -1835,10 +1848,10 @@ button.costly:disabled {
 
 .modeCompareTable .columnPick {
 	width: 100%;
-	min-height: 30px;
-	padding: 4px 6px;
-	border-radius: 5px;
-	font-size: 10px;
+	min-height: 40px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	font-size: 12px;
 	white-space: normal;
 }
 
@@ -1878,13 +1891,15 @@ button.costly:disabled {
 
 @media (max-width: 620px) {
 	.modeComparePanel {
-		inset: 2vh 2vw;
-		max-height: 96vh;
-		padding: 8px;
+		inset: 1vh 1vw;
+		width: 98vw;
+		height: 98vh;
+		max-height: 98vh;
+		padding: 10px;
 	}
 	.modeCompareTable th,
 	.modeCompareTable td {
-		min-width: 82px;
+		min-width: 104px;
 	}
 }
 
