@@ -23,7 +23,7 @@ Both originals were removed once their text was placed, and
 | 6 | `hud-input-and-help.md` | panels, drawers, controls, selections, landing gates, camera |
 | 7 | `sound-and-photos.md` | the music of flight, the postcards, the image prompts |
 | 8 | `bots-and-tools.md` | a bot that competes, the balance lab, test harnesses |
-| 9 | `map.md` · `prototype/space-weather.md` | periodic FFT gravity, space weather & visual prototypes · new notes, not from the split |
+| 9 | `map.md` · `prototype/space-weather.md` | periodic FFT gravity, space weather & visual prototypes · endless map proposal → `../0.8.25-plan-endless-map.md` (plan written; implementation open) · new notes, not from the split |
 | 10 | `colonization-found-land.md` | empty heavy planets without EMC (`13 → 16`) and single-use colonization equipment |
 | 11 | `lite-version.md` | lite profile (`?lite=1`): saved-map boot, quiet non-gameplay background, mute sound & photos |
 | 12 | `map-fair-start-modes.md` | the fair-start contract: composition rule, 75 % exit margin, background search, space & capital starts |

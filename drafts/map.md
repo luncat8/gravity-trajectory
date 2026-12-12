@@ -48,3 +48,5 @@ Do not pre-calculate gravity map (because it will be huge).
 far planets Store their mass in a sparse grid, or combine them, and apply gravity from each region as a single body.
 stable seed: When the player approaches, gravity precision increases, but the total mass of a region must stay the same at every level of detail. Example: at LOD L2, a distant region is one body of mass 123 units. At L4, the same region resolves into a few concentrations of 10–20 units each, whose sum is 123. At the top level, every planet is shown individually, and the sums still match the parent level.
 
+→ **planned** · `../0.8.25-plan-endless-map.md` specifies the chunked topology, seeded mass hierarchy, on-demand gravity LOD, persistence and acceptance tests; implementation remains open.
+
