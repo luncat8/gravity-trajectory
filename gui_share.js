@@ -50,6 +50,7 @@ function copyLink() {
 		player: game.player,
 		cheat: game.cheat,
 		periodic: game.periodic,
+		endless: game.endless,
 		precalc: cargoSim.precalc,
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale,
@@ -105,7 +106,7 @@ function botLogHeader(actors) {
 			' · pads ×' + padScale.toFixed(2) + ' · rot ×' + rotScale.toFixed(2) +
 			' · pay ×' + payScale.toFixed(2) : '') +
 		' · ' + (cargoSim.fieldStatic ? 'planets · static · lists on' : 'ports · moving · lists off') +
-		(periodicMode ? ' · fft' : '') +
+		(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : '')) +
 		(careerRule() && careerPaused ? ' · world clock paused' : '') +
 		' · checked bots: ' + (names.length ? names.join(', ') : 'none');
 }
@@ -208,7 +209,7 @@ function loadLink(hash = location.hash) {
 		}
 	loadingUrl = true;
 	clearMapField();
-	setPeriodicMode(Boolean(link.periodic), false);
+	setTopologyMode(link.endless ? 'endless' : (link.periodic ? 'fft' : 'normal'), false);
 	game.planetUniverse = 0;
 	game.playerCount = 0;
 	game.startMode = GravityGame.START_PLANET;
@@ -374,6 +375,10 @@ function loadSearchParams() {
 	if (!hasUrlGameHint(search)) return false;
 	const fftFlag = readUrlBool(params, 'fft', false);
 	if (fftFlag === null) return false;
+	const endlessFlag = readUrlBool(params, 'endless', false);
+	if (endlessFlag === null) return false;
+	const topoEndless = endlessFlag === true;
+	const topoFft = topoEndless ? false : (fftFlag === true);
 	const exp = GravityGame.EXPERIMENT;
 	const gsNum = readUrlScale(params, 'gs', exp.gravityMin, exp.gravityMax);
 	const fsNum = readUrlScale(params, 'fs', exp.forceMin, exp.forceMax);
@@ -425,9 +430,10 @@ function loadSearchParams() {
 	const rateNum = speedStr !== null ? Number(speedStr) : scene.trade.speed;
 	if (speedStr !== null && (!Number.isFinite(rateNum) || rateNum < 0.5 || rateNum > 12)) return false;
 	const sourceStr = params.get('src') || params.get('source');
-	const effectiveFft = fftFlag || (!params.has('fft') && (modeRule === RULE_CAREER_ADV ||
+	const effectiveFft = !topoEndless && (topoFft || (!params.has('fft') && !params.has('endless') && (modeRule === RULE_CAREER_ADV ||
 		(modeRule && RULES[modeRule] && RULES[modeRule].maxDist) ||
-		params.get('rule') === RULE_CAREER_ADV));
+		params.get('rule') === RULE_CAREER_ADV)));
+	const effectiveEndless = topoEndless;
 	const targetCap = effectiveFft ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (params.has('universe')) {
 		const uCount = Number(params.get('universe'));
@@ -437,10 +443,10 @@ function loadSearchParams() {
 	}
 	if (modeParam === PLAY_LAB || !shouldGame) {
 		const hadField = Boolean(PlanetGravity.armed());
-		const topologyChanged = periodicMode !== fftFlag;
+		const topologyChanged = periodicMode !== topoFft || endlessMode !== effectiveEndless;
 		loadingUrl = true;
 		clearMapField();
-		setPeriodicMode(fftFlag, false);
+		setTopologyMode(effectiveEndless ? 'endless' : (topoFft ? 'fft' : 'normal'), false);
 		if (!params.has('universe')) {
 			game.planetUniverse = 0;
 			initPlanetUniverse(planetUniverseDefault(PLAY_LAB));
@@ -503,8 +509,23 @@ function loadSearchParams() {
 	if (!ruleStr && modeRule) ruleStr = modeRule;
 	if (!ruleStr && hasCareerScale) ruleStr = RULE_CAREER;
 	if (!ruleStr) ruleStr = RULE_TOUR;
-	if (fftFlag && ruleStr === RULE_ROUTE) {
+	if (topoFft && ruleStr === RULE_ROUTE) {
 		linkNote = 'route length unavailable with periodic FFT';
+		refreshGameUi();
+		return false;
+	}
+	if (effectiveEndless && ruleStr === RULE_ROUTE) {
+		linkNote = 'route length unavailable with endless map (no exit boundary)';
+		refreshGameUi();
+		return false;
+	}
+	if (effectiveEndless && RULES[ruleStr] && RULES[ruleStr].maxDist) {
+		linkNote = 'endless map unavailable in max-distance trials (fixed strip map)';
+		refreshGameUi();
+		return false;
+	}
+	if (effectiveEndless && GravityGame.ruleIsCareer(ruleStr)) {
+		linkNote = 'endless map is not available in career yet';
 		refreshGameUi();
 		return false;
 	}
@@ -522,21 +543,23 @@ function loadSearchParams() {
 	}
 	game.chars = charsStr;
 	const prevPeriodic = periodicMode;
+	const prevEndless = endlessMode;
 	loadingUrl = true;
-	const wantPeriodic = ((RULES[ruleStr] && RULES[ruleStr].maxDist) || ruleStr === RULE_CAREER_ADV) &&
-		!params.has('fft') ? true : fftFlag;
-	setPeriodicMode(wantPeriodic, false);
+	const wantPeriodic = !effectiveEndless && (((RULES[ruleStr] && RULES[ruleStr].maxDist) || ruleStr === RULE_CAREER_ADV) &&
+		!params.has('fft') && !params.has('endless') ? true : topoFft);
+	const wantEndless = effectiveEndless;
+	setTopologyMode(wantEndless ? 'endless' : (wantPeriodic ? 'fft' : 'normal'), false);
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
 	} else if (!readUniverseParam(params)) {
-		setPeriodicMode(prevPeriodic, false);
+		setTopologyMode(prevEndless ? 'endless' : (prevPeriodic ? 'fft' : 'normal'), false);
 		loadingUrl = false;
 		return false;
 	}
 	/* a roster the url names replaces whatever the previous run left set */
 	game.playerCount = 0;
 	if (!readPlayersParam(params, ruleStr) || !readStartParam(params, ruleStr)) {
-		setPeriodicMode(prevPeriodic, false);
+		setTopologyMode(prevEndless ? 'endless' : (prevPeriodic ? 'fft' : 'normal'), false);
 		loadingUrl = false;
 		return false;
 	}

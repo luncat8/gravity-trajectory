@@ -171,9 +171,13 @@ const expAtmosEl = $('expAtmos');
 const expAtmosDragEl = $('expAtmosDrag');
 const expAtmosDragLabelEl = $('expAtmosDragLabel');
 const expObsDtEl = $('expObsDt');
-const expPeriodicEl = $('expPeriodic');
-const expPeriodicLabelEl = $('expPeriodicLabel');
-const expPeriodicDefaultTitle = expPeriodicLabelEl ? expPeriodicLabelEl.title : '';
+const topologyNormalEl = $('topologyNormal');
+const topologyFftEl = $('topologyFft');
+const topologyEndlessEl = $('topologyEndless');
+const topologyFftLabelEl = $('topologyFftLabel');
+const topologyEndlessLabelEl = $('topologyEndlessLabel');
+const expTopologyEl = $('expTopology');
+const expTopologyDefaultTitle = expTopologyEl ? expTopologyEl.title : '';
 const expTagEl = $('expTag');
 const giftBlockEl = $('giftBlock');
 const giftAllEl = $('giftAll');
@@ -790,7 +794,9 @@ if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
 if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
 if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);
 if (expObsDtEl) expObsDtEl.addEventListener('change', onObsDtToggleChange);
-if (expPeriodicEl) expPeriodicEl.addEventListener('change', onPeriodicChange);
+for (const el of [topologyNormalEl, topologyFftEl, topologyEndlessEl]) {
+	if (el) el.addEventListener('change', onTopologyChange);
+}
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {
 	giftPeekEl.addEventListener('change', () => {

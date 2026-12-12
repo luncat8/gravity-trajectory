@@ -183,10 +183,25 @@
 		return result;
 	}
 
+	const ROOT_CACHE_MAX = 512;
+	const rootCache = new Map();
+	function rootCacheKey(seed, rootX, rootY) {
+		return (seed >>> 0) + ':' + rootX + ',' + rootY;
+	}
+	function clearRootCache() { rootCache.clear(); }
+
 	function root(seed, rootX, rootY) {
 		checkRoot(rootX, rootY);
-		return buildNode(seed >>> 0, rootX, rootY, 0, 0, 0,
+		const key = rootCacheKey(seed, rootX, rootY);
+		let cached = rootCache.get(key);
+		if (cached) return cached;
+		const built = buildNode(seed >>> 0, rootX, rootY, 0, 0, 0,
 			nominalRootMass(seed, rootX, rootY));
+		if (rootCache.size >= ROOT_CACHE_MAX) {
+			rootCache.delete(rootCache.keys().next().value);
+		}
+		rootCache.set(key, built);
+		return built;
 	}
 
 	function findNode(rootNode, level, x, y) {
@@ -299,6 +314,56 @@
 		out.y += pull * y;
 	}
 
+	function addPointFieldScaled(mass, x, y, gravityScale, soft2, scale, out) {
+		const inv = 1 / (x * x + y * y + soft2);
+		const pull = GRAVITY_MU * gravityScale * mass * MASS_TO_STRENGTH * inv * Math.sqrt(inv) * scale;
+		out.x += pull * x;
+		out.y += pull * y;
+	}
+
+	function accumulateAtLevel(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+			gravityScale, soft2, level, scale, out) {
+		if (rootNode.level === level || rootNode.level === MAX_LEVEL) {
+			if (rootNode.level === MAX_LEVEL) {
+				for (let i = 0; i < rootNode.planets.length; i++) {
+					const planet = rootNode.planets[i];
+					const dx = (rootNode.rootX - queryRootX) * ROOT_SIZE +
+						planet.chunkX * CHUNK_SIZE + planet.localX - queryLocalX;
+					const dy = (rootNode.rootY - queryRootY) * ROOT_SIZE +
+						planet.chunkY * CHUNK_SIZE + planet.localY - queryLocalY;
+					addPointFieldScaled(planet.mass, dx, dy, gravityScale, soft2, scale, out);
+				}
+				return;
+			}
+			const dx = (rootNode.rootX - queryRootX) * ROOT_SIZE + rootNode.centerX - queryLocalX;
+			const dy = (rootNode.rootY - queryRootY) * ROOT_SIZE + rootNode.centerY - queryLocalY;
+			addPointFieldScaled(rootNode.mass, dx, dy, gravityScale, soft2, scale, out);
+			return;
+		}
+		for (let i = 0; i < 4; i++) {
+			accumulateAtLevel(rootNode.children[i], queryRootX, queryRootY,
+				queryLocalX, queryLocalY, gravityScale, soft2, level, scale, out);
+		}
+	}
+
+	function accumulateBlended(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+			gravityScale, soft2, lo, hi, frac, out) {
+		if (frac <= 0 || lo === hi) {
+			accumulateAtLevel(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+				gravityScale, soft2, lo, 1, out);
+			return;
+		}
+		if (frac >= 1) {
+			accumulateAtLevel(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+				gravityScale, soft2, hi, 1, out);
+			return;
+		}
+		accumulateAtLevel(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+			gravityScale, soft2, lo, 1 - frac, out);
+		accumulateAtLevel(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+			gravityScale, soft2, hi, frac, out);
+	}
+
 	function accumulateLevelFields(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
 		gravityScale, soft2, fields) {
 		if (rootNode.level === MAX_LEVEL) {
@@ -319,6 +384,32 @@
 			accumulateLevelFields(rootNode.children[i], queryRootX, queryRootY,
 				queryLocalX, queryLocalY, gravityScale, soft2, fields);
 		}
+	}
+
+	function rootFieldBlended(seed, sourceRootX, sourceRootY, queryRootX, queryRootY,
+			queryLocalX, queryLocalY, lo, hi, frac, options) {
+		checkRoot(sourceRootX, sourceRootY);
+		checkRoot(queryRootX, queryRootY);
+		if (!Number.isFinite(queryLocalX) || !Number.isFinite(queryLocalY)) {
+			throw new RangeError('EndlessWorld: query coordinates must be finite');
+		}
+		if (!Number.isInteger(lo) || !Number.isInteger(hi) || lo < 0 || hi > MAX_LEVEL || lo > hi) {
+			throw new RangeError('EndlessWorld: invalid blended level range');
+		}
+		const settings = options || {};
+		const gravityScale = Number.isFinite(settings.gravityScale) ? settings.gravityScale : 1;
+		const softening = Number.isFinite(settings.softening) && settings.softening > 0
+			? settings.softening : GRAVITY_SOFTENING;
+		const soft2 = softening * softening;
+		const out = { x: 0, y: 0 };
+		accumulateBlended(root(seed, sourceRootX, sourceRootY), queryRootX, queryRootY,
+			queryLocalX, queryLocalY, gravityScale, soft2, lo, hi, frac, out);
+		const x0 = (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX;
+		const y0 = (sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY;
+		const background = sheetField(x0, y0, x0 + ROOT_SIZE, y0 + ROOT_SIZE, softening);
+		out.x -= gravityScale * background.x;
+		out.y -= gravityScale * background.y;
+		return out;
 	}
 
 	function rootFieldLevels(seed, sourceRootX, sourceRootY, queryRootX, queryRootY,
@@ -530,8 +621,10 @@
 		},
 		rootField: rootField,
 		rootFieldLevels: rootFieldLevels,
+		rootFieldBlended: rootFieldBlended,
 		directRootField: rootField,
-		createFieldQuery: createFieldQuery
+		createFieldQuery: createFieldQuery,
+		clearRootCache: clearRootCache
 	};
 	if (typeof module !== 'undefined' && module.exports) module.exports = EndlessWorld;
 	else root.EndlessWorld = EndlessWorld;

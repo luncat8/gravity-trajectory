@@ -98,7 +98,10 @@ function recordByOptionKey(value) {
 }
 
 function recordMatchesTopology(record) {
-	return Boolean(record && Boolean(record.fft) === periodicMode && !record.pg);
+	if (!record || record.pg) return false;
+	const recEndless = Boolean(record.endless);
+	const recFft = Boolean(record.fft);
+	return recEndless === endlessMode && recFft === periodicMode;
 }
 
 function matchesLoadKind(record, kind) {
@@ -142,10 +145,10 @@ function refreshMapPick() {
 	const keep = mapPickEl.value;
 	/* every notice refreshes this panel: rebuild the list only when the registry
 	 * or topology changed, so an open dropdown is not closed under the pointer */
-	const signature = (periodicMode ? 'fft|' : 'std|') + records.length + '|' +
-		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0)).join('|') + '||' +
+	const signature = (endlessMode ? 'endless|' : (periodicMode ? 'fft|' : 'std|')) + records.length + '|' +
+		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0)).join('|') + '||' +
 		fields.length + '|' +
-		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0)).join('|');
+		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0)).join('|');
 	if (signature !== mapPickSignature) {
 		mapPickSignature = signature;
 		while (mapPickEl.firstChild) mapPickEl.removeChild(mapPickEl.firstChild);
@@ -213,6 +216,7 @@ function mapRunInfo() {
 		cheat: game.cheat,
 		chars: game.chars || null,
 		fft: periodicMode,
+		endless: endlessMode,
 		er: Boolean(game.explorerRoster),
 		au: Boolean(game.auction),
 		fg: Boolean(game.fog),
@@ -422,6 +426,8 @@ const FIELD_FAIR_MIN_RATIO = 0.55;
 
 function planFieldOpening(record, wantedSeats, gs, fs, ps, ys) {
 	const periodic = record.fft === true;
+	const endless = record.endless === true;
+	if (endless) return null;
 	const cap = periodic ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (!Number.isInteger(record.universe) ||
 		record.universe < PLANET_UNIVERSE_MIN || record.universe > cap ||
@@ -475,6 +481,8 @@ const fairSaveMemo = new Map();
 
 function validateFairSave(record) {
 	const periodic = record.fft === true;
+	const endless = record.endless === true;
+	if (endless) return false;
 	const mask = new Uint8Array(PLANETS);
 	if (record.state && typeof record.state.mask === 'string') {
 		for (let i = 0; i < PLANETS && i < record.state.mask.length; i++) {
@@ -553,11 +561,20 @@ function startMapRecord(record) {
 		return false;
 	}
 	const recordPeriodic = record.fft === true;
+	const recordEndless = record.endless === true;
 	if (recordPeriodic && rule === RULE_ROUTE) {
 		mapNotice('route length unavailable with periodic FFT');
 		return false;
 	}
-	const cap = recordPeriodic ? PLANETS : PLANET_UNIVERSE_MAX;
+	if (recordEndless && rule === RULE_ROUTE) {
+		mapNotice('route length unavailable with endless map');
+		return false;
+	}
+	if (recordEndless && RULES[rule] && RULES[rule].maxDist) {
+		mapNotice('endless map unavailable in max-distance trials');
+		return false;
+	}
+	const cap = (recordPeriodic || recordEndless) ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (!Number.isInteger(record.universe) || record.universe < PLANET_UNIVERSE_MIN || record.universe > cap) {
 		mapNotice('saved map universe out of range');
 		return false;
@@ -623,7 +640,7 @@ function startMapRecord(record) {
 		GravityMaps.applyField(record);
 		GravityMaps.arm(record);
 	}
-	setPeriodicMode(recordPeriodic, false);
+	setTopologyMode(recordEndless ? 'endless' : (recordPeriodic ? 'fft' : 'normal'), false);
 	activeFieldMap = fieldParamKey(record);
 	if (record.rate) scene.setSpeed(record.rate);
 	setExperimentScales(gs, fs, ht, ws, ps, rs, ys);
@@ -725,6 +742,16 @@ function loadSavedMapParam(params) {
 		if (wantFft !== Boolean(record.fft)) {
 			mapNotice((record.kind === 'field' ? 'designed field' : 'saved map') +
 				' topology does not match periodic FFT');
+			return false;
+		}
+	}
+	if (params.has('endless')) {
+		const endStr = params.get('endless');
+		if (endStr !== '1' && endStr !== '0' && endStr !== 'true' && endStr !== 'false') return false;
+		const wantEndless = endStr === '1' || endStr === 'true';
+		if (wantEndless !== Boolean(record.endless)) {
+			mapNotice((record.kind === 'field' ? 'designed field' : 'saved map') +
+				' topology does not match endless map');
 			return false;
 		}
 	}

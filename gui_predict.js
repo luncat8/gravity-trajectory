@@ -320,7 +320,7 @@ function refreshExperimentUi() {
 	if (expRotLabelEl) expRotLabelEl.textContent = '×' + rotScale.toFixed(2);
 	if (expPayLabelEl) expPayLabelEl.textContent = '×' + payScale.toFixed(2);
 	if (expHarvestEl) expHarvestEl.checked = careerTicks;
-	if (expPeriodicEl) expPeriodicEl.checked = periodicMode;
+	syncTopologyUi();
 	if (expTagEl) {
 		expTagEl.textContent = 'g ' + gravityText + ' · force ' + forceText +
 			(career ? ' · wear ×' + spaceWearScale.toFixed(2) +
@@ -328,7 +328,7 @@ function refreshExperimentUi() {
 				(rotScale !== 1 ? ' · rot ×' + rotScale.toFixed(2) : '') +
 				(payScale !== 1 ? ' · pay ×' + payScale.toFixed(2) : '') : '') +
 			(careerTicks ? ' · ticks' : '') +
-			(periodicMode ? ' · fft' : '');
+			(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : ''));
 	}
 	refreshGiftUi();
 }

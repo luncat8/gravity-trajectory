@@ -249,10 +249,12 @@ const STATS_SAMPLES = 256;
 	function encodeLink(game) {
 		const isCareer = ruleIsCareer(game.rule);
 		const rulePart = game.rule && game.rule !== RULE_TOUR ? '&rule=' + game.rule : '';
-		const fftPart = ruleIsMaxDist(game.rule) || game.rule === RULE_CAREER_ADV
+		const ruleHasFftDefault = ruleIsMaxDist(game.rule) || game.rule === RULE_CAREER_ADV;
+		const endlessPart = game.endless ? '&endless=1' : '';
+		const fftPart = game.endless ? '' : (ruleHasFftDefault
 			? '&fft=' + (game.periodic ? '1' : '0')
-			: (game.periodic ? '&fft=1' : '');
-		const pgPart = !game.periodic && game.precalc ? '&pg=1' : '';
+			: (game.periodic ? '&fft=1' : ''));
+		const pgPart = (!game.periodic && !game.endless && game.precalc) ? '&pg=1' : '';
 		const botPart = game.bot && game.bot !== BOT_OFF ? '&bot=' + game.bot : '';
 		const playerPart = game.player === PLAYER_BOT ? '&you=' + PLAYER_BOT : '';
 		const cheatPart = isCareer && game.cheat ? '&cheat=' + game.cheat : '';
@@ -283,7 +285,7 @@ const STATS_SAMPLES = 256;
 		/* the practice profile is a career-only flag: `ff=1` */
 		const practicePart = isCareer && game.freeFly ? '&ff=1' : '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
-			rulePart + fftPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
+			rulePart + fftPart + endlessPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
 			atmosPart + obsDtPart + economyPart + practicePart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
@@ -361,13 +363,17 @@ const STATS_SAMPLES = 256;
 		if (!rule) return null;
 		const fftText = params.get('fft');
 		if (fftText !== null && fftText !== '1' && fftText !== '0') return null;
-		const periodic = fftText === null
+		const endlessText = params.get('endless');
+		if (endlessText !== null && endlessText !== '1' && endlessText !== '0') return null;
+		const endless = endlessText === '1';
+		const periodic = endless ? false : (fftText === null
 			? Boolean(rule.maxDist || rule.name === RULE_CAREER_ADV)
-			: fftText === '1';
+			: fftText === '1');
 		const pgText = params.get('pg');
 		if (pgText !== null && pgText !== '1' && pgText !== '0') return null;
 		const precalc = pgText === '1';
 		if (periodic && (precalc || rule.name === RULE_ROUTE)) return null;
+		if (endless && (precalc || rule.name === RULE_ROUTE || rule.maxDist || rule.career)) return null;
 		const botText = params.get('bot');
 		const bot = botText === null ? BOT_OFF : BOTS[botText];
 		if (!bot) return null;
@@ -442,7 +448,7 @@ const STATS_SAMPLES = 256;
 		const endMatch = END_FORM.exec(params.get('end') || '');
 		const end = endMatch ? { visited: Number(endMatch[1]), steps: Number(endMatch[2]) } : null;
 		if (end && end.visited > GravitySim.MAX_BODIES) return null;
-		return { seed: seed, rate: rate, rule: rule.name, periodic: periodic, precalc: precalc,
+		return { seed: seed, rate: rate, rule: rule.name, periodic: periodic, endless: endless, precalc: precalc,
 			bot: bot, player: player, cheat: cheat,
 			gravityScale: gravityScale, forceScale: forceScale, spaceWearScale: spaceWearScale,
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,

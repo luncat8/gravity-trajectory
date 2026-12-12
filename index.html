@@ -429,7 +429,12 @@
 		<label class="ctl" title="career only · gas atmospheres: every gas world carries a braking atmosphere whose density falls from 1 at the core to 0 at the gas edge f(size, gas amount), a fitted FC-1 collector brakes ×5 while scooping and collects nothing while ascending, and prediction shadows the exact law; on by default in careerAdv, opt-in in classic career; restarts the run"><input id="expAtmos" type="checkbox"> gas atmospheres</label>
 		<label class="ctl rangeCtl" title="friction scale · the atmosphere ATMOS_DRAG multiplied by this: 6 px/s² at ×1 is the default whole-disc brake, 0 turns friction off without turning atmospheres off, so an FC-1 still scoops; also the free-fly mode's friction slider"><input id="expAtmosDrag" type="range" min="0" max="4" step="0.1" value="1"> <span id="expAtmosDragLabel">friction ×1</span></label>
 		<label class="ctl" title="career only · OBS-dt continuous observation: a fitted device earns per game second inside a world's report ellipse instead of a lump sum on entry — a neglected world pays ~8 cr over one ship-wear cycle, a fly-by a few cents, and the watched value drains for everyone; on by default in careerAdv, opt-in in classic career"><input id="expObsDt" type="checkbox"> OBS-dt continuous</label>
-		<label id="expPeriodicLabel" class="ctl" title="toroidal wrap on a 3200×2000 world: edges wrap seamlessly with no exit, 4× planet roster (up to 192 worlds), half well strength (×0.50), static planet field solved on a 512×256 FFT grid (&amp;fft=1); remembered in local storage"><input id="expPeriodic" type="checkbox"> periodic · FFT</label>
+		<div id="expTopology" class="ctl topologyCtl" title="world topology · normal: bounded open map. periodic · FFT: toroidal wrap on a 3200×2000 world, 512×256 FFT gravity grid (&amp;fft=1). endless: unbounded chunked map with deterministic on-demand gravity LOD (no FFT, no precalculated field). Mutually exclusive.">
+			<span>topology</span>
+			<label><input id="topologyNormal" type="radio" name="worldTopology" value="normal" checked> normal</label>
+			<label id="topologyFftLabel"><input id="topologyFft" type="radio" name="worldTopology" value="fft"> periodic · FFT</label>
+			<label id="topologyEndlessLabel"><input id="topologyEndless" type="radio" name="worldTopology" value="endless"> endless · infinite</label>
+		</div>
 		<div id="giftBlock" class="giftBlock">
 			<div class="giftHead"><span>start gifts</span><label title="show a sample draw at these budgets · never what a company actually gets"><input id="giftPeek" type="checkbox"> 👀 example</label></div>
 			<label class="ctl" title="career only · start-gift budget for every company, drawn at the next start as 1+ gifts (engine kit, science) and the rest as cash"><span>for all</span>
@@ -718,6 +723,7 @@
 
 <script src="exec_queue.js"></script>
 <script src="gravity_fft.js"></script>
+<script src="endless_world.js"></script>
 <script src="orbit_world.js"></script>
 <script src="explorer_roster.js"></script>
 <script src="orbit_weather.js"></script>

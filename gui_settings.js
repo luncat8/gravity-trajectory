@@ -88,6 +88,7 @@ const SETTINGS_DEFS = {
 	 * plain career (or the lab) with the panel closed */
 	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, MODE_FREEFLY, RULE_CAREER, RULE_CAREER_ADV, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
 	periodic: boolField('gravity.periodic', false),
+	endless: boolField('gravity.endless', false),
 	source: {
 		storageKey: 'gravity.source',
 		def: MODE_PLANETS,
@@ -175,7 +176,7 @@ const SETTINGS_DEFS = {
 };
 
 const GAMEPLAY_KEYS = [
-	'mode', 'periodic', 'source', 'universe', 'players', 'startMode',
+	'mode', 'periodic', 'endless', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
@@ -191,7 +192,7 @@ const URL_GAME_HINT_KEYS = [
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
 	'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fpc', 'fst',
-	'fft', 'bt',
+	'fft', 'endless', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
@@ -209,6 +210,7 @@ const PRESETS = [
 	{ id: 'career-crowded', label: 'career · 6 companies', values: { mode: RULE_CAREER, universe: 24, players: 6 } },
 	{ id: 'lab', label: 'lab · free gravity', values: { mode: PLAY_LAB } },
 	{ id: 'lab-fft', label: 'lab · periodic FFT', values: { mode: PLAY_LAB, periodic: true } },
+	{ id: 'lab-endless', label: 'lab · endless map', values: { mode: PLAY_LAB, endless: true } },
 	{ id: 'lab-ports', label: 'lab · moving ports', values: { mode: PLAY_LAB, source: MODE_PORTS, tradeSpeed: 2 } },
 	{ id: 'tour', label: 'visit all tour', values: { mode: RULE_TOUR } },
 	{ id: 'tour-fft', label: 'tour · periodic FFT', values: { mode: RULE_TOUR, periodic: true } },
@@ -320,7 +322,7 @@ function presetMatchesLive(preset) {
 	if (activeFieldMapName()) return false;
 	const currentMode = game.on ? game.rule : PLAY_LAB;
 	const want = Object.assign(gameplayDefaultsObj(), preset.values);
-	if (currentMode !== want.mode || periodicMode !== want.periodic || mode !== want.source) return false;
+	if (currentMode !== want.mode || periodicMode !== want.periodic || endlessMode !== want.endless || mode !== want.source) return false;
 	const rawUniverse = game.on
 		? planetCount
 		: (game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(PLAY_LAB));
@@ -463,6 +465,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('fs');
 	if (periodicMode) params.set('fft', '1');
 	else params.delete('fft');
+	if (endlessMode) params.set('endless', '1');
+	else params.delete('endless');
 	params.delete('bt');
 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
 	else params.delete('ws');
@@ -594,7 +598,13 @@ function applyGameplaySettings(values, options = {}) {
 		target.mode = RULE_CAREER;
 		target.freeFly = true;
 	}
-	if (target.mode === RULE_ROUTE && target.periodic) target.periodic = false;
+	if (target.endless && target.periodic) target.periodic = false;
+	if (target.mode === RULE_ROUTE && (target.periodic || target.endless)) {
+		target.periodic = false;
+		target.endless = false;
+	}
+	if ((RULES[target.mode] && RULES[target.mode].maxDist) && target.endless) target.endless = false;
+	if (GravityGame.ruleIsCareer(target.mode) && target.endless) target.endless = false;
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
 	try {
@@ -606,8 +616,10 @@ function applyGameplaySettings(values, options = {}) {
 		}
 		clearMapField();
 		if (game.on && target.mode === PLAY_LAB) stopGame();
-		else if (game.on && game.rule === RULE_ROUTE && target.periodic) game.rule = target.mode;
-		setPeriodicMode(Boolean(target.periodic || target.mode === RULE_CAREER_ADV), false);
+		else if (game.on && game.rule === RULE_ROUTE && (target.periodic || target.endless)) game.rule = target.mode;
+		const wantTopology = target.endless ? 'endless'
+			: ((target.periodic || target.mode === RULE_CAREER_ADV) ? 'fft' : 'normal');
+		setTopologyMode(wantTopology, false);
 		setExperimentScales(
 			target.gravityScale, target.forceScale,
 			GravityGame.ruleIsCareer(target.mode) && Boolean(target.harvestTick),
@@ -731,12 +743,19 @@ function primeStoredGameplay() {
 	if (!hasAnyStoredGameplay()) return;
 	const stored = readStoredGameplayObj();
 	if (stored.mode === MODE_FREEFLY) stored.mode = RULE_CAREER;
-	if (stored.mode === RULE_ROUTE && stored.periodic) stored.mode = PLAY_LAB;
+	if (stored.endless && stored.periodic) stored.periodic = false;
+	if (stored.endless && GravityGame.ruleIsCareer(stored.mode)) stored.endless = false;
+	if (stored.mode === RULE_ROUTE && (stored.periodic || stored.endless)) {
+		stored.mode = PLAY_LAB;
+		stored.periodic = false;
+		stored.endless = false;
+	}
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
 	try {
-		if (stored.periodic !== periodicMode) {
-			periodicMode = stored.periodic;
+		if (stored.periodic !== periodicMode || stored.endless !== endlessMode) {
+			periodicMode = Boolean(stored.periodic);
+			endlessMode = Boolean(stored.endless);
 			syncPeriodicSims();
 		}
 		gravityScale = stored.gravityScale;

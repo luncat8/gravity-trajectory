@@ -93,6 +93,24 @@
 		this.player.sim.setPeriodic(next, this.probe);
 	};
 
+	GravityBot.prototype.setEndless = function (endless, seed) {
+		const next = !!endless;
+		this.endless = next;
+		this.endlessSeed = seed >>> 0;
+		this.probe.setEndless(next, seed);
+		this.exitProbe.setEndless(next, seed);
+		this.burnShotSim.setEndless(next, seed);
+		for (let i = 0; i < this.rivals.length; i++) {
+			this.rivals[i].sim.setEndless(next, seed);
+		}
+		for (let i = 0; i < this.fleet.length; i++) {
+			if (this.fleet[i] && this.fleet[i].sim) {
+				this.fleet[i].sim.setEndless(next, seed);
+			}
+		}
+		this.player.sim.setEndless(next, seed);
+	};
+
 	/* the classic precalc law (0.8.10): the probe borrows the source's grid
 	 * snapshot, every other bot sim borrows the probe's, exactly like the
 	 * periodic chain. Adoption validates the field at the next preparation. */
@@ -320,6 +338,8 @@
 		this.routeSource = sourceCode === GravityGame.SRC_PORTS
 			? GravityGame.SRC_PORTS : GravityGame.SRC_PLANETS;
 		this.periodic = Boolean(sourceSim.periodic);
+		this.endless = Boolean(sourceSim.endless);
+		this.endlessSeed = sourceSim.endlessSeed >>> 0;
 		this.gridSource = this.periodic ? sourceSim : null;
 		this.precalc = Boolean(sourceSim.precalc);
 		this.precalcSource = this.precalc ? sourceSim : null;
@@ -328,6 +348,7 @@
 			sim.fieldRate = sourceSim.fieldRate;
 			sim.setScales(sourceSim.gravityScale, sourceSim.forceScale);
 			sim.setPeriodic(sourceSim.periodic, sourceSim);
+			sim.setEndless(sourceSim.endless, sourceSim.endlessSeed);
 			sim.setPrecalc(sourceSim.precalc, sourceSim);
 			sim.setField(sourceSim.bodyCount, sourceSim.bodyR, sourceSim.strength,
 				sourceSim.fillField, sourceSim.fieldStatic);

@@ -142,10 +142,10 @@ function applyPracticeScalars() {
  * is dim there and the flag is dropped. Installing it drains the build once,
  * like a headless setup, so the next frame is not gated. */
 function applyPracticePrecalc() {
-	const want = practiceRun() && practicePrecalc && !cargoSim.periodic;
+	const want = practiceRun() && practicePrecalc && !cargoSim.periodic && !cargoSim.endless;
 	if (ffPrecalcEl) {
 		ffPrecalcEl.checked = practicePrecalc;
-		ffPrecalcEl.disabled = !practiceRun() || cargoSim.periodic;
+		ffPrecalcEl.disabled = !practiceRun() || cargoSim.periodic || cargoSim.endless;
 	}
 	if (cargoSim.precalc !== want) cargoSim.setPrecalc(want);
 	/* one draining build on the switch, so the next frame is not gated */
@@ -386,7 +386,7 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos,
 function refreshPracticePanelUi() {
 	const shown = practiceRun();
 	if (freeflyPanelEl) freeflyPanelEl.hidden = !shown;
-	if (ffPrecalcEl) ffPrecalcEl.disabled = !shown || cargoSim.periodic;
+	if (ffPrecalcEl) ffPrecalcEl.disabled = !shown || cargoSim.periodic || cargoSim.endless;
 	if (!shown) return;
 	if (ffAtmosREl) ffAtmosREl.value = String(practiceAtmosRadius);
 	if (ffAtmosDEl) ffAtmosDEl.value = String(practiceAtmosDensity);

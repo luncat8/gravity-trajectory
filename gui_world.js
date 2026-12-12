@@ -8,6 +8,7 @@
 'use strict';
 
 function planetUniverseCap() {
+	if (endlessMode) return PLANETS;
 	if (maxDistMode) return MAXDIST_PLANETS;
 	return periodicMode ? PLANETS : PLANET_UNIVERSE_MAX;
 }
@@ -120,6 +121,7 @@ function syncPeriodicSims() {
 	if ((topologyChanged || sizeChanged) && scene.syncTopology) scene.syncTopology();
 	if (topologyChanged || sizeChanged) resizeOverlay();
 	if (fieldRenderer) fieldRenderer.invalidate();
+	syncTopologyUi();
 	refreshViewUi();
 }
 
@@ -139,24 +141,78 @@ function resetWorldSize() {
 	syncPeriodicSims();
 }
 
-function setPeriodicMode(next, rebuild = true) {
-	const want = Boolean(next);
-	if (want && routeRule()) {
-		if (expPeriodicEl) expPeriodicEl.checked = false;
+function topologyMode() {
+	return endlessMode ? 'endless' : (periodicMode ? 'fft' : 'normal');
+}
+
+function syncTopologyUi() {
+	const t = topologyMode();
+	if (topologyNormalEl) topologyNormalEl.checked = t === 'normal';
+	if (topologyFftEl) topologyFftEl.checked = t === 'fft';
+	if (topologyEndlessEl) topologyEndlessEl.checked = t === 'endless';
+}
+
+function onTopologyChange() {
+	if (careerInputLocked() || replay.on) {
+		syncTopologyUi();
+		return;
+	}
+	const want = topologyEndlessEl && topologyEndlessEl.checked ? 'endless'
+		: (topologyFftEl && topologyFftEl.checked ? 'fft' : 'normal');
+	if (want === topologyMode()) return;
+	if (setTopologyMode(want, true)) {
+		saveSetting('periodic', periodicMode);
+		saveSetting('endless', endlessMode);
+		if (want !== 'normal') saveSetting('universe', 0);
+	}
+}
+
+function setTopologyMode(next, rebuild = true) {
+	const want = next === 'endless' ? 'endless' : (next === 'fft' || next === true ? 'fft' : 'normal');
+	if (want === 'fft' && routeRule()) {
+		syncTopologyUi();
 		linkNote = 'route length unavailable with periodic FFT';
 		refreshGameUi();
 		return false;
 	}
-	if (want === periodicMode) {
+	if (want === 'endless' && routeRule()) {
+		syncTopologyUi();
+		linkNote = 'route length unavailable with endless map (no exit boundary)';
+		refreshGameUi();
+		return false;
+	}
+	if (want === 'endless' && maxDistRule()) {
+		syncTopologyUi();
+		linkNote = 'endless map unavailable in max-distance trials (fixed strip map)';
+		refreshGameUi();
+		return false;
+	}
+	if (want === 'endless' && careerRule()) {
+		syncTopologyUi();
+		linkNote = 'endless map is not available in career yet';
+		refreshGameUi();
+		return false;
+	}
+	const wantPeriodic = want === 'fft';
+	const wantEndless = want === 'endless';
+	if (wantPeriodic === periodicMode && wantEndless === endlessMode) {
+		syncTopologyUi();
 		refreshExperimentUi();
 		refreshViewUi();
 		return true;
 	}
-	cancelHelperForChange('periodic torus');
+	cancelHelperForChange(wantEndless ? 'endless map' : (wantPeriodic ? 'periodic torus' : 'map topology'));
 	cancelCareerPlanning();
 	clearMapField();
-	periodicMode = want;
+	periodicMode = wantPeriodic;
+	endlessMode = wantEndless;
+	/* endless mode excludes precalculated-field / FFT-specific state */
+	if (endlessMode) {
+		cargoSim.setPrecalc(false);
+		helperProbe.setPrecalc(false);
+	}
 	syncPeriodicSims();
+	syncTopologyUi();
 	if (!rebuild) {
 		refreshExperimentUi();
 		return true;
@@ -181,6 +237,10 @@ function setPeriodicMode(next, rebuild = true) {
 	dirty = true;
 	hudAt = -Infinity;
 	return true;
+}
+
+function setPeriodicMode(next, rebuild = true) {
+	return setTopologyMode(next ? 'fft' : 'normal', rebuild);
 }
 
 /* Background traffic is presentation only; the economy always flies straight
@@ -314,19 +374,6 @@ function onExplorerRosterChange() {
 		syncSeedUrl();
 	}
 	refreshPresetUi();
-}
-
-function onPeriodicChange() {
-	if (careerInputLocked() || replay.on) {
-		if (expPeriodicEl) expPeriodicEl.checked = periodicMode;
-		return;
-	}
-	const want = Boolean(expPeriodicEl && expPeriodicEl.checked);
-	if (want === periodicMode) return;
-	if (setPeriodicMode(want, true)) {
-		saveSetting('periodic', want);
-		saveSetting('universe', 0);
-	}
 }
 
 	/* push the current subset into the career, market, field, scene and bot */
@@ -492,8 +539,107 @@ function freePlanetCount() {
 	return free;
 }
 /* Rebuild strengths from the world seed without consuming the trade random stream. */
+function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius) {
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	if (!EW) return { xs: [], ys: [], rs: [], strengths: [], ids: [], count: 0 };
+	const xs = [], ys = [], rs = [], strengths = [], ids = [];
+	for (let dy = -radius; dy <= radius; dy++) {
+		for (let dx = -radius; dx <= radius; dx++) {
+			const ch = EW.chunk(seed, centerChunkX + dx, centerChunkY + dy);
+			for (let i = 0; i < ch.planets.length; i++) {
+				const p = ch.planets[i];
+				xs.push(p.chunkX * EW.CHUNK_SIZE + p.localX);
+				ys.push(p.chunkY * EW.CHUNK_SIZE + p.localY);
+				const mass = p.mass;
+				rs.push(Math.max(10, Math.min(46, 8 + Math.sqrt(mass) * 2.4)));
+				strengths.push(mass * EW.MASS_TO_STRENGTH * 4);
+				ids.push(p.id);
+			}
+		}
+	}
+	return { xs: xs, ys: ys, rs: rs, strengths: strengths, ids: ids, count: xs.length };
+}
+
+function applyEndlessWorld() {
+	if (!endlessMode) return;
+	const seed = (tradeSim.seed >>> 0);
+	const b = buildEndlessPlanets(seed, 0, 0, 2);
+	const n = Math.min(b.count, tradeSim.planetX.length, PLANETS);
+	tradeSim.planetCount = n;
+	for (let i = 0; i < n; i++) {
+		tradeSim.planetX[i] = b.xs[i];
+		tradeSim.planetY[i] = b.ys[i];
+		tradeSim.planetR[i] = b.rs[i];
+		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = 0;
+		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = 0;
+		if (tradeSim.orbitTiltCos) tradeSim.orbitTiltCos[i] = 1;
+		if (tradeSim.orbitTiltSin) tradeSim.orbitTiltSin[i] = 0;
+		planetBaseStrength[i] = b.strengths[i];
+		portPlanetStrength[i] = b.strengths[i];
+	}
+	for (let i = n; i < tradeSim.planetX.length; i++) {
+		tradeSim.planetX[i] = 0;
+		tradeSim.planetY[i] = 0;
+		tradeSim.planetR[i] = 0;
+		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = 0;
+		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = 0;
+		if (tradeSim.orbitTiltCos) tradeSim.orbitTiltCos[i] = 1;
+		if (tradeSim.orbitTiltSin) tradeSim.orbitTiltSin[i] = 0;
+		if (i < planetBaseStrength.length) {
+			planetBaseStrength[i] = 0;
+			portPlanetStrength[i] = 0;
+		}
+	}
+	planetMask.fill(0);
+	for (let i = 0; i < n && i < planetMask.length; i++) planetMask[i] = 1;
+	planetCount = n;
+	game.planetUniverse = n;
+	tradeSim.setPlanetMask(planetMask);
+	if (tradeSim.setPlanetLimit) tradeSim.setPlanetLimit(n);
+	const atmosR = worldAtmosphereRadii ? worldAtmosphereRadii() : null;
+	const gasR = worldGasRadii ? worldGasRadii() : null;
+	cargoSim.setEndless(true, seed);
+	cargoSim.setPlanets(n, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
+		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
+		tradeSim.reportScale2);
+	cargoSim.setPlanetMask(planetMask);
+	if (atmosR) cargoSim.setAtmosphere(atmosR);
+	if (gasR) cargoSim.setGas(gasR);
+	helperProbe.setEndless(true, seed);
+	helperProbe.setPlanets(n, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
+		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
+		tradeSim.reportScale2);
+	helperProbe.setPlanetMask(planetMask);
+	if (atmosR) helperProbe.setAtmosphere(atmosR);
+	if (gasR) helperProbe.setGas(gasR);
+	syncPlanetStrengths();
+	bot.attachWorld(tradeSim);
+	bot.setEndless(true, seed);
+	bot.setPlanetMask(planetMask, planetCount);
+	applyMode();
+	if (scene.syncTopology) scene.syncTopology();
+	resizeOverlay();
+}
+
 function attachWorld() {
 	syncPeriodicSims();
+	if (endlessMode) {
+		applyEndlessWorld();
+		cancelAim();
+		hoverBody = -1;
+		hoverPlanet = -1;
+		refreshHoverLabel();
+		setSelected(-1);
+		helperAttachWorld();
+		helperUpdateUi();
+		applyExperiment();
+		if (scene.setFieldSource) scene.setFieldSource(
+			() => cargoSim.periodicGrid(),
+			() => cargoSim.gravityScale
+		);
+		applyTradeView();
+		return;
+	}
 	const capacity = tradeSim.planetCount || PLANETS;
 	cargoSim.setPlanets(
 		capacity,

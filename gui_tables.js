@@ -26,6 +26,9 @@ const END_LOST = GravitySim.END_LOST;
 const DT = GravitySim.DT;
 const PLANETS = OrbitSim.PLANETS;
 let periodicMode = false;
+/* endless chunked map (0.8.25): unbounded topology, mutually exclusive with
+ * periodic FFT and with precalculated gravity fields */
+let endlessMode = false;
 /* true while a max-distance time trial is running: the world is the long strip
  * (or torus) and the planet universe is the 78-body roster (0.8.1) */
 let maxDistMode = false;

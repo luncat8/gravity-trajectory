@@ -139,4 +139,22 @@ while (!calibratedQuery.done && calibratedSteps++ < 200) calibratedQuery.step(12
 assert.ok(calibratedQuery.done, 'default tolerance converges on the deterministic fixture');
 assert.ok(calibratedQuery.tailEstimate <= EndlessWorld.DEFAULT_TAIL_TOLERANCE);
 assert.ok(Number.isFinite(calibratedQuery.fieldX) && Number.isFinite(calibratedQuery.fieldY));
+
+for (let dx = -2; dx <= 2; dx++) {
+	for (let dy = -2; dy <= 2; dy++) {
+		const levels = EndlessWorld.rootFieldLevels(seed, dx, dy, 0, 0, 5000, 5000, { gravityScale: 1, softening: 60 });
+		for (let lo = 0; lo <= EndlessWorld.MAX_LEVEL; lo++) {
+			for (let hi = lo; hi <= EndlessWorld.MAX_LEVEL; hi++) {
+				const frac = lo === hi ? 0 : 0.37;
+				const ref = {
+					x: levels[lo].x * (1 - frac) + levels[hi].x * frac,
+					y: levels[lo].y * (1 - frac) + levels[hi].y * frac
+				};
+				const got = EndlessWorld.rootFieldBlended(seed, dx, dy, 0, 0, 5000, 5000, lo, hi, frac, { gravityScale: 1, softening: 60 });
+				assert.ok(Math.abs(ref.x - got.x) < 1e-9);
+				assert.ok(Math.abs(ref.y - got.y) < 1e-9);
+			}
+		}
+	}
+}
 console.log('endless world deterministic hierarchy and compensated gravity query: passed');

@@ -1070,8 +1070,10 @@ function setPlayMode(next) {
 		setFreeFlyMode(false);
 		return;
 	}
-	if (next === RULE_ROUTE && periodicMode) {
-		linkNote = 'route length unavailable with periodic FFT';
+	if (next === RULE_ROUTE && (periodicMode || endlessMode)) {
+		linkNote = endlessMode
+			? 'route length unavailable with endless map (no exit boundary)'
+			: 'route length unavailable with periodic FFT';
 		syncModeRadios();
 		refreshGameUi();
 		refreshPresetUi();
@@ -1083,11 +1085,12 @@ function setPlayMode(next) {
 		return;
 	}
 	/* a max-distance rule and careerAdv default to the wrapped FFT map; the
-	 * checkbox stays enabled so unchecking it (&fft=0) drops to the open map */
-	if ((RULES[next].maxDist || next === RULE_CAREER_ADV) && !periodicMode) {
-		periodicMode = true;
-		if (expPeriodicEl) expPeriodicEl.checked = true;
+	 * topology controls stay enabled so the player may drop to the open map.
+	 * An explicit endless choice is left alone (endless is a user-chosen topology). */
+	if ((RULES[next].maxDist || next === RULE_CAREER_ADV) && !periodicMode && !endlessMode) {
+		setPeriodicMode(true, false);
 		saveSetting('periodic', true);
+		saveSetting('endless', false);
 	}
 	/* switching between career and careerAdv resets an unpinned universe so each
 	 * mode picks its own default (16 vs 32 on periodic) unless explicitly set */

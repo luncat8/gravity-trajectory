@@ -39,6 +39,9 @@
 	const GravityGrid = typeof module !== 'undefined' && module.exports
 		? require('./gravity_grid.js')
 		: root.GravityGrid;
+	const EndlessWorld = typeof module !== 'undefined' && module.exports
+		? require('./endless_world.js')
+		: root.EndlessWorld;
 	const AREA_PAD = (OrbitWorld.AREA_SCALE - 1) / 2;
 
 	/* ── constants & clock contract ── step, field and cargo constants; gameSeconds..wallSeconds, the conversions every reader goes through */
@@ -197,6 +200,10 @@
 		/* periodic torus topology (0.8.0 `&fft=1`): the play area IS the world,
 		 * pad 0, xy wrap. Off (default) is the shipped open-plane game. */
 		this.periodic = false;
+		/* 0.8.25 endless topology: unbounded chunked map. Gravity comes from
+		 * EndlessWorld's mass-conserving hierarchy (no FFT, no precalc grid). */
+		this.endless = false;
+		this.endlessSeed = 0;
 
 		this.planetCount = 0;
 		this.planetCapacity = 0;
@@ -557,6 +564,7 @@
 	};
 
 	GravitySim.prototype.beyondPlanets = function (x, y) {
+		if (this.endless) return false;
 		return x < this.planetMinX || x > this.planetMaxX ||
 			y < this.planetMinY || y > this.planetMaxY;
 	};
@@ -602,7 +610,7 @@
 	};
 
 	GravitySim.prototype.fillStep = function (t) {
-		this.fillField(t, this.stepX, this.stepY, this.bodyCount);
+		if (this.fillField) this.fillField(t, this.stepX, this.stepY, this.bodyCount);
 	};
 
 	GravitySim.prototype.fieldStride = function () {
@@ -618,6 +626,7 @@
 
 	GravitySim.prototype.setPeriodic = function (periodic, gridSource) {
 		const next = !!periodic;
+		if (next && this.endless) this.setEndless(false);
 		let source = (next && gridSource && gridSource !== this) ? gridSource : null;
 		while (source && source.periodicSource_ && source.periodicSource_ !== this) {
 			source = source.periodicSource_;
@@ -626,12 +635,31 @@
 		const modeChanged = this.periodic !== next;
 		if (modeChanged) this.invalidatePrecalc(true);
 		this.periodic = next;
-		this.padX = next ? 0 : this.worldW * AREA_PAD;
-		this.padY = next ? 0 : this.worldH * AREA_PAD;
+		this.padX = (next || this.endless) ? 0 : this.worldW * AREA_PAD;
+		this.padY = (next || this.endless) ? 0 : this.worldH * AREA_PAD;
 		this._precalcGeom = null;
 		this.periodicGrid_ = null;
 		this.periodicSource_ = source;
 		if (modeChanged && this.planetCapacity > 0) this.buildPlanetIndex();
+	};
+
+	/* 0.8.25 endless topology: unbounded chunked world. Mutually exclusive with
+	 * periodic FFT and precalculated gravity grids. The caller owns chunk
+	 * residency and supplies local planets via setPlanets/setField. */
+	GravitySim.prototype.setEndless = function (endless, seed) {
+		const next = !!endless;
+		const nextSeed = (seed >>> 0);
+		if (this.endless === next && this.endlessSeed === nextSeed) return;
+		if (next) {
+			if (this.periodic) this.setPeriodic(false);
+			if (this.precalc) this.setPrecalc(false);
+		}
+		this.endless = next;
+		this.endlessSeed = nextSeed;
+		this.padX = (next || this.periodic) ? 0 : this.worldW * AREA_PAD;
+		this.padY = (next || this.periodic) ? 0 : this.worldH * AREA_PAD;
+		this._precalcGeom = null;
+		this.stepStale = true;
 	};
 
 	/* Resize the torus/open field (FFT mode is 3200×2000, classic 1600×1000).
@@ -642,8 +670,8 @@
 		this.invalidatePrecalc(true);
 		this.worldW = w;
 		this.worldH = h;
-		this.padX = this.periodic ? 0 : w * AREA_PAD;
-		this.padY = this.periodic ? 0 : h * AREA_PAD;
+		this.padX = (this.periodic || this.endless) ? 0 : w * AREA_PAD;
+		this.padY = (this.periodic || this.endless) ? 0 : h * AREA_PAD;
 		this._precalcGeom = null;
 		this.invalidatePeriodic();
 		if (this.planetCapacity > 0) this.buildPlanetIndex();
@@ -704,7 +732,7 @@
 	 * candidate snapshot owners; adoption validates the actual static field. */
 
 	GravitySim.prototype.setPrecalc = function (precalc, gridSource) {
-		const next = !!precalc;
+		const next = !!(precalc && !this.endless);
 		const source = next && gridSource ? gridSource : null;
 		for (let owner = source; owner; owner = owner.precalcSource_) {
 			if (owner === this) throw new Error('GravitySim: cyclic precalc source');
@@ -728,7 +756,7 @@
 	};
 
 	GravitySim.prototype.precalcGrid = function () {
-		if (!this.precalc || this.periodic || !this.fieldStatic) return null;
+		if (!this.precalc || this.periodic || this.endless || !this.fieldStatic) return null;
 		if (this.precalcSource_ && this.precalcGrid_ !== this.precalcSource_.precalcGrid()) return null;
 		return this.precalcGrid_;
 	};
@@ -739,7 +767,7 @@
 	 * by preparePrecalc. Cached per geometry: world size and topology are the
 	 * only inputs, and cache keys read it on hot trace paths. */
 	GravitySim.prototype.precalcGeometry = function () {
-		if (!this.precalc || this.periodic || !this.fieldStatic) return null;
+		if (!this.precalc || this.periodic || this.endless || !this.fieldStatic) return null;
 		if (!this._precalcGeom) {
 			this._precalcGeom = GravityGrid.gridFor(
 				this.worldW + 2 * this.padX, this.worldH + 2 * this.padY);
@@ -752,7 +780,7 @@
 	 * fleet sims) call this once after installing their field, so the first
 	 * physics query never races a half-built snapshot. */
 	GravitySim.readyPrecalc = function (sim, maxCells = 8192, budgetMs = 4) {
-		if (!sim.precalc || sim.periodic || !sim.fieldStatic) return true;
+		if (!sim.precalc || sim.periodic || sim.endless || !sim.fieldStatic) return true;
 		let guard = 0;
 		while (!sim.preparePrecalc(maxCells, budgetMs)) {
 			if (++guard > 100000) throw new Error('GravitySim: precalc build did not finish');
@@ -799,7 +827,7 @@
 	 * the snapshot is ready; false keeps the job (and its progress) for the
 	 * next call. Outside a scope this drains, so it never returns false. */
 	GravitySim.tryReadyPrecalc = function (sim) {
-		if (!sim.precalc || sim.periodic || !sim.fieldStatic) return true;
+		if (!sim.precalc || sim.periodic || sim.endless || !sim.fieldStatic) return true;
 		if (precalcDeadline === Infinity) return GravitySim.readyPrecalc(sim);
 		const left = precalcDeadline - performance.now();
 		return sim.preparePrecalc(PRECALC_SLICE_CELLS,
@@ -819,7 +847,7 @@
 	 * it is ready, the build fraction of this sim's (or its candidate
 	 * source's) running job otherwise, 0 before any slice ran */
 	GravitySim.prototype.precalcProgress = function () {
-		if (!this.precalc || this.periodic || !this.fieldStatic) return 1;
+		if (!this.precalc || this.periodic || this.endless || !this.fieldStatic) return 1;
 		if (this.precalcGrid()) return 1;
 		let job = this.precalcJob_;
 		for (let owner = this.precalcSource_; !job && owner; owner = owner.precalcSource_) {
@@ -843,7 +871,7 @@
 	/* true also means no grid is needed (off, periodic, moving). Setup callers
 	 * keep slicing until ready, then permit launch, prediction and painting. */
 	GravitySim.prototype.preparePrecalc = function (maxCells = 8192, budgetMs = 4) {
-		if (!this.precalc || this.periodic || !this.fieldStatic) return true;
+		if (!this.precalc || this.periodic || this.endless || !this.fieldStatic) return true;
 		if (this.precalcGrid()) return true;
 		if (this.precalcGrid_) this.invalidatePrecalc(false);
 		const source = this.precalcSource_;
@@ -958,8 +986,48 @@
 
 	/* ── field sampling & visits ── fieldAt, scales, relocate, system marks and inside tests */
 
+	/* 0.8.25 endless: density-contrast gravity from the deterministic chunk
+	 * hierarchy. Uses the plan's per-root LOD blend and Chebyshev shell order.
+	 * The root tree is cached by EndlessWorld; this path allocates no trees.
+	 * ENDLESS_GRAVITY_SCALE lifts the normalized mass units to game-playable
+	 * acceleration (the module's reference density is intentionally sparse). */
+	const ENDLESS_GRAVITY_SCALE = 256;
+	GravitySim.ENDLESS_GRAVITY_SCALE = ENDLESS_GRAVITY_SCALE;
+	GravitySim.prototype.fieldAtEndless = function (x, y, out) {
+		const EW = EndlessWorld;
+		const RS = EW.ROOT_SIZE;
+		const seed = this.endlessSeed;
+		const qRootX = Math.floor(x / RS);
+		const qRootY = Math.floor(y / RS);
+		const qLocalX = x - qRootX * RS;
+		const qLocalY = y - qRootY * RS;
+		const opts = { gravityScale: this.gravityScale * ENDLESS_GRAVITY_SCALE, softening: SOFT };
+		let ax = 0;
+		let ay = 0;
+		const R = 8;
+		for (let dy = -R; dy <= R; dy++) {
+			for (let dx = -R; dx <= R; dx++) {
+				const srx = qRootX + dx;
+				const sry = qRootY + dy;
+				const dist = Math.hypot(dx + 0.5 - qLocalX / RS, dy + 0.5 - qLocalY / RS);
+				const lod = Math.max(0, Math.min(EW.MAX_LEVEL, EW.MAX_LEVEL - Math.log2(Math.max(1, dist))));
+				const lower = Math.floor(lod);
+				const frac = lod - lower;
+				const upper = Math.min(EW.MAX_LEVEL, lower + 1);
+				const f = EW.rootFieldBlended(seed, srx, sry, qRootX, qRootY, qLocalX, qLocalY,
+					lower, upper, frac, opts);
+				ax += f.x;
+				ay += f.y;
+			}
+		}
+		out.ax = ax;
+		out.ay = ay;
+		return out;
+	};
+
 	/* gravitational acceleration (px/s²) at world point (x, y) into `out` */
 	GravitySim.prototype.fieldAt = function (x, y, out) {
+		if (this.endless && this.fieldStatic) return this.fieldAtEndless(x, y, out);
 		/* periodic static field: sample the pre-solved immutable grid (the g
 		 * field slider and refreshes never re-solve — scale is applied here). */
 		if (this.periodic && this.fieldStatic) {
@@ -967,7 +1035,7 @@
 			snap.sample(x, y, this.gravityScale, out);
 			return out;
 		}
-		if (this.precalc && !this.periodic && this.fieldStatic) {
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) {
 			return this.requirePrecalcGrid().sample(x, y, this.gravityScale, out);
 		}
 		const px = this.bodyX;
@@ -1537,7 +1605,7 @@
 			snap.sample(state.x, state.y, this.gravityScale, out);
 			ax = out.ax;
 			ay = out.ay;
-		} else if (this.precalc && !this.periodic && this.fieldStatic) {
+		} else if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) {
 			const out = this._accOut;
 			this.requirePrecalcGrid().sample(state.x, state.y, this.gravityScale, out);
 			ax = out.ax;
@@ -1685,7 +1753,7 @@
 	};
 
 	GravitySim.prototype.outside = function (x, y) {
-		if (this.periodic) return false;
+		if (this.periodic || this.endless) return false;
 		return x < -this.padX || x > this.worldW + this.padX ||
 			y < -this.padY || y > this.worldH + this.padY;
 	};
@@ -1695,7 +1763,7 @@
 	 * when planets are configured (stable base in both planet and moving-port modes).
 	 */
 	GravitySim.prototype.spawn = function (state, origin, angle, speed, t0) {
-		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) this.requirePrecalcGrid();
 		if (!this.fieldStatic || this.stepStale) {
 			this.fillStep(t0);
 			this.stepStale = false;
@@ -1812,7 +1880,7 @@
 	 * its visits, length and time.
 	 */
 	GravitySim.prototype.routeBeginAt = function (state, t0, startStep, horizonSec, maxSteps) {
-		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) this.requirePrecalcGrid();
 		const visit = this.predVisit;
 		visit.fill(0);
 		this.markSystemsAt(state.x, state.y, visit);
@@ -1889,7 +1957,7 @@
 
 	GravitySim.prototype.routeStep = function (budgetMs) {
 		if (!this.routeActive) return true;
-		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) this.requirePrecalcGrid();
 		const state = this.probe;
 		const visit = this.predVisit;
 		const inside = this.predInside;
@@ -2078,7 +2146,7 @@
 	 * velocity impulse (angle, dv); `storePath` false skips predX/predY writes */
 	GravitySim.prototype.traceFromCargo = function (source, angle, dv, budgetMs, storePath, aheadSec) {
 		if (source.status !== STATUS_FLYING) return;
-		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) this.requirePrecalcGrid();
 		const self = source === this;
 		if (self) {
 			this.savedStepX.set(this.stepX);
@@ -2235,7 +2303,7 @@
 	/* one fixed DT physics step; shared by real-time step(dt) and exact-step game races */
 	GravitySim.prototype.stepOne = function () {
 		if (this.status !== STATUS_FLYING) return;
-		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) this.requirePrecalcGrid();
 		/* checked before stepping: an abort recorded at step N replays as N steps */
 		if (this.liveSteps >= this.stepLimit) {
 			this.finish(this.limitReason, NO_BODY);
@@ -2290,7 +2358,7 @@
 
 	GravitySim.prototype.step = function (dt) {
 		if (this.status !== STATUS_FLYING || !(dt > 0)) return;
-		if (this.precalc && !this.periodic && this.fieldStatic) this.requirePrecalcGrid();
+		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) this.requirePrecalcGrid();
 		this.acc += dt;
 		if (this.acc > 0.25) this.acc = 0.25;
 		let guard = 0;

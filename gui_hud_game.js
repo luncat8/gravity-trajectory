@@ -117,13 +117,30 @@ function refreshGameUi() {
 		expFogEl.disabled = experimentLock || !career;
 		expFogEl.checked = Boolean(game.fog);
 	}
-	if (expPeriodicEl) {
-		expPeriodicEl.disabled = experimentLock || route;
+	const maxDist = maxDistRule();
+	if (topologyFftEl) {
+		topologyFftEl.disabled = experimentLock || route;
 		const tip = route
 			? 'Unavailable in route length: a wrapped torus has no exit boundary to terminate an open route'
-			: expPeriodicDefaultTitle;
-		expPeriodicEl.title = tip;
-		if (expPeriodicLabelEl) expPeriodicLabelEl.title = tip;
+			: expTopologyDefaultTitle;
+		topologyFftEl.title = tip;
+		if (topologyFftLabelEl) topologyFftLabelEl.title = tip;
+	}
+	if (topologyEndlessEl) {
+		const endlessBlocked = route || maxDist || career;
+		topologyEndlessEl.disabled = experimentLock || endlessBlocked;
+		const tip = route
+			? 'Unavailable in route length: an endless map has no exit boundary to terminate an open route'
+			: maxDist
+				? 'Unavailable in max-distance trials: the trial uses a fixed long strip/tour map'
+				: career
+					? 'Unavailable in career for now: career uses a fixed planet roster; endless map is available in lab and route-like non-career rules'
+					: expTopologyDefaultTitle;
+		topologyEndlessEl.title = tip;
+		if (topologyEndlessLabelEl) topologyEndlessLabelEl.title = tip;
+	}
+	if (topologyNormalEl) {
+		topologyNormalEl.disabled = experimentLock;
 	}
 	refreshPresetUi();
 	syncFleetCheckbox();

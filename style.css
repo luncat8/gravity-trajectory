@@ -2913,3 +2913,21 @@ polyline.sciKnownHull {
 		max-height: min(44vh, 360px);
 	}
 }
+
+
+/* 0.8.25 endless map: topology radio group (normal / FFT / endless) */
+.topologyCtl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.topologyCtl > span {
+  min-width: 56px;
+}
+.topologyCtl label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
