@@ -102,6 +102,41 @@
 			<div id="statsPlots" class="statsPlots"></div>
 		</details>
 </aside>
+	<aside id="freeflyPanel" class="panel freeflyPanel" hidden aria-label="free fly practice">
+		<div class="caption freeflyCaption"><span>free fly lab</span><span id="ffPanelTag">atmosphere · field</span>
+			<button id="freeflyFold" class="miniBtn" data-fold="freeflyPanel" title="minimize panel" aria-expanded="true">−</button>
+		</div>
+		<div class="freeflyBody">
+		<label class="ctl" title="free-fly only · multiplies every gas disc's radius: a thicker sky is a bigger target to dive into, and a rim graze starts further out; a geometry change is live and retunes the sky around the flight in progress"><span>atmos radius</span>
+			<input id="ffAtmosR" type="range" min="0" max="2" step="0.1" value="1">
+			<output id="ffAtmosRLabel">radius ×1</output>
+		</label>
+		<label class="ctl" title="free-fly only · multiplies the gas density itself, so braking and the FC-1 scoop move together; live, applies to the next step and the next prediction trace (friction × above moves the brake alone)"><span>atmos density</span>
+			<input id="ffAtmosD" type="range" min="0" max="2" step="0.1" value="1">
+			<output id="ffAtmosDLabel">density ×1</output>
+		</label>
+		<label class="ctl" title="free-fly only · how many of the in-play worlds are fuel gas worlds (gas giants first, then ice giants): these are the fat discs a ram scoop fills in. The plain career field derives none, so this is what gives a practice its skies. Live, and kept when you leave the profile"><span>fuel worlds</span>
+			<input id="ffGasWorlds" type="range" min="0" max="6" step="1" value="2">
+			<output id="ffGasWorldsLabel">2 worlds</output>
+		</label>
+		<label class="ctl" title="free-fly only · IMP power: scales the fitted impulse engine's thrust and exhaust speed (0.2…2), so a burn is weaker or stronger than the stock ladder without buying a rung. Applied on the next burn and the next predicted trace"><span>IMP power</span>
+			<input id="ffImpPower" type="range" min="0.2" max="2" step="0.1" value="1">
+			<output id="ffImpPowerLabel">×1</output>
+		</label>
+		<label class="ctl" title="free-fly only · FT capacity: scales the fitted tank's fuel capacity and its own empty mass (0.2…4), so one dive fills or one burn empties a bigger or smaller tank; live, and kept when you leave the profile"><span>FT capacity</span>
+			<input id="ffTankCap" type="range" min="0.2" max="4" step="0.1" value="1">
+			<output id="ffTankCapLabel">×1</output>
+		</label>
+		<label class="ctl" title="free-fly only · give every in-play world an atmosphere, not only the fuel gas worlds: a thin skin that brakes a dive and never fills the tank. Live, and kept when you leave the profile"><input id="ffAllAtmos" type="checkbox" checked> all atmospheres</label>
+		<label class="ctl" title="free-fly only · fly the classic pre-calculated gravity grid instead of the direct sum: the same field, sampled bilinearly from a built snapshot. The practice is the interactive proof of its speed; the torus has no grid anywhere and the box is dim there"><input id="ffPrecalc" type="checkbox"> precalc grid</label>
+		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
+			<div class="actions freeflyActions">
+				<button id="ffReseed" class="miniBtn" type="button" title="fresh run of the same seed: replays the field and clears the trail and prediction">↺ new field</button>
+				<button id="ffNewSeed" class="miniBtn" type="button" title="a different field with the same practice profile">↺ new seed</button>
+			</div>
+		</div>
+</aside>
+
 <aside id="careerHud" class="panel" hidden aria-label="career drawer">
 	<div class="panelHead">
 		<div>
@@ -413,36 +448,6 @@
 		</div>
 	</div>
 
-	<div id="freeflyPanel" class="group freeflyPanel" hidden>
-		<div class="caption"><span>free fly lab</span><span id="ffPanelTag">atmosphere · field</span></div>
-		<label class="ctl" title="free-fly only · multiplies every gas disc's radius: a thicker sky is a bigger target to dive into, and a rim graze starts further out; a geometry change is live and retunes the sky around the flight in progress"><span>atmos radius</span>
-			<input id="ffAtmosR" type="range" min="0" max="2" step="0.1" value="1">
-			<output id="ffAtmosRLabel">radius ×1</output>
-		</label>
-		<label class="ctl" title="free-fly only · multiplies the gas density itself, so braking and the FC-1 scoop move together; live, applies to the next step and the next prediction trace (friction × above moves the brake alone)"><span>atmos density</span>
-			<input id="ffAtmosD" type="range" min="0" max="2" step="0.1" value="1">
-			<output id="ffAtmosDLabel">density ×1</output>
-		</label>
-		<label class="ctl" title="free-fly only · how many of the in-play worlds are fuel gas worlds (gas giants first, then ice giants): these are the fat discs a ram scoop fills in. The plain career field derives none, so this is what gives a practice its skies. Live, and kept when you leave the profile"><span>fuel worlds</span>
-			<input id="ffGasWorlds" type="range" min="0" max="6" step="1" value="2">
-			<output id="ffGasWorldsLabel">2 worlds</output>
-		</label>
-		<label class="ctl" title="free-fly only · IMP power: scales the fitted impulse engine's thrust and exhaust speed (0.2…2), so a burn is weaker or stronger than the stock ladder without buying a rung. Applied on the next burn and the next predicted trace"><span>IMP power</span>
-			<input id="ffImpPower" type="range" min="0.2" max="2" step="0.1" value="1">
-			<output id="ffImpPowerLabel">×1</output>
-		</label>
-		<label class="ctl" title="free-fly only · FT capacity: scales the fitted tank's fuel capacity and its own empty mass (0.2…4), so one dive fills or one burn empties a bigger or smaller tank; live, and kept when you leave the profile"><span>FT capacity</span>
-			<input id="ffTankCap" type="range" min="0.2" max="4" step="0.1" value="1">
-			<output id="ffTankCapLabel">×1</output>
-		</label>
-		<label class="ctl" title="free-fly only · give every in-play world an atmosphere, not only the fuel gas worlds: a thin skin that brakes a dive and never fills the tank. Live, and kept when you leave the profile"><input id="ffAllAtmos" type="checkbox" checked> all atmospheres</label>
-		<label class="ctl" title="free-fly only · fly the classic pre-calculated gravity grid instead of the direct sum: the same field, sampled bilinearly from a built snapshot. The practice is the interactive proof of its speed; the torus has no grid anywhere and the box is dim there"><input id="ffPrecalc" type="checkbox"> precalc grid</label>
-		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
-		<div class="actions freeflyActions">
-			<button id="ffReseed" class="miniBtn" type="button" title="fresh run of the same seed: replays the field and clears the trail and prediction">↺ new field</button>
-			<button id="ffNewSeed" class="miniBtn" type="button" title="a different field with the same practice profile">↺ new seed</button>
-		</div>
-	</div>
 
 	<div id="horizonGroup" class="group">
 		<div class="caption"><span>trajectory horizon</span><span id="horizonTag">60 s</span></div>

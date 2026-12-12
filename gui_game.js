@@ -163,6 +163,10 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	 * career never inherits it and the specials come back with it. */
 	const practice = GravityGame.ruleIsCareer(game.rule) && Boolean(game.freeFly);
 	GravityGame.setFreeFly(practice);
+	/* the profile's two economy settings (0.8.22 §2) ride the profile, whichever
+	 * door opened it — the radio, a preset or a link. A plain career keeps the
+	 * remembered toggles; a pure lab link has already reset them. */
+	if (practice) openPracticeEconomy();
 	GravityGame.setSpecialPlanets(!practice);
 	/* the practice runs the plain seeded field (0.8.22 §4): no roster-derived
 	 * lone stars, empty worlds or gas atmospheres — the practice panel's own

@@ -108,13 +108,29 @@ function ids(reasons) { return reasons.map(reason => reason.id); }
 	assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 60, true)), [],
 		'on · a purse that covers the repair may launch');
 
-	/* the cap gate is untouched: credit buys a fee, never a stronger rail */
+	/* the cap gate is a law of the rail, not of the purse: it still refuses */
 	career.ledger.purse = -5;
 	assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 140, false)), ['cap'],
 		'on · a shot above the pad cap is still refused');
 
+	/* the rule is "a negative balance does not block a purchase": with it on a
+	 * red purse builds and upgrades, the price going on the tab */
+	career.ship.condition = 1;
+	career.ledger.purse = -5;
+	const pad = career.pads[career.hq];
+	const built = Game.buildGear(career, career.hq, Tech.KIND_CATAPULT,
+		Tech.CATAPULTS.filter(c => c.tier > (pad.catapult ? pad.catapult.tier : 0))[0]);
+	assert.strictEqual(built, true, 'on · a red purse may still build');
+	assert.ok(career.ledger.purse < -5, 'and the price goes on the tab');
+
 	Game.setNegativeBalanceLaunch(false);
 	assert.strictEqual(Game.negativeBalanceLaunchOn(), false, 'the credit rule starts off again');
+	career.ledger.purse = -5;
+	const offBuilt = Game.buildGear(career, career.hq, Tech.KIND_CATAPULT,
+		Tech.CATAPULTS.filter(c => c.tier > (career.pads[career.hq].catapult
+			? career.pads[career.hq].catapult.tier : 0))[0]);
+	assert.strictEqual(offBuilt, false, 'off · a red purse blocks the same build');
+	career.ledger.purse = 0;
 }
 
 /* --- 2. random commercial rails ------------------------------------------ */

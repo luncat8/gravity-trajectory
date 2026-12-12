@@ -205,12 +205,14 @@ function shopButtonRef(label, act, kind, ref, disabled, title, costly) {
 		(disabled ? ' disabled' : '') + ' title="' + title + '">' + label + '</button>';
 }
 
-/* a price the purse cannot cover. A zero price always fits: the communism
- * cheat and a practice refit make parts free, and a negative purse (a tab
- * rented under `negative balance may launch`) must not turn a free fit into
- * a blocked one. */
+/* a price the purse cannot cover. A zero price always fits (communism, a
+ * practice refit), and under `negative balance may launch` nothing does: a red
+ * purse buys like it launches, the price going on the tab — the game gate is
+ * `canPay`, and the shop must show the same answer the click would get. */
 function purseTooSmall(career, price) {
-	return price > 0 && career.ledger.purse + 1e-9 < price;
+	if (price <= 0) return false;
+	if (GravityGame.negativeBalanceLaunchOn()) return false;
+	return career.ledger.purse + 1e-9 < price;
 }
 
 function recordRef(table, item) {

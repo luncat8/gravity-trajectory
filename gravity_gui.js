@@ -1040,6 +1040,7 @@ if (helpBtn) {
 	});
 }
 bindFold(foldBtn, cargoHudEl);
+if ($('freeflyFold') && $('freeflyPanel')) bindFold($('freeflyFold'), $('freeflyPanel'));
 bindFold(scoreFoldBtn, scoreHudEl);
 bindFold(careerFoldBtn, careerHudEl);
 bindFold(tradeFoldBtn, $('tradeHud'));

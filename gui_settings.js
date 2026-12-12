@@ -170,7 +170,8 @@ const SETTINGS_DEFS = {
 	'fold.scoreHud': boolField('gravity.fold.scoreHud', false),
 	'fold.careerHud': boolField('gravity.fold.careerHud', false),
 	'fold.gameHud': boolField('gravity.fold.gameHud', false),
-	'fold.tradeHud': boolField('gravity.fold.tradeHud', false)
+	'fold.tradeHud': boolField('gravity.fold.tradeHud', false),
+	'fold.freeflyPanel': boolField('gravity.fold.freeflyPanel', false)
 };
 
 const GAMEPLAY_KEYS = [

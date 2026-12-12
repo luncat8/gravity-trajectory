@@ -1127,10 +1127,34 @@ body {
 	accent-color: var(--accent);
 }
 
-/* the free-fly practice panel (0.8.22 §6): a sibling of a group in the right
- * drawer, so its captions and sliders read like every other knob */
-.freeflyPanel .ctl {
+/* the free-fly practice panel (0.8.22 §6): its own panel at the top of the
+ * left HUD stack, above the career drawer, so the knobs are in front of the
+ * player without scrolling a folded drawer */
+#freeflyPanel {
+	padding: 10px 15px 11px;
+}
+
+#freeflyPanel .freeflyCaption {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#freeflyPanel .freeflyCaption span:first-child {
+	flex: 1;
+}
+
+#freeflyPanel .freeflyCaption .miniBtn {
+	padding: 0 5px;
+	line-height: 2;
+}
+
+#freeflyPanel .ctl {
 	margin-top: 6px;
+}
+
+#freeflyPanel.folded .freeflyBody {
+	display: none;
 }
 
 .freeflyActions {

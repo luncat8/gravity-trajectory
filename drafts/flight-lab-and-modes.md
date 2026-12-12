@@ -184,7 +184,8 @@ ladder, a live panel for atmosphere radius/density/friction and the gas-world
 count, an `alt`-drag impulse while flying, space = pause, the predicted
 trajectory always drawn, a star field, and an HUD that reads speed, fuel, the
 rail under the ship and the local gas density. Two economy settings come with it
-(§2 of the plan): **negative balance may launch** (`&nb=1`) and **random
+(§2 of the plan): **negative balance may launch** (`&nb=1` — a red purse never
+blocks a purchase, the price going on the tab) and **random
 commercial rails** (`&rc=1`, a seeded `EMC-1/2/3` + panel + battery on every
 planet). It is the interactive proof of the `0.8.22` atmosphere law, the rail
 ladder and the credit rule, and the base for the fog prototype below.
@@ -200,8 +201,10 @@ a practice copy records `ff`/`far`/`fad`/`fgw`/`faa`/`fim`/`ftc`/`fpc` so the
 replay reopens *as a practice* (and the atmosphere key is `atm`, not `at`),
 `practiceReturn` puts a lost hull back on its home planet through
 `game_career.js` `practiceHomeReturn` — home, not a resume in place, which no
-draft ever asked for — and `canPay`/`purseTooSmall` treat a `0` price as always
-affordable, so free practice fits install in the red. Found while testing: every practice-panel knob restarted
+draft ever asked for — and with `nb` on a red purse never blocks a purchase at
+all: `canPay` and `purseTooSmall` read the credit rule, so every priced build,
+upgrade and refit goes through and the price goes on the tab (a `0` price is
+always affordable too). Found while testing: every practice-panel knob restarted
 the run (a new seed, a new opening); they are now live
 (`practiceGeometryChanged` → `pushWorldAtmosphere`, notice `sky updated`), and a
 practice refuses to save a start map (a map save carries no practice flag, so it

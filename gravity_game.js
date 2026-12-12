@@ -641,12 +641,22 @@ const STATS_SAMPLES = 256;
 		return career.cheat === CHEAT_COMMUNISM ? 0 : cost;
 	}
 
-	/* a zero price is always affordable, however deep the debt: a free refit
-	 * in a practice, or any purchase under the communism cheat. Only a real
-	 * price is weighed against the purse. */
+	/* A purchase is a purchase: a red purse may buy, exactly like a red purse may
+	 * rent a rail (`negative balance may launch`), and the price goes on the tab.
+	 * The one thing never bought is a worn hull's repair (a state, not a
+	 * purchase, and the launch gate asks for it separately). A zero price always
+	 * fits — a free practice refit, or any purchase under `communism`. */
+	/* a later part publishes the credit rule on `inner` at call time, which is
+	 * how this core helper reads it without a load-order cycle */
+	function creditAllowed() {
+		const rule = inner.negativeBalanceLaunchOn;
+		return typeof rule === 'function' ? rule() : false;
+	}
+
 	function canPay(career, cost) {
 		const due = price(career, cost);
-		return due <= 0 || career.ledger.purse + 1e-9 >= due;
+		if (due <= 0) return true;
+		return creditAllowed() || career.ledger.purse + 1e-9 >= due;
 	}
 
 	function draw01(career, salt) {

@@ -264,6 +264,24 @@ check('a practice started from a link is the remembered mode', () => {
 		'with the practice radio checked');
 });
 
+check('the panel is its own sidebar panel, not a drawer group', () => {
+	/* the report: the knobs existed but were below the fold inside the folded
+	 * right drawer, so a player never saw them. They are a panel of their own
+	 * now, in the left HUD stack, above the career drawer */
+	const fs = require('fs');
+	const path = require('path');
+	const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+	const leftHud = html.slice(html.indexOf('<div id="leftHud"'));
+	const panel = leftHud.indexOf('<aside id="freeflyPanel"');
+	assert.ok(panel > 0, 'the panel is inside #leftHud');
+	assert.ok(panel < leftHud.indexOf('<aside id="careerHud"'),
+		'and it comes before the career drawer');
+	assert.ok(!/<div id="freeflyPanel"/.test(html), 'it is no longer a nested group div');
+	assert.ok(/id="freeflyFold"/.test(html), 'the panel can be folded');
+	assert.ok(html.indexOf('id="freeflyPanel"') < html.indexOf('id="experimentGroup"') ||
+		html.indexOf('id="experimentGroup"') < 0, 'the drawer is not its parent');
+});
+
 check('the practice field carries the panel\'s gas worlds', () => {
 	assert.strictEqual(get(env, 'GravityGame.atmosphereOn()'), true,
 		'a practice opens the atmosphere rule');
@@ -806,7 +824,29 @@ check('a negative purse does not block a free practice refit', () => {
 		refreshGameUi();
 	})()`);
 	assert.strictEqual(get(page, 'purseTooSmall(game.career, 0)'), false, 'a zero price fits');
-	assert.strictEqual(get(page, 'purseTooSmall(game.career, 2)'), true, 'a priced build still does not');
+	/* the credit rule is the profile's own default: a red purse buys like it
+	 * launches, the price going on the tab (the draft's "allow negative money
+	 * balance"), so the shop must not grey a priced build out */
+	assert.strictEqual(get(page, 'GravityGame.negativeBalanceLaunchOn()'), true,
+		'the practice opens the credit rule itself');
+	assert.strictEqual(get(page, 'purseTooSmall(game.career, 2)'), false,
+		'a priced build is offered in the red');
+	const arms = get(page, `(() => {
+		const career = game.career;
+		const next = nextTier(career, OrbitTech.CATAPULTS, career.pads[career.hq].catapult);
+		return next ? next.buildCost : 0;
+	})()`);
+	assert.ok(arms > 0, 'a bigger rail is on offer on the home planet');
+	assert.strictEqual(get(page, `GravityGame.buildGear(game.career, game.career.hq,
+		OrbitTech.KIND_CATAPULT, nextTier(game.career, OrbitTech.CATAPULTS,
+		game.career.pads[game.career.hq].catapult))`), true,
+		'a red purse may still buy the rail, on the tab');
+	assert.ok(get(page, 'game.career.ledger.purse') < -8.5, 'and the price goes on the tab');
+	/* with the rule off, the old gate is back */
+	get(page, 'GravityGame.setNegativeBalanceLaunch(false)');
+	assert.strictEqual(get(page, 'purseTooSmall(game.career, 2)'), true,
+		'without the rule a priced build is purse-gated again');
+	get(page, 'GravityGame.setNegativeBalanceLaunch(true); game.career.ledger.purse = -8.5');
 	const engine = get(page, `(() => {
 		const career = game.career;
 		const next = nextTier(career, OrbitTech.ENGINES, career.ship.engine);
