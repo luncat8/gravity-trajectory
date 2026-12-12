@@ -14,6 +14,13 @@ const presetPickEl = $('presetPick');
 const settingsCopyBtn = $('settingsCopyBtn');
 const presetLinkEl = $('presetLink');
 const permanentCorruptionEl = $('permanentCorruption');
+const modeCompareBtnEl = $('modeCompareBtn');
+const modeComparePanelEl = $('modeComparePanel');
+const modeCompareTablesEl = $('modeCompareTables');
+const modeCompareCloseEl = $('modeCompareClose');
+const modeComparePlayEl = $('modeComparePlay');
+const modeCompareSaveEl = $('modeCompareSave');
+const modeCompareSelectionEl = $('modeCompareSelection');
 const soundSettingsEl = $('soundSettings');
 const backgroundSettingsEl = $('backgroundSettings');
 
@@ -219,6 +226,66 @@ const PRESETS = [
 	{ id: 'maxdist-imp', label: 'max distance · IMP', values: { mode: RULE_MAXDIST_IMP, periodic: true } }
 ];
 
+const CUSTOM_PRESETS_KEY = 'gravity.customPresets';
+const COMPARE_MODES = [
+	{ id: PLAY_LAB, label: 'lab', goal: 'Free clock; edit gravity and inspect the field.' },
+	{ id: MODE_FREEFLY, label: 'free fly practice', goal: 'No rivals or tasks; practise flight, rails and atmospheres.' },
+	{ id: RULE_CAREER, label: 'career', goal: 'Build a catapult network, claim EMC and compete with rivals.' },
+	{ id: RULE_CAREER_ADV, label: 'careerAdv · explorer', goal: 'Explore a wrapped frontier with lone stars and Capital auction.', values: { periodic: true, auctionAdv: true } },
+	{ id: RULE_TOUR, label: 'visit all tour', goal: 'Visit every planet system within the flight cap.' },
+	{ id: RULE_ROUTE, label: 'route length', goal: 'Plan the longest single trajectory.' },
+	{ id: RULE_MONEY, label: 'money for visit', goal: 'Collect planet-visit profit for ten launches.' },
+	{ id: RULE_MAXDIST_EMC, label: 'max distance · EMC', goal: 'Reach far and return to the launch planet without an impulse.' },
+	{ id: RULE_MAXDIST_IMP, label: 'max distance · IMP', goal: 'Reach the farthest point after one impulse; land far away.' }
+];
+const COMPARE_FEATURES = [
+	{ id: 'goal', label: 'Goal' },
+	{ id: 'periodic', label: 'Periodic / FFT', setting: 'periodic', toggle: true },
+	{ id: 'source', label: 'Gravity source', setting: 'source' },
+	{ id: 'gravityScale', label: 'Gravity strength', setting: 'gravityScale' },
+	{ id: 'forceScale', label: 'Force scale', setting: 'forceScale' },
+	{ id: 'spaceWearScale', label: 'Spacecraft wear', setting: 'spaceWearScale' },
+	{ id: 'padScale', label: 'Pad output', setting: 'padScale' },
+	{ id: 'rotScale', label: 'Rotation scale', setting: 'rotScale' },
+	{ id: 'payScale', label: 'Visit pay', setting: 'payScale' },
+	{ id: 'bot', label: 'Rival difficulty', setting: 'bot' },
+	{ id: 'cheat', label: 'Cheats', setting: 'cheat' },
+	{ id: 'players', label: 'Company count', setting: 'players' },
+	{ id: 'universe', label: 'Planet count', setting: 'universe' },
+	{ id: 'tradeSpeed', label: 'Trade clock speed', setting: 'tradeSpeed' },
+	{ id: 'startMode', label: 'Starting position', setting: 'startMode' },
+	{ id: 'permanentCorruption', label: 'Entrenched corruption', setting: 'permanentCorruption', toggle: true },
+	{ id: 'explorerRoster', label: 'Explorer roster', setting: 'explorerRoster', toggle: true },
+	{ id: 'auction', label: 'Capital auction', setting: 'auction', toggle: true },
+	{ id: 'fog', label: 'Exploration fog', setting: 'fog', toggle: true },
+	{ id: 'atmos', label: 'Atmospheres', setting: 'atmos', toggle: true },
+	{ id: 'obsDt', label: 'Continuous observation', setting: 'obsDt', toggle: true },
+	{ id: 'fleet', label: 'Fleet', setting: 'fleet', toggle: true },
+	{ id: 'harvestTick', label: 'Harvest income', setting: 'harvestTick', toggle: true },
+	{ id: 'negativeBalance', label: 'Credit spending', setting: 'negativeBalance', toggle: true },
+	{ id: 'randomCommercial', label: 'Random commercial rails', setting: 'randomCommercial', toggle: true },
+	{ id: 'giftAll', label: 'Starting gift · all', setting: 'giftAll' },
+	{ id: 'giftHuman', label: 'Starting gift · human', setting: 'giftHuman' },
+	{ id: 'giftBot', label: 'Starting gift · rivals', setting: 'giftBot' }
+];
+let compareChoice = null;
+const compareDrafts = Object.create(null);
+
+function customPresets() {
+	try {
+		const raw = root.localStorage && root.localStorage.getItem(CUSTOM_PRESETS_KEY);
+		const parsed = raw ? JSON.parse(raw) : [];
+		if (!Array.isArray(parsed)) return [];
+		return parsed.filter(item => item && typeof item.id === 'string' &&
+			typeof item.label === 'string' && item.values && typeof item.values === 'object')
+			.map(item => ({ id: item.id, label: item.label, values: item.values, custom: true }));
+	} catch (e) { return []; }
+}
+
+function allPresets() {
+	return PRESETS.concat(customPresets());
+}
+
 function storageRaw(key) {
 	try { return root.localStorage ? root.localStorage.getItem(key) : null; }
 	catch (e) { return null; }
@@ -252,7 +319,10 @@ function saveSetting(id, value, force = false) {
 	const def = SETTINGS_DEFS[id];
 	if (!def) return;
 	storageWrite(def.storageKey, def.serialize(value));
-	if (!applyingSettings && GAMEPLAY_KEYS.includes(id)) refreshPresetUi();
+	if (!applyingSettings && GAMEPLAY_KEYS.includes(id)) {
+		refreshPresetUi();
+		refreshModeCompareUi();
+	}
 }
 
 /* Details toggle events are queued, so programmatic restore/reset may fire after
@@ -277,6 +347,167 @@ function readStoredGameplayObj() {
 		out[key] = readSetting(key);
 	}
 	return out;
+}
+
+function compareKey(type, id) { return type + ':' + id; }
+
+function compareEntry(type, id) {
+	if (type === 'mode') return COMPARE_MODES.find(item => item.id === id);
+	return allPresets().find(item => item.id === id);
+}
+
+function compareBaseValues() {
+	const values = readStoredGameplayObj();
+	/* Runtime state is authoritative when controls were opened by a URL/replay. */
+	values.mode = game.on ? (game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule) : PLAY_LAB;
+	values.periodic = Boolean(periodicMode);
+	values.source = mode === MODE_PORTS ? MODE_PORTS : MODE_PLANETS;
+	values.bot = game.bot || values.bot;
+	values.startMode = game.startMode || values.startMode;
+	values.players = game.playerCount || values.players;
+	values.gravityScale = gravityScale;
+	values.forceScale = forceScale;
+	values.freeFly = Boolean(game.freeFly);
+	return values;
+}
+
+function compareEffective(entry, type, base) {
+	const draft = compareDrafts[compareKey(type, entry.id)] || {};
+	const values = Object.assign({}, base, entry.values || {}, draft);
+	if (values.mode === MODE_FREEFLY) values.freeFly = true;
+	return values;
+}
+
+function compareFeatureValue(feature, values) {
+	let value = values[feature.setting];
+	if (feature.setting === 'auction' || feature.setting === 'fog' ||
+		feature.setting === 'atmos' || feature.setting === 'obsDt') {
+		const advanced = values.mode === RULE_CAREER_ADV;
+		const advancedKey = feature.setting + 'Adv';
+		value = advanced ? values[advancedKey] : values[feature.setting];
+	}
+	if (feature.setting === 'periodic') value = Boolean(value);
+	if (feature.toggle) return value ? 'On' : 'Off';
+	if (feature.setting === 'source') return value === MODE_PORTS ? 'Moving ports' : 'Planets';
+	if (feature.setting === 'startMode') return ({ planet: 'Planet HQ', space: 'Space', capital: 'Capital' })[value] || String(value);
+	if (feature.setting === 'bot') return ({ off: 'Off', easy: 'Easy', normal: 'Normal', hard: 'Hard' })[value] || String(value);
+	if (feature.setting === 'players' || feature.setting === 'universe') return Number(value) > 0 ? String(value) : 'Automatic';
+	if (feature.setting === 'cheat') return ({ '': 'Off', communism: 'Communism', endgame: 'Endgame' })[value] || String(value);
+	if (feature.setting === 'tradeSpeed') return '×' + Number(value).toFixed(3).replace(/\.?0+$/, '');
+	if (['gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale'].includes(feature.setting)) {
+		return '×' + Number(value).toFixed(2).replace(/\.?0+$/, '');
+	}
+	return value === undefined || value === '' ? 'Default' : String(value);
+}
+
+function escapeCompareText(value) {
+	return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function compareTable(title, type, entries, base) {
+	let html = '<section class="modeCompareSection"><h4>' + title + '</h4><table class="modeCompareTable"><thead><tr><th scope="col">Feature</th>';
+	for (const entry of entries) {
+		const selected = compareChoice && compareChoice.type === type && compareChoice.id === entry.id;
+		html += '<th scope="col"><button type="button" class="columnPick' + (selected ? ' selectedColumn' : '') + '" data-compare-choice="' + type + ':' + escapeCompareText(entry.id) + '">' + escapeCompareText(entry.label) + '</button></th>';
+	}
+	html += '</tr></thead><tbody>';
+	for (const feature of COMPARE_FEATURES) {
+		html += '<tr><th scope="row">' + escapeCompareText(feature.label) + '</th>';
+		for (const entry of entries) {
+			const values = compareEffective(entry, type, base);
+			if (feature.id === 'goal') {
+				const goalMode = values.mode === RULE_CAREER && values.freeFly ? MODE_FREEFLY : values.mode;
+				let goal = type === 'mode' ? entry.goal : (COMPARE_MODES.find(modeEntry => modeEntry.id === goalMode) || {}).goal;
+				goal = goal || 'Use this preset’s configured rules and settings.';
+				html += '<td class="goalCell">' + escapeCompareText(goal) + '</td>';
+				continue;
+			}
+			let key = feature.setting;
+			if (['auction', 'fog', 'atmos', 'obsDt'].includes(key) && values.mode === RULE_CAREER_ADV) key += 'Adv';
+			const explicit = Object.prototype.hasOwnProperty.call(entry.values || {}, key) ||
+				Object.prototype.hasOwnProperty.call(compareDrafts[compareKey(type, entry.id)] || {}, key);
+			const value = compareFeatureValue(feature, values);
+			const inheritedClass = explicit ? '' : ' class="inherited"';
+			if (feature.toggle) {
+				html += '<td' + inheritedClass + '><button type="button" class="toggleCell" data-compare-toggle="' + type + ':' + escapeCompareText(entry.id) + ':' + key + '">' + (explicit ? '' : '↳ ') + escapeCompareText(value) + (explicit ? '' : ' · inherited') + '</button></td>';
+			} else {
+				html += '<td' + inheritedClass + '>' + (explicit ? '' : '↳ ') + escapeCompareText(value) + (explicit ? '' : ' · inherited') + '</td>';
+			}
+		}
+		html += '</tr>';
+	}
+	return html + '</tbody></table></section>';
+}
+
+function refreshModeCompareUi() {
+	if (!modeComparePanelEl || modeComparePanelEl.hidden || !modeCompareTablesEl) return;
+	const base = compareBaseValues();
+	const presets = allPresets();
+	modeCompareTablesEl.innerHTML = compareTable('Game modes', 'mode', COMPARE_MODES, base) +
+		compareTable('Presets', 'preset', presets, base);
+	const entry = compareChoice && compareEntry(compareChoice.type, compareChoice.id);
+	const valid = Boolean(entry);
+	if (modeComparePlayEl) modeComparePlayEl.disabled = !valid;
+	if (modeCompareSaveEl) modeCompareSaveEl.disabled = !valid;
+	if (modeCompareSelectionEl) modeCompareSelectionEl.textContent = valid
+		? 'Selected: ' + entry.label : 'Select a mode or preset column.';
+}
+
+function openModeCompare() {
+	if (!modeComparePanelEl) return;
+	modeComparePanelEl.hidden = false;
+	if (modeCompareBtnEl) modeCompareBtnEl.setAttribute('aria-expanded', 'true');
+	if (!compareChoice) compareChoice = { type: 'mode', id: MODE_FREEFLY };
+	refreshModeCompareUi();
+}
+
+function closeModeCompare() {
+	if (!modeComparePanelEl) return;
+	modeComparePanelEl.hidden = true;
+	if (modeCompareBtnEl) modeCompareBtnEl.setAttribute('aria-expanded', 'false');
+	if (modeCompareBtnEl && modeCompareBtnEl.focus) modeCompareBtnEl.focus();
+}
+
+function compareTarget(entry, type) {
+	const target = Object.assign(compareBaseValues(), entry.values || {},
+		compareDrafts[compareKey(type, entry.id)] || {});
+	if (type === 'mode') {
+		target.mode = entry.id;
+		target.freeFly = entry.id === MODE_FREEFLY;
+	}
+	if (target.mode === MODE_FREEFLY) target.freeFly = true;
+	return target;
+}
+
+function playCompareChoice() {
+	if (!compareChoice) return;
+	const entry = compareEntry(compareChoice.type, compareChoice.id);
+	if (!entry || careerInputLocked()) return;
+	applyGameplaySettings(compareTarget(entry, compareChoice.type), { persist: true });
+	closeModeCompare();
+}
+
+function copyCompareChoiceAsPreset() {
+	if (!compareChoice) return;
+	const entry = compareEntry(compareChoice.type, compareChoice.id);
+	if (!entry) return;
+	const target = compareTarget(entry, compareChoice.type);
+	const presets = customPresets();
+	let label = 'My preset ' + (presets.length + 1);
+	if (typeof root.prompt === 'function') {
+		const answer = root.prompt('Name this preset', label);
+		if (answer === null) return;
+		if (String(answer).trim()) label = String(answer).trim().slice(0, 48);
+	}
+	let id = 'custom-' + Date.now().toString(36);
+	while (allPresets().some(item => item.id === id)) id += '-x';
+	const values = {};
+	for (const key of GAMEPLAY_KEYS) values[key] = target[key];
+	presets.push({ id, label, values });
+	storageWrite(CUSTOM_PRESETS_KEY, JSON.stringify(presets));
+	compareChoice = { type: 'preset', id };
+	refreshPresetUi();
+	refreshModeCompareUi();
 }
 
 function hasAnyStoredGameplay() {
@@ -320,7 +551,8 @@ function presetMatchesLive(preset) {
 	if (activeFieldMapName()) return false;
 	const currentMode = game.on ? game.rule : PLAY_LAB;
 	const want = Object.assign(gameplayDefaultsObj(), preset.values);
-	if (currentMode !== want.mode || periodicMode !== want.periodic || mode !== want.source) return false;
+	const wantMode = want.mode === MODE_FREEFLY ? RULE_CAREER : want.mode;
+	if (currentMode !== wantMode || periodicMode !== want.periodic || mode !== want.source) return false;
 	const rawUniverse = game.on
 		? planetCount
 		: (game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(PLAY_LAB));
@@ -393,8 +625,9 @@ function presetMatchesLive(preset) {
 }
 
 function activePresetId() {
-	for (let i = 0; i < PRESETS.length; i++) {
-		if (presetMatchesLive(PRESETS[i])) return PRESETS[i].id;
+	const list = allPresets();
+	for (let i = 0; i < list.length; i++) {
+		if (presetMatchesLive(list[i])) return list[i].id;
 	}
 	return PRESET_CUSTOM;
 }
@@ -403,12 +636,13 @@ function refreshPresetUi() {
 	if (!presetPickEl) return;
 	const id = activePresetId();
 	const currentMode = game.on ? game.rule : PLAY_LAB;
-	const menuKey = id === PRESET_CUSTOM ? 'custom:' + currentMode : 'std';
+	const menuKey = (id === PRESET_CUSTOM ? 'custom:' + currentMode : 'std') + ':' + customPresets().map(item => item.id).join(',');
 	if (presetMenuKey !== menuKey) {
 		presetMenuKey = menuKey;
 		let html = '<option value="' + PRESET_RESET + '">↺ reset default · clear saved</option>';
-		for (let i = 0; i < PRESETS.length; i++) {
-			html += '<option value="' + PRESETS[i].id + '">' + PRESETS[i].label + '</option>';
+		const presetList = allPresets();
+		for (let i = 0; i < presetList.length; i++) {
+			html += '<option value="' + escapeCompareText(presetList[i].id) + '">' + escapeCompareText(presetList[i].label) + '</option>';
 		}
 		if (id === PRESET_CUSTOM) {
 			html += '<option value="' + PRESET_CUSTOM + '">custom · ' + currentMode + '</option>';
@@ -416,6 +650,7 @@ function refreshPresetUi() {
 		presetPickEl.innerHTML = html;
 	}
 	presetPickEl.value = id;
+	refreshModeCompareUi();
 }
 
 function replaceBrowserUrl(url) {
@@ -907,7 +1142,7 @@ function resetAllSettings() {
 
 function applyPreset(id) {
 	if (id === PRESET_RESET) return resetAllSettings();
-	const preset = PRESETS.find(entry => entry.id === id);
+	const preset = allPresets().find(entry => entry.id === id);
 	if (!preset || careerInputLocked()) {
 		refreshPresetUi();
 		return false;
@@ -924,3 +1159,36 @@ if (presetPickEl) {
 if (settingsCopyBtn) {
 	settingsCopyBtn.addEventListener('click', copyCurrentSettingsUrl);
 }
+if (modeCompareBtnEl) modeCompareBtnEl.addEventListener('click', openModeCompare);
+if (modeCompareCloseEl) modeCompareCloseEl.addEventListener('click', closeModeCompare);
+window.addEventListener('keydown', event => {
+	if (event.key !== 'Escape' || !modeComparePanelEl || modeComparePanelEl.hidden) return;
+	if (event.preventDefault) event.preventDefault();
+	if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+	closeModeCompare();
+});
+if (modeComparePlayEl) modeComparePlayEl.addEventListener('click', playCompareChoice);
+if (modeCompareSaveEl) modeCompareSaveEl.addEventListener('click', copyCompareChoiceAsPreset);
+if (modeCompareTablesEl) modeCompareTablesEl.addEventListener('click', event => {
+	const target = event.target;
+	const toggle = target && target.closest ? target.closest('[data-compare-toggle]') : null;
+	if (toggle) {
+		const parts = toggle.getAttribute('data-compare-toggle').split(':');
+		if (parts.length !== 3) return;
+		const type = parts[0], id = parts[1], key = parts[2];
+		const entry = compareEntry(type, id);
+		if (!entry) return;
+		const draftKey = compareKey(type, id);
+		const draft = compareDrafts[draftKey] || (compareDrafts[draftKey] = {});
+		const current = compareEffective(entry, type, compareBaseValues())[key];
+		draft[key] = !Boolean(current);
+		refreshModeCompareUi();
+		return;
+	}
+	const pick = target && target.closest ? target.closest('[data-compare-choice]') : null;
+	if (!pick) return;
+	const parts = pick.getAttribute('data-compare-choice').split(':');
+	if (parts.length !== 2) return;
+	compareChoice = { type: parts[0], id: parts[1] };
+	refreshModeCompareUi();
+});

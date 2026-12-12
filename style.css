@@ -1736,6 +1736,158 @@ button.costly:disabled {
 	gap: 6px 12px;
 }
 
+.modeCompareBtn {
+	margin-top: 7px;
+}
+
+.modeComparePanel {
+	position: fixed;
+	z-index: 120;
+	inset: 5vh 3vw auto;
+	max-height: 88vh;
+	display: flex;
+	flex-direction: column;
+	padding: 12px;
+	border: 1px solid rgba(126, 180, 230, 0.45);
+	border-radius: 12px;
+	background: rgba(5, 12, 23, 0.98);
+	box-shadow: 0 14px 48px rgba(0, 0, 0, 0.65);
+	color: var(--text);
+}
+
+.modeComparePanel[hidden] {
+	display: none;
+}
+
+.modeCompareHead,
+.modeCompareActions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.modeCompareHead h3 {
+	margin: 0;
+	font-size: 15px;
+}
+
+.modeCompareHead p {
+	margin: 3px 0 0;
+	color: var(--dim);
+	font-size: 11px;
+}
+
+.modeCompareTables {
+	min-height: 0;
+	overflow: auto;
+	margin: 4px 0 8px;
+	border-top: 1px solid var(--line);
+}
+
+.modeCompareTables h4 {
+	position: sticky;
+	left: 0;
+	margin: 10px 0 4px;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--accent);
+}
+
+.modeCompareTable {
+	border-collapse: separate;
+	border-spacing: 2px;
+	font-size: 10px;
+}
+
+.modeCompareTable th,
+.modeCompareTable td {
+	min-width: 92px;
+	max-width: 150px;
+	padding: 4px 6px;
+	border: 1px solid rgba(126, 180, 230, 0.12);
+	background: rgba(18, 31, 48, 0.72);
+	text-align: left;
+	vertical-align: top;
+}
+
+.modeCompareTable th:first-child,
+.modeCompareTable td:first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	min-width: 105px;
+	background: #101b2a;
+	color: var(--dim);
+}
+
+.modeCompareTable th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: #152338;
+}
+
+.modeCompareTable th:first-child {
+	z-index: 3;
+}
+
+.modeCompareTable .columnPick {
+	width: 100%;
+	min-height: 30px;
+	padding: 4px 6px;
+	border-radius: 5px;
+	font-size: 10px;
+	white-space: normal;
+}
+
+.modeCompareTable .selectedColumn {
+	border-color: rgba(255, 207, 110, 0.55);
+	background: rgba(255, 207, 110, 0.1);
+}
+
+.modeCompareTable td.inherited {
+	color: #8290a1;
+	background: rgba(10, 17, 27, 0.7);
+}
+
+.modeCompareTable td.goalCell {
+	color: var(--text);
+}
+
+.modeCompareTable .toggleCell {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.modeCompareActions {
+	justify-content: flex-end;
+	flex-wrap: wrap;
+}
+
+.modeCompareActions .runHint {
+	flex: 1 1 160px;
+	margin: 0;
+}
+
+@media (max-width: 620px) {
+	.modeComparePanel {
+		inset: 2vh 2vw;
+		max-height: 96vh;
+		padding: 8px;
+	}
+	.modeCompareTable th,
+	.modeCompareTable td {
+		min-width: 82px;
+	}
+}
+
 /* career drawer: upgrades / shots / science tabs, pad, shop and research lab */
 .careerTabs {
 	display: grid;

@@ -427,4 +427,48 @@ console.log('7. queued details toggles & user persistence ok');
 	assert.strictEqual(plain.context.GravityScene.game.chars, null, 'reset clears chars');
 }
 console.log('8. rival character cast override ok');
+
+/* 9. game-mode comparison: inherited values, per-column toggles and saved presets */
+{
+	const storage = {};
+	const page = loadPage({ storage });
+	const scene = page.context.GravityScene;
+	page.click('modeCompareBtn');
+	const panel = page.elements.get('modeComparePanel');
+	const tables = page.elements.get('modeCompareTables');
+	assert.strictEqual(panel.hidden, false, 'comparison panel opens beside the mode radios');
+	const first = tables.innerHTML.indexOf('Game modes');
+	const second = tables.innerHTML.indexOf('Presets');
+	assert.ok(first >= 0 && second > first, 'the matrix puts game modes before presets');
+	assert.match(tables.innerHTML, /· inherited/, 'omitted preset values are visibly inherited');
+	page.setValue('expGravity', 1.5);
+	assert.match(tables.innerHTML, /×1\.5 · inherited/, 'inherited values reflect live setting changes');
+
+	function compareClick(attr, value) {
+		const target = {
+			closest(selector) {
+				return (selector === '[data-compare-choice]' && attr === 'data-compare-choice') ||
+					(selector === '[data-compare-toggle]' && attr === 'data-compare-toggle') ? this : null;
+			},
+			getAttribute(name) { return name === attr ? value : null; }
+		};
+		page.fireElement(tables, 'click', { target });
+	}
+	compareClick('data-compare-choice', 'preset:money-heavy');
+	compareClick('data-compare-toggle', 'preset:money-heavy:periodic');
+	assert.match(tables.innerHTML, /On · inherited/, 'the selected column can override a setting toggle');
+	page.click('modeComparePlay');
+	assert.strictEqual(scene.rule(), 'money', 'play applies selected preset mode');
+	assert.strictEqual(scene.periodic(), true, 'column toggle is applied to the run');
+	assert.strictEqual(scene.sim && scene.game.on, true);
+
+	page.click('modeCompareBtn');
+	page.click('modeCompareSave');
+	const saved = JSON.parse(storage['gravity.customPresets']);
+	assert.strictEqual(saved.length, 1, 'copy values as a new preset persists a custom snapshot');
+	assert.strictEqual(saved[0].values.periodic, true, 'the snapshot includes inherited and overridden values');
+	assert.ok(page.elements.get('presetPick').innerHTML.includes(saved[0].id), 'custom preset joins the preset picker');
+	assert.strictEqual(scene.applyPreset(saved[0].id), true, 'custom presets can be applied through the regular preset flow');
+}
+console.log('9. game-mode comparison, inherited values, toggles & custom presets ok');
 console.log('SETTINGS & PRESETS TEST OK');
