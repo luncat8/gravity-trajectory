@@ -20,6 +20,10 @@ const modeCompareTablesEl = $('modeCompareTables');
 const modeCompareCloseEl = $('modeCompareClose');
 const modeComparePlayEl = $('modeComparePlay');
 const modeCompareSaveEl = $('modeCompareSave');
+const modeCompareRemoveEl = $('modeCompareRemove');
+const modeCompareRevertEl = $('modeCompareRevert');
+const modeCompareDiffOnlyEl = $('modeCompareDiffOnly');
+const modeCompareColumnsEl = $('modeCompareColumns');
 const modeCompareSelectionEl = $('modeCompareSelection');
 const soundSettingsEl = $('soundSettings');
 const backgroundSettingsEl = $('backgroundSettings');
@@ -33,6 +37,7 @@ function boolField(storageKey, def) {
 	return {
 		storageKey,
 		def,
+		kind: 'bool',
 		parse: raw => (raw === '1' || raw === 'true' ? true : raw === '0' || raw === 'false' ? false : def),
 		serialize: val => (val ? '1' : '0')
 	};
@@ -42,6 +47,7 @@ function boolStringField(storageKey, def) {
 	return {
 		storageKey,
 		def,
+		kind: 'bool',
 		parse: raw => (raw === 'true' || raw === '1' ? true : raw === 'false' || raw === '0' ? false : def),
 		serialize: val => (val ? 'true' : 'false')
 	};
@@ -51,6 +57,8 @@ function enumField(storageKey, def, choices) {
 	return {
 		storageKey,
 		def,
+		kind: 'enum',
+		choices,
 		parse: raw => (choices.includes(raw) ? raw : def),
 		serialize: val => String(val)
 	};
@@ -60,6 +68,10 @@ function numField(storageKey, def, min, max, step = 0) {
 	return {
 		storageKey,
 		def,
+		kind: 'number',
+		min,
+		max,
+		step: step > 0 ? step : 0.1,
 		parse(raw) {
 			if (raw === null || raw === '') return def;
 			const n = Number(raw);
@@ -74,6 +86,10 @@ function intField(storageKey, def, min, max) {
 	return {
 		storageKey,
 		def,
+		kind: 'number',
+		min,
+		max,
+		step: 1,
 		parse(raw) {
 			if (raw === null || raw === '') return def;
 			const n = Number(raw);
@@ -227,49 +243,63 @@ const PRESETS = [
 ];
 
 const CUSTOM_PRESETS_KEY = 'gravity.customPresets';
+/* `lab` and `freefly` are not rules; their columns start the rule underneath. */
 const COMPARE_MODES = [
 	{ id: PLAY_LAB, label: 'lab', goal: 'Free clock; edit gravity and inspect the field.' },
-	{ id: MODE_FREEFLY, label: 'free fly practice', goal: 'No rivals or tasks; practise flight, rails and atmospheres.' },
+	{ id: MODE_FREEFLY, label: 'free fly practice', goal: 'No rivals or tasks; practise flight, rails and atmospheres.', values: { freeFly: true, negativeBalance: true, randomCommercial: true, bot: BOT_OFF, players: 1, atmos: true } },
 	{ id: RULE_CAREER, label: 'career', goal: 'Build a catapult network, claim EMC and compete with rivals.' },
 	{ id: RULE_CAREER_ADV, label: 'careerAdv · explorer', goal: 'Explore a wrapped frontier with lone stars and Capital auction.', values: { periodic: true, auctionAdv: true } },
 	{ id: RULE_TOUR, label: 'visit all tour', goal: 'Visit every planet system within the flight cap.' },
 	{ id: RULE_ROUTE, label: 'route length', goal: 'Plan the longest single trajectory.' },
 	{ id: RULE_MONEY, label: 'money for visit', goal: 'Collect planet-visit profit for ten launches.' },
-	{ id: RULE_MAXDIST_EMC, label: 'max distance · EMC', goal: 'Reach far and return to the launch planet without an impulse.' },
-	{ id: RULE_MAXDIST_IMP, label: 'max distance · IMP', goal: 'Reach the farthest point after one impulse; land far away.' }
+	{ id: RULE_MAXDIST_EMC, label: 'max distance · EMC', goal: 'Reach far and return to the launch planet without an impulse.', values: { periodic: true } },
+	{ id: RULE_MAXDIST_IMP, label: 'max distance · IMP', goal: 'Reach the farthest point after one impulse; land far away.', values: { periodic: true } }
 ];
+/* One row per setting. `setting` names the registry key; `derived` says the cell
+ * is computed from the mode and cannot be overridden; `group` splits the table. */
 const COMPARE_FEATURES = [
-	{ id: 'goal', label: 'Goal' },
-	{ id: 'periodic', label: 'Periodic / FFT', setting: 'periodic', toggle: true },
-	{ id: 'source', label: 'Gravity source', setting: 'source' },
-	{ id: 'gravityScale', label: 'Gravity strength', setting: 'gravityScale' },
-	{ id: 'forceScale', label: 'Force scale', setting: 'forceScale' },
-	{ id: 'spaceWearScale', label: 'Spacecraft wear', setting: 'spaceWearScale' },
-	{ id: 'padScale', label: 'Pad output', setting: 'padScale' },
-	{ id: 'rotScale', label: 'Rotation scale', setting: 'rotScale' },
-	{ id: 'payScale', label: 'Visit pay', setting: 'payScale' },
-	{ id: 'bot', label: 'Rival difficulty', setting: 'bot' },
-	{ id: 'cheat', label: 'Cheats', setting: 'cheat' },
-	{ id: 'players', label: 'Company count', setting: 'players' },
-	{ id: 'universe', label: 'Planet count', setting: 'universe' },
-	{ id: 'tradeSpeed', label: 'Trade clock speed', setting: 'tradeSpeed' },
-	{ id: 'startMode', label: 'Starting position', setting: 'startMode' },
-	{ id: 'permanentCorruption', label: 'Entrenched corruption', setting: 'permanentCorruption', toggle: true },
-	{ id: 'explorerRoster', label: 'Explorer roster', setting: 'explorerRoster', toggle: true },
-	{ id: 'auction', label: 'Capital auction', setting: 'auction', toggle: true },
-	{ id: 'fog', label: 'Exploration fog', setting: 'fog', toggle: true },
-	{ id: 'atmos', label: 'Atmospheres', setting: 'atmos', toggle: true },
-	{ id: 'obsDt', label: 'Continuous observation', setting: 'obsDt', toggle: true },
-	{ id: 'fleet', label: 'Fleet', setting: 'fleet', toggle: true },
-	{ id: 'harvestTick', label: 'Harvest income', setting: 'harvestTick', toggle: true },
-	{ id: 'negativeBalance', label: 'Credit spending', setting: 'negativeBalance', toggle: true },
-	{ id: 'randomCommercial', label: 'Random commercial rails', setting: 'randomCommercial', toggle: true },
-	{ id: 'giftAll', label: 'Starting gift · all', setting: 'giftAll' },
-	{ id: 'giftHuman', label: 'Starting gift · human', setting: 'giftHuman' },
-	{ id: 'giftBot', label: 'Starting gift · rivals', setting: 'giftBot' }
+	{ id: 'goal', label: 'Goal', group: 'Run', derived: true },
+	{ id: 'periodic', label: 'Periodic / FFT', setting: 'periodic', group: 'World', toggle: true },
+	{ id: 'source', label: 'Gravity source', setting: 'source', group: 'World' },
+	{ id: 'universe', label: 'Planet count', setting: 'universe', group: 'World' },
+	{ id: 'tradeSpeed', label: 'Trade clock speed', setting: 'tradeSpeed', group: 'World' },
+	{ id: 'gravityScale', label: 'Gravity strength', setting: 'gravityScale', group: 'Scales' },
+	{ id: 'forceScale', label: 'Force scale', setting: 'forceScale', group: 'Scales' },
+	{ id: 'spaceWearScale', label: 'Spacecraft wear', setting: 'spaceWearScale', group: 'Scales' },
+	{ id: 'padScale', label: 'Pad output', setting: 'padScale', group: 'Scales' },
+	{ id: 'rotScale', label: 'Rotation scale', setting: 'rotScale', group: 'Scales' },
+	{ id: 'payScale', label: 'Visit pay', setting: 'payScale', group: 'Scales' },
+	{ id: 'players', label: 'Company count', setting: 'players', group: 'Companies' },
+	{ id: 'bot', label: 'Rival difficulty', setting: 'bot', group: 'Companies' },
+	{ id: 'player', label: 'YOU is', setting: 'player', group: 'Companies' },
+	{ id: 'startMode', label: 'Starting position', setting: 'startMode', group: 'Companies' },
+	{ id: 'fleet', label: 'Fleet', setting: 'fleet', group: 'Companies', toggle: true },
+	{ id: 'explorerRoster', label: 'Explorer roster', setting: 'explorerRoster', group: 'Companies', toggle: true },
+	{ id: 'permanentCorruption', label: 'Entrenched corruption', setting: 'permanentCorruption', group: 'Career', toggle: true },
+	{ id: 'auction', label: 'Capital auction', setting: 'auction', group: 'Career', toggle: true },
+	{ id: 'fog', label: 'Exploration fog', setting: 'fog', group: 'Career', toggle: true },
+	{ id: 'atmos', label: 'Atmospheres', setting: 'atmos', group: 'Career', toggle: true },
+	{ id: 'obsDt', label: 'Continuous observation', setting: 'obsDt', group: 'Career', toggle: true },
+	{ id: 'harvestTick', label: 'Harvest income', setting: 'harvestTick', group: 'Career', toggle: true },
+	{ id: 'negativeBalance', label: 'Credit spending', setting: 'negativeBalance', group: 'Career', toggle: true },
+	{ id: 'randomCommercial', label: 'Random commercial rails', setting: 'randomCommercial', group: 'Career', toggle: true },
+	{ id: 'freeFly', label: 'Free-fly profile', setting: 'freeFly', group: 'Career', toggle: true },
+	{ id: 'cheat', label: 'Cheats', setting: 'cheat', group: 'Career' },
+	{ id: 'giftAll', label: 'Starting gift · all', setting: 'giftAll', group: 'Gifts' },
+	{ id: 'giftHuman', label: 'Starting gift · human', setting: 'giftHuman', group: 'Gifts' },
+	{ id: 'giftBot', label: 'Starting gift · rivals', setting: 'giftBot', group: 'Gifts' }
 ];
-let compareChoice = null;
+const COMPARE_LABELS = {
+	source: { 0: 'Planets', 1: 'Moving ports' },
+	player: { user: 'You', bot: 'The bot' },
+	bot: { off: 'Off', easy: 'Easy', normal: 'Normal', hard: 'Hard' },
+	startMode: { planet: 'Planet HQ', space: 'Space', capital: 'Capital' },
+	cheat: { '': 'Off', communism: 'Communism', endgame: 'Endgame' }
+};
+const compareChoice = { type: null, id: null };
 const compareDrafts = Object.create(null);
+/* which matrix columns the panel shows; `null` means the default lean set */
+let compareColumnsShown = null;
 
 function customPresets() {
 	try {
@@ -278,12 +308,24 @@ function customPresets() {
 		if (!Array.isArray(parsed)) return [];
 		return parsed.filter(item => item && typeof item.id === 'string' &&
 			typeof item.label === 'string' && item.values && typeof item.values === 'object')
-			.map(item => ({ id: item.id, label: item.label, values: item.values, custom: true }));
+			.map(item => ({ id: item.id, label: item.label, base: typeof item.base === 'string' ? item.base : '',
+				values: item.values, custom: true }));
 	} catch (e) { return []; }
+}
+
+function saveCustomPresets(list) {
+	storageWrite(CUSTOM_PRESETS_KEY, JSON.stringify(list));
 }
 
 function allPresets() {
 	return PRESETS.concat(customPresets());
+}
+
+/* A custom preset remembers the mode it was copied from, to say so in its
+ * column subtitle; its inherited cells still follow the live baseline. */
+function compareBaseMode(entry) {
+	if (!entry || !entry.base) return null;
+	return COMPARE_MODES.find(item => item.id === entry.base) || null;
 }
 
 function storageRaw(key) {
@@ -352,112 +394,360 @@ function readStoredGameplayObj() {
 function compareKey(type, id) { return type + ':' + id; }
 
 function compareEntry(type, id) {
-	if (type === 'mode') return COMPARE_MODES.find(item => item.id === id);
-	return allPresets().find(item => item.id === id);
+	if (type === 'mode') return COMPARE_MODES.find(item => item.id === id) || null;
+	return allPresets().find(item => item.id === id) || null;
 }
 
-function compareBaseValues() {
+/* a selected column is always shown, so Play and the copy buttons never act on
+ * a column the user cannot see */
+function compareSelect(type, id) {
+	if (!compareColumnsShown) compareColumnsShown = { mode: null, preset: null };
+	if (!compareColumnsShown[type]) compareColumnsShown[type] = compareDefaultColumns(type, compareLiveValues());
+	compareColumnsShown[type].add(id);
+	compareChoice.type = type;
+	compareChoice.id = id;
+}
+
+/* The live gameplay state, as the picker sees it: the value every preset cell
+ * inherits when its own values do not set it, so a grey cell always shows what
+ * the run would actually use right now. */
+function compareLiveValues() {
 	const values = readStoredGameplayObj();
-	/* Runtime state is authoritative when controls were opened by a URL/replay. */
-	values.mode = game.on ? (game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule) : PLAY_LAB;
+	const liveMode = game.on ? (game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule) : PLAY_LAB;
+	values.mode = liveMode;
 	values.periodic = Boolean(periodicMode);
 	values.source = mode === MODE_PORTS ? MODE_PORTS : MODE_PLANETS;
 	values.bot = game.bot || values.bot;
 	values.startMode = game.startMode || values.startMode;
 	values.players = game.playerCount || values.players;
+	values.player = game.player || values.player;
 	values.gravityScale = gravityScale;
 	values.forceScale = forceScale;
+	values.spaceWearScale = spaceWearScale;
+	values.padScale = padScale;
+	values.rotScale = rotScale;
+	values.payScale = payScale;
+	values.harvestTick = Boolean(harvestTick);
 	values.freeFly = Boolean(game.freeFly);
+	values.auction = Boolean(game.auction);
+	values.fog = Boolean(game.fog);
+	values.atmos = Boolean(game.atmos);
+	values.obsDt = Boolean(game.obsDt);
+	values.explorerRoster = Boolean(game.explorerRoster);
+	if (typeof expFleetEl !== 'undefined' && expFleetEl) values.fleet = Boolean(expFleetEl.checked);
+	values.universe = game.planetUniverse > 0 ? game.planetUniverse : 0;
+	values.tradeSpeed = scene.trade.speed;
 	return values;
 }
 
-function compareEffective(entry, type, base) {
+/* The rule a column starts: a mode column is its own rule; a preset column is
+ * the rule its values name, falling back to the factory `lab` the picker starts
+ * a preset without a mode on. */
+function compareColumnMode(entry, type, live) {
+	if (type === 'mode') return entry.id;
 	const draft = compareDrafts[compareKey(type, entry.id)] || {};
-	const values = Object.assign({}, base, entry.values || {}, draft);
+	const own = Object.assign({}, entry.values || {}, draft);
+	return own.mode || settingDefault('mode');
+}
+
+/* Where a column's unset cells come from — and therefore what Play will use:
+ * a mode radio keeps the live settings, a preset starts from factory defaults
+ * exactly as the preset picker applies it. */
+function compareBaseValues(entry, type, live) {
+	return type === 'mode' ? live : gameplayDefaultsObj();
+}
+
+/* the auction/fog/atmos/obsDt registry twin a careerAdv run reads */
+function compareTwinKey(key) {
+	return ['auction', 'fog', 'atmos', 'obsDt'].includes(key) ? key + 'Adv' : key;
+}
+
+function compareBaseTwinKey(key) {
+	return key.endsWith('Adv') ? key.slice(0, -3) : key;
+}
+
+function compareColumnValues(entry, type, live) {
+	const values = Object.assign({}, compareBaseValues(entry, type, live),
+		entry.values || {}, compareDrafts[compareKey(type, entry.id)] || {});
+	values.mode = compareColumnMode(entry, type, live);
 	if (values.mode === MODE_FREEFLY) values.freeFly = true;
 	return values;
 }
 
-function compareFeatureValue(feature, values) {
-	let value = values[feature.setting];
-	if (feature.setting === 'auction' || feature.setting === 'fog' ||
-		feature.setting === 'atmos' || feature.setting === 'obsDt') {
-		const advanced = values.mode === RULE_CAREER_ADV;
-		const advancedKey = feature.setting + 'Adv';
-		value = advanced ? values[advancedKey] : values[feature.setting];
-	}
-	if (feature.setting === 'periodic') value = Boolean(value);
-	if (feature.toggle) return value ? 'On' : 'Off';
-	if (feature.setting === 'source') return value === MODE_PORTS ? 'Moving ports' : 'Planets';
-	if (feature.setting === 'startMode') return ({ planet: 'Planet HQ', space: 'Space', capital: 'Capital' })[value] || String(value);
-	if (feature.setting === 'bot') return ({ off: 'Off', easy: 'Easy', normal: 'Normal', hard: 'Hard' })[value] || String(value);
-	if (feature.setting === 'players' || feature.setting === 'universe') return Number(value) > 0 ? String(value) : 'Automatic';
-	if (feature.setting === 'cheat') return ({ '': 'Off', communism: 'Communism', endgame: 'Endgame' })[value] || String(value);
-	if (feature.setting === 'tradeSpeed') return '×' + Number(value).toFixed(3).replace(/\.?0+$/, '');
-	if (['gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale'].includes(feature.setting)) {
+/* A cell reads one registry key in the column's rule: a careerAdv column reads
+ * the `Adv` twin, every other column the plain key. A preset that pinned the
+ * plain key while its rule is careerAdv still shows its own value. */
+function compareCell(entry, type, feature, live) {
+	const values = compareColumnValues(entry, type, live);
+	const plain = feature.setting;
+	const advanced = values.mode === RULE_CAREER_ADV ? compareTwinKey(plain) : plain;
+	const draft = compareDrafts[compareKey(type, entry.id)] || {};
+	const owns = key => Object.prototype.hasOwnProperty.call(draft, key) ||
+		(Boolean(entry.values) && Object.prototype.hasOwnProperty.call(entry.values, key));
+	let key = advanced;
+	if (owns(plain)) key = plain;
+	else if (owns(advanced)) key = advanced;
+	const own = type === 'mode' ? Boolean(entry.values && Object.prototype.hasOwnProperty.call(entry.values, key))
+		: owns(key);
+	return { value: values[key], own, key };
+}
+
+function compareFormatValue(feature, key, value) {
+	if (feature.toggle) return value ? 'on' : 'off';
+	const labels = COMPARE_LABELS[compareBaseTwinKey(key)];
+	if (labels && Object.prototype.hasOwnProperty.call(labels, value)) return labels[value];
+	if (key === 'players' || key === 'universe') return Number(value) > 0 ? String(value) : 'automatic';
+	if (key === 'tradeSpeed') return '×' + Number(value).toFixed(3).replace(/\.?0+$/, '');
+	if (['gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale'].includes(key)) {
 		return '×' + Number(value).toFixed(2).replace(/\.?0+$/, '');
 	}
-	return value === undefined || value === '' ? 'Default' : String(value);
+	if (value === undefined || value === '') return 'off';
+	return String(value);
+}
+
+function compareGoal(entry, type, live) {
+	if (type === 'mode' && entry.goal) return entry.goal;
+	const values = compareColumnValues(entry, type, live);
+	const modeId = values.mode === RULE_CAREER && values.freeFly ? MODE_FREEFLY : values.mode;
+	const mode = COMPARE_MODES.find(item => item.id === modeId);
+	return (mode && mode.goal) || 'Runs the rule and settings this column names.';
 }
 
 function escapeCompareText(value) {
-	return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+	return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
 
-function compareTable(title, type, entries, base) {
-	let html = '<section class="modeCompareSection"><h4>' + title + '</h4><table class="modeCompareTable"><thead><tr><th scope="col">Feature</th>';
+function compareDraft(type, id) {
+	const key = compareKey(type, id);
+	return compareDrafts[key] || (compareDrafts[key] = {});
+}
+
+/* the enum values a cell cycles through, or null for a number cell */
+function compareSettingChoices(key) {
+	if (key === 'source') return [MODE_PLANETS, MODE_PORTS];
+	if (key === 'player') return [PLAYER_USER, PLAYER_BOT];
+	const def = SETTINGS_DEFS[compareBaseTwinKey(key)];
+	return def && def.choices ? def.choices : null;
+}
+
+/* the next value a click or a wheel step gives a cell: toggles flip, choices
+ * step through the registry's own list, numbers take their field step */
+function compareNextValue(key, current, step) {
+	const def = SETTINGS_DEFS[key];
+	if (def && def.kind === 'bool') return !Boolean(current);
+	const choices = compareSettingChoices(key);
+	if (choices) {
+		const index = Math.max(0, choices.indexOf(current));
+		return choices[(index + (step < 0 ? choices.length - 1 : 1)) % choices.length];
+	}
+	if (!def) return undefined;
+	const delta = (def.step || 1) * step;
+	const base = typeof current === 'number' ? current : (def.def || 0);
+	let next = Math.round((base + delta) * 1000) / 1000;
+	if (def.min !== undefined && next < def.min) next = def.min;
+	if (def.max !== undefined && next > def.max) next = def.max;
+	return next;
+}
+
+/* One click edits a mode or preset cell: booleans flip, choices and scales
+ * step. A preset edit stays in that column's draft; a mode edit becomes the
+ * live run definition, like tuning the setting itself. */
+function compareEditCell(type, id, key, step) {
+	const entry = compareEntry(type, id);
+	if (!entry) return;
+	const feature = COMPARE_FEATURES.find(item => item.setting === compareBaseTwinKey(key));
+	if (!feature || feature.derived) return;
+	const live = compareLiveValues();
+	const cell = compareCell(entry, type, feature, live);
+	const next = compareNextValue(cell.key, cell.value, step);
+	if (next === undefined) return;
+	compareDraft(type, id)[cell.key] = next;
+	refreshModeCompareUi();
+}
+
+function compareRevertCell(type, id, key) {
+	const draft = compareDrafts[compareKey(type, id)];
+	if (!draft) return;
+	delete draft[key];
+	delete draft[compareTwinKey(key)];
+	delete draft[compareBaseTwinKey(key)];
+	refreshModeCompareUi();
+}
+
+/* A row is worth showing when some column's value (or its own/set state)
+ * differs from another's: equal rows are noise in a 9-column matrix. */
+function compareRowDiffers(feature, type, entries, live) {
+	if (feature.derived) return true;
+	let first = null;
 	for (const entry of entries) {
-		const selected = compareChoice && compareChoice.type === type && compareChoice.id === entry.id;
-		html += '<th scope="col"><button type="button" class="columnPick' + (selected ? ' selectedColumn' : '') + '" data-compare-choice="' + type + ':' + escapeCompareText(entry.id) + '">' + escapeCompareText(entry.label) + '</button></th>';
+		const cell = compareCell(entry, type, feature, live);
+		const stamp = String(cell.value) + (cell.own ? '!' : '');
+		if (first === null) first = stamp;
+		else if (stamp !== first) return true;
+	}
+	return false;
+}
+
+/* The default matrix is the live mode, the free-fly practice and the custom
+ * presets beside the whole preset list: a comparison of 29 columns is noise, so
+ * the columns row below the matrix lets any other column in. */
+function compareDefaultColumns(type, live) {
+	if (type === 'mode') {
+		const mode = live.mode === MODE_FREEFLY ? RULE_CAREER : live.mode;
+		return new Set([mode, MODE_FREEFLY]);
+	}
+	/* a preset column is only worth showing beside something to compare with:
+	 * every saved preset plus the built-in that carries the live mode */
+	const shown = new Set(customPresets().map(item => item.id));
+	const twin = PRESETS.find(item => item.values && item.values.mode === live.mode);
+	if (twin) shown.add(twin.id);
+	return shown;
+}
+
+function compareColumnVisible(type, id, live) {
+	if (!compareColumnsShown) compareColumnsShown = { mode: null, preset: null };
+	const shown = compareColumnsShown[type];
+	if (shown) return shown.has(id);
+	return compareDefaultColumns(type, live).has(id);
+}
+
+function compareToggleColumn(type, id) {
+	if (!compareColumnsShown) compareColumnsShown = { mode: null, preset: null };
+	const live = compareLiveValues();
+	if (!compareColumnsShown[type]) compareColumnsShown[type] = compareDefaultColumns(type, live);
+	const shown = compareColumnsShown[type];
+	const wasSelected = compareChoice.type === type && compareChoice.id === id;
+	if (shown.has(id)) {
+		shown.delete(id);
+		/* never leave the actions pointing at a column nobody can see: fall back
+		 * to any remaining visible column, in the same table first */
+		if (wasSelected) {
+			compareChoice.type = null;
+			compareChoice.id = null;
+			for (const other of [type, type === 'mode' ? 'preset' : 'mode']) {
+				const list = other === 'mode' ? COMPARE_MODES : allPresets();
+				const next = list.find(item => compareColumnVisible(other, item.id, live));
+				if (next) {
+					compareSelect(other, next.id);
+					break;
+				}
+			}
+		}
+	} else {
+		shown.add(id);
+	}
+	refreshModeCompareUi();
+}
+
+/* the columns picker: one chip per column, pressed while the column shows */
+function compareColumnPicker(live) {
+	if (!modeCompareColumnsEl) return;
+	const chip = (type, entry) => '<button type="button" class="columnChip' +
+		(compareColumnVisible(type, entry.id, live) ? ' on' : '') +
+		'" aria-pressed="' + (compareColumnVisible(type, entry.id, live) ? 'true' : 'false') +
+		'" data-compare-column="' + type + ':' + escapeCompareText(entry.id) + '">' +
+		escapeCompareText(entry.label) + '</button>';
+	const modeChips = COMPARE_MODES.map(entry => chip('mode', entry)).join('');
+	const presetChips = allPresets().map(entry => chip('preset', entry)).join('');
+	modeCompareColumnsEl.innerHTML = '<b>columns</b><span class="columnSet">' + modeChips +
+		'</span><span class="columnSet">' + presetChips + '</span>';
+}
+
+function compareEmptyTable(title, type) {
+	return '<section class="modeCompareSection"><h4>' + escapeCompareText(title) +
+		'</h4><p class="runHint compareEmpty">No ' + type + ' column shown: pick one in <b>columns</b> below.</p></section>';
+}
+
+function compareTable(title, type, entries, live) {
+	let html = '<section class="modeCompareSection"><h4>' + title + '</h4><table class="modeCompareTable"><thead><tr>' +
+		'<th scope="col" class="featureHead">Feature</th>';
+	for (const entry of entries) {
+		const selected = compareChoice.type === type && compareChoice.id === entry.id;
+		const sub = entry.custom
+			? ' <small>on ' + escapeCompareText((compareBaseMode(entry) || {}).label || 'live settings') + '</small>'
+			: (type === 'preset' ? ' <small>preset</small>' : '');
+		html += '<th scope="col"><button type="button" class="columnPick' + (selected ? ' selectedColumn' : '') +
+			'" data-compare-choice="' + type + ':' + escapeCompareText(entry.id) + '">' +
+			escapeCompareText(entry.label) + sub + '</button></th>';
 	}
 	html += '</tr></thead><tbody>';
+	let group = '';
+	const diffOnly = Boolean(modeCompareDiffOnlyEl && modeCompareDiffOnlyEl.checked);
 	for (const feature of COMPARE_FEATURES) {
+		if (diffOnly && !compareRowDiffers(feature, type, entries, live)) continue;
+		if (feature.group !== group) {
+			group = feature.group;
+			html += '<tr class="compareGroup"><th scope="rowgroup" colspan="' + (entries.length + 1) + '">' +
+				escapeCompareText(group) + '</th></tr>';
+		}
 		html += '<tr><th scope="row">' + escapeCompareText(feature.label) + '</th>';
 		for (const entry of entries) {
-			const values = compareEffective(entry, type, base);
-			if (feature.id === 'goal') {
-				const goalMode = values.mode === RULE_CAREER && values.freeFly ? MODE_FREEFLY : values.mode;
-				let goal = type === 'mode' ? entry.goal : (COMPARE_MODES.find(modeEntry => modeEntry.id === goalMode) || {}).goal;
-				goal = goal || 'Use this preset’s configured rules and settings.';
-				html += '<td class="goalCell">' + escapeCompareText(goal) + '</td>';
+			if (feature.derived) {
+				html += '<td class="goalCell">' + escapeCompareText(compareGoal(entry, type, live)) + '</td>';
 				continue;
 			}
-			let key = feature.setting;
-			if (['auction', 'fog', 'atmos', 'obsDt'].includes(key) && values.mode === RULE_CAREER_ADV) key += 'Adv';
-			const explicit = Object.prototype.hasOwnProperty.call(entry.values || {}, key) ||
-				Object.prototype.hasOwnProperty.call(compareDrafts[compareKey(type, entry.id)] || {}, key);
-			const value = compareFeatureValue(feature, values);
-			const inheritedClass = explicit ? '' : ' class="inherited"';
-			if (feature.toggle) {
-				html += '<td' + inheritedClass + '><button type="button" class="toggleCell" data-compare-toggle="' + type + ':' + escapeCompareText(entry.id) + ':' + key + '">' + (explicit ? '' : '↳ ') + escapeCompareText(value) + (explicit ? '' : ' · inherited') + '</button></td>';
-			} else {
-				html += '<td' + inheritedClass + '>' + (explicit ? '' : '↳ ') + escapeCompareText(value) + (explicit ? '' : ' · inherited') + '</td>';
-			}
+			const cell = compareCell(entry, type, feature, live);
+			const cls = cell.own ? 'setCell' : 'inherited';
+			const why = cell.own
+				? 'set by this column — click to change, right-click to revert'
+				: 'not set here: inherits your live setting — click to set it';
+			/* only a preset has an inheritance story; a mode column is a short
+			 * list of what the mode pins, so it stays plain to read */
+			const arrow = !cell.own && type === 'preset' ? '<span class="inheritArrow" aria-hidden="true">↳</span>' : '';
+			html += '<td class="' + cls + '" data-compare-cell="' + type + ':' + escapeCompareText(entry.id) + ':' +
+				escapeCompareText(cell.key) + '" title="' + escapeCompareText(why) + '">' + arrow +
+				escapeCompareText(compareFormatValue(feature, cell.key, cell.value)) + '</td>';
 		}
 		html += '</tr>';
 	}
-	return html + '</tbody></table></section>';
+	html += '</tbody></table></section>';
+	return html;
 }
 
 function refreshModeCompareUi() {
 	if (!modeComparePanelEl || modeComparePanelEl.hidden || !modeCompareTablesEl) return;
-	const base = compareBaseValues();
-	const presets = allPresets();
-	modeCompareTablesEl.innerHTML = compareTable('Game modes', 'mode', COMPARE_MODES, base) +
-		compareTable('Presets', 'preset', presets, base);
-	const entry = compareChoice && compareEntry(compareChoice.type, compareChoice.id);
+	const live = compareLiveValues();
+	const shown = (type, list) => list.filter(entry => compareColumnVisible(type, entry.id, live));
+	const modeEntries = shown('mode', COMPARE_MODES);
+	const presetEntries = shown('preset', allPresets());
+	modeCompareTablesEl.innerHTML =
+		(modeEntries.length ? compareTable('Game modes', 'mode', modeEntries, live) : compareEmptyTable('Game modes', 'mode')) +
+		(presetEntries.length ? compareTable('Presets', 'preset', presetEntries, live) : compareEmptyTable('Presets', 'preset'));
+	compareColumnPicker(live);
+	const entry = compareEntry(compareChoice.type, compareChoice.id);
 	const valid = Boolean(entry);
 	if (modeComparePlayEl) modeComparePlayEl.disabled = !valid;
 	if (modeCompareSaveEl) modeCompareSaveEl.disabled = !valid;
-	if (modeCompareSelectionEl) modeCompareSelectionEl.textContent = valid
-		? 'Selected: ' + entry.label : 'Select a mode or preset column.';
+	if (modeCompareRemoveEl) modeCompareRemoveEl.hidden = !(entry && entry.custom);
+	const anyDraft = Object.keys(compareDrafts).some(key => Object.keys(compareDrafts[key]).length > 0);
+	if (modeCompareRevertEl) modeCompareRevertEl.hidden = !anyDraft;
+	if (modeComparePlayEl) modeComparePlayEl.textContent = valid ? 'play ' + entry.label : 'play';
+	if (modeCompareSelectionEl) {
+		modeCompareSelectionEl.textContent = valid ? 'Selected: ' + entry.label : 'Select a mode or preset column.';
+	}
+}
+
+/* `?cmp=1` opens the matrix on a plain boot and keeps the live world untouched;
+ * it is a view flag, so it never touches the game-hint path. */
+function openModeCompareFromUrl(href = location.href) {
+	const query = String(href || '').split('#')[0];
+	const params = new URLSearchParams(query.slice(query.indexOf('?')));
+	if (query.indexOf('?') < 0) return false;
+	if (params.get('cmp') !== '1') return false;
+	openModeCompare();
+	return true;
 }
 
 function openModeCompare() {
 	if (!modeComparePanelEl) return;
 	modeComparePanelEl.hidden = false;
 	if (modeCompareBtnEl) modeCompareBtnEl.setAttribute('aria-expanded', 'true');
-	if (!compareChoice) compareChoice = { type: 'mode', id: MODE_FREEFLY };
+	if (!compareChoice.type) {
+		const liveMode = game.on ? (game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule) : PLAY_LAB;
+		const match = COMPARE_MODES.find(item => item.id === liveMode);
+		compareChoice.type = match ? 'mode' : null;
+		compareChoice.id = match ? liveMode : null;
+	}
 	refreshModeCompareUi();
 }
 
@@ -468,32 +758,57 @@ function closeModeCompare() {
 	if (modeCompareBtnEl && modeCompareBtnEl.focus) modeCompareBtnEl.focus();
 }
 
+/* The run a selected column starts: its rule plus every `GAMEPLAY_KEYS` value,
+ * resolved the way its cells read, so play starts what the matrix shows. */
 function compareTarget(entry, type) {
-	const target = Object.assign(compareBaseValues(), entry.values || {},
-		compareDrafts[compareKey(type, entry.id)] || {});
-	if (type === 'mode') {
-		target.mode = entry.id;
-		target.freeFly = entry.id === MODE_FREEFLY;
+	const live = compareLiveValues();
+	const values = compareColumnValues(entry, type, live);
+	const target = {};
+	for (const key of GAMEPLAY_KEYS) {
+		target[key] = values[key] !== undefined ? values[key] : settingDefault(key);
 	}
+	target.mode = compareColumnMode(entry, type, live);
 	if (target.mode === MODE_FREEFLY) target.freeFly = true;
+	/* a careerAdv start reads its twins; carry the resolved generic pair over,
+	 * exactly like `applyGameplaySettings` does for a preset */
+	if (target.mode === RULE_CAREER_ADV) {
+		for (const key of ['auction', 'fog', 'atmos', 'obsDt']) {
+			target[key + 'Adv'] = Boolean(values[key + 'Adv']);
+		}
+	}
 	return target;
 }
 
 function playCompareChoice() {
-	if (!compareChoice) return;
 	const entry = compareEntry(compareChoice.type, compareChoice.id);
 	if (!entry || careerInputLocked()) return;
 	applyGameplaySettings(compareTarget(entry, compareChoice.type), { persist: true });
+	refreshPresetUi();
+	refreshModeCompareUi();
 	closeModeCompare();
 }
 
+/* Copy a column into a new custom preset. The cells it sets become the preset's
+ * values and the cells it only inherits stay unset, so the copy reads exactly
+ * like the column it came from. The mode it came from is remembered for its
+ * subtitle, not as a resolution base. */
 function copyCompareChoiceAsPreset() {
-	if (!compareChoice) return;
 	const entry = compareEntry(compareChoice.type, compareChoice.id);
 	if (!entry) return;
-	const target = compareTarget(entry, compareChoice.type);
-	const presets = customPresets();
-	let label = 'My preset ' + (presets.length + 1);
+	const type = compareChoice.type;
+	const draft = compareDrafts[compareKey(type, entry.id)] || {};
+	const source = Object.assign({}, type === 'mode' ? {} : entry.values || {}, draft);
+	const values = {};
+	if (type === 'mode') {
+		/* a mode becomes a preset that pins everything the mode pins */
+		for (const key of Object.keys(entry.values || {})) values[key] = entry.values[key];
+	} else {
+		for (const key of GAMEPLAY_KEYS) {
+			if (Object.prototype.hasOwnProperty.call(source, key)) values[key] = source[key];
+		}
+	}
+	const list = customPresets();
+	let label = 'My preset ' + (list.length + 1);
 	if (typeof root.prompt === 'function') {
 		const answer = root.prompt('Name this preset', label);
 		if (answer === null) return;
@@ -501,12 +816,26 @@ function copyCompareChoiceAsPreset() {
 	}
 	let id = 'custom-' + Date.now().toString(36);
 	while (allPresets().some(item => item.id === id)) id += '-x';
-	const values = {};
-	for (const key of GAMEPLAY_KEYS) values[key] = target[key];
-	presets.push({ id, label, values });
-	storageWrite(CUSTOM_PRESETS_KEY, JSON.stringify(presets));
-	compareChoice = { type: 'preset', id };
+	const base = type === 'mode' ? entry.id : (entry.custom ? entry.base : '');
+	list.push({ id, label, base: base || '', values });
+	saveCustomPresets(list);
+	compareSelect('preset', id);
 	refreshPresetUi();
+	refreshModeCompareUi();
+}
+
+function removeComparePreset() {
+	const entry = compareEntry('preset', compareChoice.id);
+	if (!entry || !entry.custom) return;
+	saveCustomPresets(customPresets().filter(item => item.id !== entry.id));
+	if (compareColumnsShown && compareColumnsShown.preset) compareColumnsShown.preset.delete(entry.id);
+	compareSelect('mode', RULE_CAREER);
+	refreshPresetUi();
+	refreshModeCompareUi();
+}
+
+function revertCompareDrafts() {
+	for (const key in compareDrafts) delete compareDrafts[key];
 	refreshModeCompareUi();
 }
 
@@ -1169,26 +1498,60 @@ window.addEventListener('keydown', event => {
 });
 if (modeComparePlayEl) modeComparePlayEl.addEventListener('click', playCompareChoice);
 if (modeCompareSaveEl) modeCompareSaveEl.addEventListener('click', copyCompareChoiceAsPreset);
-if (modeCompareTablesEl) modeCompareTablesEl.addEventListener('click', event => {
-	const target = event.target;
-	const toggle = target && target.closest ? target.closest('[data-compare-toggle]') : null;
-	if (toggle) {
-		const parts = toggle.getAttribute('data-compare-toggle').split(':');
-		if (parts.length !== 3) return;
-		const type = parts[0], id = parts[1], key = parts[2];
-		const entry = compareEntry(type, id);
-		if (!entry) return;
-		const draftKey = compareKey(type, id);
-		const draft = compareDrafts[draftKey] || (compareDrafts[draftKey] = {});
-		const current = compareEffective(entry, type, compareBaseValues())[key];
-		draft[key] = !Boolean(current);
-		refreshModeCompareUi();
-		return;
-	}
-	const pick = target && target.closest ? target.closest('[data-compare-choice]') : null;
-	if (!pick) return;
-	const parts = pick.getAttribute('data-compare-choice').split(':');
+if (modeCompareRemoveEl) modeCompareRemoveEl.addEventListener('click', removeComparePreset);
+if (modeCompareDiffOnlyEl) modeCompareDiffOnlyEl.addEventListener('change', refreshModeCompareUi);
+if (modeCompareColumnsEl) modeCompareColumnsEl.addEventListener('click', event => {
+	const chip = event.target && event.target.closest ? event.target.closest('[data-compare-column]') : null;
+	if (!chip) return;
+	const parts = chip.getAttribute('data-compare-column').split(':');
 	if (parts.length !== 2) return;
-	compareChoice = { type: parts[0], id: parts[1] };
-	refreshModeCompareUi();
+	compareToggleColumn(parts[0], parts[1]);
 });
+if (modeCompareRevertEl) modeCompareRevertEl.addEventListener('click', revertCompareDrafts);
+
+/* the matrix is one delegated listener: a column header selects, a value cell
+ * edits (shift steps back, right-click reverts that cell) */
+function compareChoiceFrom(target) {
+	const pick = target && target.closest ? target.closest('[data-compare-choice]') : null;
+	if (!pick) return null;
+	const parts = pick.getAttribute('data-compare-choice').split(':');
+	return parts.length === 2 ? { type: parts[0], id: parts[1] } : null;
+}
+
+function compareCellFrom(target) {
+	const cell = target && target.closest ? target.closest('[data-compare-cell]') : null;
+	if (!cell) return null;
+	const parts = cell.getAttribute('data-compare-cell').split(':');
+	return parts.length === 3 ? { type: parts[0], id: parts[1], key: parts[2] } : null;
+}
+
+if (modeCompareTablesEl) {
+	modeCompareTablesEl.addEventListener('click', event => {
+		const cell = compareCellFrom(event.target);
+		if (cell) {
+			const entry = compareEntry(cell.type, cell.id);
+			if (!entry) return;
+			compareSelect(cell.type, cell.id);
+			compareEditCell(cell.type, cell.id, cell.key, event.shiftKey ? -1 : 1);
+			return;
+		}
+		const pick = compareChoiceFrom(event.target);
+		if (!pick) return;
+		compareSelect(pick.type, pick.id);
+		refreshModeCompareUi();
+	});
+	modeCompareTablesEl.addEventListener('contextmenu', event => {
+		const cell = compareCellFrom(event.target);
+		if (!cell) return;
+		if (event.preventDefault) event.preventDefault();
+		compareRevertCell(cell.type, cell.id, cell.key);
+	});
+	modeCompareTablesEl.addEventListener('wheel', event => {
+		const cell = compareCellFrom(event.target);
+		if (!cell || !event.deltaY) return;
+		/* a wheel over a value cell steps it, so scales need no popup dialog */
+		if (event.preventDefault) event.preventDefault();
+		compareSelect(cell.type, cell.id);
+		compareEditCell(cell.type, cell.id, cell.key, event.deltaY > 0 ? -1 : 1);
+	}, { passive: false });
+}

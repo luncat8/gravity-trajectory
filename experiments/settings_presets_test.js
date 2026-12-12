@@ -428,47 +428,155 @@ console.log('7. queued details toggles & user persistence ok');
 }
 console.log('8. rival character cast override ok');
 
-/* 9. game-mode comparison: inherited values, per-column toggles and saved presets */
+/* 9. game-mode comparison: inherited cells, per-column edits and custom presets */
 {
 	const storage = {};
 	const page = loadPage({ storage });
 	const scene = page.context.GravityScene;
+	assert.strictEqual(page.elements.get('modeComparePanel').hidden, true,
+		'the comparison panel starts closed');
 	page.click('modeCompareBtn');
 	const panel = page.elements.get('modeComparePanel');
 	const tables = page.elements.get('modeCompareTables');
-	assert.strictEqual(panel.hidden, false, 'comparison panel opens beside the mode radios');
+	assert.strictEqual(panel.hidden, false, 'the comparison panel opens next to the mode row');
+	assert.strictEqual(page.elements.get('modeCompareBtn').attributes['aria-expanded'], 'true');
 	const first = tables.innerHTML.indexOf('Game modes');
 	const second = tables.innerHTML.indexOf('Presets');
-	assert.ok(first >= 0 && second > first, 'the matrix puts game modes before presets');
-	assert.match(tables.innerHTML, /· inherited/, 'omitted preset values are visibly inherited');
-	page.setValue('expGravity', 1.5);
-	assert.match(tables.innerHTML, /×1\.5 · inherited/, 'inherited values reflect live setting changes');
+	assert.ok(first >= 0 && second > first, 'the matrix lists game modes before presets');
+	assert.match(tables.innerHTML, /class="inherited"/, 'omitted preset cells render as inherited');
+	assert.match(tables.innerHTML, /compareGroup/, 'the matrix is split into feature groups');
+	assert.ok(tables.innerHTML.includes('data-compare-cell="mode:lab:'), 'mode cells are editable');
+	/* the lean default: the live mode, the practice and every custom preset */
+	assert.ok(tables.innerHTML.includes('data-compare-choice="mode:lab"'));
+	assert.ok(tables.innerHTML.includes('data-compare-choice="mode:freefly"'));
+	assert.ok(!tables.innerHTML.includes('data-compare-choice="mode:route"'),
+		'a non-default mode column stays out of the lean matrix');
+	/* the columns row can bring any column in */
+	const chips = page.elements.get('modeCompareColumns');
+	assert.ok(chips.innerHTML.includes('data-compare-column="mode:route"'), 'every mode has a column chip');
+	page.fireElement(chips, 'click', {
+		target: { closest() { return this; }, getAttribute() { return 'mode:route'; } }
+	});
+	assert.ok(tables.innerHTML.includes('data-compare-choice="mode:route"'),
+		'clicking the chip adds the route column');
+	page.fireElement(chips, 'click', {
+		target: { closest() { return this; }, getAttribute() { return 'preset:money-heavy'; } }
+	});
+	assert.ok(tables.innerHTML.includes('data-compare-choice="preset:money-heavy"'),
+		'clicking a preset chip adds its column');
+	assert.match(tables.innerHTML, /↳/, 'an inherited preset cell carries the arrow');
 
-	function compareClick(attr, value) {
+	function compareClick(attr, value, extra = {}) {
 		const target = {
 			closest(selector) {
-				return (selector === '[data-compare-choice]' && attr === 'data-compare-choice') ||
-					(selector === '[data-compare-toggle]' && attr === 'data-compare-toggle') ? this : null;
+				return selector === '[' + attr + ']' ? this : null;
 			},
 			getAttribute(name) { return name === attr ? value : null; }
 		};
-		page.fireElement(tables, 'click', { target });
+		page.fireElement(tables, 'click', Object.assign({ target }, extra));
 	}
-	compareClick('data-compare-choice', 'preset:money-heavy');
-	compareClick('data-compare-toggle', 'preset:money-heavy:periodic');
-	assert.match(tables.innerHTML, /On · inherited/, 'the selected column can override a setting toggle');
-	page.click('modeComparePlay');
-	assert.strictEqual(scene.rule(), 'money', 'play applies selected preset mode');
-	assert.strictEqual(scene.periodic(), true, 'column toggle is applied to the run');
-	assert.strictEqual(scene.sim && scene.game.on, true);
+	/* a live setting change re-reads the grey cells */
+	page.setValue('expGravity', 1.5);
+	assert.match(tables.innerHTML, /×1\.5/, 'the inherited gravity cell follows the live slider');
 
+	/* back to 1 to keep the rest of the numbers plain */
+	page.setValue('expGravity', 1);
+
+	/* selecting a preset column, then editing a toggle only in that column */
+	compareClick('data-compare-choice', 'preset:money-heavy');
+	assert.strictEqual(page.elements.get('modeCompareSelection').textContent, 'Selected: money · heavy g ×2');
+	const cellOf = key => {
+		const at = tables.innerHTML.indexOf('data-compare-cell="' + key + '"');
+		if (at < 0) return null;
+		const from = tables.innerHTML.lastIndexOf('<td', at);
+		return tables.innerHTML.slice(Math.max(0, from), tables.innerHTML.indexOf('</td>', at));
+	};
+	compareClick('data-compare-cell', 'preset:money-heavy:periodic');
+	const onCell = cellOf('preset:money-heavy:periodic');
+	assert.match(onCell, /class="setCell"/, 'a clicked cell shows as set');
+	assert.match(onCell, /\bon$/, 'the edited cell shows on');
+
+	/* shift-click steps the other way; a right-click reverts that cell */
+	compareClick('data-compare-cell', 'preset:money-heavy:periodic', { shiftKey: true });
+	assert.match(cellOf('preset:money-heavy:periodic'), /\boff$/, 'shift-click steps back');
+	const contextTarget = {
+		closest(selector) { return selector === '[data-compare-cell]' ? this : null; },
+		getAttribute() { return 'preset:money-heavy:periodic'; }
+	};
+	page.fireElement(tables, 'contextmenu', { target: contextTarget, preventDefault() {} });
+	assert.match(cellOf('preset:money-heavy:periodic'), /class="inherited"/,
+		'a right-click reverts the cell to inherited');
+
+	/* play starts the selected column with its edited cells */
+	compareClick('data-compare-cell', 'preset:money-heavy:periodic');
+	page.click('modeComparePlay');
+	assert.strictEqual(scene.rule(), 'money', 'play starts the selected preset mode');
+	assert.strictEqual(scene.periodic(), true, 'the edited cell rides the run');
+	assert.strictEqual(scene.sim && scene.game.on, true);
+	assert.strictEqual(panel.hidden, true, 'play closes the panel');
+
+	/* copy values as a new preset keeps only the cells the column set */
 	page.click('modeCompareBtn');
+	compareClick('data-compare-choice', 'preset:money-heavy');
+	compareClick('data-compare-cell', 'preset:money-heavy:harvestTick');
 	page.click('modeCompareSave');
 	const saved = JSON.parse(storage['gravity.customPresets']);
-	assert.strictEqual(saved.length, 1, 'copy values as a new preset persists a custom snapshot');
-	assert.strictEqual(saved[0].values.periodic, true, 'the snapshot includes inherited and overridden values');
-	assert.ok(page.elements.get('presetPick').innerHTML.includes(saved[0].id), 'custom preset joins the preset picker');
-	assert.strictEqual(scene.applyPreset(saved[0].id), true, 'custom presets can be applied through the regular preset flow');
+	assert.strictEqual(saved.length, 1, 'the custom preset is stored');
+	assert.strictEqual(saved[0].values.periodic, true, 'the edited cell is copied');
+	assert.strictEqual(saved[0].values.harvestTick, true, 'the second edit is copied');
+	assert.strictEqual(saved[0].values.gravityScale, 2, 'the preset own values are copied');
+	assert.strictEqual(Object.prototype.hasOwnProperty.call(saved[0].values, 'fleet'), false,
+		'an inherited value is not pinned by the copy');
+	assert.ok(page.elements.get('presetPick').innerHTML.includes(saved[0].id),
+		'the custom preset joins the picker');
+	assert.strictEqual(scene.applyPreset(saved[0].id), true,
+		'custom presets apply through the regular preset flow');
+	/* and the copy shows up as a preset column with the same grey/dark split */
+	page.click('modeCompareBtn');
+	assert.ok(tables.innerHTML.includes('data-compare-choice="preset:' + saved[0].id + '"'),
+		'the copy is a column in the preset matrix');
+
+	/* deleting the custom preset drops it from the picker */
+	compareClick('data-compare-choice', 'preset:' + saved[0].id);
+	page.click('modeCompareRemove');
+	assert.strictEqual(storage['gravity.customPresets'], '[]', 'the preset is removed from storage');
+	assert.strictEqual(page.elements.get('presetPick').innerHTML.includes(saved[0].id), false,
+		'the picker forgets it');
+
+	/* a mode column starts the mode itself, its own values applied */
+	page.click('modeCompareBtn');
+	compareClick('data-compare-choice', 'mode:route');
+	page.click('modeComparePlay');
+	assert.strictEqual(scene.playMode(), 'route', 'playing the route column starts route length');
+	assert.strictEqual(scene.periodic(), false, 'route cannot run on the torus');
 }
-console.log('9. game-mode comparison, inherited values, toggles & custom presets ok');
+/* the diff-only filter hides rows where every column agrees */
+{
+	const storage = {};
+	const page = loadPage({ storage });
+	const tables = page.elements.get('modeCompareTables');
+	page.click('modeCompareBtn');
+	const full = tables.innerHTML.length;
+	page.elements.get('modeCompareDiffOnly').checked = true;
+	page.fireElement(page.elements.get('modeCompareDiffOnly'), 'change');
+	const diff = tables.innerHTML.length;
+	assert.ok(diff > 0 && diff < full, 'only-differing rows trim the matrix (' + full + ' → ' + diff + ')');
+	page.elements.get('modeCompareDiffOnly').checked = false;
+	page.fireElement(page.elements.get('modeCompareDiffOnly'), 'change');
+	assert.strictEqual(tables.innerHTML.length, full, 'unticking restores every row');
+}
+console.log('9a. diff-only row filter ok');
+
+/* ?cmp=1 opens the matrix without starting or changing a run */
+{
+	const storage = {};
+	const page = loadPage({ search: '?cmp=1', storage });
+	assert.strictEqual(page.elements.get('modeComparePanel').hidden, false, '?cmp=1 opens the matrix');
+	assert.strictEqual(page.context.GravityScene.playMode(), 'lab', '?cmp=1 leaves the world alone');
+	assert.deepStrictEqual(storage, {}, '?cmp=1 writes no setting');
+	const plain = loadPage({ storage: {} });
+	assert.strictEqual(plain.elements.get('modeComparePanel').hidden, true, 'a plain open keeps it closed');
+}
+console.log('9b. ?cmp=1 deep link ok');
+console.log('9. game-mode comparison, inherited cells, edits & custom presets ok');
 console.log('SETTINGS & PRESETS TEST OK');

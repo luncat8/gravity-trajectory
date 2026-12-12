@@ -72,7 +72,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | file | lines | owns |
 |---|---|---|
 | `gui_tables.js` | 280 | constants, gear/tech/science/help tables, speed presets, rule copy, stats plot sizes/labels |
-| `gui_settings.js` | 878 | declarative `localStorage` registry (65 settings), shareable URL builder, 20 `mode + settings` presets, top-of-list factory reset, `⧉ copy` |
+| `gui_settings.js` | 1539 | declarative `localStorage` registry (65 settings), shareable URL builder, 20 `mode + settings` presets, game-mode/preset comparison matrix (`?cmp=1`, column picker, per-cell drafts), top-of-list factory reset, `⧉ copy` |
 | `gui_help.js` | 62 | rule help drawer: open, pin, hold to preview |
 | `gui_share.js` | 633 | url copy, replay/bot links, load from link, bot log |
 | `gui_maps.js` | 505 | saved maps: the four buttons, the `?map=` boot, run capture and restore, status line |

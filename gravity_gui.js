@@ -1335,6 +1335,8 @@ cargoSim.fieldRate = tradeRate();
 updateRuleHelp(selectedHelpRule());
 applyLite();
 const hasGameAddr = GravityGame.isGameLink(location.hash) || hasUrlGameHint(location.search);
+/* `?cmp=1` only opens the matrix: it is a view, never a world address */
+openModeCompareFromUrl();
 if (!hasGameAddr) primeStoredGameplay();
 /* the boot world's pre-history waits: a run started below resets it anyway */
 scene.reset(startupSeed(), true);

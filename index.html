@@ -489,10 +489,11 @@
 </aside>
 
 <div id="modeComparePanel" class="modeComparePanel" role="dialog" aria-modal="false" aria-labelledby="modeCompareTitle" hidden>
-	<div class="modeCompareHead"><div><h3 id="modeCompareTitle">Game modes &amp; presets</h3><p>Choose a column, compare its goals and settings, then play it or save its effective values as a new preset.</p></div><button id="modeCompareClose" class="miniBtn" type="button" aria-label="Close mode comparison">close</button></div>
-	<p id="modeCompareLegend" class="runHint">Gray ↳ values are inherited from your current settings. They update as you change settings; click a toggle cell to override it.</p>
+	<div class="modeCompareHead"><div><h3 id="modeCompareTitle">Game modes &amp; presets</h3><p>Pick a column to select it, click any value to change it for that column, then play the result or save its changed values as a new preset.</p></div><button id="modeCompareClose" class="miniBtn" type="button" aria-label="Close mode comparison">close</button></div>
+	<p id="modeCompareLegend" class="runHint"><label class="compareFilter"><input id="modeCompareDiffOnly" type="checkbox"> only rows that differ</label> <span class="inheritArrow">↳</span> grey cells are unset: a <b>mode</b> column inherits your live settings, a <b>preset</b> column inherits factory defaults (that is what applying it from the picker uses). Dark cells are set by the column itself. Click a value to flip it, cycle it or step it; <kbd>shift</kbd>-click steps the other way; a right-click reverts the cell.</p>
 	<div id="modeCompareTables" class="modeCompareTables"></div>
-	<div class="modeCompareActions"><span id="modeCompareSelection" class="runHint" aria-live="polite">Select a mode or preset column.</span><button id="modeComparePlay" class="miniBtn primary" type="button" disabled>play</button><button id="modeCompareSave" class="miniBtn" type="button" disabled>copy values as new preset</button></div>
+	<p id="modeCompareColumns" class="runHint modeCompareColumns"></p>
+	<div class="modeCompareActions"><span id="modeCompareSelection" class="runHint" aria-live="polite">Select a mode or preset column.</span><button id="modeCompareRevert" class="miniBtn" type="button" title="drop every unsaved cell change in the matrix" hidden>revert edits</button><button id="modeCompareRemove" class="miniBtn" type="button" title="delete this saved custom preset" hidden>delete preset</button><button id="modeCompareSave" class="miniBtn" type="button" disabled title="save this column's changed values as a custom preset">copy values as new preset</button><button id="modeComparePlay" class="miniBtn primary" type="button" disabled title="start a run with this column's resolved settings">play</button></div>
 </div>
 
 <aside id="flightHud" class="panel" tabindex="0" aria-label="flight hud">

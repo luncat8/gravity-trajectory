@@ -1788,17 +1788,106 @@ button.costly:disabled {
 	font-size: 12px;
 }
 
+#modeCompareLegend kbd {
+	padding: 0 4px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: rgba(18, 31, 48, 0.9);
+	font: inherit;
+	font-size: 11px;
+}
+
 .modeCompareTables {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;
 	margin: 4px 0 8px;
+	padding-right: 4px;
 	border-top: 1px solid var(--line);
+}
+
+.modeCompareColumns {
+	flex: 0 0 auto;
+	margin: 0 0 6px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.modeCompareColumns b {
+	margin-right: 4px;
+	color: var(--dim);
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.modeCompareColumns .columnSet {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+
+.modeCompareColumns .columnSet + .columnSet {
+	margin-left: 10px;
+	padding-left: 10px;
+	border-left: 1px solid var(--line);
+}
+
+.modeCompareColumns .columnChip {
+	padding: 1px 7px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--dim);
+	font-size: 10px;
+	line-height: 1.5;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.modeCompareColumns .columnChip:hover {
+	border-color: rgba(126, 180, 230, 0.45);
+	color: var(--text);
+}
+
+.modeCompareColumns .columnChip.on {
+	border-color: rgba(255, 207, 110, 0.5);
+	background: rgba(255, 207, 110, 0.12);
+	color: var(--accent);
+}
+
+/* the section heading rides along while its table scrolls, so a long preset
+ * list keeps its name visible */
+.compareEmpty {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 6px 4px 10px;
 }
 
 .modeCompareTables h4 {
 	position: sticky;
+	top: 0;
 	left: 0;
+	z-index: 4;
+	margin: 0;
+	padding: 8px 4px 6px;
+	background: rgba(5, 12, 23, 0.98);
+	min-height: 34px;
+	box-sizing: border-box;
+}
+
+.modeCompareSection + .modeCompareSection {
+	margin-top: 18px;
+}
+
+.modeCompareSection h4 {
+	position: sticky;
+	left: 0;
+}
+
+.modeCompareSection h4 {
 	margin: 12px 0 6px;
 	font-size: 15px;
 	text-transform: uppercase;
@@ -1810,16 +1899,17 @@ button.costly:disabled {
 	width: max-content;
 	min-width: 100%;
 	border-collapse: separate;
-	border-spacing: 3px;
+	border-spacing: 0;
 	font-size: 12px;
 }
 
 .modeCompareTable th,
 .modeCompareTable td {
 	min-width: 118px;
-	max-width: 190px;
-	padding: 7px 9px;
-	border: 1px solid rgba(126, 180, 230, 0.12);
+	max-width: 210px;
+	padding: 6px 9px;
+	border-bottom: 1px solid rgba(126, 180, 230, 0.12);
+	border-right: 1px solid rgba(126, 180, 230, 0.08);
 	background: rgba(18, 31, 48, 0.72);
 	text-align: left;
 	vertical-align: top;
@@ -1835,14 +1925,15 @@ button.costly:disabled {
 	color: var(--dim);
 }
 
-.modeCompareTable th {
+.modeCompareTable thead th {
 	position: sticky;
-	top: 0;
+	top: 34px;
 	z-index: 2;
 	background: #152338;
+	border-bottom: 1px solid rgba(126, 180, 230, 0.3);
 }
 
-.modeCompareTable th:first-child {
+.modeCompareTable thead th:first-child {
 	z-index: 3;
 }
 
@@ -1855,9 +1946,45 @@ button.costly:disabled {
 	white-space: normal;
 }
 
+.modeCompareTable .columnPick small {
+	display: block;
+	color: var(--dim);
+	font-size: 11px;
+	font-weight: normal;
+}
+
 .modeCompareTable .selectedColumn {
 	border-color: rgba(255, 207, 110, 0.55);
 	background: rgba(255, 207, 110, 0.1);
+}
+
+/* the group rows split the matrix into Run / World / Scales / Career / Gifts */
+.modeCompareTable tr.compareGroup th {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	padding: 4px 9px;
+	background: #0d1725;
+	color: var(--accent);
+	font-size: 10px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+/* a dark cell is set by the column, a grey cell only inherits the live value */
+.modeCompareTable td.setCell,
+.modeCompareTable td.inherited {
+	cursor: pointer;
+	user-select: none;
+}
+
+.modeCompareTable td.setCell {
+	color: var(--text);
+	background: rgba(24, 44, 66, 0.85);
+}
+
+.modeCompareTable td.setCell:hover {
+	background: rgba(40, 68, 96, 0.95);
 }
 
 .modeCompareTable td.inherited {
@@ -1865,18 +1992,21 @@ button.costly:disabled {
 	background: rgba(10, 17, 27, 0.7);
 }
 
-.modeCompareTable td.goalCell {
-	color: var(--text);
+.modeCompareTable td.inherited:hover {
+	color: #b9c9d9;
+	background: rgba(22, 34, 50, 0.9);
 }
 
-.modeCompareTable .toggleCell {
-	padding: 0;
-	border: 0;
-	background: transparent;
-	color: inherit;
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
+.modeCompareTable .inheritArrow {
+	margin-right: 4px;
+	color: #4c6076;
+}
+
+.modeCompareTable td.goalCell {
+	color: var(--text);
+	min-width: 190px;
+	white-space: normal;
+	cursor: default;
 }
 
 .modeCompareActions {
