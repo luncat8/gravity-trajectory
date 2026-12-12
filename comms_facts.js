@@ -580,7 +580,11 @@
 
 	/* ── predicates ── pay, landed, pad charge and power, commercial, fuel, bribe, politics */
 
-	function canPay(purse, amount) {
+	/* K's arithmetic on a raw purse. The *rule* (and the credit setting) lives in
+	 * `GravityGame.canPay`; this is only for comparing two purses side by side
+	 * ("short by 3", "a bribe would cover it"), which must stay literal even when
+	 * credit means the launch itself is legal. */
+	function covers(purse, amount) {
 		return purse + EPS >= amount;
 	}
 
@@ -670,11 +674,11 @@
 			why: () => 'the ship is as new'
 		}),
 		'can-repair': Object.freeze({
-			test: s => landedOpen(s) && canPay(s.purse, s.repairCost),
+			test: s => landedOpen(s) && covers(s.purse, s.repairCost),
 			why: s => 'short ' + shortfall(s.repairCost, s.purse) + ' (purse ' + money(s.purse) + ')'
 		}),
 		'repair-short': Object.freeze({
-			test: s => landedOpen(s) && s.condition < 1 && !canPay(s.purse, s.repairCost),
+			test: s => landedOpen(s) && s.condition < 1 && !covers(s.purse, s.repairCost),
 			why: s => 'short ' + shortfall(s.repairCost, s.purse)
 		}),
 		'reports-active': Object.freeze({
@@ -720,11 +724,11 @@
 			why: () => 'no buildable rail here'
 		}),
 		'can-build-pad': Object.freeze({
-			test: s => landedOpen(s) && s.nextPadId !== '' && canPay(s.purse, s.nextPadCost),
+			test: s => landedOpen(s) && s.nextPadId !== '' && covers(s.purse, s.nextPadCost),
 			why: s => 'short ' + shortfall(s.nextPadCost, s.purse) + ' (purse ' + money(s.purse) + ')'
 		}),
 		'build-short': Object.freeze({
-			test: s => landedOpen(s) && s.nextPadId !== '' && !canPay(s.purse, s.nextPadCost),
+			test: s => landedOpen(s) && s.nextPadId !== '' && !covers(s.purse, s.nextPadCost),
 			why: s => 'short ' + shortfall(s.nextPadCost, s.purse)
 		}),
 		'pad-locked-science': Object.freeze({
@@ -748,9 +752,9 @@
 		}),
 		'pad-short': Object.freeze({
 			test: s => landedOpen(s) && (
-				(s.nextPadId !== '' && !canPay(s.purse, s.nextPadCost)) ||
-				(!s.ownPadHere && !canPay(s.purse, s.minFee)) ||
-				(padUnderpowered(s) && s.evacAvailable && !canPay(s.purse, s.evacFee))),
+				(s.nextPadId !== '' && !covers(s.purse, s.nextPadCost)) ||
+				(!s.ownPadHere && !covers(s.purse, s.minFee)) ||
+				(padUnderpowered(s) && s.evacAvailable && !covers(s.purse, s.evacFee))),
 			why: s => 'purse ' + money(s.purse)
 		}),
 		'can-offer-evac': Object.freeze({
@@ -762,7 +766,7 @@
 			why: s => s.evacAvailable ? 'clock busy' : 'nothing to evacuate'
 		}),
 		'evac-short': Object.freeze({
-			test: s => s.evacAvailable && !canPay(s.purse, s.evacFee),
+			test: s => s.evacAvailable && !covers(s.purse, s.evacFee),
 			why: s => 'reduced fare ' + cost(s.evacCost) + ' · takes ' + H_SLOTS.evacSeconds(s)
 		}),
 		'return-tow': Object.freeze({
@@ -779,7 +783,7 @@
 			why: () => 'commercial rail unavailable'
 		}),
 		'can-pay-commercial': Object.freeze({
-			test: s => commercialOption(s) && canPay(s.purse, s.commercialMinFee),
+			test: s => commercialOption(s) && covers(s.purse, s.commercialMinFee),
 			why: s => 'short ' + shortfall(s.commercialMinFee, s.purse) + ' (purse ' + money(s.purse) + ')'
 		}),
 		'commercial-available': Object.freeze({
@@ -790,10 +794,10 @@
 		'leave-short': Object.freeze({
 			test: s => landedOpen(s) && (
 				hasReason(s, 'fee') ||
-				(hasReason(s, 'worn') && !canPay(s.purse, s.repairCost)) ||
+				(hasReason(s, 'worn') && !covers(s.purse, s.repairCost)) ||
 				((hasReason(s, 'no-rail') || padUnderpowered(s)) && (
-					(s.nextPadId !== '' && !canPay(s.purse, s.nextPadCost)) ||
-					(s.evacAvailable && !canPay(s.purse, s.evacFee))))),
+					(s.nextPadId !== '' && !covers(s.purse, s.nextPadCost)) ||
+					(s.evacAvailable && !covers(s.purse, s.evacFee))))),
 			why: s => 'purse ' + money(s.purse)
 		}),
 		'fuel-ready': Object.freeze({
@@ -849,32 +853,32 @@
 		'step-slower-fee': Object.freeze({
 			test: s => landedOpen(s) && hasReason(s, 'fee') && s.armedHere &&
 				s.aimSpeed > s.speedMin + EPS && s.railReady &&
-				s.speedCap + EPS >= s.speedMin && canPay(s.purse, s.minFee),
+				s.speedCap + EPS >= s.speedMin && covers(s.purse, s.minFee),
 			why: () => ''
 		}),
 		'step-commercial-pad': Object.freeze({
 			test: s => (hasReason(s, 'no-rail') || padUndercharged(s)) &&
-				commercialOption(s) && canPay(s.purse, s.commercialMinFee),
+				commercialOption(s) && covers(s.purse, s.commercialMinFee),
 			why: () => ''
 		}),
 		'step-bribe-repair': Object.freeze({
 			test: s => bribeOpen(s) && s.condition < 1 &&
-				!canPay(s.purse, s.repairCost) && canPay(s.purse + s.bribeAmount, s.repairCost),
+				!covers(s.purse, s.repairCost) && covers(s.purse + s.bribeAmount, s.repairCost),
 			why: () => ''
 		}),
 		'step-bribe-fee': Object.freeze({
 			test: s => bribeOpen(s) && hasReason(s, 'fee') &&
-				!canPay(s.purse, s.feeNeed) && canPay(s.purse + s.bribeAmount, s.feeNeed),
+				!covers(s.purse, s.feeNeed) && covers(s.purse + s.bribeAmount, s.feeNeed),
 			why: () => ''
 		}),
 		'step-bribe-build': Object.freeze({
 			test: s => bribeOpen(s) && s.nextPadId !== '' &&
-				!canPay(s.purse, s.nextPadCost) && canPay(s.purse + s.bribeAmount, s.nextPadCost),
+				!covers(s.purse, s.nextPadCost) && covers(s.purse + s.bribeAmount, s.nextPadCost),
 			why: () => ''
 		}),
 		'step-bribe-evac': Object.freeze({
 			test: s => bribeOpen(s) && s.evacAvailable &&
-				!canPay(s.purse, s.evacFee) && canPay(s.purse + s.bribeAmount, s.evacFee),
+				!covers(s.purse, s.evacFee) && covers(s.purse + s.bribeAmount, s.evacFee),
 			why: () => ''
 		}),
 		'step-charge-fuel': Object.freeze({

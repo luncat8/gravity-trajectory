@@ -111,7 +111,7 @@
 		const fireAt = holdStep + Math.ceil(wait / GravitySim.DT);
 		if (fireAt + probe.predSteps > sport.deadline) return -Infinity;
 		const fee = GravityGame.launchFee(career, origin, speed);
-		if (career.ledger.purse + 1e-9 < fee) return -Infinity;
+		if (!GravityGame.canPay(career, fee)) return -Infinity;
 		race.fee = fee;
 		const reportUntil = GravityGame.forecastReportUntil(career, condition, speed, 0);
 		const landing = this.careerLanding;
@@ -560,7 +560,7 @@
 		const speed = shot.speed;
 		sim.fieldT = trade.t;
 		if (fieldRate !== undefined) sim.fieldRate = fieldRate;
-		sim.stepLimit = GravityGame.CAP_STEPS;
+		sim.stepLimit = Infinity;
 		sim.limitReason = END_TIME;
 	r.shots.push(GravityGame.createShot(GravityGame.SRC_PLANETS, origin,
 		GravityGame.angleUnits(angle), GravityGame.speedUnits(speed), GravityGame.NO_ABORT));

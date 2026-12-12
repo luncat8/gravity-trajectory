@@ -14,7 +14,7 @@
 		GravitySim, OrbitWorld, OrbitTech, STATS_SAMPLES, FRAGILE_SPEED, CAREER, SPORT_LENGTH,
 		TASK_NONE, TASK_LOADED, COMMERCIAL_PAD, OWNER_COMMERCIAL, OWNER_CAPITAL, CAPITAL_PAD,
 		OWNER_REBEL, OWNER_EMPTY, OWNER_STAR, STAR_PAD, price, careerShipUsable, repairCost,
-		evacuationCost, evacuationSeconds, rebelRail, emptyWorld, starWorld
+		evacuationCost, evacuationSeconds, rebelRail, emptyWorld, starWorld, canPay
 	} = inner;
 
 const STATS_SEC = 2;
@@ -518,14 +518,12 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		}
 		const fee = launchFee(career, planet, speed);
 		const cost = repaired ? fee + repairCost(career) : fee;
-		/* `negative balance may launch` (a setting): the rail rents on credit,
-		 * so a plain launch has no purse gate at all and only the repair half
-		 * stays gated — a worn-out ship still needs cash in hand (`owed` null
-		 * means nothing to pay) */
-		const owed = negativeBalanceLaunch ? (repaired ? repairCost(career) : null) : cost;
-		if (owed !== null && career.ledger.purse + 1e-9 < owed) {
+		/* no purse logic here: the one money gate decides (`canPay`, which owns
+		 * `negative balance may launch`), so a red purse that may launch rents
+		 * this rail and the fee goes on the tab */
+		if (!canPay(career, cost)) {
 			first = recordLaunchReason(out,
-				{ id: 'fee', need: owed, have: career.ledger.purse, repair: repaired }, firstOnly);
+				{ id: 'fee', need: cost, have: career.ledger.purse, repair: repaired }, firstOnly);
 			if (first) return first;
 		}
 		return out;
@@ -602,7 +600,7 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	Object.assign(GravityGame, {
 		COMMERCIAL_BASE_SHARE, COMMERCIAL_FULL_SHARE, COMMERCIAL_BASE, COMMERCIAL_KWH, EMPTY_PAD, commercialFee, commercialMinFee, commercialPadAt,
 		COMMERCIAL_TOP, COMMERCIAL_RENT_CAP, commercialPrice, commercialPadRecord,
-		setNegativeBalanceLaunch, negativeBalanceLaunchOn, setRandomCommercial, randomCommercialOn,
+		setNegativeBalanceLaunch, negativeBalanceLaunchOn, setRandomCommercial, randomCommercialOn, canPay,
 		createGalaxy, resetGalaxy, rivalSeed, turretPeriod, turretAngle, padAt, padOwner, claimOwner,
 		refreshNetwork, setCommercial, launchFee, exitCost, exitCostAt, careerCanFire, padLift,
 		railOwnerText, railText, launchBlock, railBlock, repairLaunchBlock, fragileBreaks,

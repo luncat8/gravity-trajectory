@@ -385,7 +385,7 @@
 		src.visitedCount = live.visitedCount;
 		src.landedBody = live.landedBody;
 		src.stepStale = true;
-		src.stepLimit = GravityGame.CAP_STEPS;
+		src.stepLimit = Infinity;
 		src.limitReason = GravitySim.END_TIME;
 		src.launch(origin, GravityGame.angleOf(angleU), GravityGame.speedOf(speedU));
 		const prefix = this.careerBurnPrefix;

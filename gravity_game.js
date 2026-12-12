@@ -108,7 +108,8 @@ const STATS_SAMPLES = 256;
 	const MAXDIST_SECONDS = 240;
 	const MAXDIST_STEPS = Math.round(MAXDIST_SECONDS / GravitySim.DT);
 	/*
-	 * One table for everything a rule changes: flight cap, preview horizon
+	 * One table for everything a rule changes: flight cap (Infinity where a
+	 * flight has none), preview horizon
 	 * (null = the lab slider; a number is traced to its end as a job sliced
 	 * over frames), shot ceiling (0 = unlimited), whether the run stops when
 	 * all 26 systems are visited, whether rivals may join, and whether the
@@ -118,8 +119,11 @@ const STATS_SAMPLES = 256;
 		tour: { name: RULE_TOUR, capSteps: CAP_STEPS, horizon: null, maxShots: 0, stopOnTour: true, planner: false, solo: false, pause: false },
 		route: { name: RULE_ROUTE, capSteps: ROUTE_STEPS, horizon: ROUTE_SECONDS, maxShots: 1, stopOnTour: false, planner: true, solo: false, pause: false },
 		money: { name: RULE_MONEY, capSteps: CAP_STEPS, horizon: null, maxShots: MONEY_SHOTS, stopOnTour: false, planner: false, solo: false, pause: false },
-		career: { name: RULE_CAREER, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true, career: true },
-		careerAdv: { name: RULE_CAREER_ADV, capSteps: CAP_STEPS, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true, career: true },
+		/* career flights have NO time cap: a hull flies until it lands, burns up or
+		 * wears out. The `horizon` here is only how far the *preview* traces
+		 * (render, aim assist and bot search), never a limit on the flight. */
+		career: { name: RULE_CAREER, capSteps: Infinity, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true, career: true },
+		careerAdv: { name: RULE_CAREER_ADV, capSteps: Infinity, horizon: CAP_SECONDS, maxShots: 0, stopOnTour: false, planner: false, solo: false, humanOnly: true, pause: true, career: true },
 		'maxdist-emc': { name: RULE_MAXDIST_EMC, capSteps: MAXDIST_STEPS, horizon: null, maxShots: 1, stopOnTour: false, planner: false, solo: false, pause: false, maxDist: true, returnToStart: true, allowImpulse: false },
 		'maxdist-imp': { name: RULE_MAXDIST_IMP, capSteps: MAXDIST_STEPS, horizon: null, maxShots: 1, stopOnTour: false, planner: false, solo: false, pause: false, maxDist: true, returnToStart: false, allowImpulse: true }
 	};
@@ -641,12 +645,17 @@ const STATS_SAMPLES = 256;
 		return career.cheat === CHEAT_COMMUNISM ? 0 : cost;
 	}
 
-	/* a zero price is always affordable, however deep the debt: a free refit
-	 * in a practice, or any purchase under the communism cheat. Only a real
-	 * price is weighed against the purse. */
+	/* THE money gate: every purchase, every fee, every launch, and the purse
+	 * readout itself calls this. `negative balance may launch` means exactly what
+	 * it says — with it on a red purse never blocks anything, the price simply
+	 * going on the tab — so it is decided HERE and nowhere else in the codebase.
+	 * A zero price always fits (a free practice refit, `communism`). */
 	function canPay(career, cost) {
 		const due = price(career, cost);
-		return due <= 0 || career.ledger.purse + 1e-9 >= due;
+		/* a price of nothing always fits; the credit flag lives in a later part,
+		 * so it is read at call time */
+		return due <= 0 || inner.negativeBalanceLaunchOn() ||
+			career.ledger.purse + 1e-9 >= due;
 	}
 
 	function draw01(career, salt) {

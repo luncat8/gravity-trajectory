@@ -124,11 +124,11 @@ function predictedCareerEconomics(sim) {
 			GravityGame.debrisPathDensity(career, sim));
 	out.fuel = dv > 0 ? OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg) * GravityGame.fuelPrice(career) : 0;
 	const mandatoryRepair = GravityGame.forecastRepairReserve(career, arrival);
-	/* under `negative balance may launch` the fee rents on credit: the wallet
-	 * starts at 0 for the launch gate, and the projected money is still read
-	 * against what the company owes */
+	/* the launch gate is the one money rule (`canPay` owns `negative balance may
+	 * launch`, so a red purse that may launch covers fee and repair alike); the
+	 * projected money below is still read against what the company owes */
 	const purse = career.ledger.purse;
-	const wallet = GravityGame.negativeBalanceLaunchOn() ? 0 : purse;
+	const launchCovered = GravityGame.canPay(career, fee + out.repair);
 	const cash = purse + predGain - fee - out.repair - mandatoryRepair;
 	const mass = bot.careerArrivalMass(career, sim.predBody);
 	const destEmpty = GravityGame.emptyWorld(career, sim.predBody);
@@ -149,8 +149,7 @@ function predictedCareerEconomics(sim) {
 			out.source = departure.source;
 			out.speed = departure.speed;
 			out.foundExits = departure.ok;
-			out.launchable = wallet + 1e-9 >= fee + out.repair &&
-				cash >= -1e-9 && departure.ok;
+			out.launchable = launchCovered && cash >= -1e-9 && departure.ok;
 			out.net = predGain - fee - out.fuel - out.repair - out.wear -
 				(departure.ok ? departure.cost : 0);
 			out.state = !out.launchable || aimBreaksFragile() ? 2 : out.net > 1e-9 ? 1 : 0;
@@ -170,7 +169,7 @@ function predictedCareerEconomics(sim) {
 	const destinationPad = GravityGame.padAt(career, sim.predBody);
 	out.tier = destinationPad.catapult ? destinationPad.catapult.tier + 1 : 0;
 	out.own = career.pads[sim.predBody].catapult !== null;
-	out.launchable = wallet + 1e-9 >= fee + out.repair && cash >= -1e-9 && departure.ok;
+	out.launchable = launchCovered && cash >= -1e-9 && departure.ok;
 	out.net = predGain - fee - out.fuel - out.repair - out.wear - (departure.ok ? departure.cost : 0);
 	out.state = !out.launchable || aimBreaksFragile() ? 2 : out.net > 1e-9 ? 1 : 0;
 	return out;
@@ -612,12 +611,14 @@ function aimTraceSeconds() {
 }
 
 /*
- * How much of the flight cap the *in-flight* preview may trace (0.8.22).
+ * How much of the preview window the *in-flight* trace may cover (0.8.22).
  *
  * A shot in the air re-traces ahead every frame, and the trace runs to the
- * flight cap or to the impact. On a fogged, unknown map half of that trace is
- * invented: no body past the fog may be read, so drawing the whole 120 s
- * spends the frame budget on information the player does not have. The rule:
+ * window or to the impact. This is a render/CPU budget, not a limit on the
+ * flight: a career flight has no time cap. On a fogged, unknown map half of
+ * that trace is invented: no body past the fog may be read, so drawing the
+ * whole window spends the frame budget on information the player does not
+ * have. The rule:
  *
  *   - no fog: the full cap (the map is known, the trace is fact);
  *   - fog on: `FOG_AHEAD_SHARE` of the cap, and never more than the sky has
@@ -750,7 +751,7 @@ function careerPadNote() {
 	if (!careerRule() || !armed || aimBody < 0) return '';
 	const career = playerCareer();
 	const fee = GravityGame.launchFee(career, aimBody, aimSpeed);
-	if (fee > 0 && !GravityGame.negativeBalanceLaunchOn() && career.ledger.purse + 1e-9 < fee) {
+	if (fee > 0 && !GravityGame.canPay(career, fee)) {
 		return 'EMC fee ' + fee.toFixed(2) + ' · purse ' + career.ledger.purse.toFixed(2);
 	}
 	const sim = activeCareerSim();

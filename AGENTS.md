@@ -89,7 +89,7 @@ every file below is in place. each area file reads the composer's state as ordin
 | `gui_hud_game.js` | 220 | scoreboard, score meta, player/rival summaries, the career map-statistics strip |
 | `gui_world.js` | 521 | planet universe and strengths, attach to the trade world, the background trade row (off/port–port line/bent/flock; visual-only 0.8.9), mode/bot/score radios, seed url |
 | `gui_career.js` | 523 | career tabs, wait easing and settlement, build/bulk/part/accept/drop, evacuate, act |
-| `gui_practice.js` | 326 | free-fly practice panel (0.8.22): the four §6 knobs (`ffAtmosR`/`ffAtmosD`/`ffGasWorlds`/`ffStars`), the rebuild-at-landing rules, `↺ new field` / `↺ new seed`, the field tag, and the one `worldAtmosphereRadii()` every gas-disc reader calls |
+| `gui_practice.js` | 469 | free-fly practice panel (0.8.22), its own foldable `#freeflyPanel` at the top of the left HUD stack: the sky knobs (`ffAtmosR`/`ffAtmosD`/`ffGasWorlds`/`ffAllAtmos`/`ffStars`), the IMP/FT scalars (`ffImpPower`/`ffTankCap`), the precalc switch (`ffPrecalc`), the live-edit rules, `↺ new field` / `↺ new seed`, the field tag, and the one `worldAtmosphereRadii()` every gas-disc reader calls |
 | `gui_predict.js` | 551 | predicted gain/profit/rate readouts, experiment panel, aim trace, rule gating, blocked pad notes |
 | `gui_hud_text.js` | 578 | paint entry, clock and end text, live HUD, launch state, status |
 | `gui_flight.js` | 381 | flight HUD panel: state tag, ship facts and fuel gauge, refuel transaction, work rows and their guide arrow |

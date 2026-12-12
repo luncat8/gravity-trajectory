@@ -783,6 +783,9 @@ if (ffAtmosREl) ffAtmosREl.addEventListener('input', onPracticeAtmosRadiusInput)
 if (ffAtmosDEl) ffAtmosDEl.addEventListener('input', onPracticeAtmosDensityInput);
 if (ffGasWorldsEl) ffGasWorldsEl.addEventListener('input', onPracticeGasWorldsInput);
 if (ffAllAtmosEl) ffAllAtmosEl.addEventListener('change', onPracticeAllAtmosChange);
+if (ffImpPowerEl) ffImpPowerEl.addEventListener('input', onPracticeImpPowerInput);
+if (ffTankCapEl) ffTankCapEl.addEventListener('input', onPracticeTankCapInput);
+if (ffPrecalcEl) ffPrecalcEl.addEventListener('change', onPracticePrecalcChange);
 if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
 if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
 if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);
@@ -1037,6 +1040,7 @@ if (helpBtn) {
 	});
 }
 bindFold(foldBtn, cargoHudEl);
+if ($('freeflyFold') && $('freeflyPanel')) bindFold($('freeflyFold'), $('freeflyPanel'));
 bindFold(scoreFoldBtn, scoreHudEl);
 bindFold(careerFoldBtn, careerHudEl);
 bindFold(tradeFoldBtn, $('tradeHud'));

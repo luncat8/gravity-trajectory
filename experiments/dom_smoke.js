@@ -545,8 +545,8 @@ env.fireWindow('pointerup', {
 });
 env.runFrames(2, 16.0);
 const cappedBefore = ui.get('pathReadout').textContent;
-if (!cappedBefore.includes('time cap')) {
-	throw new Error('expected 5s pre-launch cap, got: ' + cappedBefore);
+if (!cappedBefore.includes('trace cut short')) {
+	throw new Error('expected the 5 s pre-launch trace cut, got: ' + cappedBefore);
 }
 env.fireElement(ui.get('launch'), 'click', {});
 env.runFrames(2, 16.0);

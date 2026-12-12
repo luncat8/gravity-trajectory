@@ -11,7 +11,7 @@
 )(function (GravityGame, inner) {
 	'use strict';
 	const {
-		GravitySim, OrbitEcon, OrbitTech, CAREER, CAP_SECONDS, TASK_COMPETE, TASK_MEDIC, TASK_ACCEPTED,
+		GravitySim, OrbitEcon, OrbitTech, CAREER, TASK_COMPETE, TASK_MEDIC, TASK_ACCEPTED,
 		TASK_LOADED, CAREER_OPEN, CAREER_STAR_BURN, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL,
 		releaseEnergy, starWorld,
 		round2, pay, careerShipUsable, setShipCondition, refitShip, careerPadSeconds,
@@ -20,7 +20,7 @@
 		padOwner, setCommercial, launchFee, fragileBreaks, returnLandingVisits, returnLandingVisit,
 		sportStateOf, settleSport, sportGunStep, refreshMedicSlot, loadMedics, finishContract,
 		dropContract, refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip,
-		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST, practiceResume,
+		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST, practiceHomeReturn,
 		practiceFuelKg
 	} = inner;
 
@@ -245,7 +245,9 @@ function careerAdvanceShip(career, steps, flightStep) {
 		const reason = sim.endReason;
 		if (reason === GravitySim.END_IMPACT && sim.endBody >= 0) return 'burned up in a star';
 		if (reason === GravitySim.END_EXIT) return 'left the map';
-		if (reason === GravitySim.END_TIME) return 'flight cap ' + Math.round(CAP_SECONDS) + ' s';
+		/* no career flight is ended by the clock, so this reason can only come
+		 * from an old replay (a trace cut by a preview budget) */
+		if (reason === GravitySim.END_TIME) return 'trace cut short';
 		if (reason === GravitySim.END_TRUNCATED) return 'trace cut short';
 		if (reason === GravitySim.END_ABORT) return 'aborted';
 		if (reason === GravitySim.END_LOST) return 'lost in the fog';
@@ -327,15 +329,11 @@ function careerAdvanceShip(career, steps, flightStep) {
 		return career.ended;
 	}
 
-	/* The practice hull comes home (0.8.22 §3.2): a practice run never ends,
-	 * so a lost flight is not the end of it. The hull is sound and refuelled
-	 * and the practice carries on.
-	 *
-	 * It comes home where it stopped (0.8.24): the flight that ended without a
-	 * landing is resumed on the point it reached, on the course it had, so a
-	 * lost dive is another dive rather than a jump back to the opening coast
-	 * (which read as a teleport, and made every retry start over). Only a
-	 * field that cannot place the hull falls back to the home planet. */
+	/* The practice hull comes home (0.8.22 §3.2): a practice run never ends, so
+	 * a lost flight is not the end of it. The hull is sound and refuelled and
+	 * the practice carries on from its home planet — the same place a fresh
+	 * practice starts and the only base it has, so the next launch is one drag
+	 * away instead of a hull left coasting where the flight ran out. */
 	function practiceReturn(career, sim) {
 		career.flying = false;
 		career.sportShot = false;
@@ -344,23 +342,12 @@ function careerAdvanceShip(career, steps, flightStep) {
 		refitShip(career);
 		setShipCondition(career, 1);
 		/* the practice ration, not a full tank (2026-12-11): the scoop is the
-		 * subject, so a resumed flight gets the same half tank a fresh one opens
-		 * with */
+		 * subject, so a returned flight gets the same half tank a fresh one
+		 * opens with */
 		career.ship.fuelKg = practiceFuelKg(career.ship.tank);
 		/* the field the run flies in comes from the career's own sim (the flight
-		 * sim a caller passes may be a bare end-state record in a headless run):
-		 * its planet tables are what the resume reads, and it is the sim the new
-		 * coast is placed on */
-		const field = career.sim && career.sim.planetX ? career.sim : sim;
-		const world = field && field.planetX ? {
-			planetX: field.planetX, planetY: field.planetY, planetR: field.planetR,
-			planetCount: field.planetCount, width: field.worldW, height: field.worldH,
-			periodic: field.periodic
-		} : null;
-		if (freeFlyOn() && world && practiceResume(career, field, world, sim)) {
-			return CAREER_OPEN;
-		}
-		placeShip(career, sim, career.hq);
+		 * sim a caller passes may be a bare end-state record in a headless run) */
+		if (freeFlyOn()) practiceHomeReturn(career, career.sim && career.sim.planetX ? career.sim : sim);
 		return CAREER_OPEN;
 	}
 

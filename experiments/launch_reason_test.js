@@ -59,8 +59,20 @@ assert.strictEqual(Game.launchBlock(career, sim, planet, speed, false), '');
 
 career.ship.condition = 0;
 career.ledger.purse = -1;
+/* the company's own rail is free, so a red purse owes nothing there: no fee
+ * reason (the single money gate prices the fee that is actually due) */
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 120, false)),
+	['worn', 'cap'], 'a free own rail owes no fee');
+/* a rented commercial rail does owe one */
+career.pads[planet].catapult = null;
 assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 120, false)),
 	['worn', 'cap', 'fee']);
+/* a wrecked hull still needs its repair (a state, not a purchase): the same
+ * list with the credit rule on drops only the fee, never the worn reason */
+Game.setNegativeBalanceLaunch(true);
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 120, false)),
+	['worn', 'cap'], 'on · a wrecked hull is still a state');
+Game.setNegativeBalanceLaunch(false);
 assert.strictEqual(Game.launchReason(career, sim, planet, 120, false).id, 'worn');
 assert.strictEqual(Game.formatLaunchReason(Game.launchReason(career, sim, planet, 120, false)),
 	Game.WORN_OUT_BLOCK);
@@ -92,6 +104,7 @@ career.arrested = false;
 career.at = planet;
 career.ship.condition = 1;
 sim.canLaunchFrom = () => true;
+career.pads[planet].catapult = null;
 const cap = sim.speedLimit(planet);
 assert.ok(cap === 100);
 career.ledger.purse = -1;
@@ -102,10 +115,29 @@ assert.strictEqual(Game.launchBlock(career, sim, planet, 120, false),
 assert.strictEqual(Game.formatLaunchReason(reasons[1]),
 	'fee ' + reasons[1].need.toFixed(2) + ' > purse -1.00');
 
+/* no repair exception: `repair & launch` is one priced purchase and the one
+ * money gate answers it, so with the credit rule off a red purse is still a
+ * fee reason — the same reason a plain launch gets */
 career.ship.condition = 0.5;
 const repaired = Game.launchReasons(career, sim, planet, 100, true);
 assert.deepStrictEqual(ids(repaired), ['fee']);
 assert.strictEqual(repaired[0].repair, true);
 assert.strictEqual(Game.formatLaunchReason(repaired[0]).startsWith('repair + fee '), true);
+
+/* and with the credit rule on it is no reason at all */
+Game.setNegativeBalanceLaunch(true);
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 100, true)), [],
+	'on · repair & launch flies on credit');
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 100, false)), [],
+	'on · a plain launch too');
+career.ledger.purse = -80;
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 100, true)), [],
+	'on · deep in the red');
+career.ledger.purse = 1.5;
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 100, true)), [],
+	'on · a purse that covers it also flies');
+Game.setNegativeBalanceLaunch(false);
+assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 100, true)), ['fee'],
+	'off · the same purchase is gated again');
 
 console.log('LAUNCH REASONS OK');

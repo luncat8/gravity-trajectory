@@ -398,7 +398,7 @@
 				if (this.isRivalBot(i)) this.traceAdd(i, 'land',
 					(rival.sim.endReason === END_IMPACT
 						? 'P' + rival.sim.endBody : rival.sim.endReason === END_EXIT
-							? 'left the map' : 'flight cap') +
+							? 'left the map' : 'flight ended') +
 					' · purse ' + rival.ledger.purse.toFixed(2) + ' · ' +
 					rival.sim.visitedCount + ' systems · ' + this.rivalDoneWhy(rival), runStep);
 			}

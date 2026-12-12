@@ -568,6 +568,8 @@ function recordSlotShot(slot, abortStep) {
 	}
 	sim.fieldT = tradeSim.t;
 	sim.fieldRate = scene.trade.speed;
+	/* a career/route flight runs to its landing, its burn-up or its wear-out;
+	 * only a replayed abort has a step limit */
 	sim.stepLimit = abortStep === NO_ABORT ? ruleSpec().capSteps : abortStep;
 	sim.limitReason = abortStep === NO_ABORT ? END_TIME : END_ABORT;
 	slotShots(slot).push(GravityGame.createShot(mode, aimBody,

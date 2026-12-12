@@ -208,9 +208,9 @@ function moneyFacts(origin, speed, body, steps, length, visitPay, logPlanet, log
 	shotMoney.net = departure.ok ? shotMoney.cash - fee - departure.cost - wear : -Infinity;
 	shotMoney.leg1StepNet = shotMoney.cash - fee - wear;
 	shotMoney.builds = padless && (departure.builds || departure.canBuildStarter);
-	/* the fee rents on credit under `negative balance may launch` */
-	const wallet = GravityGame.negativeBalanceLaunchOn() ? 0 : career.ledger.purse;
-	shotMoney.launchable = wallet + 1e-9 >= fee + repair && available >= -1e-9 && departure.ok;
+	/* the launch gate is the one money rule (`canPay` owns the credit setting) */
+	shotMoney.launchable = GravityGame.canPay(career, fee + repair) &&
+		available >= -1e-9 && departure.ok;
 	shotMoney.source = departure.source;
 	shotMoney.twoLegStop = false;
 	shotMoney.leg2Feasible = shotMoney.launchable;
@@ -294,8 +294,7 @@ function storedMoney(entry) {
  * landing can be left again */
 function moneyFlyable(money) {
 	if (!money.launchable) return false;
-	if (GravityGame.negativeBalanceLaunchOn()) return true;
-	return activeCareer().ledger.purse + 1e-9 >= money.fee;
+	return GravityGame.canPay(activeCareer(), money.fee);
 }
 
 function escapeHtml(text) {

@@ -33,10 +33,15 @@ const ffAtmosREl = $('ffAtmosR');
 const ffAtmosDEl = $('ffAtmosD');
 const ffGasWorldsEl = $('ffGasWorlds');
 const ffAllAtmosEl = $('ffAllAtmos');
+const ffImpPowerEl = $('ffImpPower');
+const ffTankCapEl = $('ffTankCap');
+const ffPrecalcEl = $('ffPrecalc');
 const ffStarsEl = $('ffStars');
 const ffAtmosRLabelEl = $('ffAtmosRLabel');
 const ffAtmosDLabelEl = $('ffAtmosDLabel');
 const ffGasWorldsLabelEl = $('ffGasWorldsLabel');
+const ffImpPowerLabelEl = $('ffImpPowerLabel');
+const ffTankCapLabelEl = $('ffTankCapLabel');
 const ffReseedBtn = $('ffReseed');
 const ffNewSeedBtn = $('ffNewSeed');
 const ffPanelTagEl = $('ffPanelTag');
@@ -46,6 +51,9 @@ let practiceAtmosRadius = readSetting('ffAtmosR');
 let practiceAtmosDensity = readSetting('ffAtmosD');
 let practiceGasWorlds = readSetting('ffGasWorlds');
 let practiceAllAtmos = readSetting('ffAllAtmos');
+let practiceImpPower = readSetting('ffImpPower');
+let practiceTankCap = readSetting('ffTankCap');
+let practicePrecalc = readSetting('ffPrecalc');
 let practiceStars = readSetting('ffStars');
 
 /* the practice is the run, not the switch: a saved map or a link that never
@@ -66,6 +74,10 @@ function practiceDensityLabel(value) {
 
 function practiceGasLabel(value) {
 	return value + (value === 1 ? ' world' : ' worlds');
+}
+
+function practiceScaleLabel(value) {
+	return '×' + (Math.round(value * 10) / 10);
 }
 
 /* the gas scale the sims actually carry: the panel's value inside a practice,
@@ -93,6 +105,8 @@ function applyPracticeDensity() {
 function applyPracticePanel() {
 	if (scene.setStars) scene.setStars(practiceStars);
 	applyPracticeDensity();
+	applyPracticeScalars();
+	applyPracticePrecalc();
 	/* the collector is the scoop end of the gas law and a practice is for
 	 * practising it (§5): the practice hull carries FC-1 from the start, and
 	 * the shop's stow button still drops it for a brake-only pass */
@@ -101,6 +115,42 @@ function applyPracticePanel() {
 		/* the fit re-prices the hull itself (refitShip inside the toggle) */
 		GravityGame.toggleFuelCollector(game.career);
 	}
+}
+
+/* The IMP/FT scalars live on the career's ship record (0.8.22 §5), so a
+ * prediction that shares the hull reads the same engine and tank the flight
+ * does. Switching the profile off restores the stock ladder parts. */
+function applyPracticeScalars() {
+	const career = game.career;
+	if (!career || !career.ship) return false;
+	const ship = career.ship;
+	const run = practiceRun();
+	if (!run && ship.practiceImp === undefined) return false;
+	ship.practiceImp = run ? practiceImpPower : 1;
+	ship.practiceTank = run ? practiceTankCap : 1;
+	const ok = GravityGame.applyPracticeFit(career);
+	/* off the profile the hull is back on the stock ladder, and the marks go */
+	if (!run) {
+		delete ship.practiceImp;
+		delete ship.practiceTank;
+	}
+	return ok;
+}
+
+/* The pre-calculated classic field (0.8.22 §4): the practice is the one place
+ * the grid is offered interactively. The torus has no grid anywhere, so the row
+ * is dim there and the flag is dropped. Installing it drains the build once,
+ * like a headless setup, so the next frame is not gated. */
+function applyPracticePrecalc() {
+	const want = practiceRun() && practicePrecalc && !cargoSim.periodic;
+	if (ffPrecalcEl) {
+		ffPrecalcEl.checked = practicePrecalc;
+		ffPrecalcEl.disabled = !practiceRun() || cargoSim.periodic;
+	}
+	if (cargoSim.precalc !== want) cargoSim.setPrecalc(want);
+	/* one draining build on the switch, so the next frame is not gated */
+	if (want) GravitySim.readyPrecalc(cargoSim);
+	return want;
 }
 
 /* A geometry knob is live (0.8.24): the gas roster is re-derived from the
@@ -183,6 +233,54 @@ function onPracticeGasWorldsInput() {
 	else refreshPracticePanelUi();
 }
 
+function onPracticeImpPowerInput() {
+	if (careerInputLocked() || replay.on) {
+		if (ffImpPowerEl) ffImpPowerEl.value = String(practiceImpPower);
+		return;
+	}
+	const value = Math.max(0.2, Math.min(2, Math.round(Number(ffImpPowerEl.value) * 10) / 10));
+	practiceImpPower = value;
+	saveSetting('ffImpPower', value);
+	if (ffImpPowerLabelEl) ffImpPowerLabelEl.textContent = practiceScaleLabel(value);
+	applyPracticeScalars();
+	dirty = true;
+	hudAt = -Infinity;
+	syncSeedUrl();
+}
+
+function onPracticeTankCapInput() {
+	if (careerInputLocked() || replay.on) {
+		if (ffTankCapEl) ffTankCapEl.value = String(practiceTankCap);
+		return;
+	}
+	const value = Math.max(0.2, Math.min(4, Math.round(Number(ffTankCapEl.value) * 10) / 10));
+	practiceTankCap = value;
+	saveSetting('ffTankCap', value);
+	if (ffTankCapLabelEl) ffTankCapLabelEl.textContent = practiceScaleLabel(value);
+	applyPracticeScalars();
+	/* a capacity edit changes what a tank holds: the practice keeps the ration */
+	if (game.career && game.career.ship) {
+		game.career.ship.fuelKg = Math.min(game.career.ship.fuelKg,
+			GravityGame.practiceFuelKg(game.career.ship.tank));
+	}
+	dirty = true;
+	hudAt = -Infinity;
+	syncSeedUrl();
+}
+
+function onPracticePrecalcChange() {
+	if (careerInputLocked() || replay.on) {
+		if (ffPrecalcEl) ffPrecalcEl.checked = practicePrecalc;
+		return;
+	}
+	practicePrecalc = Boolean(ffPrecalcEl && ffPrecalcEl.checked);
+	saveSetting('ffPrecalc', practicePrecalc);
+	applyPracticePrecalc();
+	refreshPracticePanelUi();
+	dirty = true;
+	syncSeedUrl();
+}
+
 /* "all atmospheres" is a live knob: the box widens (or narrows) every sim's
  * air right here — the drawn discs, the brake and the next prediction trace —
  * while the scoop set never moves off the fuel gas worlds. Only the disc
@@ -220,8 +318,7 @@ function onPracticeAllAtmosChange() {
 
 function onPracticeStarsChange() {
 	if (replay.on || careerActionReplay.active) {
-		if (ffAllAtmosEl) ffAllAtmosEl.checked = practiceAllAtmos;
-	if (ffStarsEl) ffStarsEl.checked = practiceStars;
+		if (ffStarsEl) ffStarsEl.checked = practiceStars;
 		return;
 	}
 	practiceStars = Boolean(ffStarsEl && ffStarsEl.checked);
@@ -253,7 +350,8 @@ function practiceNewSeed() {
 
 /* the link, the stored settings and a preset all come through here, so the
  * fields, the labels and the sims never disagree */
-function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos) {
+function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos,
+	impPower, tankCap, precalc) {
 	const r = Number.isFinite(atmosR) ? Math.max(0, Math.min(2, Math.round(atmosR * 100) / 100)) : 1;
 	const d = Number.isFinite(atmosD) ? Math.max(0, Math.min(2, Math.round(atmosD * 100) / 100)) : 1;
 	const g = Number.isInteger(Number(gasWorlds)) ? Math.max(0, Math.min(6, Number(gasWorlds))) : 2;
@@ -263,10 +361,16 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos) {
 	practiceAtmosDensity = d;
 	practiceGasWorlds = g;
 	practiceStars = s;
+	practiceImpPower = Number.isFinite(impPower) ? Math.max(0.2, Math.min(2, Math.round(impPower * 10) / 10)) : 1;
+	practiceTankCap = Number.isFinite(tankCap) ? Math.max(0.2, Math.min(4, Math.round(tankCap * 10) / 10)) : 1;
+	practicePrecalc = Boolean(precalc);
 	if (persist !== false) {
 		saveSetting('ffAtmosR', r);
 		saveSetting('ffAtmosD', d);
 		saveSetting('ffGasWorlds', g);
+		saveSetting('ffImpPower', practiceImpPower);
+		saveSetting('ffTankCap', practiceTankCap);
+		saveSetting('ffPrecalc', practicePrecalc);
 		saveSetting('ffStars', s);
 	}
 	setPracticeAllAtmos(a, persist);
@@ -282,14 +386,20 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos) {
 function refreshPracticePanelUi() {
 	const shown = practiceRun();
 	if (freeflyPanelEl) freeflyPanelEl.hidden = !shown;
+	if (ffPrecalcEl) ffPrecalcEl.disabled = !shown || cargoSim.periodic;
 	if (!shown) return;
 	if (ffAtmosREl) ffAtmosREl.value = String(practiceAtmosRadius);
 	if (ffAtmosDEl) ffAtmosDEl.value = String(practiceAtmosDensity);
 	if (ffGasWorldsEl) ffGasWorldsEl.value = String(practiceGasWorlds);
+	if (ffImpPowerEl) ffImpPowerEl.value = String(practiceImpPower);
+	if (ffTankCapEl) ffTankCapEl.value = String(practiceTankCap);
+	if (ffPrecalcEl) ffPrecalcEl.checked = practicePrecalc;
 	if (ffStarsEl) ffStarsEl.checked = practiceStars;
 	if (ffAtmosRLabelEl) ffAtmosRLabelEl.textContent = practiceRadiusLabel(practiceAtmosRadius);
 	if (ffAtmosDLabelEl) ffAtmosDLabelEl.textContent = practiceDensityLabel(practiceAtmosDensity);
 	if (ffGasWorldsLabelEl) ffGasWorldsLabelEl.textContent = practiceGasLabel(practiceGasWorlds);
+	if (ffImpPowerLabelEl) ffImpPowerLabelEl.textContent = practiceScaleLabel(practiceImpPower);
+	if (ffTankCapLabelEl) ffTankCapLabelEl.textContent = practiceScaleLabel(practiceTankCap);
 	if (ffPanelTagEl) ffPanelTagEl.textContent = practiceStatsTag() + ' · ' + practiceFieldTag();
 }
 

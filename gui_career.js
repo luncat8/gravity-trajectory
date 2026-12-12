@@ -419,7 +419,7 @@ function careerAccept(career, index) {
 		 * gun holds that barrel too (or drops it if the remaining purse can no
 		 * longer cover the rail fee): an entrant never fires before the start */
 		if (turret.pending &&
-			career.ledger.purse + 1e-9 < GravityGame.launchFee(career, turret.body, turret.speed)) {
+			!GravityGame.canPay(career, GravityGame.launchFee(career, turret.body, turret.speed))) {
 			cancelTurret();
 		} else {
 			reFloorTurretForRace(task);
@@ -444,7 +444,7 @@ function careerDrop(career, slot) {
 	if (!GravityGame.dropTask(career, index)) return;
 	if (index === GravityGame.COMPETE_SLOT && turret.pending &&
 		(turret.body === racePlanet ||
-			career.ledger.purse + 1e-9 < GravityGame.launchFee(career, turret.body, turret.speed))) {
+			!GravityGame.canPay(career, GravityGame.launchFee(career, turret.body, turret.speed)))) {
 		cancelTurret();
 	}
 	recordCareerAction('act', index === GravityGame.COMPETE_SLOT
@@ -696,7 +696,7 @@ function autoRepairOnLanding() {
 	if (career.arrested || career.ship.condition >= 1) return;
 	const cost = GravityGame.repairCost(career);
 	const reserve = career.ship.condition > 0 ? GravityGame.commercialMinFee() : 0;
-	if (career.ledger.purse + 1e-9 < cost + reserve) {
+	if (!GravityGame.canPay(career, cost + reserve)) {
 		careerNotice('auto-repair skipped · purse too small for the repair');
 		return;
 	}

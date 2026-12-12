@@ -168,7 +168,10 @@
 			this.careerEval.reject = 'bounce';
 			return -Infinity;
 		}
-		if (career.ledger.purse + 1e-9 < launchFee) {
+		/* the one money gate decides whether the rail may be rented: under
+		 * `negative balance may launch` a bot rents it in the red too, the same
+		 * as the human it imitates */
+		if (!GravityGame.canPay(career, launchFee)) {
 			this.careerEval.reject = 'fee';
 			return -Infinity;
 		}

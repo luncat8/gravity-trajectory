@@ -283,6 +283,10 @@
 			const key = SHIP_KEYS[k];
 			out[key] = packData(sim[key]);
 		}
+		/* a career flight has no step limit (Infinity); the run format carries
+		 * finite numbers, so -1 stands for it and `restoreShipLimit` puts it
+		 * back — a saved run must not resume with a cap of 0 */
+		if (!Number.isFinite(sim.stepLimit)) out.stepLimit = -1;
 		/* the trail buffers are preallocated for 4096 points; only the drawn
 		 * prefix is history, and the rest would be most of the file */
 		const count = Math.min(sim.trailCount, sim.trailX.length);
@@ -433,6 +437,7 @@
 			const career = galaxy.actors[i];
 			info.sims[i].relocate(career.at);
 			unpackKeys(info.sims[i], state.ships[i]);
+			if (info.sims[i].stepLimit < 0) info.sims[i].stepLimit = Infinity;
 			info.sims[i].evacuationTrip = career.evacuating ? career : null;
 		}
 		/* bought ships (0.7.45): a loaded page starts with an empty career.fleet,
@@ -449,6 +454,7 @@
 				if (state.fleetShips && state.fleetShips[i]) {
 					f.sim.relocate(f.at);
 					unpackKeys(f.sim, state.fleetShips[i]);
+					if (f.sim.stepLimit < 0) f.sim.stepLimit = Infinity;
 				}
 				f.sim.setLaunchNetwork(career.launchPads, f.ship);
 				if (state.fleet[i].turret) {

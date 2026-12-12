@@ -239,7 +239,7 @@ function endText(reason, body) {
 	/* 0.8.21 §4: a trace that ends on an unrevealed body does not name it */
 	if (reason === END_IMPACT) return 'impact ' + (fogHidden(body) ? 'unknown body' : planetName(body));
 	if (reason === END_EXIT) return 'left field';
-	if (reason === END_TIME) return 'time cap';
+	if (reason === END_TIME) return 'trace cut short';
 	if (reason === END_TRUNCATED) return 'budget cap';
 	if (reason === END_ABORT) return 'aborted';
 	if (reason === END_LOST) return 'fog · unknown body';

@@ -75,7 +75,10 @@ assert.strictEqual(get('commsState.dismissed[' + JSON.stringify(wornKey) + ']'),
 run('commsTick()');
 assert.strictEqual(get('commsState.callKey'), '', 'dismissal is remembered for this visit');
 
+/* a rented commercial rail, so the fee is real: the company's own rail is
+ * free and a free launch is affordable at any purse (the one money gate) */
 run("playerCareer().ship.condition = 1; playerCareer().ledger.purse = -1; " +
+	"playerCareer().pads[playerCareer().at].catapult = null; " +
 	"activeCareerSim().canLaunchFrom = () => true; activeCareerSim().speedLimit = () => 100; " +
 	"armed = true; aimBody = playerCareer().at; aimSpeed = 50; commsInvalidate(); commsTick()");
 assert.strictEqual(get('commsState.callKey'), '', 'different facts do not call twice in one game second');
