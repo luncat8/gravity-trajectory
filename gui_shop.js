@@ -156,10 +156,13 @@ function nextTier(career, table, current) {
 	return null;
 }
 
-/* shop buttons carry the table index, not the tier: tables differ per kind */
+/* shop buttons carry the table index, not the tier: tables differ per kind.
+ * The practice's IMP/FT scalars fit a tuned copy of a ladder part, so the
+ * lookup matches on the id as well as the record. */
 function tierIndex(table, item) {
+	if (!item) return -1;
 	for (let i = 0; i < table.length; i++) {
-		if (table[i] === item) return i;
+		if (table[i] === item || table[i].id === item.id) return i;
 	}
 	return -1;
 }
@@ -852,7 +855,7 @@ function partRowHtml(career, row) {
  * planet, and the fitted one is marked instead of offered. A researched
  * observer is only the design: its first refit pays the build price. */
 function protoPartRowHtml(career, row, proto) {
-	const fitted = career.ship[row.kind] === proto;
+	const fitted = career.ship[row.kind] && career.ship[row.kind].id === proto.id;
 	const cap = partCapText(career, row, proto, undefined);
 	if (!fitted) cap.hullDelta = hullDeltaText(career, row.kind, proto);
 	let html = '<div class="careerRow"><span class="careerKind">↳ ' + row.label + '</span>' +

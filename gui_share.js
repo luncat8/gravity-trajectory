@@ -314,11 +314,15 @@ function readUrlScale(params, name, min, max) {
 /* the practice panel (0.8.22 §6): a link carries every knob that changes the
  * field, so two links either fly the same practice or are refused whole */
 const PRACTICE_PANEL_BOUNDS = {
-	far: [0, 2], fad: [0, 2], fgw: [0, 6]
+	far: [0, 2], fad: [0, 2], fgw: [0, 6], fim: [0.2, 2], ftc: [0.2, 4]
+};
+const PRACTICE_PANEL_FIELDS = {
+	far: 'atmosR', fad: 'atmosD', fgw: 'gasWorlds', fim: 'impPower', ftc: 'tankCap'
 };
 
 function readUrlPracticePanel(params) {
-	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, allAtmos: true, stars: true };
+	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, allAtmos: true,
+		impPower: 1, tankCap: 1, precalc: false, stars: true };
 	for (const key in PRACTICE_PANEL_BOUNDS) {
 		if (!params.has(key)) continue;
 		const value = Number(params.get(key));
@@ -327,12 +331,14 @@ function readUrlPracticePanel(params) {
 		if (key === 'fgw') {
 			if (!Number.isInteger(value)) return null;
 			out.gasWorlds = value;
-		} else if (key === 'far') out.atmosR = Math.round(value * 100) / 100;
-		else if (key === 'fad') out.atmosD = Math.round(value * 100) / 100;
+		} else out[PRACTICE_PANEL_FIELDS[key]] = Math.round(value * 100) / 100;
 	}
 	const allAtmos = readUrlBool(params, 'faa', true);
 	if (allAtmos === null) return null;
 	out.allAtmos = allAtmos;
+	const precalc = readUrlBool(params, 'fpc', false);
+	if (precalc === null) return null;
+	out.precalc = precalc;
 	const stars = readUrlBool(params, 'fst', true);
 	if (stars === null) return null;
 	out.stars = stars;
@@ -551,7 +557,8 @@ function loadSearchParams() {
 	game.freeFly = isCareerUrl && (ffFlag || freeFlyParam);
 	GravityGame.setFreeFly(game.freeFly);
 	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
-		ffPanel.stars, false, ffPanel.allAtmos);
+		ffPanel.stars, false, ffPanel.allAtmos,
+		ffPanel.impPower, ffPanel.tankCap, ffPanel.precalc);
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

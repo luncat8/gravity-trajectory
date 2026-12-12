@@ -837,6 +837,9 @@
 		career.ship.engine = OrbitTech.ENGINES[1];
 		career.ship.tank = OrbitTech.TANKS[1];
 		career.ship.obs = OrbitTech.OBS[0];
+		/* the panel's IMP/FT scalars ride every fresh practice hull */
+		career.ship.practiceImp = 1;
+		career.ship.practiceTank = 1;
 	}
 
 	/* The practice home (0.8.22 §3): a plain seeded pick among the in-play,
@@ -1353,70 +1356,50 @@
 		return true;
 	}
 
-	/* how much room beyond a core a resumed coast asks for: enough that the hull
-	 * is not inside a well on the next step, small enough that a resume lands
-	 * where the flight stopped rather than on the far side of the map */
-	const PRACTICE_RESUME_PAD_PX = 40;
-	/* the fastest a resumed hull is put back at (px/s): a lost flight's speed
-	 * is a flight law's speed, but a practice coast has to be steerable */
-	const PRACTICE_RESUME_MAX_PX = 90;
+	/* A practice flight that ended without a landing (0.8.22 §3.2): the spec is
+	 * that the hull always comes home, so a lost dive does not end the run. The
+	 * hull is put back on its home planet, sound and on the practice ration —
+	 * the one place a practice restarts from, exactly like a fresh one, so the
+	 * player launches again instead of being stranded in space. */
+	function practiceHomeReturn(career, field) {
+		if (!career || !field) return false;
+		placeShip(career, field, career.hq >= 0 ? career.hq : 0);
+		return true;
+	}
 
-	/* A lost practice flight resumes where it stopped (0.8.24): the hull keeps
-	 * its place on the field, refuelled and sound, on the course it had — the
-	 * practice never rewinds to its opening. A flight that left the map is put
-	 * back inside the edge it crossed and aimed at the field's middle; a point
-	 * on top of a well is nudged to the nearest room first. `end` is the sim
-	 * that just ended (in the page it is `field` too; a headless caller may
-	 * pass a bare end-state record). */
-	function practiceResume(career, field, world, end) {
-		if (!career || !field || !world || !end || !end.cargo) return false;
-		if (!Number.isFinite(end.cargo.x) || !Number.isFinite(end.cargo.y)) return false;
-		const W = world.width || OrbitWorld.WORLD_W;
-		const H = world.height || OrbitWorld.WORLD_H;
-		let x = end.cargo.x;
-		let y = end.cargo.y;
-		let inside = true;
-		if (world.periodic) {
-			x = GravitySim.wrap(x, W);
-			y = GravitySim.wrap(y, H);
-		} else {
-			inside = x >= 6 && x <= W - 6 && y >= 6 && y <= H - 6;
-		}
-		x = Math.max(6, Math.min(W - 6, x));
-		y = Math.max(6, Math.min(H - 6, y));
-		let room = practiceClearance(world, career.planetMask, x, y);
-		for (let k = 0; k < 24 && room < PRACTICE_RESUME_PAD_PX; k++) {
-			const angle = k * 2.399963229728653;
-			const radius = 24 + k * 16;
-			const nx = Math.max(6, Math.min(W - 6, x + Math.cos(angle) * radius));
-			const ny = Math.max(6, Math.min(H - 6, y + Math.sin(angle) * radius));
-			const gap = practiceClearance(world, career.planetMask, nx, ny);
-			if (gap > room) {
-				room = gap;
-				x = nx;
-				y = ny;
-			}
-		}
-		openSpaceStartFlight(career, field, { x: x, y: y });
-		/* a hull put back from outside the map has no course left, and one at
-		 * rest has none either: both take the middle of the field at the
-		 * opening coast's pace */
-		let vx = end.cargo.vx || 0;
-		let vy = end.cargo.vy || 0;
-		let speed = Math.sqrt(vx * vx + vy * vy);
-		if (!inside || !(speed > 0.5)) {
-			const dx = W * 0.5 - x;
-			const dy = H * 0.5 - y;
-			const len = Math.sqrt(dx * dx + dy * dy) || 1;
-			vx = dx / len;
-			vy = dy / len;
-			speed = PRACTICE_OPEN_SPEED;
-		}
-		if (speed > PRACTICE_RESUME_MAX_PX) speed = PRACTICE_RESUME_MAX_PX;
-		const course = Math.sqrt(vx * vx + vy * vy) || 1;
-		field.cargo.vx = vx / course * speed;
-		field.cargo.vy = vy / course * speed;
-		field.speed = speed;
+	/* The practice's two live part scalars (0.8.22 §5): `imp` scales the fitted
+	 * engine's thrust and exhaust speed, `ft` the fitted tank's capacity and its
+	 * own empty mass, so the panel tunes IMP-x power and FT-x capacity without
+	 * buying a rung. The stock part is kept beside the tuned copy (`part.base`),
+	 * so a changed slider re-tunes from the ladder value and never compounds. */
+	function practiceScaledEngine(engine, imp) {
+		const base = engine.base || engine;
+		const k = Number.isFinite(imp) ? imp : 1;
+		return {
+			id: base.id, tier: base.tier, thrust: base.thrust * k,
+			isp: base.isp * k, mass: base.mass, buildCost: base.buildCost, base: base
+		};
+	}
+
+	function practiceScaledTank(tank, ft) {
+		const base = tank.base || tank;
+		const k = Number.isFinite(ft) ? ft : 1;
+		return {
+			id: base.id, tier: base.tier, fuelCap: base.fuelCap * k,
+			emptyMass: base.emptyMass * k, buildCost: base.buildCost, base: base
+		};
+	}
+
+	/* Apply the panel scalars to the practice hull's fitted parts and clamp the
+	 * fuel onto the new capacity. The whole owned ladder keeps the stock records,
+	 * so a refit in a practice re-tunes the newly fitted part with this call. */
+	function applyPracticeFit(career) {
+		if (!career || !career.ship || !freeFlyOn()) return false;
+		const ship = career.ship;
+		if (ship.engine) ship.engine = practiceScaledEngine(ship.engine, ship.practiceImp);
+		if (ship.tank) ship.tank = practiceScaledTank(ship.tank, ship.practiceTank);
+		if (ship.tank) ship.fuelKg = Math.min(ship.fuelKg, ship.tank.fuelCap);
+		refitShip(career);
 		return true;
 	}
 
@@ -1501,11 +1484,11 @@
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
 		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, spaceSpawnAt, openPracticeFlight,
-		practiceSpawnAt, practiceClearance, practiceResume, practiceFuelKg
+		practiceSpawnAt, practiceClearance, practiceHomeReturn, practiceFuelKg, applyPracticeFit
 	});
 	Object.assign(inner, {
 		placeShip, checkEnded, liquidateCareer, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, fitCollectorOnStart, openPracticeFlight,
-		practiceSpawnAt, practiceClearance, practiceResume, practiceFuelKg
+		practiceSpawnAt, practiceClearance, practiceHomeReturn, practiceFuelKg, applyPracticeFit
 	});
 });

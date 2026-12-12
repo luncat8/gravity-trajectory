@@ -426,9 +426,9 @@ const RULE_HELP = {
 		detailLabel: 'Practice',
 		detail: 'One company on a seeded random field: no rivals, no task board, no politics, no research and no special worlds. ' +
 			'Every planet keeps its natural gravity, the wells are where the seed put them, and the home planet is a plain seeded pick — there is no fair-start seating. ' +
-			'The practice opens in space: a coasting hull in the widest pocket the field leaves, FC-1 fitted and a full FT-2, so the first move is a dive into a sky. ' +
+			'The practice opens in space: a coasting hull in the widest pocket the field leaves, FC-1 fitted and half an FT-2, so the first move is a dive into a sky and the scoop is the first lesson. ' +
 			'The parts menu is free, so any engine, hold, tank, collector or rail can be fitted at any time — but a refit is a ground job, so it is done on the home world. ' +
 			'The rails are not free: a catapult, panel and battery cost what a career charges, and a commercial rail still rents for its own price.',
-		controls: 'The career flight controls: pause with Space / P, drag the ship to aim a burn, drag from a planet to launch. The panel sets the sky: gas worlds are the fuel discs, all atmospheres gives every world a thin braking skin, radius and density scale the discs and the gas itself. A lost flight is a fresh coast — the practice never ends.'
+		controls: 'The career flight controls: pause with Space / P, drag the ship to aim a burn, drag from a planet to launch. The panel sets the sky: gas worlds are the fuel discs, all atmospheres gives every world a thin braking skin, radius and density scale the discs and the gas itself, and the IMP power / FT capacity sliders scale the fitted engine and tank instead of buying a rung. The precalc grid box flies the classic pre-calculated field. A lost flight comes home to the home planet, sound and on the practice ration — the practice never ends.'
 	}
 };

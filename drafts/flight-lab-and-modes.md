@@ -191,16 +191,17 @@ ladder and the credit rule, and the base for the fog prototype below.
 
 → **bug report, after 0.8.24 landed in the practice** — three things the green
 tiers did not catch: (1) the mode row renders gray and dead inside a practice
-flight, so a practice flight cannot be copied to a replay; (2) a gas flight that
-ends jumps the ship back onto a planet instead of staying where it stopped;
-(3) equipment cannot be bought or installed in the practice once the purse is
+flight, so a practice flight cannot be copied to a replay; (2) a flight that
+ends without a landing threw the hull back onto a fresh opening coast; (3)
+equipment cannot be bought or installed in the practice once the purse is
 negative, although `negative balance may launch` is on. All three are fixed:
 the row's `flightLock` now excludes the practice (`flightLock && !game.freeFly`),
-a practice copy records `ff`/`far`/`fad`/`fgw`/`faa` so the replay reopens *as a
-practice* (and the atmosphere key is `atm`, not `at`), `practiceReturn` resumes
-the ship at its stop point through `game_career.js` `practiceResume`, and
-`canPay`/`purseTooSmall` treat a `0` price as always affordable, so free practice
-fits install in the red. Found while testing: every practice-panel knob restarted
+a practice copy records `ff`/`far`/`fad`/`fgw`/`faa`/`fim`/`ftc`/`fpc` so the
+replay reopens *as a practice* (and the atmosphere key is `atm`, not `at`),
+`practiceReturn` puts a lost hull back on its home planet through
+`game_career.js` `practiceHomeReturn` — home, not a resume in place, which no
+draft ever asked for — and `canPay`/`purseTooSmall` treat a `0` price as always
+affordable, so free practice fits install in the red. Found while testing: every practice-panel knob restarted
 the run (a new seed, a new opening); they are now live
 (`practiceGeometryChanged` → `pushWorldAtmosphere`, notice `sky updated`), and a
 practice refuses to save a start map (a map save carries no practice flag, so it

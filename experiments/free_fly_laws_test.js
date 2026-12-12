@@ -194,11 +194,11 @@ try {
 	Game.openPracticeFlight(career, sim, trade.world, 43);
 	assert.strictEqual(career.at, -1, 'the practice re-opened in space');
 
-	/* a lost flight is put down again: the practice never ends, and the hull
-	 * resumes where the flight stopped (0.8.24) — in place, on a clear point,
-	 * fuelled and fitted, never rewound to the opening coast */
+	/* a lost flight comes home: the practice never ends, and the spec is that
+	 * the hull always comes home (0.8.22 §3.2) — sound, refuelled to the
+	 * practice ration and standing on its home planet, so the next launch is
+	 * one drag away instead of a hull left coasting in space */
 	const home = career.hq;
-	const openCoast = { x: sim.cargo.x, y: sim.cargo.y };
 	career.flying = true;
 	career.at = -1;
 	/* a flight that ran out of time in the middle of the field */
@@ -206,20 +206,14 @@ try {
 	const midY = trade.world.planetY[0] + 140;
 	Game.careerEndFlight(career, endedFlight(Sim.END_TIME, -1, midX, midY), trade, 10);
 	assert.strictEqual(career.ended, Game.CAREER_OPEN, 'a missed landing does not end the practice');
-	assert.strictEqual(career.at, -1, 'the hull is back in space');
-	assert.strictEqual(career.flying, true, 'coasting again');
+	assert.strictEqual(career.at, home, 'the hull is back on its home planet');
+	assert.strictEqual(career.flying, false, 'and landed, not coasting');
 	assert.strictEqual(career.stranded, false);
 	/* the practice ration (2026-12-11): half a tank, so a dive is for fuel */
 	assert.strictEqual(career.ship.fuelKg, Game.practiceFuelKg(career.ship.tank),
 		'refuelled to the practice ration');
 	assert.strictEqual(career.ship.fuelCollector, true, 'collector still fitted');
-	assert.ok(Math.hypot(sim.cargo.x - midX, sim.cargo.y - midY) < 120,
-		'the hull resumed where it stopped · ' + Math.round(sim.cargo.x) + ',' + Math.round(sim.cargo.y));
-	assert.ok(Math.hypot(sim.cargo.x - openCoast.x, sim.cargo.y - openCoast.y) > 40,
-		'not back on the opening coast');
-	assert.ok(Game.practiceClearance(trade.world, career.planetMask, sim.cargo.x, sim.cargo.y) > 0,
-		'and on open field');
-	assert.ok(Math.hypot(sim.cargo.vx, sim.cargo.vy) > 0, 'with a course to fly');
+	assert.strictEqual(sim.landedBody, home, 'the sim is landed on the home world');
 
 	/* a star contact does not end it either */
 	const star = home === 1 ? 2 : 1;
@@ -227,7 +221,7 @@ try {
 	career.flying = true;
 	Game.careerEndFlight(career, endedFlight(Sim.END_IMPACT, star, midX, midY), trade, 20);
 	assert.strictEqual(career.ended, Game.CAREER_OPEN, 'a star contact does not end the practice');
-	assert.strictEqual(career.at, -1, 'the hull came back from the star');
+	assert.strictEqual(career.at, home, 'the hull came home from the star');
 	assert.strictEqual(career.ship.condition, 1, 'the hull is sound');
 	assert.strictEqual(career.ship.fuelKg, Game.practiceFuelKg(career.ship.tank),
 		'the hull is refuelled to the practice ration');

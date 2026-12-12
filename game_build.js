@@ -387,7 +387,10 @@
 
 	function partRefusal(career, kind, item) {
 		if (!career || career.at < 0) return 'land on a planet to refit';
-		if (career.ship[kind] === item) return 'already fitted';
+		/* the practice's IMP/FT scalars fit a tuned copy of the part, so the
+		 * fitted check compares the id, not the record */
+		const fitted = career.ship[kind];
+		if (fitted === item || (fitted && item && fitted.id === item.id)) return 'already fitted';
 		if (item === null) {
 			return kind === OrbitTech.KIND_ENGINE ? '' : 'a ' + kind + ' slot cannot be empty';
 		}

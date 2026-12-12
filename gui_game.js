@@ -302,7 +302,22 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	hideCopyText();
 	refreshGameUi();
 	careerRecordingReset();
+	/* every start remembers the mode it opened (0.8.24): a practice booted
+	 * from a link or the radio has to be the mode a plain reopen comes back
+	 * to, or the next reload silently drops the practice */
+	rememberStartedMode();
 	syncSeedUrl();
+}
+
+/* the stored `mode` names the run that is now open: `freefly` for a practice
+ * rather than the career rule under it. A link boot never reaches
+ * `applyGameplaySettings`, so this is the one place that covers both it and
+ * every radio/preset start. */
+function rememberStartedMode() {
+	if (loadingUrl && !hasUrlGameHint(location.search)) return;
+	if (!game.on) return;
+	saveSetting('mode', game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule, true);
+	saveSetting('freeFly', Boolean(game.freeFly), true);
 }
 
 /* Special worlds and every classic starting (or restored) HQ have a standard
@@ -798,6 +813,13 @@ function finishCareerStart(seed) {
 	 * exist — not only in startGame. The synchronous path re-creates it right
 	 * after, which is harmless and keeps the full roster in the snapshot. */
 	careerRecordingReset();
+	/* the practice panel is the last word on the fresh hull (0.8.22 §4, §5):
+	 * `startFreeFly` fits a stock ladder ship and a plain career start must
+	 * not keep a grid the practice switched on, so IMP/FT and the precalc
+	 * switch are applied here, on every start, whichever mode it opens. Both
+	 * calls are no-ops off the profile. */
+	applyPracticeScalars();
+	applyPracticePrecalc();
 }
 
 /* 0.7.47 WS4: the seat search is a resumable walk, so a roster the
@@ -1094,6 +1116,22 @@ function setPlayMode(next) {
 	refreshPresetUi();
 }
 
+/* the practice profile's two economy settings (0.8.22 §2): on with the profile,
+ * stored like any other setting so a reload and a link keep them, and left
+ * alone when the profile closes — a plain career decides them itself */
+function openPracticeEconomy() {
+	if (!GravityGame.negativeBalanceLaunchOn()) {
+		GravityGame.setNegativeBalanceLaunch(true);
+		saveSetting('negativeBalance', true);
+	}
+	if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
+	if (!GravityGame.randomCommercialOn()) {
+		GravityGame.setRandomCommercial(true);
+		saveSetting('randomCommercial', true);
+	}
+	if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
+}
+
 /*
  * The practice profile (0.8.22 §1): the `free fly practice` radio is a
  * preset, not a rule. The run keeps `rule = career` and the profile rides it,
@@ -1121,6 +1159,12 @@ function setFreeFlyMode(on) {
 		game.bot = BOT_OFF;
 		saveSetting('bot', BOT_OFF);
 		syncBotRadios();
+		/* the profile's two economy settings are on by default (0.8.22 §2):
+		 * `negative balance may launch` is what buys the hull off a planet it
+		 * cannot pay to leave, and the rolled rails are the ladder to practise.
+		 * The preset carries both; the radio is the same one-click start, so it
+		 * turns them on too instead of leaving a plain career's two off. */
+		openPracticeEconomy();
 	}
 	cancelCareerPlanning();
 	/* the remembered mode names the practice, not the career rule under it:
