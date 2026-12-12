@@ -334,7 +334,8 @@ function fuelBlockHtml(career) {
 	const rate = GravityGame.FUEL_KG_PER_KWH;
 	const price = GravityGame.fuelPrice(career);
 	const produceKg = Math.min(Math.floor(room), Math.floor(free * rate + 1e-9));
-	const buyKg = price > 0 ? Math.min(room, Math.max(0, career.ledger.purse) / price) : room;
+	const buyKg = price > 0 && !GravityGame.negativeBalanceLaunchOn()
+		? Math.min(room, Math.max(0, career.ledger.purse) / price) : room;
 	const pct = cap > 0 ? Math.round(ship.fuelKg / cap * 100) : 0;
 	let html = repairBlockHtml(career) +
 		'<div class="careerLine">fuel <span id="careerFuel">' + fuelGaugeText(ship) +

@@ -16,7 +16,7 @@
 		CAREER, BOARD_SIZE, SPORT_LENGTH, TASK_NONE, TASK_OFFERED, CAREER_OPEN, CAREER_STAR_BURN, SALT_HQ,
 		COMMERCIAL_PAD,
 		specialPlanetsOn, freeFlyOn, setFreeFly, setSpecialPlanets, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, padAt, padOwner, launchFee,
-		releaseEnergy, canPay,
+		releaseEnergy, canPay, negativeBalanceLaunchOn,
 		price, round2, clearTask, careerShipUsable, refitShip, repairCost, rebelRail, planetProfit, resetLedger,
 		openFlight, planetInPlay, createLaunchBook, resetLaunchBook, createSportRecord,
 		setCommercial, refreshNetwork, syncCareerNetwork, returnLandingVisits, hqMask, pickHq,
@@ -161,7 +161,7 @@
 		}
 		if (career.arrested || career.evacuating) return 'ship unavailable';
 		if (sim && sim.status === GravitySim.STATUS_FLYING) return 'land the flagship first';
-		if (career.ledger.purse + 1e-9 < price(career, FLEET_COST) + FLEET_RESERVE) {
+		if (!canPay(career, price(career, FLEET_COST) + FLEET_RESERVE)) {
 			return 'purse too small';
 		}
 		return '';
@@ -1443,7 +1443,8 @@
 			return CAREER_OPEN;
 		}
 		const purse = career.ledger.purse;
-		if (purse < -1e-9 || (!careerShipUsable(career) && purse + 1e-9 < repairCost(career))) {
+		if (!negativeBalanceLaunchOn() &&
+			(purse < -1e-9 || (!careerShipUsable(career) && purse + 1e-9 < repairCost(career)))) {
 			if (career.recoverySteps < 0) {
 				career.recoverySteps = 0;
 				career.recoveryEpisode++;

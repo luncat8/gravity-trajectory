@@ -1,7 +1,7 @@
 /*
- * The two economy settings (`0.8.22` free-fly practice): a negative purse may
- * still rent a rail, and every planet rolls its own commercial rail from the
- * seed. Both are game-wide flags, off by default and on by default only in the
+ * The two economy settings (`0.8.22` free-fly practice): credit mode allows
+ * prices to go on the tab, and every planet rolls its own commercial rail
+ * from the seed. Both are game-wide flags, off by default and on by default only in the
  * free-fly practice preset, so every claim below also checks the flag is off
  * again at the end.
  */
@@ -59,7 +59,7 @@ function withRails(seed, fn) {
 	}
 }
 
-/* --- 1. negative balance may launch -------------------------------------- */
+/* --- 1. credit mode ------------------------------------------------------- */
 
 function ids(reasons) { return reasons.map(reason => reason.id); }
 
@@ -104,6 +104,17 @@ function ids(reasons) { return reasons.map(reason => reason.id); }
 	career.ledger.purse = -50;
 	assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 60, true)), [],
 		'on · even deep in the red');
+	assert.strictEqual(Game.canPay(career, 1e9), true,
+		'on · any purchase can be put on credit');
+	assert.strictEqual(Game.evacuationCost(career), Game.CAREER.evacFee,
+		'on · debt does not reduce a paid evacuation to a partial fare');
+	assert.strictEqual(Game.auctionAvailablePurse(career), 1e9,
+		'on · auction bids are not limited to the cash balance');
+	career.recoverySteps = -1;
+	assert.strictEqual(Game.checkEnded(career), Game.CAREER_OPEN,
+		'on · debt alone does not put the company into recovery');
+	assert.strictEqual(career.recoverySteps, -1,
+		'on · debt does not start an insolvency countdown');
 
 	career.ledger.purse = 4;
 	assert.deepStrictEqual(ids(Game.launchReasons(career, sim, planet, 60, true)), [],

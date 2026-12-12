@@ -17,7 +17,8 @@
 		LEG_CREDIT, CAREER_OPEN, SALT_TASK, CAPITAL_REFUND, specialPlanetsOn, freeFlyOn, clearTask, price,
 		draw01, round2, careerShipUsable, refitShip, repairCost, planetInPlay, colonyInPlay,
 		commercialPadAt, padAt, padOwner, commercialFee, fragileBreaks, sportStateOf, sportAttemptLive,
-		syncSportSlot, syncSportMirrors, announceSport, expireSport, emptyWorld, starWorld, careerGravity
+		syncSportSlot, syncSportMirrors, announceSport, expireSport, emptyWorld, starWorld, careerGravity,
+		negativeBalanceLaunchOn
 	} = inner;
 
 	/* offered only from planets this light and for loads this heavy at most
@@ -220,7 +221,8 @@
 		const repairNeed = careerShipUsable(career) ? 0 : repairCost(career);
 		const rebelFee = commercialFee(career, planet, GravitySim.SPEED_MIN, loadedMass);
 		if (career.at === career.capitalPlanet) {
-			return career.ledger.purse + CAPITAL_REFUND - repairNeed + 1e-9 >= rebelFee;
+			return negativeBalanceLaunchOn() ||
+				career.ledger.purse + CAPITAL_REFUND - repairNeed + 1e-9 >= rebelFee;
 		}
 		const emptyMass = OrbitTech.shipMass(career.ship, 0);
 		const ownPad = career.pads[career.at];
@@ -246,7 +248,8 @@
 			}
 			if (!Number.isFinite(depart)) return false;
 		}
-		return career.ledger.purse - depart - repairNeed + 1e-9 >= Math.max(CAPITAL_REFUND, rebelFee);
+		return negativeBalanceLaunchOn() ||
+			career.ledger.purse - depart - repairNeed + 1e-9 >= Math.max(CAPITAL_REFUND, rebelFee);
 	}
 
 	function medicPlanet(career, market) {
@@ -434,7 +437,8 @@
 			const step = career.market ? Math.max(0, career.market.politicsStep) : 0;
 			if (step >= sport.deadline) return false;
 			const atCapital = career.capitalPlanet >= 0 && career.at === career.capitalPlanet;
-			return career.ledger.purse + (atCapital ? CAPITAL_REFUND : 0) + 1e-9 >= COMPETE_ENTRY;
+			return negativeBalanceLaunchOn() ||
+				career.ledger.purse + (atCapital ? CAPITAL_REFUND : 0) + 1e-9 >= COMPETE_ENTRY;
 		}
 		if (career.contract >= 0) return false;
 		if (task.kind === TASK_MEDIC) {

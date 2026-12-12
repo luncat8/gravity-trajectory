@@ -518,9 +518,8 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		}
 		const fee = launchFee(career, planet, speed);
 		const cost = repaired ? fee + repairCost(career) : fee;
-		/* no purse logic here: the one money gate decides (`canPay`, which owns
-		 * `negative balance may launch`), so a red purse that may launch rents
-		 * this rail and the fee goes on the tab */
+		/* no purse logic here: canPay owns credit mode, so the fee goes on the
+		 * tab while physical rail limits remain unchanged */
 		if (!canPay(career, cost)) {
 			first = recordLaunchReason(out,
 				{ id: 'fee', need: cost, have: career.ledger.purse, repair: repaired }, firstOnly);

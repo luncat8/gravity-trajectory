@@ -16,7 +16,7 @@
 		MEDIC_SLOT, BOARD_SIZE, TASK_NONE, TASK_MEDIC, TASK_OFFERED, TASK_ACCEPTED, TASK_LOADED,
 		LEG_NONE, OWNER_COMMERCIAL, OWNER_CAPITAL, OWNER_REBEL, price, careerShipUsable,
 		careerPadSeconds, padAt, padOwner, commercialPadAt, commercialFee, exitSpeedHasMargin,
-		medicLoad, gearKnown, planetBuildable
+		medicLoad, gearKnown, planetBuildable, negativeBalanceLaunchOn
 	} = inner;
 
 	/* --- two-leg contract valuation & shared departure solvency ---------- */
@@ -357,7 +357,8 @@
 			return res;
 		}
 		const arrivalMass = Number.isFinite(mass) && mass > 0 ? mass : career.ship.mass;
-		const available = cash === Infinity ? Infinity : Number.isFinite(cash) ? cash : -Infinity;
+		const available = negativeBalanceLaunchOn() || cash === Infinity ? Infinity
+			: Number.isFinite(cash) ? cash : -Infinity;
 		const forceScale = sourceSim.forceScale;
 		const own = career.pads[planet];
 		const useComm = !afterLanding;

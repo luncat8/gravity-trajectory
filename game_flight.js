@@ -359,7 +359,8 @@ function careerAdvanceShip(career, steps, flightStep) {
 		clearMedicalCargo(career);
 		returnLandingVisits.delete(career);
 		const quoted = agreedCost === undefined ? evacuationCost(career) : agreedCost;
-		const paid = Math.min(Math.max(0, quoted), Math.max(0, career.ledger.purse));
+		const paid = inner.negativeBalanceLaunchOn()
+			? Math.max(0, quoted) : Math.min(Math.max(0, quoted), Math.max(0, career.ledger.purse));
 		const duration = agreedSteps === undefined
 			? Math.max(1, Math.round(evacuationSecondsForPaid(career, paid) / GravitySim.DT))
 			: Math.max(1, Math.round(agreedSteps));

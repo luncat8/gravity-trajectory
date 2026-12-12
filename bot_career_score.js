@@ -168,9 +168,8 @@
 			this.careerEval.reject = 'bounce';
 			return -Infinity;
 		}
-		/* the one money gate decides whether the rail may be rented: under
-		 * `negative balance may launch` a bot rents it in the red too, the same
-		 * as the human it imitates */
+		/* the shared money gate keeps the bot's launch affordability in step
+		 * with the human's credit-mode setting */
 		if (!GravityGame.canPay(career, launchFee)) {
 			this.careerEval.reject = 'fee';
 			return -Infinity;

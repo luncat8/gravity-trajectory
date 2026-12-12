@@ -522,6 +522,18 @@ check('career evacuation: full fare, partial fare and zero fare all return the s
 	assert.strictEqual(GravityGame.evacuationSeconds(career), GravityGame.CAREER.evacFreeSeconds);
 	assert.ok(GravityGame.evacuate(career, sim));
 	assert.strictEqual(ledger.purse, 0, 'zero-cost evacuation never makes the purse negative');
+	const credit = makeWorld(7);
+	startCareer(credit, 7);
+	const creditShot = findShot(credit, credit.career.hq, -1);
+	assert.ok(creditShot && fly(credit, credit.career.hq,
+		creditShot.angle, creditShot.speed) === GravityGame.CAREER_OPEN);
+	credit.ledger.purse = -1;
+	GravityGame.setNegativeBalanceLaunch(true);
+	assert.strictEqual(GravityGame.evacuationCost(credit.career), CAREER.evacFee);
+	assert.ok(GravityGame.evacuate(credit.career, credit.sim));
+	assert.ok(Math.abs(credit.ledger.purse - (-1 - CAREER.evacFee)) < 1e-9,
+		'credit mode charges the full evacuation fare below zero');
+	GravityGame.setNegativeBalanceLaunch(false);
 	/* a negative purse starts the recovery window anywhere */
 	const v = makeWorld(7);
 	startCareer(v, 7);
@@ -1063,8 +1075,15 @@ check('fuel purchase clamps to purse and cap, tracks spend, and refits preserve/
 	ledger.purse = 0.04;
 	assert.strictEqual(GravityGame.buyFuel(career, 10), 0.5);
 	assert.strictEqual(ledger.purse, 0);
-	assert.strictEqual(career.fuelBoughtKg, 90.5);
-	assert.ok(Math.abs(career.fuelSpent - 90.5 * GravityGame.FUEL_PRICE) < 1e-12);
+	GravityGame.setNegativeBalanceLaunch(true);
+	career.ship.fuelKg = 0;
+	ledger.purse = -5;
+	assert.strictEqual(GravityGame.buyFuel(career, 10), 10,
+		'credit mode buys the requested fuel below zero');
+	assert.ok(ledger.purse < -5, 'fuel cost is added to the tab');
+	GravityGame.setNegativeBalanceLaunch(false);
+	assert.strictEqual(career.fuelBoughtKg, 100.5);
+	assert.ok(Math.abs(career.fuelSpent - 100.5 * GravityGame.FUEL_PRICE) < 1e-12);
 	const before = career.ship.fuelKg;
 	GravityGame.buildGear(career, career.hq, 'battery', BAT[1]);
 	assert.strictEqual(career.ship.fuelKg, before, 'pad build refuelled the tank');

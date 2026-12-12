@@ -20,7 +20,7 @@
 		commercialFee, launchFee, medicLoad, canAccept, careerLandingFacts, createDepartureOut,
 		legDepScratch1, prepareLegProbe, legFieldTag, careerRefundEscrow, careerArrivalMass,
 		careerArrivalCharge, checkExitSpeed, careerDeparture, emptyWorld, sportFlightMeets,
-		sportAttemptLive, sportStateOf, SPORT_MAXDIST
+		sportAttemptLive, sportStateOf, SPORT_MAXDIST, negativeBalanceLaunchOn
 	} = inner;
 
 	function speedUnits(speed) {
@@ -369,7 +369,8 @@
 		const arrival1 = forecastCondition(career, cond0, steps1, speed1, burnDv1, true);
 		const wear1 = forecastWearCost(career, cond0, steps1, speed1, burnDv1, true);
 		const mandatoryRepair1 = forecastRepairReserve(career, arrival1);
-		if (career.ledger.purse + acceptRefund - repair0 - fee1 < -1e-9) return out;
+		if (!negativeBalanceLaunchOn() &&
+			career.ledger.purse + acceptRefund - repair0 - fee1 < -1e-9) return out;
 
 		let cash1 = visitPay1 + bribe1;
 		let credit1 = 0;
@@ -468,7 +469,8 @@
 			}
 			if (winsSport1) releasedEscrow += compete.capitalRefund;
 			const escrow1 = Math.max(0, careerRefundEscrow(career) - releasedEscrow);
-			if (escrow1 > 0 && career.ledger.purse + acceptRefund - repair0 - fee1 - mandatoryRepair1 - escrow1 < -1e-9) {
+			if (!negativeBalanceLaunchOn() && escrow1 > 0 &&
+				career.ledger.purse + acceptRefund - repair0 - fee1 - mandatoryRepair1 - escrow1 < -1e-9) {
 				return out;
 			}
 			const avail1 = career.ledger.purse + acceptRefund - repair0 + cash1 - fee1 - mandatoryRepair1 - escrow1;
@@ -497,7 +499,8 @@
 		const taskEscrow = !prospective && task && task.capitalRefund > 0 ? task.capitalRefund : 0;
 		const otherEscrow = Math.max(0, careerRefundEscrow(career) - taskEscrow -
 			(winsSport1 ? compete.capitalRefund : 0));
-		if (otherEscrow > 0 && career.ledger.purse + acceptRefund - repair0 - fee1 - mandatoryRepair1 - otherEscrow < -1e-9) {
+		if (!negativeBalanceLaunchOn() && otherEscrow > 0 &&
+			career.ledger.purse + acceptRefund - repair0 - fee1 - mandatoryRepair1 - otherEscrow < -1e-9) {
 			return out;
 		}
 		const postPurse = career.ledger.purse + acceptRefund - repair0 + cash1 - fee1 - mandatoryRepair1;

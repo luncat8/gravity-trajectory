@@ -124,9 +124,8 @@ function predictedCareerEconomics(sim) {
 			GravityGame.debrisPathDensity(career, sim));
 	out.fuel = dv > 0 ? OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg) * GravityGame.fuelPrice(career) : 0;
 	const mandatoryRepair = GravityGame.forecastRepairReserve(career, arrival);
-	/* the launch gate is the one money rule (`canPay` owns `negative balance may
-	 * launch`, so a red purse that may launch covers fee and repair alike); the
-	 * projected money below is still read against what the company owes */
+	/* canPay includes credit mode, so repair and fee are covered together; the
+	 * projected purse below still shows what the company owes */
 	const purse = career.ledger.purse;
 	const launchCovered = GravityGame.canPay(career, fee + out.repair);
 	const cash = purse + predGain - fee - out.repair - mandatoryRepair;

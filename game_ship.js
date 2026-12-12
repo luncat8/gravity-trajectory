@@ -249,10 +249,13 @@
 		let amount = fuelRequest(career, kg);
 		if (amount <= 0) return 0;
 		const unitPrice = fuelPrice(career);
-		if (unitPrice > 0) amount = Math.min(amount, Math.max(0, career.ledger.purse) / unitPrice);
+		if (unitPrice > 0 && !inner.negativeBalanceLaunchOn()) {
+			amount = Math.min(amount, Math.max(0, career.ledger.purse) / unitPrice);
+		}
 		if (amount <= 0) return 0;
 		const cost = amount * unitPrice;
-		career.ledger.purse = Math.max(0, career.ledger.purse - cost);
+		career.ledger.purse = inner.negativeBalanceLaunchOn()
+			? career.ledger.purse - cost : Math.max(0, career.ledger.purse - cost);
 		career.ship.fuelKg += amount;
 		career.fuelBoughtKg += amount;
 		career.fuelSpent += cost;
@@ -275,7 +278,7 @@
 
 	function evacuationCost(career) {
 		const fee = price(career, CAREER.evacFee);
-		if (fee <= 0) return 0;
+		if (fee <= 0 || inner.negativeBalanceLaunchOn()) return fee;
 		return Math.min(fee, Math.max(0, career.ledger.purse));
 	}
 

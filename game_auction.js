@@ -22,7 +22,7 @@
 	'use strict';
 	const {
 		OrbitWorld, OrbitTech, CHEAT_COMMUNISM, round2, fitPad,
-		syncCareerNetwork, starWorld, emptyWorld, freeFlyOn
+		syncCareerNetwork, starWorld, emptyWorld, freeFlyOn, negativeBalanceLaunchOn
 	} = inner;
 
 	const AUCTION_BID_STEP = 0.10;
@@ -257,7 +257,7 @@
 
 	function auctionAvailablePurse(career, excludePlanet) {
 		if (!career) return 0;
-		if (career.cheat === CHEAT_COMMUNISM) return 1e9;
+		if (career.cheat === CHEAT_COMMUNISM || negativeBalanceLaunchOn()) return 1e9;
 		return round2(Math.max(0, career.ledger.purse -
 			auctionCommitted(career.galaxy, career.index, excludePlanet)));
 	}
@@ -280,7 +280,9 @@
 		const index = lot.highBidder;
 		const winner = galaxy.actors[index];
 		const paid = winner.cheat === CHEAT_COMMUNISM ? 0 : lot.highBid;
-		winner.ledger.purse = round2(Math.max(0, winner.ledger.purse - paid));
+		winner.ledger.purse = negativeBalanceLaunchOn()
+			? round2(winner.ledger.purse - paid)
+			: round2(Math.max(0, winner.ledger.purse - paid));
 		winner.buildSpent = round2((winner.buildSpent || 0) + paid);
 		fitPad(winner, lot.planet, OrbitTech.CATAPULTS[0],
 			OrbitTech.PANELS[0], OrbitTech.BATTERIES[0]);

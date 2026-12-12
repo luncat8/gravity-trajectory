@@ -395,7 +395,7 @@ function careerFuelAction(career, produce) {
 	const got = produce ? GravityGame.produceFuel(career, career.at, kg) : GravityGame.buyFuel(career, kg);
 	if (got <= 0) {
 		careerNotice(produce ? 'conversion needs your own pad, unreserved charge and a usable tank'
-			: 'fuel purchase needs a usable tank and purse');
+			: 'fuel purchase needs a usable tank and available credit');
 		return;
 	}
 	recordCareerAction('act', { act: produce ? 'produceFuel' : 'buyFuel' });

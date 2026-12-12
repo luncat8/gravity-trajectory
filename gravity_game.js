@@ -645,11 +645,9 @@ const STATS_SAMPLES = 256;
 		return career.cheat === CHEAT_COMMUNISM ? 0 : cost;
 	}
 
-	/* THE money gate: every purchase, every fee, every launch, and the purse
-	 * readout itself calls this. `negative balance may launch` means exactly what
-	 * it says — with it on a red purse never blocks anything, the price simply
-	 * going on the tab — so it is decided HERE and nowhere else in the codebase.
-	 * A zero price always fits (a free practice refit, `communism`). */
+	/* THE money gate: with credit mode on, every price goes on the tab and a
+	 * negative purse never blocks a purchase or fee. Physical and state gates
+	 * remain separate. A zero price always fits (practice refit, communism). */
 	function canPay(career, cost) {
 		const due = price(career, cost);
 		/* a price of nothing always fits; the credit flag lives in a later part,

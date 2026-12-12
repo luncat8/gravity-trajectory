@@ -1,6 +1,6 @@
 /*
  * The two economy settings as the page exposes them (`0.8.22` free-fly
- * practice): the `negative balance · may launch` and `random commercial rails`
+ * practice): the `credit · allow any spend` and `random commercial rails`
  * boxes, the `career · free-fly practice` preset, and the `nb` / `rc` link.
  *
  * Run: node experiments/economy_page_test.js

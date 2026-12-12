@@ -1165,10 +1165,9 @@ function setFreeFlyMode(on) {
 		saveSetting('bot', BOT_OFF);
 		syncBotRadios();
 		/* the profile's two economy settings are on by default (0.8.22 §2):
-		 * `negative balance may launch` is what buys the hull off a planet it
-		 * cannot pay to leave, and the rolled rails are the ladder to practise.
-		 * The preset carries both; the radio is the same one-click start, so it
-		 * turns them on too instead of leaving a plain career's two off. */
+		 * credit mode allows all prices to go on the tab, and the rolled rails
+		 * are the ladder to practise. The preset carries both; the radio is the
+		 * same one-click start, so it turns them on too. */
 		openPracticeEconomy();
 	}
 	cancelCareerPlanning();
