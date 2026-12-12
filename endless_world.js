@@ -1,0 +1,538 @@
+/*
+ * Endless-world deterministic chunk and mass hierarchy.
+ * Absolute root/chunk addresses are the identity; generated data never depends
+ * on residency or the order in which callers ask for it.
+ */
+(function (root) {
+	'use strict';
+
+	const CHUNK_SIZE = 1024;
+	const CHUNKS_PER_ROOT = 16;
+	const ROOT_SIZE = CHUNK_SIZE * CHUNKS_PER_ROOT;
+	const MAX_LEVEL = 4;
+	const MIN_ROOT_MASS = 96;
+	const ROOT_MASS_SPAN = 64;
+	const REFERENCE_DENSITY = (MIN_ROOT_MASS + ROOT_MASS_SPAN / 2) / (ROOT_SIZE * ROOT_SIZE);
+	const MASS_TO_STRENGTH = 1 / (MIN_ROOT_MASS + ROOT_MASS_SPAN / 2);
+	const GRAVITY_MU = 400000;
+	const GRAVITY_SOFTENING = 60;
+	const DEFAULT_TAIL_TOLERANCE = 0.001;
+
+	const SALT_ROOT_MASS = 0x1729a1;
+	const SALT_SPLIT = 0x2a8f31;
+	const SALT_COUNT = 0x3bc5d7;
+	const SALT_POSITION = 0x4d10e9;
+	const SALT_PLANET_MASS = 0x5e72fb;
+
+	function mix32(value) {
+		value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
+		value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
+		return (value ^ (value >>> 16)) >>> 0;
+	}
+
+	function foldInteger(value) {
+		if (!Number.isSafeInteger(value)) throw new RangeError('EndlessWorld: coordinates must be safe integers');
+		const low = value | 0;
+		const high = Math.floor(value / 4294967296) | 0;
+		return mix32(low ^ Math.imul(high, 0x9e3779b1));
+	}
+
+	function hash(seed, rootX, rootY, level, x, y, salt, index) {
+		let value = mix32(seed >>> 0 ^ salt);
+		value = mix32(value ^ foldInteger(rootX));
+		value = mix32(value ^ Math.imul(foldInteger(rootY), 0x85ebca6b));
+		value = mix32(value ^ Math.imul(level + 1, 0xc2b2ae35));
+		value = mix32(value ^ Math.imul(foldInteger(x), 0x27d4eb2f));
+		value = mix32(value ^ Math.imul(foldInteger(y), 0x165667b1));
+		return mix32(value ^ Math.imul(index + 1, 0x9e3779b1));
+	}
+
+	function unit(seed, rootX, rootY, level, x, y, salt, index) {
+		return hash(seed, rootX, rootY, level, x, y, salt, index) / 4294967296;
+	}
+
+	function checkRoot(rootX, rootY) {
+		if (!Number.isSafeInteger(rootX) || !Number.isSafeInteger(rootY)) {
+			throw new RangeError('EndlessWorld: root coordinates must be safe integers');
+		}
+	}
+
+	function nominalRootMass(seed, rootX, rootY) {
+		checkRoot(rootX, rootY);
+		return MIN_ROOT_MASS + ROOT_MASS_SPAN * unit(seed, rootX, rootY, 0, 0, 0, SALT_ROOT_MASS, 0);
+	}
+
+	function splitMasses(seed, rootX, rootY, level, x, y, total, count) {
+		const weights = new Float64Array(count);
+		let weightTotal = 0;
+		for (let i = 0; i < count; i++) {
+			weights[i] = 0.5 + unit(seed, rootX, rootY, level, x, y, SALT_SPLIT, i);
+			weightTotal += weights[i];
+		}
+		const masses = new Float64Array(count);
+		let assigned = 0;
+		for (let i = 0; i < count - 1; i++) {
+			masses[i] = total * weights[i] / weightTotal;
+			assigned += masses[i];
+		}
+		masses[count - 1] = total - assigned;
+		return masses;
+	}
+
+	function childAddress(node, index) {
+		return {
+			x: node.x * 2 + (index & 1),
+			y: node.y * 2 + (index >> 1)
+		};
+	}
+
+	function nodeBounds(level, x, y) {
+		const span = CHUNKS_PER_ROOT / (1 << level);
+		return {
+			x: x * span * CHUNK_SIZE,
+			y: y * span * CHUNK_SIZE,
+			width: span * CHUNK_SIZE,
+			height: span * CHUNK_SIZE
+		};
+	}
+
+	function leafPlanets(seed, rootX, rootY, x, y, budget, capture) {
+		const count = 1 + hash(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_COUNT, 0) % 4;
+		const masses = splitMasses(seed, rootX, rootY, MAX_LEVEL, x, y, budget, count);
+		const planets = capture ? [] : null;
+		let mass = 0;
+		let momentX = 0;
+		let momentY = 0;
+		for (let i = 0; i < count; i++) {
+			const localX = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
+			const localY = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
+			const planetMass = masses[i];
+			if (planets) planets.push({
+				id: String(seed >>> 0) + ':' + rootX + ',' + rootY + ':' + x + ',' + y + ':' + i,
+				rootX: rootX,
+				rootY: rootY,
+				chunkX: x,
+				chunkY: y,
+				item: i,
+				mass: planetMass,
+				localX: localX,
+				localY: localY
+			});
+			mass += planetMass;
+			momentX += planetMass * (x * CHUNK_SIZE + localX);
+			momentY += planetMass * (y * CHUNK_SIZE + localY);
+		}
+		return {
+			planets: planets,
+			mass: mass,
+			centerX: momentX / mass,
+			centerY: momentY / mass
+		};
+	}
+
+	function buildNode(seed, rootX, rootY, level, x, y, budget, targetChunk) {
+		const result = {
+			id: String(seed >>> 0) + ':' + rootX + ',' + rootY + ':' + level + ':' + x + ',' + y,
+			seed: seed >>> 0,
+			rootX: rootX,
+			rootY: rootY,
+			level: level,
+			x: x,
+			y: y,
+			bounds: nodeBounds(level, x, y),
+			mass: 0,
+			centerX: 0,
+			centerY: 0,
+			children: null,
+			targetNode: null,
+			planets: null
+		};
+		if (level === MAX_LEVEL) {
+			const capture = !targetChunk ||
+				(targetChunk.x === x && targetChunk.y === y);
+			const leaf = leafPlanets(seed, rootX, rootY, x, y, budget, capture);
+			result.planets = leaf.planets;
+			result.mass = leaf.mass;
+			result.centerX = leaf.centerX;
+			result.centerY = leaf.centerY;
+			if (capture) result.targetNode = result;
+			return result;
+		}
+
+		const masses = splitMasses(seed, rootX, rootY, level, x, y, budget, 4);
+		result.children = targetChunk ? null : [];
+		let momentX = 0;
+		let momentY = 0;
+		for (let i = 0; i < 4; i++) {
+			const address = childAddress(result, i);
+			const childContainsTarget = !targetChunk ||
+				(targetChunk.x >= address.x * (1 << (MAX_LEVEL - level - 1)) &&
+				 targetChunk.x < (address.x + 1) * (1 << (MAX_LEVEL - level - 1)) &&
+				 targetChunk.y >= address.y * (1 << (MAX_LEVEL - level - 1)) &&
+				 targetChunk.y < (address.y + 1) * (1 << (MAX_LEVEL - level - 1)));
+			const child = buildNode(seed, rootX, rootY, level + 1,
+				address.x, address.y, masses[i], targetChunk);
+			if (result.children) result.children.push(child);
+			if (childContainsTarget) result.targetNode = child.targetNode;
+			result.mass += child.mass;
+			momentX += child.mass * child.centerX;
+			momentY += child.mass * child.centerY;
+		}
+		result.centerX = momentX / result.mass;
+		result.centerY = momentY / result.mass;
+		return result;
+	}
+
+	function root(seed, rootX, rootY) {
+		checkRoot(rootX, rootY);
+		return buildNode(seed >>> 0, rootX, rootY, 0, 0, 0,
+			nominalRootMass(seed, rootX, rootY));
+	}
+
+	function findNode(rootNode, level, x, y) {
+		if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 ||
+			x >= (1 << level) || y >= (1 << level)) {
+			throw new RangeError('EndlessWorld: node coordinates are outside their level');
+		}
+		let found = rootNode;
+		for (let depth = 0; depth < level; depth++) {
+			const shift = level - depth - 1;
+			const childX = (x >>> shift) & 1;
+			const childY = (y >>> shift) & 1;
+			found = found.children[childY * 2 + childX];
+		}
+		return found;
+	}
+
+	function pathMass(seed, rootX, rootY, level, x, y) {
+		if (!Number.isInteger(level) || level < 0 || level > MAX_LEVEL) {
+			throw new RangeError('EndlessWorld: invalid hierarchy level');
+		}
+		return findNode(root(seed, rootX, rootY), level, x, y).mass;
+	}
+
+	function rootAddress(chunkX, chunkY) {
+		if (!Number.isSafeInteger(chunkX) || !Number.isSafeInteger(chunkY)) {
+			throw new RangeError('EndlessWorld: chunk addresses must be safe integers');
+		}
+		const rootX = Math.floor(chunkX / CHUNKS_PER_ROOT);
+		const rootY = Math.floor(chunkY / CHUNKS_PER_ROOT);
+		return {
+			rootX: rootX,
+			rootY: rootY,
+			chunkX: chunkX - rootX * CHUNKS_PER_ROOT,
+			chunkY: chunkY - rootY * CHUNKS_PER_ROOT
+		};
+	}
+
+	function chunkRecord(seed, rootX, rootY, chunkX, chunkY, leaf) {
+		return {
+			id: String(seed >>> 0) + ':chunk:' +
+				(rootX * CHUNKS_PER_ROOT + chunkX) + ',' +
+				(rootY * CHUNKS_PER_ROOT + chunkY),
+			chunkX: rootX * CHUNKS_PER_ROOT + chunkX,
+			chunkY: rootY * CHUNKS_PER_ROOT + chunkY,
+			rootX: rootX,
+			rootY: rootY,
+			localChunkX: chunkX,
+			localChunkY: chunkY,
+			mass: leaf.mass,
+			planets: leaf.planets
+		};
+	}
+
+	function chunkFromRoot(rootNode, chunkX, chunkY) {
+		return chunkRecord(rootNode.seed, rootNode.rootX, rootNode.rootY,
+			chunkX, chunkY, findNode(rootNode, MAX_LEVEL, chunkX, chunkY));
+	}
+
+	function chunk(seed, chunkX, chunkY) {
+		const address = rootAddress(chunkX, chunkY);
+		const generated = buildNode(seed >>> 0, address.rootX, address.rootY, 0, 0, 0,
+			nominalRootMass(seed, address.rootX, address.rootY),
+			{ x: address.chunkX, y: address.chunkY });
+		return chunkRecord(seed, address.rootX, address.rootY,
+			address.chunkX, address.chunkY, generated.targetNode);
+	}
+
+	function node(seed, rootX, rootY, level, x, y) {
+		if (!Number.isInteger(level) || level < 0 || level > MAX_LEVEL) {
+			throw new RangeError('EndlessWorld: invalid hierarchy level');
+		}
+		const found = findNode(root(seed, rootX, rootY), level, x, y);
+		return {
+			id: found.id,
+			rootX: found.rootX,
+			rootY: found.rootY,
+			level: found.level,
+			x: found.x,
+			y: found.y,
+			mass: found.mass,
+			centerX: found.centerX,
+			centerY: found.centerY,
+			bounds: found.bounds
+		};
+	}
+
+	function asinh(value) {
+		return Math.asinh(value);
+	}
+
+	function sheetField(x0, y0, x1, y1, softening) {
+		const soft2 = softening * softening;
+		const x0Term = Math.sqrt(x0 * x0 + soft2);
+		const x1Term = Math.sqrt(x1 * x1 + soft2);
+		const y0Term = Math.sqrt(y0 * y0 + soft2);
+		const y1Term = Math.sqrt(y1 * y1 + soft2);
+		const integralX = asinh(y1 / x0Term) - asinh(y0 / x0Term) -
+			asinh(y1 / x1Term) + asinh(y0 / x1Term);
+		const integralY = asinh(x1 / y0Term) - asinh(x0 / y0Term) -
+			asinh(x1 / y1Term) + asinh(x0 / y1Term);
+		const scale = GRAVITY_MU * REFERENCE_DENSITY * MASS_TO_STRENGTH;
+		return { x: scale * integralX, y: scale * integralY };
+	}
+
+	function addPointField(mass, x, y, gravityScale, soft2, out) {
+		const inv = 1 / (x * x + y * y + soft2);
+		const pull = GRAVITY_MU * gravityScale * mass * MASS_TO_STRENGTH * inv * Math.sqrt(inv);
+		out.x += pull * x;
+		out.y += pull * y;
+	}
+
+	function accumulateLevelFields(rootNode, queryRootX, queryRootY, queryLocalX, queryLocalY,
+		gravityScale, soft2, fields) {
+		if (rootNode.level === MAX_LEVEL) {
+			for (let i = 0; i < rootNode.planets.length; i++) {
+				const planet = rootNode.planets[i];
+				const dx = (rootNode.rootX - queryRootX) * ROOT_SIZE +
+					planet.chunkX * CHUNK_SIZE + planet.localX - queryLocalX;
+				const dy = (rootNode.rootY - queryRootY) * ROOT_SIZE +
+					planet.chunkY * CHUNK_SIZE + planet.localY - queryLocalY;
+				addPointField(planet.mass, dx, dy, gravityScale, soft2, fields[MAX_LEVEL]);
+			}
+			return;
+		}
+		const dx = (rootNode.rootX - queryRootX) * ROOT_SIZE + rootNode.centerX - queryLocalX;
+		const dy = (rootNode.rootY - queryRootY) * ROOT_SIZE + rootNode.centerY - queryLocalY;
+		addPointField(rootNode.mass, dx, dy, gravityScale, soft2, fields[rootNode.level]);
+		for (let i = 0; i < rootNode.children.length; i++) {
+			accumulateLevelFields(rootNode.children[i], queryRootX, queryRootY,
+				queryLocalX, queryLocalY, gravityScale, soft2, fields);
+		}
+	}
+
+	function rootFieldLevels(seed, sourceRootX, sourceRootY, queryRootX, queryRootY,
+		queryLocalX, queryLocalY, options) {
+		checkRoot(sourceRootX, sourceRootY);
+		checkRoot(queryRootX, queryRootY);
+		if (!Number.isFinite(queryLocalX) || !Number.isFinite(queryLocalY)) {
+			throw new RangeError('EndlessWorld: query coordinates must be finite');
+		}
+		const settings = options || {};
+		const gravityScale = Number.isFinite(settings.gravityScale) ? settings.gravityScale : 1;
+		const softening = Number.isFinite(settings.softening) && settings.softening > 0
+			? settings.softening : GRAVITY_SOFTENING;
+		const fields = [];
+		for (let i = 0; i <= MAX_LEVEL; i++) fields.push({ x: 0, y: 0 });
+		accumulateLevelFields(root(seed, sourceRootX, sourceRootY), queryRootX, queryRootY,
+			queryLocalX, queryLocalY, gravityScale, softening * softening, fields);
+		const x0 = (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX;
+		const y0 = (sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY;
+		const background = sheetField(x0, y0, x0 + ROOT_SIZE, y0 + ROOT_SIZE, softening);
+		for (let i = 0; i <= MAX_LEVEL; i++) {
+			fields[i].x -= gravityScale * background.x;
+			fields[i].y -= gravityScale * background.y;
+		}
+		return fields;
+	}
+
+	function rootField(seed, sourceRootX, sourceRootY, queryRootX, queryRootY,
+		queryLocalX, queryLocalY, options) {
+		const level = options && options.level !== undefined ? options.level : MAX_LEVEL;
+		if (!Number.isInteger(level) || level < 0 || level > MAX_LEVEL) {
+			throw new RangeError('EndlessWorld: invalid gravity source level');
+		}
+		return rootFieldLevels(seed, sourceRootX, sourceRootY, queryRootX, queryRootY,
+			queryLocalX, queryLocalY, options)[level];
+	}
+
+	function nextSourceRoot(query) {
+		const radius = query.radius;
+		if (radius === 0) {
+			if (!query.centerPending) {
+				query.shellDone = true;
+				return false;
+			}
+			query.centerPending = false;
+			query.sourceRootX = query.queryRootX;
+			query.sourceRootY = query.queryRootY;
+			return true;
+		}
+		while (query.row <= radius) {
+			if (query.row === -radius || query.row === radius) {
+				if (query.column <= radius) {
+					query.sourceRootX = query.queryRootX + query.column++;
+					query.sourceRootY = query.queryRootY + query.row;
+					return true;
+				}
+				query.row++;
+				query.column = -radius;
+				continue;
+			}
+			if (!query.innerEdge) {
+				query.innerEdge = true;
+				query.sourceRootX = query.queryRootX - radius;
+				query.sourceRootY = query.queryRootY + query.row;
+				return true;
+			}
+			query.innerEdge = false;
+			query.sourceRootX = query.queryRootX + radius;
+			query.sourceRootY = query.queryRootY + query.row++;
+			return true;
+		}
+		query.shellDone = true;
+		return false;
+	}
+
+	function addSourceRoot(query) {
+		const dx = query.sourceRootX - query.queryRootX;
+		const dy = query.sourceRootY - query.queryRootY;
+		const sourceFields = rootFieldLevels(query.seed, query.sourceRootX, query.sourceRootY,
+			query.queryRootX, query.queryRootY, query.queryLocalX, query.queryLocalY,
+			query.options);
+		const distance = Math.hypot(dx + 0.5 - query.queryLocalX / ROOT_SIZE,
+			dy + 0.5 - query.queryLocalY / ROOT_SIZE);
+		const lod = Math.max(0, Math.min(MAX_LEVEL, MAX_LEVEL - Math.log2(Math.max(1, distance))));
+		const lower = Math.floor(lod);
+		const fraction = lod - lower;
+		const upper = Math.min(MAX_LEVEL, lower + 1);
+		const x = sourceFields[lower].x * (1 - fraction) + sourceFields[upper].x * fraction;
+		const y = sourceFields[lower].y * (1 - fraction) + sourceFields[upper].y * fraction;
+		query.fieldX += x;
+		query.fieldY += y;
+		query.shellX += x;
+		query.shellY += y;
+		query.rootsProcessed++;
+	}
+
+	function finishShell(query) {
+		const radius = query.radius;
+		const norm = Math.hypot(query.shellX, query.shellY);
+		query.shellNorms[radius % query.shellNorms.length] = norm;
+		query.shellCount = Math.min(query.shellNorms.length, query.shellCount + 1);
+		let recentMax = 0;
+		for (let i = 0; i < query.shellCount; i++) {
+			recentMax = Math.max(recentMax, query.shellNorms[i]);
+		}
+		query.tailEstimate = 4 * Math.max(1, radius) * recentMax;
+		let blockChange = Infinity;
+		if (radius >= 4) {
+			const oldIndex = (radius - 4) % query.cumulativeX.length;
+			blockChange = Math.hypot(query.fieldX - query.cumulativeX[oldIndex],
+				query.fieldY - query.cumulativeY[oldIndex]);
+		}
+		query.cumulativeX[radius % query.cumulativeX.length] = query.fieldX;
+		query.cumulativeY[radius % query.cumulativeY.length] = query.fieldY;
+		if (radius >= 8 && query.shellCount === query.shellNorms.length &&
+			query.tailEstimate <= query.tolerance && blockChange <= query.tolerance * 4) {
+			query.stableBlocks++;
+		} else query.stableBlocks = 0;
+		query.done = query.stableBlocks >= 2;
+		query.shellX = 0;
+		query.shellY = 0;
+		query.radius++;
+		query.row = -query.radius;
+		query.column = -query.radius;
+		query.innerEdge = false;
+		query.shellDone = false;
+	}
+
+	function createFieldQuery(seed, queryRootX, queryRootY, queryLocalX, queryLocalY, options) {
+		checkRoot(queryRootX, queryRootY);
+		if (!Number.isFinite(queryLocalX) || !Number.isFinite(queryLocalY)) {
+			throw new RangeError('EndlessWorld: query coordinates must be finite');
+		}
+		const settings = options || {};
+		const tolerance = Number.isFinite(settings.tolerance) && settings.tolerance > 0
+			? settings.tolerance : DEFAULT_TAIL_TOLERANCE;
+		const query = {
+			seed: seed >>> 0,
+			queryRootX: queryRootX,
+			queryRootY: queryRootY,
+			queryLocalX: queryLocalX,
+			queryLocalY: queryLocalY,
+			options: {
+				gravityScale: Number.isFinite(settings.gravityScale) ? settings.gravityScale : 1,
+				softening: Number.isFinite(settings.softening) && settings.softening > 0
+					? settings.softening : GRAVITY_SOFTENING
+			},
+			tolerance: tolerance,
+			radius: 0,
+			row: 0,
+			column: 0,
+			innerEdge: false,
+			centerPending: true,
+			sourceRootX: 0,
+			sourceRootY: 0,
+			shellDone: false,
+			shellX: 0,
+			shellY: 0,
+			fieldX: 0,
+			fieldY: 0,
+			rootsProcessed: 0,
+			shellNorms: new Float64Array(8),
+			shellCount: 0,
+			cumulativeX: new Float64Array(5),
+			cumulativeY: new Float64Array(5),
+			tailEstimate: Infinity,
+			stableBlocks: 0,
+			done: false
+		};
+		query.step = function (rootBudget) {
+			const budget = Number.isInteger(rootBudget) && rootBudget > 0 ? rootBudget : 1;
+			let processed = 0;
+			while (!query.done && processed < budget) {
+				if (!nextSourceRoot(query)) {
+					finishShell(query);
+					continue;
+				}
+				addSourceRoot(query);
+				processed++;
+			}
+			query.lastStepRoots = processed;
+			return query;
+		};
+		return query;
+	}
+
+	const EndlessWorld = {
+		CHUNK_SIZE: CHUNK_SIZE,
+		CHUNKS_PER_ROOT: CHUNKS_PER_ROOT,
+		ROOT_SIZE: ROOT_SIZE,
+		MAX_LEVEL: MAX_LEVEL,
+		REFERENCE_DENSITY: REFERENCE_DENSITY,
+		MASS_TO_STRENGTH: MASS_TO_STRENGTH,
+		DEFAULT_TAIL_TOLERANCE: DEFAULT_TAIL_TOLERANCE,
+		rootAddress: rootAddress,
+		rootMass: function (seed, rootX, rootY) { return root(seed, rootX, rootY).mass; },
+		root: root,
+		pathMass: pathMass,
+		chunk: chunk,
+		chunkFromRoot: chunkFromRoot,
+		chunkPlanets: function (seed, rootX, rootY, chunkX, chunkY) {
+			return chunk(seed, rootX * CHUNKS_PER_ROOT + chunkX,
+				rootY * CHUNKS_PER_ROOT + chunkY).planets;
+		},
+		node: node,
+		uniformSheetField: function (x0, y0, x1, y1, softening) {
+			return sheetField(x0, y0, x1, y1,
+				Number.isFinite(softening) && softening > 0 ? softening : GRAVITY_SOFTENING);
+		},
+		rootField: rootField,
+		rootFieldLevels: rootFieldLevels,
+		directRootField: rootField,
+		createFieldQuery: createFieldQuery
+	};
+	if (typeof module !== 'undefined' && module.exports) module.exports = EndlessWorld;
+	else root.EndlessWorld = EndlessWorld;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
