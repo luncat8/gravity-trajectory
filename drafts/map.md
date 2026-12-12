@@ -40,3 +40,11 @@ add adjust to choose number of bands, and some other characteristics and button 
 ## generate
 
 if took more then 2sec then continue in background and show helper's live report
+
+## endless-map mode (settings near FFT).
+
+endless map has no size limit; spawn and load it by chunks.
+Do not pre-calculate gravity map (because it will be huge).
+far planets Store their mass in a sparse grid, or combine them, and apply gravity from each region as a single body.
+stable seed: When the player approaches, gravity precision increases, but the total mass of a region must stay the same at every level of detail. Example: at LOD L2, a distant region is one body of mass 123 units. At L4, the same region resolves into a few concentrations of 10–20 units each, whose sum is 123. At the top level, every planet is shown individually, and the sums still match the parent level.
+
