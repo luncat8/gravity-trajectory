@@ -32,7 +32,7 @@ game clock so the animated map stays in sync with physics.
 
 ## run
 
-Open `index.html` (`file://` works, no build, no modules). A seedless startup
+Open `index.html`. A seedless startup
 draws a fresh random world; the address then carries the current world seed,
 mode and essential gameplay settings, for example `?seed=42&mode=career&universe=16&players=3&start=planet`.
 A career link may pin the rival cast with `&chars=builder,emissary,rocketeer,racer`
