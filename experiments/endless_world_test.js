@@ -1,8 +1,20 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
 const EndlessWorld = require('../endless_world.js');
 const GravityGame = require('../gravity_game.js');
+
+/* the page loads this as a classic script: the global it exposes is the only
+ * way gravity_sim.js can see the module in a browser */
+const browser = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+browser.window = browser;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'endless_world.js'), 'utf8'),
+	browser, { filename: 'endless_world.js' });
+assert.strictEqual(vm.runInContext('typeof EndlessWorld', browser), 'object',
+	'classic script exposes EndlessWorld on the page global');
 
 const seed = 193847;
 const original = EndlessWorld.chunk(seed, -19, 23);

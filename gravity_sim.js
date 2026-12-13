@@ -992,8 +992,11 @@
 	 * hierarchy. Uses the plan's per-root LOD blend and Chebyshev shell order.
 	 * The root tree is cached by EndlessWorld; this path allocates no trees.
 	 * ENDLESS_GRAVITY_SCALE lifts the normalized mass units to game-playable
-	 * acceleration (the module's reference density is intentionally sparse). */
-	const ENDLESS_GRAVITY_SCALE = 256;
+	 * acceleration (the module's reference density is intentionally sparse).
+	 * 1024 puts a mean chunk planet near a bounded map planet's strength; the
+	 * page builds the visible roster with the same constant so the body loop
+	 * that advances live flight and the hierarchy field read one law. */
+	const ENDLESS_GRAVITY_SCALE = 1024;
 	GravitySim.ENDLESS_GRAVITY_SCALE = ENDLESS_GRAVITY_SCALE;
 	GravitySim.prototype.fieldAtEndless = function (x, y, out) {
 		const EW = EndlessWorld;

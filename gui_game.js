@@ -162,6 +162,15 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	 * special worlds and no end state. The switch follows the run, so a plain
 	 * career never inherits it and the specials come back with it. */
 	const practice = GravityGame.ruleIsCareer(game.rule) && Boolean(game.freeFly);
+	/* endless is a practice/lab topology, and a run must never start a plain
+	 * career (or route/max-distance trial) on it: the mode radios and the
+	 * practice switch can leave the flag on across a rule change, so the start
+	 * itself is the last word */
+	if (endlessMode && !practice && (GravityGame.ruleIsCareer(game.rule) ||
+		game.rule === RULE_ROUTE || GravityGame.ruleIsMaxDist(game.rule))) {
+		endlessMode = false;
+		saveSetting('endless', false);
+	}
 	GravityGame.setFreeFly(practice);
 	/* the profile's two economy settings (0.8.22 §2) ride the profile, whichever
 	 * door opened it — the radio, a preset or a link. A plain career keeps the

@@ -555,13 +555,20 @@ function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius) {
 	for (let dy = -radius; dy <= radius; dy++) {
 		for (let dx = -radius; dx <= radius; dx++) {
 			const ch = EW.chunk(seed, centerChunkX + dx, centerChunkY + dy);
+			/* planet.chunkX is the root-local leaf index (the hierarchy's own
+			 * coordinate); the record's chunkX is absolute, and only that one
+			 * places the planet in the world */
+			const baseX = ch.chunkX * EW.CHUNK_SIZE;
+			const baseY = ch.chunkY * EW.CHUNK_SIZE;
 			for (let i = 0; i < ch.planets.length; i++) {
 				const p = ch.planets[i];
-				xs.push(p.chunkX * EW.CHUNK_SIZE + p.localX);
-				ys.push(p.chunkY * EW.CHUNK_SIZE + p.localY);
+				xs.push(baseX + p.localX);
+				ys.push(baseY + p.localY);
 				const mass = p.mass;
 				rs.push(Math.max(10, Math.min(46, 8 + Math.sqrt(mass) * 2.4)));
-				strengths.push(mass * EW.MASS_TO_STRENGTH * 4);
+				/* the same lift the LOD field uses, so a visible planet's pull
+				 * matches the field drawn/queried at its position */
+				strengths.push(mass * EW.MASS_TO_STRENGTH * GravitySim.ENDLESS_GRAVITY_SCALE);
 				ids.push(p.id);
 			}
 		}

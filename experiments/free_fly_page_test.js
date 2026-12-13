@@ -240,6 +240,17 @@ check('endless topology is a free-fly option and round-trips through settings an
 	assert.strictEqual(get(page, 'cargoSim.periodic'), false);
 	assert.strictEqual(get(page, `document.getElementById('ffEndless').checked`), true);
 	assert.strictEqual(get(page, `document.getElementById('ffPrecalc').disabled`), true);
+	assert.strictEqual(get(page, `document.getElementById('topologyEndless').disabled`), false,
+		'the topology radio is selectable inside a practice');
+	/* absolute chunk placement: a neighborhood built only from positive chunks
+	 * would leave the start half of the field empty */
+	assert.ok(get(page, 'tradeSim.planetX.some(x => x < 0)'), 'negative chunks keep their world position');
+	assert.ok(get(page, 'tradeSim.planetX.some(x => x > 0)'), 'and positive chunks do too');
+	assert.ok(get(page, 'Array.from(cargoSim.strength).some(s => s > 0.5)'),
+		'visible endless planets carry a real gravity strength');
+	const field = get(page, '(() => { const o = { x: 0, y: 0 }; cargoSim.fieldAt(cargoSim.cargo.x, cargoSim.cargo.y, o); return [o.ax, o.ay]; })()');
+	assert.ok(Number.isFinite(field[0]) && Number.isFinite(field[1]), 'the endless field is finite');
+	assert.ok(Math.hypot(field[0], field[1]) > 0.05, 'and not a zero field');
 	const url = get(page, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
 	assert.ok(url.includes('endless=1') && url.includes('ff=1'), 'practice link carries topology and profile');
 	assert.strictEqual(store['gravity.endless'], '1');
@@ -259,6 +270,32 @@ check('the practice endless control rebuilds the run and excludes the precalc gr
 	assert.strictEqual(get(page, 'cargoSim.endless'), true);
 	assert.strictEqual(get(page, 'practicePrecalc'), false);
 	assert.strictEqual(get(page, `document.getElementById('ffEndless').checked`), true);
+});
+
+check('the topology radio switches a running practice into endless mode', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=7' });
+	page.runFrames(2, 16);
+	page.choose('topologyEndless');
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.endless'), true);
+	assert.strictEqual(get(page, 'cargoSim.endless'), true);
+	assert.strictEqual(get(page, `document.getElementById('topologyEndless').checked`), true);
+	page.runFrames(2, 16);
+	assert.ok(get(page, 'cargoSim.predCount') <= 30 * 120 + 1,
+		'an endless preview is capped instead of tracing the whole 240 s horizon');
+});
+
+check('leaving endless practice for a plain career drops the topology', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=7&endless=1' });
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.endless'), true);
+	page.choose('modeCareer');
+	page.runFrames(3, 16);
+	assert.strictEqual(get(page, 'game.rule'), 'career');
+	assert.strictEqual(get(page, 'game.freeFly'), false);
+	assert.strictEqual(get(page, 'endlessMode'), false, 'a plain career cannot inherit endless');
+	assert.strictEqual(get(page, 'game.endless'), false);
+	assert.strictEqual(get(page, 'cargoSim.endless'), false);
 });
 
 check('the practice radio opens the profile economy by itself', () => {

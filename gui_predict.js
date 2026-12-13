@@ -633,9 +633,13 @@ const FOG_AHEAD_SHARE = 0.5;
 const FOG_AHEAD_BASE = 6;
 const FOG_AHEAD_KNOWN = 0.6;
 const FOG_AHEAD_MIN = 4;
+/* an endless flight never lands or leaves an area, so a full 240 s preview
+ * would retrace tens of thousands of steps every frame; 30 s still shows the
+ * bend ahead and keeps the frame fluid */
+const ENDLESS_AHEAD_SECONDS = 30;
 
 function aimAheadSeconds() {
-	const cap = GravitySim.FLY_HORIZON;
+	const cap = endlessMode ? ENDLESS_AHEAD_SECONDS : GravitySim.FLY_HORIZON;
 	const career = fogViewCareer();
 	if (!career || !career.revealed) return cap;
 	const field = syncExplorerFogField();

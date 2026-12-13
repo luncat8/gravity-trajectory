@@ -3,7 +3,7 @@
  * Absolute root/chunk addresses are the identity; generated data never depends
  * on residency or the order in which callers ask for it.
  */
-(function (root) {
+(function (scope) {
 	'use strict';
 
 	const CHUNK_SIZE = 1024;
@@ -769,5 +769,5 @@
 		clearRootCache: clearRootCache
 	};
 	if (typeof module !== 'undefined' && module.exports) module.exports = EndlessWorld;
-	else root.EndlessWorld = EndlessWorld;
+	else scope.EndlessWorld = EndlessWorld;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -127,14 +127,15 @@ function refreshGameUi() {
 		if (topologyFftLabelEl) topologyFftLabelEl.title = tip;
 	}
 	if (topologyEndlessEl) {
-		const endlessBlocked = route || maxDist || career;
+		/* a practice is a career rule too, but it is the one career that runs endless */
+		const endlessBlocked = route || maxDist || (career && !game.freeFly);
 		topologyEndlessEl.disabled = experimentLock || endlessBlocked;
 		const tip = route
 			? 'Unavailable in route length: an endless map has no exit boundary to terminate an open route'
 			: maxDist
 				? 'Unavailable in max-distance trials: the trial uses a fixed long strip/tour map'
-				: career
-					? 'Unavailable in career for now: career uses a fixed planet roster; endless map is available in lab and route-like non-career rules'
+				: career && !game.freeFly
+					? 'Unavailable in a plain career: its planet roster is fixed; endless map is available in free-fly practice and the lab'
 					: expTopologyDefaultTitle;
 		topologyEndlessEl.title = tip;
 		if (topologyEndlessLabelEl) topologyEndlessLabelEl.title = tip;

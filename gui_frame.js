@@ -192,7 +192,9 @@ function frame(now) {
 			predictFoggedFlight(sim, 0, 0, budgetMs, false);
 			refreshPredGain();
 			dirty = false;
-			autoSkip = interval - 1;
+			/* an endless trace never ends on a landing or an edge, so it is
+			 * deliberately long; every other frame still shows the same bend */
+			autoSkip = endlessMode ? 1 : interval - 1;
 		}
 	} else if (sim.predCount > 0 && !careerAuctionActive()) {
 		sim.predCount = 0;
