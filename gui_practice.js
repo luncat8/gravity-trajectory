@@ -36,6 +36,7 @@ const ffAllAtmosEl = $('ffAllAtmos');
 const ffImpPowerEl = $('ffImpPower');
 const ffTankCapEl = $('ffTankCap');
 const ffPrecalcEl = $('ffPrecalc');
+const ffEndlessEl = $('ffEndless');
 const ffStarsEl = $('ffStars');
 const ffAtmosRLabelEl = $('ffAtmosRLabel');
 const ffAtmosDLabelEl = $('ffAtmosDLabel');
@@ -145,7 +146,7 @@ function applyPracticePrecalc() {
 	const want = practiceRun() && practicePrecalc && !cargoSim.periodic && !cargoSim.endless;
 	if (ffPrecalcEl) {
 		ffPrecalcEl.checked = practicePrecalc;
-		ffPrecalcEl.disabled = !practiceRun() || cargoSim.periodic || cargoSim.endless;
+		ffPrecalcEl.disabled = !practiceRun() || cargoSim.periodic || endlessMode;
 	}
 	if (cargoSim.precalc !== want) cargoSim.setPrecalc(want);
 	/* one draining build on the switch, so the next frame is not gated */
@@ -268,6 +269,20 @@ function onPracticeTankCapInput() {
 	syncSeedUrl();
 }
 
+function onPracticeEndlessChange() {
+	if (careerInputLocked() || replay.on || !practiceRun()) {
+		if (ffEndlessEl) ffEndlessEl.checked = endlessMode;
+		return;
+	}
+	const want = Boolean(ffEndlessEl && ffEndlessEl.checked);
+	if (want === endlessMode) return;
+	if (setTopologyMode(want ? 'endless' : 'normal', true)) {
+		saveSetting('endless', endlessMode);
+		saveSetting('periodic', periodicMode);
+		syncSeedUrl();
+	}
+}
+
 function onPracticePrecalcChange() {
 	if (careerInputLocked() || replay.on) {
 		if (ffPrecalcEl) ffPrecalcEl.checked = practicePrecalc;
@@ -386,7 +401,11 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos,
 function refreshPracticePanelUi() {
 	const shown = practiceRun();
 	if (freeflyPanelEl) freeflyPanelEl.hidden = !shown;
-	if (ffPrecalcEl) ffPrecalcEl.disabled = !shown || cargoSim.periodic || cargoSim.endless;
+	if (ffPrecalcEl) ffPrecalcEl.disabled = !shown || cargoSim.periodic || endlessMode;
+	if (ffEndlessEl) {
+		ffEndlessEl.checked = endlessMode;
+		ffEndlessEl.disabled = !shown || periodicMode;
+	}
 	if (!shown) return;
 	if (ffAtmosREl) ffAtmosREl.value = String(practiceAtmosRadius);
 	if (ffAtmosDEl) ffAtmosDEl.value = String(practiceAtmosDensity);
@@ -407,6 +426,7 @@ function refreshPracticePanelUi() {
  * precalc grid with its fill, or the direct sum — and the torus has no grid,
  * as everywhere */
 function practiceFieldTag() {
+	if (endlessMode) return 'endless LOD';
 	if (cargoSim.periodic) return 'torus';
 	if (!cargoSim.precalc) return 'direct';
 	if (!precalcFieldReady) return 'grid ' + Math.floor(precalcFieldProgress * 100) + ' %';

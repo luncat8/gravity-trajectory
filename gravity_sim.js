@@ -204,6 +204,8 @@
 		 * EndlessWorld's mass-conserving hierarchy (no FFT, no precalc grid). */
 		this.endless = false;
 		this.endlessSeed = 0;
+		this.endlessFieldScratch = { x: 0, y: 0 };
+		this.endlessFieldOptions = { gravityScale: 0, softening: SOFT };
 
 		this.planetCount = 0;
 		this.planetCapacity = 0;
@@ -1001,7 +1003,9 @@
 		const qRootY = Math.floor(y / RS);
 		const qLocalX = x - qRootX * RS;
 		const qLocalY = y - qRootY * RS;
-		const opts = { gravityScale: this.gravityScale * ENDLESS_GRAVITY_SCALE, softening: SOFT };
+		const opts = this.endlessFieldOptions;
+		opts.gravityScale = this.gravityScale * ENDLESS_GRAVITY_SCALE;
+		const sourceField = this.endlessFieldScratch;
 		let ax = 0;
 		let ay = 0;
 		const R = 8;
@@ -1014,10 +1018,10 @@
 				const lower = Math.floor(lod);
 				const frac = lod - lower;
 				const upper = Math.min(EW.MAX_LEVEL, lower + 1);
-				const f = EW.rootFieldBlended(seed, srx, sry, qRootX, qRootY, qLocalX, qLocalY,
-					lower, upper, frac, opts);
-				ax += f.x;
-				ay += f.y;
+				EW.rootFieldBlended(seed, srx, sry, qRootX, qRootY, qLocalX, qLocalY,
+					lower, upper, frac, opts, sourceField);
+				ax += sourceField.x;
+				ay += sourceField.y;
 			}
 		}
 		out.ax = ax;

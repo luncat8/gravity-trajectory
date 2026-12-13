@@ -604,7 +604,7 @@ function applyGameplaySettings(values, options = {}) {
 		target.endless = false;
 	}
 	if ((RULES[target.mode] && RULES[target.mode].maxDist) && target.endless) target.endless = false;
-	if (GravityGame.ruleIsCareer(target.mode) && target.endless) target.endless = false;
+	if (GravityGame.ruleIsCareer(target.mode) && target.endless && !target.freeFly) target.endless = false;
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
 	try {
@@ -617,6 +617,8 @@ function applyGameplaySettings(values, options = {}) {
 		clearMapField();
 		if (game.on && target.mode === PLAY_LAB) stopGame();
 		else if (game.on && game.rule === RULE_ROUTE && (target.periodic || target.endless)) game.rule = target.mode;
+		game.freeFly = GravityGame.ruleIsCareer(target.mode) && Boolean(target.freeFly);
+		GravityGame.setFreeFly(game.freeFly);
 		const wantTopology = target.endless ? 'endless'
 			: ((target.periodic || target.mode === RULE_CAREER_ADV) ? 'fft' : 'normal');
 		setTopologyMode(wantTopology, false);
@@ -630,9 +632,6 @@ function applyGameplaySettings(values, options = {}) {
 		if (expNegativeEl) expNegativeEl.checked = GravityGame.negativeBalanceLaunchOn();
 		GravityGame.setRandomCommercial(Boolean(target.randomCommercial));
 		if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
-		/* the practice profile: a career profile, so it only rides a career */
-		game.freeFly = GravityGame.ruleIsCareer(target.mode) && Boolean(target.freeFly);
-		GravityGame.setFreeFly(game.freeFly);
 		/* its panel knobs ride the preset too (0.8.22 §6) */
 		setPracticePanel(target.ffAtmosR, target.ffAtmosD, target.ffGasWorlds,
 			target.ffStars !== false, false, target.ffAllAtmos !== false,
@@ -744,7 +743,7 @@ function primeStoredGameplay() {
 	const stored = readStoredGameplayObj();
 	if (stored.mode === MODE_FREEFLY) stored.mode = RULE_CAREER;
 	if (stored.endless && stored.periodic) stored.periodic = false;
-	if (stored.endless && GravityGame.ruleIsCareer(stored.mode)) stored.endless = false;
+	if (stored.endless && GravityGame.ruleIsCareer(stored.mode) && !stored.freeFly) stored.endless = false;
 	if (stored.mode === RULE_ROUTE && (stored.periodic || stored.endless)) {
 		stored.mode = PLAY_LAB;
 		stored.periodic = false;

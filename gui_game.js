@@ -323,6 +323,8 @@ function rememberStartedMode() {
 	if (!game.freeFly || game.rule !== RULE_CAREER) return;
 	saveSetting('mode', MODE_FREEFLY, true);
 	saveSetting('freeFly', true, true);
+	saveSetting('endless', endlessMode, true);
+	saveSetting('periodic', periodicMode, true);
 }
 
 /* Special worlds and every classic starting (or restored) HQ have a standard

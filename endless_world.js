@@ -188,7 +188,110 @@
 	function rootCacheKey(seed, rootX, rootY) {
 		return (seed >>> 0) + ':' + rootX + ',' + rootY;
 	}
-	function clearRootCache() { rootCache.clear(); }
+	function clearRootCache() {
+		rootCache.clear();
+		fieldRootCache.clear();
+	}
+
+	const NODE_OFFSETS = [0, 1, 5, 21, 85];
+	const ROOT_NODE_COUNT = 341;
+	const ROOT_CHUNK_COUNT = CHUNKS_PER_ROOT * CHUNKS_PER_ROOT;
+	const ROOT_PLANET_SLOTS = ROOT_CHUNK_COUNT * 4;
+	const FIELD_ROOT_CACHE_MAX = 512;
+	const fieldRootCache = new Map();
+
+	function fieldRoot(seed, rootX, rootY) {
+		const key = rootCacheKey(seed, rootX, rootY);
+		let data = fieldRootCache.get(key);
+		if (data) {
+			fieldRootCache.delete(key);
+			fieldRootCache.set(key, data);
+			return data;
+		}
+		const budgets = new Float64Array(ROOT_NODE_COUNT);
+		const masses = new Float64Array(ROOT_NODE_COUNT);
+		const centerX = new Float64Array(ROOT_NODE_COUNT);
+		const centerY = new Float64Array(ROOT_NODE_COUNT);
+		const planetCounts = new Uint8Array(ROOT_CHUNK_COUNT);
+		const planetMasses = new Float64Array(ROOT_PLANET_SLOTS);
+		const planetXs = new Float64Array(ROOT_PLANET_SLOTS);
+		const planetYs = new Float64Array(ROOT_PLANET_SLOTS);
+		budgets[0] = nominalRootMass(seed, rootX, rootY);
+		for (let level = 0; level < MAX_LEVEL; level++) {
+			const width = 1 << level;
+			const childWidth = width << 1;
+			for (let y = 0; y < width; y++) {
+				for (let x = 0; x < width; x++) {
+					const parent = NODE_OFFSETS[level] + y * width + x;
+					const childMasses = splitMasses(seed, rootX, rootY, level, x, y, budgets[parent], 4);
+					for (let i = 0; i < 4; i++) {
+						const childX = x * 2 + (i & 1);
+						const childY = y * 2 + (i >> 1);
+						budgets[NODE_OFFSETS[level + 1] + childY * childWidth + childX] = childMasses[i];
+					}
+				}
+			}
+		}
+		const leafOffset = NODE_OFFSETS[MAX_LEVEL];
+		for (let y = 0; y < CHUNKS_PER_ROOT; y++) {
+			for (let x = 0; x < CHUNKS_PER_ROOT; x++) {
+				const leaf = y * CHUNKS_PER_ROOT + x;
+				const nodeIndex = leafOffset + leaf;
+				const count = 1 + hash(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_COUNT, 0) % 4;
+				const massesForPlanets = splitMasses(seed, rootX, rootY, MAX_LEVEL,
+					x, y, budgets[nodeIndex], count);
+				let mass = 0;
+				let momentX = 0;
+				let momentY = 0;
+				planetCounts[leaf] = count;
+				for (let i = 0; i < count; i++) {
+					const slot = leaf * 4 + i;
+					const localX = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
+					const localY = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
+					const planetMass = massesForPlanets[i];
+					const planetX = x * CHUNK_SIZE + localX;
+					const planetY = y * CHUNK_SIZE + localY;
+					planetMasses[slot] = planetMass;
+					planetXs[slot] = planetX;
+					planetYs[slot] = planetY;
+					mass += planetMass;
+					momentX += planetMass * planetX;
+					momentY += planetMass * planetY;
+				}
+				masses[nodeIndex] = mass;
+				centerX[nodeIndex] = momentX / mass;
+				centerY[nodeIndex] = momentY / mass;
+			}
+		}
+		for (let level = MAX_LEVEL - 1; level >= 0; level--) {
+			const width = 1 << level;
+			const childWidth = width << 1;
+			for (let y = 0; y < width; y++) {
+				for (let x = 0; x < width; x++) {
+					const parent = NODE_OFFSETS[level] + y * width + x;
+					let mass = 0;
+					let momentX = 0;
+					let momentY = 0;
+					for (let i = 0; i < 4; i++) {
+						const childX = x * 2 + (i & 1);
+						const childY = y * 2 + (i >> 1);
+						const child = NODE_OFFSETS[level + 1] + childY * childWidth + childX;
+						mass += masses[child];
+						momentX += masses[child] * centerX[child];
+						momentY += masses[child] * centerY[child];
+					}
+					masses[parent] = mass;
+					centerX[parent] = momentX / mass;
+					centerY[parent] = momentY / mass;
+				}
+			}
+		}
+		data = { masses: masses, centerX: centerX, centerY: centerY,
+			planetCounts: planetCounts, planetMasses: planetMasses, planetXs: planetXs, planetYs: planetYs };
+		if (fieldRootCache.size >= FIELD_ROOT_CACHE_MAX) fieldRootCache.delete(fieldRootCache.keys().next().value);
+		fieldRootCache.set(key, data);
+		return data;
+	}
 
 	function root(seed, rootX, rootY) {
 		checkRoot(rootX, rootY);
@@ -386,8 +489,34 @@
 		}
 	}
 
+	function accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
+		queryLocalX, queryLocalY, gravityScale, soft2, level, scale, out) {
+		const rootOffsetX = (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX;
+		const rootOffsetY = (sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY;
+		if (level === MAX_LEVEL) {
+			for (let leaf = 0; leaf < ROOT_CHUNK_COUNT; leaf++) {
+				const count = data.planetCounts[leaf];
+				const offset = leaf * 4;
+				for (let i = 0; i < count; i++) {
+					const slot = offset + i;
+					addPointFieldScaled(data.planetMasses[slot],
+						rootOffsetX + data.planetXs[slot], rootOffsetY + data.planetYs[slot],
+						gravityScale, soft2, scale, out);
+				}
+			}
+			return;
+		}
+		const width = 1 << level;
+		const start = NODE_OFFSETS[level];
+		const end = start + width * width;
+		for (let node = start; node < end; node++) {
+			addPointFieldScaled(data.masses[node], rootOffsetX + data.centerX[node],
+				rootOffsetY + data.centerY[node], gravityScale, soft2, scale, out);
+		}
+	}
+
 	function rootFieldBlended(seed, sourceRootX, sourceRootY, queryRootX, queryRootY,
-			queryLocalX, queryLocalY, lo, hi, frac, options) {
+			queryLocalX, queryLocalY, lo, hi, frac, options, output) {
 		checkRoot(sourceRootX, sourceRootY);
 		checkRoot(queryRootX, queryRootY);
 		if (!Number.isFinite(queryLocalX) || !Number.isFinite(queryLocalY)) {
@@ -401,9 +530,22 @@
 		const softening = Number.isFinite(settings.softening) && settings.softening > 0
 			? settings.softening : GRAVITY_SOFTENING;
 		const soft2 = softening * softening;
-		const out = { x: 0, y: 0 };
-		accumulateBlended(root(seed, sourceRootX, sourceRootY), queryRootX, queryRootY,
-			queryLocalX, queryLocalY, gravityScale, soft2, lo, hi, frac, out);
+		const out = output || { x: 0, y: 0 };
+		out.x = 0;
+		out.y = 0;
+		const data = fieldRoot(seed, sourceRootX, sourceRootY);
+		if (frac <= 0 || lo === hi) {
+			accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
+				queryLocalX, queryLocalY, gravityScale, soft2, lo, 1, out);
+		} else if (frac >= 1) {
+			accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
+				queryLocalX, queryLocalY, gravityScale, soft2, hi, 1, out);
+		} else {
+			accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
+				queryLocalX, queryLocalY, gravityScale, soft2, lo, 1 - frac, out);
+			accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
+				queryLocalX, queryLocalY, gravityScale, soft2, hi, frac, out);
+		}
 		const x0 = (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX;
 		const y0 = (sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY;
 		const background = sheetField(x0, y0, x0 + ROOT_SIZE, y0 + ROOT_SIZE, softening);

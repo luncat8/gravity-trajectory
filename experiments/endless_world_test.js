@@ -2,6 +2,7 @@
 
 const assert = require('assert');
 const EndlessWorld = require('../endless_world.js');
+const GravityGame = require('../gravity_game.js');
 
 const seed = 193847;
 const original = EndlessWorld.chunk(seed, -19, 23);
@@ -157,4 +158,21 @@ for (let dx = -2; dx <= 2; dx++) {
 		}
 	}
 }
-console.log('endless world deterministic hierarchy and compensated gravity query: passed');
+const practiceLink = GravityGame.encodeLink({
+	seed: seed,
+	rate: 1,
+	rule: 'career',
+	bot: 'off',
+	player: 'user',
+	endless: true,
+	freeFly: true,
+	shots: []
+});
+const decodedPractice = GravityGame.decodeLink('#' + practiceLink);
+assert.strictEqual(decodedPractice.endless, true);
+assert.strictEqual(decodedPractice.freeFly, true);
+assert.strictEqual(GravityGame.decodeLink('#game=1&seed=193847&rate=1&rule=career&endless=1'), null,
+	'career endless links are restricted to free-fly practice');
+assert.strictEqual(GravityGame.decodeLink('#game=1&seed=193847&rate=1&rule=career&endless=1&ff=1&pg=1'), null,
+	'endless practice cannot request a precalculated field');
+console.log('endless world deterministic hierarchy, compensated gravity, and practice identity: passed');

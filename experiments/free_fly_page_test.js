@@ -230,6 +230,37 @@ check('the panel shows only under the profile', () => {
 		'the lab has no practice field');
 });
 
+check('endless topology is a free-fly option and round-trips through settings and links', () => {
+	const store = {};
+	const page = loadPage({ search: '?mode=freefly&seed=193847&endless=1', storage: store });
+	page.runFrames(3, 16);
+	assert.strictEqual(get(page, 'game.freeFly'), true);
+	assert.strictEqual(get(page, 'game.endless'), true);
+	assert.strictEqual(get(page, 'cargoSim.endless'), true);
+	assert.strictEqual(get(page, 'cargoSim.periodic'), false);
+	assert.strictEqual(get(page, `document.getElementById('ffEndless').checked`), true);
+	assert.strictEqual(get(page, `document.getElementById('ffPrecalc').disabled`), true);
+	const url = get(page, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
+	assert.ok(url.includes('endless=1') && url.includes('ff=1'), 'practice link carries topology and profile');
+	assert.strictEqual(store['gravity.endless'], '1');
+	const reload = loadPage({ search: '', storage: store });
+	reload.runFrames(3, 16);
+	assert.strictEqual(get(reload, 'game.freeFly'), true);
+	assert.strictEqual(get(reload, 'game.endless'), true, 'stored practice restores endless before run setup');
+	assert.strictEqual(get(reload, 'cargoSim.endless'), true);
+});
+
+check('the practice endless control rebuilds the run and excludes the precalc grid', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=7' });
+	page.runFrames(2, 16);
+	page.toggle('ffEndless');
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'game.endless'), true);
+	assert.strictEqual(get(page, 'cargoSim.endless'), true);
+	assert.strictEqual(get(page, 'practicePrecalc'), false);
+	assert.strictEqual(get(page, `document.getElementById('ffEndless').checked`), true);
+});
+
 check('the practice radio opens the profile economy by itself', () => {
 	/* 0.8.22 §2: both economy settings are part of the profile. The preset
 	 * carries them, and the radio is the same one-click start, so it turns

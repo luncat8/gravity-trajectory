@@ -99,6 +99,7 @@ function syncPeriodicSims() {
 		: (periodicMode ? OrbitWorld.PERIODIC_WORLD_H : OrbitWorld.WORLD_H);
 	const sizeChanged = tradeSim.worldW !== w || tradeSim.worldH !== h;
 	game.periodic = periodicMode;
+	game.endless = endlessMode;
 	tradeSim.setPeriodic(periodicMode);
 	tradeSim.setWorldSize(w, h, maxDistMode ? MAXDIST_PLANETS : undefined);
 	cargoSim.setWorldSize(w, h);
@@ -107,12 +108,16 @@ function syncPeriodicSims() {
 	helperProbe.setPeriodic(periodicMode, cargoSim);
 	bot.setWorldSize(w, h);
 	bot.setPeriodic(periodicMode, cargoSim);
+	cargoSim.setEndless(endlessMode, tradeSim.seed);
+	helperProbe.setEndless(endlessMode, tradeSim.seed);
+	bot.setEndless(endlessMode, tradeSim.seed);
 	const career = game.career;
 	if (career && career.fleet) {
 		for (let i = 0; i < career.fleet.length; i++) {
 			if (career.fleet[i] && career.fleet[i].sim) {
 				career.fleet[i].sim.setWorldSize(w, h);
 				career.fleet[i].sim.setPeriodic(periodicMode, cargoSim);
+				career.fleet[i].sim.setEndless(endlessMode, tradeSim.seed);
 			}
 		}
 	}
@@ -187,9 +192,9 @@ function setTopologyMode(next, rebuild = true) {
 		refreshGameUi();
 		return false;
 	}
-	if (want === 'endless' && careerRule()) {
+	if (want === 'endless' && careerRule() && !game.freeFly) {
 		syncTopologyUi();
-		linkNote = 'endless map is not available in career yet';
+		linkNote = 'endless map is available in free-fly practice only';
 		refreshGameUi();
 		return false;
 	}
@@ -206,6 +211,10 @@ function setTopologyMode(next, rebuild = true) {
 	clearMapField();
 	periodicMode = wantPeriodic;
 	endlessMode = wantEndless;
+	if (endlessMode && game.freeFly) {
+		practicePrecalc = false;
+		saveSetting('ffPrecalc', false);
+	}
 	/* endless mode excludes precalculated-field / FFT-specific state */
 	if (endlessMode) {
 		cargoSim.setPrecalc(false);

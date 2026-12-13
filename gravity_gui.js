@@ -790,6 +790,7 @@ if (ffAllAtmosEl) ffAllAtmosEl.addEventListener('change', onPracticeAllAtmosChan
 if (ffImpPowerEl) ffImpPowerEl.addEventListener('input', onPracticeImpPowerInput);
 if (ffTankCapEl) ffTankCapEl.addEventListener('input', onPracticeTankCapInput);
 if (ffPrecalcEl) ffPrecalcEl.addEventListener('change', onPracticePrecalcChange);
+if (ffEndlessEl) ffEndlessEl.addEventListener('change', onPracticeEndlessChange);
 if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
 if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
 if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);

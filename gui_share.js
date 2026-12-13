@@ -51,6 +51,7 @@ function copyLink() {
 		cheat: game.cheat,
 		periodic: game.periodic,
 		endless: game.endless,
+		freeFly: game.freeFly,
 		precalc: cargoSim.precalc,
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale,
@@ -524,8 +525,8 @@ function loadSearchParams() {
 		refreshGameUi();
 		return false;
 	}
-	if (effectiveEndless && GravityGame.ruleIsCareer(ruleStr)) {
-		linkNote = 'endless map is not available in career yet';
+	if (effectiveEndless && GravityGame.ruleIsCareer(ruleStr) && !(ffFlag || freeFlyParam)) {
+		linkNote = 'endless map is available in free-fly practice only';
 		refreshGameUi();
 		return false;
 	}
@@ -548,6 +549,9 @@ function loadSearchParams() {
 	const wantPeriodic = !effectiveEndless && (((RULES[ruleStr] && RULES[ruleStr].maxDist) || ruleStr === RULE_CAREER_ADV) &&
 		!params.has('fft') && !params.has('endless') ? true : topoFft);
 	const wantEndless = effectiveEndless;
+	const isCareerUrl = GravityGame.ruleIsCareer(ruleStr);
+	game.freeFly = isCareerUrl && (ffFlag || freeFlyParam);
+	GravityGame.setFreeFly(game.freeFly);
 	setTopologyMode(wantEndless ? 'endless' : (wantPeriodic ? 'fft' : 'normal'), false);
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
@@ -565,7 +569,6 @@ function loadSearchParams() {
 	}
 	syncStartRadios();
 	clearMapField();
-	const isCareerUrl = GravityGame.ruleIsCareer(ruleStr);
 	if (permanentCorruptionEl) permanentCorruptionEl.checked = isCareerUrl && pcFlag;
 	if (expFleetEl) expFleetEl.checked = afFlag;
 	/* the two economy settings are career laws; set them before the run seeds
