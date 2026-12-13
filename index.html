@@ -137,7 +137,7 @@
 			<output id="ffTankCapLabel">×1</output>
 		</label>
 		<label class="ctl" title="free-fly only · give every in-play world an atmosphere, not only the fuel gas worlds: a thin skin that brakes a dive and never fills the tank. Live, and kept when you leave the profile"><input id="ffAllAtmos" type="checkbox" checked> all atmospheres</label>
-		<label class="ctl" title="free-fly only · use procedural LOD gravity over an unbounded plane. Interactable planets are still limited to the opening neighborhood; moving chunk residency is the next step. FFT and precalculated grids are disabled"><input id="ffEndless" type="checkbox"> endless map</label>
+		<label class="ctl" title="free-fly only · an unbounded seed-derived chunk plane with converged LOD gravity, a sliding interactable roster and compact run saves. Endless careers/economy are still open. FFT and precalculated grids are disabled"><input id="ffEndless" type="checkbox"> endless map</label>
 		<label class="ctl" title="free-fly only · fly the classic pre-calculated gravity grid instead of the direct sum: the same field, sampled bilinearly from a built snapshot. The practice is the interactive proof of its speed; the torus has no grid anywhere and the box is dim there"><input id="ffPrecalc" type="checkbox"> precalc grid</label>
 		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
 			<div class="actions freeflyActions">
@@ -790,6 +790,7 @@
 <script src="vendor/lz-string.min.js"></script>
 <script src="career_replay.js"></script>
 <script src="career_actions.js"></script>
+<script src="endless_save.js"></script>
 <script src="photo_deck.js"></script>
 <script src="gravity_field.js"></script>
 <script src="sounds/selected/pack.js"></script>

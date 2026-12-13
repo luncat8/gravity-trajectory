@@ -104,10 +104,15 @@ function recordMatchesTopology(record) {
 	return recEndless === endlessMode && recFft === periodicMode;
 }
 
+function endlessRunRecord(record) {
+	return Boolean(record && record.kind === 'endless-run');
+}
+
 function matchesLoadKind(record, kind) {
 	if (!record || !recordMatchesTopology(record)) return false;
 	if (!kind) return true;
 	if (kind === 'start') return record.kind === 'start' || record.kind === 'field';
+	if (kind === 'run') return record.kind === 'run' || endlessRunRecord(record);
 	return record.kind === kind;
 }
 
@@ -121,7 +126,8 @@ function mapNotice(text) {
  * fields in `map_fields.js`: `random` (the empty value) keeps the buttons' old
  * behaviour, and a picked record is what a load button uses. */
 function mapPickOption(record, value, prefix) {
-	const suffix = record.kind === 'run' ? ' · run'
+	const suffix = endlessRunRecord(record) ? ' · endless run'
+		: record.kind === 'run' ? ' · run'
 		: record.kind === 'field' ? ' · field' : '';
 	const option = document.createElement('option');
 	option.value = value;
@@ -187,12 +193,15 @@ function refreshMapsUi() {
 	const starts = GravityMaps.hasKind(records, 'start') ||
 		GravityMaps.hasKind(records, 'field') ||
 		GravityMaps.hasKind(fields, 'field');
-	const runs = GravityMaps.hasKind(records, 'run');
+	const runs = GravityMaps.hasKind(records, 'run') ||
+		records.some(endlessRunRecord);
 	if (mapLoadBtn) mapLoadBtn.disabled = !starts;
 	if (mapLoadRunBtn) mapLoadRunBtn.disabled = !runs;
 	if (mapSaveBtn) mapSaveBtn.title = 'append this career opening to saved_maps.js and download it';
 	if (mapSaveRunBtn) {
-		mapSaveRunBtn.title = 'append an exact snapshot of this run to saved_maps.js and download it';
+		mapSaveRunBtn.title = endlessMode
+			? 'append a compact endless run (seed, ship and planet deltas) to saved_maps.js and download it'
+			: 'append an exact snapshot of this run to saved_maps.js and download it';
 	}
 	refreshMapPick();
 }
@@ -286,7 +295,9 @@ function mapAppend(record) {
 	for (let i = 0; i < records.length; i++) {
 		if (records[i].kind !== record.kind) continue;
 		if ((record.kind === 'start' || record.kind === 'field') && mapSameStart(records[i], record)) return i;
-		if (record.kind === 'run' && records[i].name === record.name && sameRecordField(records[i], record)) return i;
+		if ((record.kind === 'run' || endlessRunRecord(record)) &&
+			records[i].kind === record.kind && records[i].name === record.name &&
+			sameRecordField(records[i], record)) return i;
 	}
 	records.push(record);
 	return records.length - 1;
@@ -323,7 +334,24 @@ function careerAtRest() {
 	return '';
 }
 
+/* An endless practice has no bounded opening to prove, so it saves the compact
+ * seed + ship + deltas record instead of a snapshot of the loaded world. */
+function saveEndlessRunState() {
+	if (!game.on || !endlessMode || !game.freeFly) {
+		mapNotice('an endless practice run is needed to save its state');
+		return null;
+	}
+	const record = endlessRunRecord();
+	if (!record) {
+		mapNotice('cannot capture this endless run');
+		return null;
+	}
+	const index = mapAppend(record);
+	return mapSaved(record, index);
+}
+
 function saveRunState() {
+	if (endlessMode) return saveEndlessRunState();
 	if (!mapsReady('save its state', true)) return null;
 	const why = careerAtRest();
 	if (why) {
@@ -551,6 +579,7 @@ function loadFairSaveRecord(id) {
 }
 
 function startMapRecord(record) {
+	if (endlessRunRecord(record)) return startEndlessRunRecord(record);
 	const rule = record && (record.rule || (record.kind === 'field' ? RULE_CAREER : ''));
 	if (!record || !RULES[rule]) {
 		mapNotice('no saved map to load');

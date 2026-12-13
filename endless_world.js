@@ -37,14 +37,23 @@
 		return mix32(low ^ Math.imul(high, 0x9e3779b1));
 	}
 
-	function hash(seed, rootX, rootY, level, x, y, salt, index) {
+	function hashFolded(seed, foldX, foldY, level, x, y, salt, index) {
 		let value = mix32(seed >>> 0 ^ salt);
-		value = mix32(value ^ foldInteger(rootX));
-		value = mix32(value ^ Math.imul(foldInteger(rootY), 0x85ebca6b));
+		value = mix32(value ^ foldX);
+		value = mix32(value ^ Math.imul(foldY, 0x85ebca6b));
 		value = mix32(value ^ Math.imul(level + 1, 0xc2b2ae35));
 		value = mix32(value ^ Math.imul(foldInteger(x), 0x27d4eb2f));
 		value = mix32(value ^ Math.imul(foldInteger(y), 0x165667b1));
 		return mix32(value ^ Math.imul(index + 1, 0x9e3779b1));
+	}
+
+	function hash(seed, rootX, rootY, level, x, y, salt, index) {
+		return hashFolded(seed, foldInteger(rootX), foldInteger(rootY),
+			level, x, y, salt, index);
+	}
+
+	function unitFolded(seed, foldX, foldY, level, x, y, salt, index) {
+		return hashFolded(seed, foldX, foldY, level, x, y, salt, index) / 4294967296;
 	}
 
 	function unit(seed, rootX, rootY, level, x, y, salt, index) {
@@ -59,14 +68,24 @@
 
 	function nominalRootMass(seed, rootX, rootY) {
 		checkRoot(rootX, rootY);
-		return MIN_ROOT_MASS + ROOT_MASS_SPAN * unit(seed, rootX, rootY, 0, 0, 0, SALT_ROOT_MASS, 0);
+		return nominalRootMassFolded(seed, foldInteger(rootX), foldInteger(rootY));
+	}
+
+	function nominalRootMassFolded(seed, foldX, foldY) {
+		return MIN_ROOT_MASS + ROOT_MASS_SPAN *
+			unitFolded(seed, foldX, foldY, 0, 0, 0, SALT_ROOT_MASS, 0);
 	}
 
 	function splitMasses(seed, rootX, rootY, level, x, y, total, count) {
+		return splitMassesFolded(seed, foldInteger(rootX), foldInteger(rootY),
+			level, x, y, total, count);
+	}
+
+	function splitMassesFolded(seed, foldX, foldY, level, x, y, total, count) {
 		const weights = new Float64Array(count);
 		let weightTotal = 0;
 		for (let i = 0; i < count; i++) {
-			weights[i] = 0.5 + unit(seed, rootX, rootY, level, x, y, SALT_SPLIT, i);
+			weights[i] = 0.5 + unitFolded(seed, foldX, foldY, level, x, y, SALT_SPLIT, i);
 			weightTotal += weights[i];
 		}
 		const masses = new Float64Array(count);
@@ -97,15 +116,20 @@
 	}
 
 	function leafPlanets(seed, rootX, rootY, x, y, budget, capture) {
-		const count = 1 + hash(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_COUNT, 0) % 4;
-		const masses = splitMasses(seed, rootX, rootY, MAX_LEVEL, x, y, budget, count);
+		return leafPlanetsFolded(seed, foldInteger(rootX), foldInteger(rootY),
+			rootX, rootY, x, y, budget, capture);
+	}
+
+	function leafPlanetsFolded(seed, foldX, foldY, rootX, rootY, x, y, budget, capture) {
+		const count = 1 + hashFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_COUNT, 0) % 4;
+		const masses = splitMassesFolded(seed, foldX, foldY, MAX_LEVEL, x, y, budget, count);
 		const planets = capture ? [] : null;
 		let mass = 0;
 		let momentX = 0;
 		let momentY = 0;
 		for (let i = 0; i < count; i++) {
-			const localX = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
-			const localY = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
+			const localX = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
+			const localY = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
 			const planetMass = masses[i];
 			if (planets) planets.push({
 				id: String(seed >>> 0) + ':' + rootX + ',' + rootY + ':' + x + ',' + y + ':' + i,
@@ -197,7 +221,14 @@
 	const ROOT_NODE_COUNT = 341;
 	const ROOT_CHUNK_COUNT = CHUNKS_PER_ROOT * CHUNKS_PER_ROOT;
 	const ROOT_PLANET_SLOTS = ROOT_CHUNK_COUNT * 4;
-	const FIELD_ROOT_CACHE_MAX = 512;
+	/* A converged field query visits deterministic Chebyshev shells out to a
+	 * radius set by the tail rule (up to ~3500 roots on the shipped fixtures).
+	 * The compact typed roots are pure functions of seed/address, so a cache
+	 * large enough for a whole convergence neighborhood keeps repeated live
+	 * and trace queries from regenerating the same immutable roots. It is a
+	 * bounded active-source cache, not a world-sized array: its size does not
+	 * grow with travel distance or the number of visited chunks. */
+	const FIELD_ROOT_CACHE_MAX = 3600;
 	const fieldRootCache = new Map();
 
 	function fieldRoot(seed, rootX, rootY) {
@@ -208,6 +239,8 @@
 			fieldRootCache.set(key, data);
 			return data;
 		}
+		const foldX = foldInteger(rootX);
+		const foldY = foldInteger(rootY);
 		const budgets = new Float64Array(ROOT_NODE_COUNT);
 		const masses = new Float64Array(ROOT_NODE_COUNT);
 		const centerX = new Float64Array(ROOT_NODE_COUNT);
@@ -216,14 +249,14 @@
 		const planetMasses = new Float64Array(ROOT_PLANET_SLOTS);
 		const planetXs = new Float64Array(ROOT_PLANET_SLOTS);
 		const planetYs = new Float64Array(ROOT_PLANET_SLOTS);
-		budgets[0] = nominalRootMass(seed, rootX, rootY);
+		budgets[0] = nominalRootMassFolded(seed, foldX, foldY);
 		for (let level = 0; level < MAX_LEVEL; level++) {
 			const width = 1 << level;
 			const childWidth = width << 1;
 			for (let y = 0; y < width; y++) {
 				for (let x = 0; x < width; x++) {
 					const parent = NODE_OFFSETS[level] + y * width + x;
-					const childMasses = splitMasses(seed, rootX, rootY, level, x, y, budgets[parent], 4);
+					const childMasses = splitMassesFolded(seed, foldX, foldY, level, x, y, budgets[parent], 4);
 					for (let i = 0; i < 4; i++) {
 						const childX = x * 2 + (i & 1);
 						const childY = y * 2 + (i >> 1);
@@ -237,8 +270,8 @@
 			for (let x = 0; x < CHUNKS_PER_ROOT; x++) {
 				const leaf = y * CHUNKS_PER_ROOT + x;
 				const nodeIndex = leafOffset + leaf;
-				const count = 1 + hash(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_COUNT, 0) % 4;
-				const massesForPlanets = splitMasses(seed, rootX, rootY, MAX_LEVEL,
+				const count = 1 + hashFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_COUNT, 0) % 4;
+				const massesForPlanets = splitMassesFolded(seed, foldX, foldY, MAX_LEVEL,
 					x, y, budgets[nodeIndex], count);
 				let mass = 0;
 				let momentX = 0;
@@ -246,8 +279,8 @@
 				planetCounts[leaf] = count;
 				for (let i = 0; i < count; i++) {
 					const slot = leaf * 4 + i;
-					const localX = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
-					const localY = CHUNK_SIZE * unit(seed, rootX, rootY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
+					const localX = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
+					const localY = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
 					const planetMass = massesForPlanets[i];
 					const planetX = x * CHUNK_SIZE + localX;
 					const planetY = y * CHUNK_SIZE + localY;
@@ -669,17 +702,27 @@
 	function addSourceRoot(query) {
 		const dx = query.sourceRootX - query.queryRootX;
 		const dy = query.sourceRootY - query.queryRootY;
-		const sourceFields = rootFieldLevels(query.seed, query.sourceRootX, query.sourceRootY,
-			query.queryRootX, query.queryRootY, query.queryLocalX, query.queryLocalY,
-			query.options);
 		const distance = Math.hypot(dx + 0.5 - query.queryLocalX / ROOT_SIZE,
 			dy + 0.5 - query.queryLocalY / ROOT_SIZE);
 		const lod = Math.max(0, Math.min(MAX_LEVEL, MAX_LEVEL - Math.log2(Math.max(1, distance))));
 		const lower = Math.floor(lod);
 		const fraction = lod - lower;
 		const upper = Math.min(MAX_LEVEL, lower + 1);
-		const x = sourceFields[lower].x * (1 - fraction) + sourceFields[upper].x * fraction;
-		const y = sourceFields[lower].y * (1 - fraction) + sourceFields[upper].y * fraction;
+		/* The resumable query uses the same compact typed-root LOD evaluator as
+		 * the live field. Per-root reference-sheet compensation keeps each
+		 * shell contribution a density contrast; the compensation is applied
+		 * here (not as one union subtraction) so the convergence tail sees
+		 * exactly the same shell contributions as the documented oracle. */
+		rootFieldBlended(query.seed, query.sourceRootX, query.sourceRootY,
+			query.queryRootX, query.queryRootY, query.queryLocalX, query.queryLocalY,
+			lower, upper, fraction, query.options, query.sourceField);
+		const x0 = dx * ROOT_SIZE - query.queryLocalX;
+		const y0 = dy * ROOT_SIZE - query.queryLocalY;
+		const background = sheetField(x0, y0, x0 + ROOT_SIZE, y0 + ROOT_SIZE,
+			query.options.softening);
+		const scale = query.options.gravityScale;
+		const x = query.sourceField.x - scale * background.x;
+		const y = query.sourceField.y - scale * background.y;
 		query.fieldX += x;
 		query.fieldY += y;
 		query.shellX += x;
@@ -736,8 +779,10 @@
 			options: {
 				gravityScale: Number.isFinite(settings.gravityScale) ? settings.gravityScale : 1,
 				softening: Number.isFinite(settings.softening) && settings.softening > 0
-					? settings.softening : GRAVITY_SOFTENING
+					? settings.softening : GRAVITY_SOFTENING,
+				noSheet: true
 			},
+			sourceField: { x: 0, y: 0 },
 			tolerance: tolerance,
 			radius: 0,
 			row: 0,
@@ -777,6 +822,85 @@
 		return query;
 	}
 
+	/* 0.8.25 mutable per-planet deltas. Chunk content is immutable and is
+	 * regenerated from the seed; anything a run can change is keyed by the
+	 * stable planet id so it survives an unload/reload and can be saved as a
+	 * compact list instead of a snapshot of the infinite world. */
+	const DELTA_TYPES = {
+		visited: 'boolean', revealed: 'boolean', developed: 'boolean',
+		owner: 'string', stock: 'number', price: 'number', harvested: 'number'
+	};
+	const PLANET_ID = /^(\d+):(-?\d+),(-?\d+):(\d+),(\d+):(\d+)$/;
+	const planetDeltas = new Map();
+
+	function validDeltaValue(key, value) {
+		if (!Object.hasOwn(DELTA_TYPES, key)) return false;
+		const type = DELTA_TYPES[key];
+		if (type === 'boolean') return typeof value === 'boolean';
+		if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
+		return typeof value === 'string' && value.length <= 32 && /^[A-Za-z0-9_:.-]*$/.test(value);
+	}
+
+	function validDelta(id, patch) {
+		if (typeof id !== 'string' || !PLANET_ID.test(id) || !patch ||
+			typeof patch !== 'object' || Array.isArray(patch)) return false;
+		for (const key of Object.keys(patch)) {
+			if (!validDeltaValue(key, patch[key])) return false;
+		}
+		return true;
+	}
+
+	function validDeltaRows(rows) {
+		if (!Array.isArray(rows)) return false;
+		const seen = new Set();
+		for (let i = 0; i < rows.length; i++) {
+			const row = rows[i];
+			if (!Array.isArray(row) || row.length !== 2 || !validDelta(row[0], row[1]) ||
+				seen.has(row[0])) return false;
+			seen.add(row[0]);
+		}
+		return true;
+	}
+
+	function planetDelta(id) {
+		return planetDeltas.get(id) || null;
+	}
+
+	function setPlanetDelta(id, patch) {
+		if (!validDelta(id, patch)) throw new RangeError('EndlessWorld: invalid planet delta');
+		if (Object.keys(patch).length === 0) planetDeltas.delete(id);
+		else planetDeltas.set(id, Object.assign({}, patch));
+		return planetDelta(id);
+	}
+
+	function captureDeltas() {
+		const rows = [];
+		for (const entry of planetDeltas) rows.push([entry[0], Object.assign({}, entry[1])]);
+		rows.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+		return rows;
+	}
+
+	function restoreDeltas(rows) {
+		if (!validDeltaRows(rows)) return false;
+		planetDeltas.clear();
+		for (let i = 0; i < rows.length; i++) {
+			planetDeltas.set(rows[i][0], Object.assign({}, rows[i][1]));
+		}
+		return true;
+	}
+
+	function clearDeltas() {
+		planetDeltas.clear();
+	}
+
+	/* the absolute chunk address a stable planet id belongs to */
+	function planetChunk(id) {
+		const parts = typeof id === 'string' ? PLANET_ID.exec(id) : null;
+		if (!parts) return null;
+		return [Number(parts[2]) * CHUNKS_PER_ROOT + Number(parts[4]),
+			Number(parts[3]) * CHUNKS_PER_ROOT + Number(parts[5])];
+	}
+
 	const EndlessWorld = {
 		CHUNK_SIZE: CHUNK_SIZE,
 		CHUNKS_PER_ROOT: CHUNKS_PER_ROOT,
@@ -785,6 +909,7 @@
 		REFERENCE_DENSITY: REFERENCE_DENSITY,
 		MASS_TO_STRENGTH: MASS_TO_STRENGTH,
 		DEFAULT_TAIL_TOLERANCE: DEFAULT_TAIL_TOLERANCE,
+		FIELD_ROOT_CACHE_MAX: FIELD_ROOT_CACHE_MAX,
 		rootAddress: rootAddress,
 		rootMass: function (seed, rootX, rootY) { return root(seed, rootX, rootY).mass; },
 		root: root,
@@ -806,7 +931,14 @@
 		rootFieldBlended: rootFieldBlended,
 		directRootField: rootField,
 		createFieldQuery: createFieldQuery,
-		clearRootCache: clearRootCache
+		clearRootCache: clearRootCache,
+		planetDelta: planetDelta,
+		setPlanetDelta: setPlanetDelta,
+		validDeltaRows: validDeltaRows,
+		captureDeltas: captureDeltas,
+		restoreDeltas: restoreDeltas,
+		clearDeltas: clearDeltas,
+		planetChunk: planetChunk
 	};
 	if (typeof module !== 'undefined' && module.exports) module.exports = EndlessWorld;
 	else scope.EndlessWorld = EndlessWorld;

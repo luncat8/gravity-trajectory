@@ -197,11 +197,26 @@ function loadLink(hash = location.hash) {
 			refreshGameUi();
 			return false;
 		}
-			syncSeedUrl(true);
-			refreshPresetUi();
-			return true;
+		syncSeedUrl(true);
+		refreshPresetUi();
+		return true;
+	}
+	const endlessText = params.get('esave');
+	if (endlessText !== null) {
+		const record = EndlessSave.decode(endlessText);
+		loadingUrl = true;
+		const ok = Boolean(record && startEndlessRunRecord(record));
+		loadingUrl = false;
+		if (!ok) {
+			linkNote = 'invalid endless run save';
+			refreshGameUi();
+			return false;
 		}
-		const link = GravityGame.decodeLink(hash);
+		syncSeedUrl(true);
+		refreshPresetUi();
+		return true;
+	}
+	const link = GravityGame.decodeLink(hash);
 		if (!link) {
 			linkNote = game.on ? 'invalid game link' : 'invalid link · back to lab';
 			refreshGameUi();
@@ -653,6 +668,12 @@ function loadReplayText() {
 		const movie = CareerReplay.decode(text.slice(CareerReplay.PREFIX.length));
 		loadingUrl = true;
 		ok = Boolean(movie && startCareerReplay(movie, true));
+		loadingUrl = false;
+		if (ok) syncSeedUrl();
+	} else if (text.startsWith(EndlessSave.PREFIX)) {
+		const record = EndlessSave.decode(text);
+		loadingUrl = true;
+		ok = Boolean(record && startEndlessRunRecord(record));
 		loadingUrl = false;
 		if (ok) syncSeedUrl();
 	} else {

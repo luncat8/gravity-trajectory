@@ -611,9 +611,70 @@ function resetEndlessResidency() {
 	endlessPlanetIds = [];
 	endlessCenterChunkX = 0;
 	endlessCenterChunkY = 0;
+	if (typeof EndlessWorld !== 'undefined') EndlessWorld.clearDeltas();
 }
 
-function applyEndlessWorld(centerChunkX, centerChunkY) {
+/* The delta store is the one source of truth for mutable per-planet state.
+ * A slide captures the index-keyed flags before the roster changes; the new
+ * roster re-applies them by stable id, so a planet that left the window and
+ * came back keeps its visits, reveals and economy deltas. */
+function endlessLiveSims() {
+	const sims = [cargoSim, helperProbe];
+	if (typeof fogViewSim !== 'undefined') sims.push(fogViewSim);
+	if (typeof bot !== 'undefined' && bot.rivals) {
+		for (let i = 0; i < bot.count; i++) sims.push(bot.rivals[i].sim);
+	}
+	return sims;
+}
+
+function captureEndlessDeltas(ids) {
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	if (!EW || !EW.setPlanetDelta) return;
+	const career = game.career;
+	const sims = endlessLiveSims();
+	for (let i = 0; i < ids.length; i++) {
+		const id = ids[i];
+		const old = EW.planetDelta(id) || {};
+		const patch = {};
+		for (const key of Object.keys(old)) {
+			if (key !== 'visited' && key !== 'revealed') patch[key] = old[key];
+		}
+		for (let s = 0; s < sims.length; s++) {
+			if (sims[s] && sims[s].visited && sims[s].visited[i]) patch.visited = true;
+		}
+		if (career && career.revealed && career.revealed[i]) patch.revealed = true;
+		EW.setPlanetDelta(id, patch);
+	}
+}
+
+function applyEndlessDeltas() {
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	if (!EW || !EW.planetDelta) return;
+	const sims = endlessLiveSims();
+	const career = game.career;
+	for (let s = 0; s < sims.length; s++) {
+		if (sims[s] && sims[s].visited) sims[s].visited.fill(0);
+	}
+	if (career && career.revealed) career.revealed.fill(0);
+	for (let i = 0; i < endlessPlanetIds.length; i++) {
+		const delta = EW.planetDelta(endlessPlanetIds[i]);
+		if (!delta) continue;
+		if (delta.visited) {
+			for (let s = 0; s < sims.length; s++) {
+				const sim = sims[s];
+				if (sim && sim.visited && i < sim.visited.length) {
+					sim.visited[i] = 1;
+					sim.visitedCount++;
+				}
+			}
+		}
+		if (delta.revealed && career && career.revealed && i < career.revealed.length) {
+			career.revealed[i] = 1;
+		}
+	}
+}
+
+function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	if (!endlessMode) return;
 	const seed = (tradeSim.seed >>> 0);
 	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
@@ -628,10 +689,18 @@ function applyEndlessWorld(centerChunkX, centerChunkY) {
 		cy = Math.floor(cargoSim.cargo.y / EW.CHUNK_SIZE);
 	}
 	/* pin the home chunk: career.hq (and the pad fitted on it) must survive
-	 * however far the ship flies — practiceHomeReturn lands on it by index */
+	 * however far the ship flies — practiceHomeReturn lands on it by index.
+	 * A restore passes the saved stable id: the fresh run's hq index is not
+	 * the saved home yet, and the pinned chunk decides the roster order. */
 	const extras = [];
 	const career = game.career;
-	if (EW && career && Number.isInteger(career.hq) && career.hq >= 0 &&
+	const pinnedId = typeof homeId === 'string' ? homeId
+		: (career && Number.isInteger(career.hq) && career.hq >= 0
+			? endlessPlanetIds[career.hq] : null);
+	const pinnedChunk = EW && pinnedId ? EW.planetChunk(pinnedId) : null;
+	if (pinnedChunk) {
+		extras.push(pinnedChunk);
+	} else if (EW && career && Number.isInteger(career.hq) && career.hq >= 0 &&
 			career.hq < tradeSim.planetCount &&
 			career.hq < tradeSim.planetX.length &&
 			Number.isFinite(tradeSim.planetX[career.hq])) {
@@ -732,6 +801,7 @@ function applyEndlessWorld(centerChunkX, centerChunkY) {
  * to -1 (the safe "none" every reader already handles) — except the home,
  * whose chunk is pinned into the window by applyEndlessWorld. */
 function remapEndlessIdentities(oldIds) {
+	captureEndlessDeltas(oldIds);
 	const newIdx = new Map();
 	for (let i = 0; i < endlessPlanetIds.length; i++) {
 		newIdx.set(endlessPlanetIds[i], i);
@@ -748,18 +818,6 @@ function remapEndlessIdentities(oldIds) {
 		sim.startPlanet = to(sim.startPlanet);
 		sim.origin = to(sim.origin);
 		sim.endBody = to(sim.endBody);
-		const visited = sim.visited;
-		if (visited) {
-			const next = new Uint8Array(visited.length);
-			let count = 0;
-			for (let i = 0; i < visited.length && i < oldIds.length; i++) {
-				if (!visited[i]) continue;
-				const j = newIdx.get(oldIds[i]);
-				if (j !== undefined && j < next.length) { next[j] = 1; count++; }
-			}
-			visited.set(next);
-			sim.visitedCount = count;
-		}
 		/* a trace's buffers are keyed by the old window: drop it and let the
 		 * frame loop retrace against the new roster (its start state — the
 		 * ship — never moved) */
@@ -797,15 +855,6 @@ function remapEndlessIdentities(oldIds) {
 		seenCareer.add(career);
 		career.hq = to(career.hq);
 		career.at = to(career.at);
-		if (career.revealed) {
-			const revealed = new Uint8Array(career.revealed.length);
-			for (let i = 0; i < career.revealed.length && i < oldIds.length; i++) {
-				if (!career.revealed[i]) continue;
-				const j = newIdx.get(oldIds[i]);
-				if (j !== undefined && j < revealed.length) revealed[j] = 1;
-			}
-			career.revealed.set(revealed);
-		}
 		/* the pad structures ride their planets: shuffle in place so every
 		 * shared reference sees the same objects, reusing the pads of worlds
 		 * that left as the defaults worlds that arrived never had */
@@ -846,6 +895,8 @@ function remapEndlessIdentities(oldIds) {
 			if (next >= 0) shot.origin = next;
 		}
 	}
+	/* the new roster re-reads the mutable flags by stable planet id */
+	applyEndlessDeltas();
 	/* derived views rebuild from the remapped state */
 	if (typeof cancelHelperForChange === 'function') cancelHelperForChange('endless slide');
 	if (typeof syncFogView === 'function') syncFogView(true);
@@ -864,6 +915,132 @@ function slideEndlessWorldIfMoved() {
 	const oldIds = endlessPlanetIds.slice();
 	applyEndlessWorld(cx, cy);
 	remapEndlessIdentities(oldIds);
+}
+
+/* 0.8.25 compact endless save: the world is regenerated from the seed, so a
+ * run record carries only the absolute ship state, the active chunk center,
+ * the practice knobs and the mutable per-planet deltas. No planet arrays,
+ * market snapshot or chunk list. */
+function endlessRunRecord() {
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	const Save = (typeof EndlessSave !== 'undefined') ? EndlessSave : null;
+	if (!EW || !Save || !endlessMode || !game.freeFly || !cargoSim.endless) return null;
+	/* the saved window is the ship's own chunk, never a stale center */
+	slideEndlessWorldIfMoved();
+	captureEndlessDeltas(endlessPlanetIds);
+	const ship = cargoSim.cargo;
+	const career = game.career;
+	return Save.create({
+		seed: tradeSim.seed >>> 0,
+		rule: game.rule,
+		rate: scene.trade.speed,
+		universe: tradeSim.planetCount,
+		center: [endlessCenterChunkX, endlessCenterChunkY],
+		home: career && Number.isInteger(career.hq) && career.hq >= 0
+			? endlessPlanetIds[career.hq] || null : null,
+		landed: Number.isInteger(cargoSim.landedBody) && cargoSim.landedBody >= 0
+			? endlessPlanetIds[cargoSim.landedBody] || null : null,
+		ship: {
+			x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy,
+			status: cargoSim.status, speed: cargoSim.speed,
+			flightTime: cargoSim.flightTime, flightLength: cargoSim.flightLength,
+			liveSteps: cargoSim.liveSteps,
+			flying: Boolean(career && career.flying)
+		},
+		clock: { steps: game.clockSteps, tradeT: tradeSim.t },
+		fuel: career && career.ship ? career.ship.fuelKg : 0,
+		knobs: {
+			far: practiceAtmosRadius, fad: practiceAtmosDensity,
+			fgw: practiceGasWorlds, faa: practiceAllAtmos,
+			fim: practiceImpPower, ftc: practiceTankCap
+		},
+		deltas: EW.captureDeltas()
+	});
+}
+
+/* Restore an endless run into a fresh page: restart the practice on the saved
+ * seed and topology, regenerate the saved chunk window, then re-point every
+ * index identity through its stable planet id. */
+function startEndlessRunRecord(record) {
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	const Save = (typeof EndlessSave !== 'undefined') ? EndlessSave : null;
+	if (!EW || !Save || !Save.valid(record)) {
+		mapNotice('invalid endless run save');
+		return false;
+	}
+	loadingUrl = true;
+	let ok = false;
+	try {
+		clearMapField();
+		game.freeFly = true;
+		setTopologyMode('endless', false);
+		game.planetUniverse = 0;
+		game.playerCount = 1;
+		game.startMode = GravityGame.START_PLANET;
+		game.chars = null;
+		scene.setSpeed(record.rate);
+		const k = record.knobs;
+		setPracticePanel(k.far, k.fad, k.fgw, practiceStars, false,
+			k.faa, k.fim, k.ftc, false);
+		startGame(record.seed, true, record.rule, 'off', PLAYER_USER, null);
+		if (!endlessMode || !game.freeFly || !cargoSim.endless) return false;
+		if (!EW.restoreDeltas(record.deltas)) return false;
+		const ship = record.ship;
+		cargoSim.cargo.x = ship.x;
+		cargoSim.cargo.y = ship.y;
+		cargoSim.cargo.vx = ship.vx;
+		cargoSim.cargo.vy = ship.vy;
+		cargoSim.status = ship.status;
+		cargoSim.speed = ship.speed;
+		cargoSim.flightTime = ship.flightTime;
+		cargoSim.flightLength = ship.flightLength;
+		cargoSim.liveSteps = ship.liveSteps;
+		applyEndlessWorld(record.center[0], record.center[1], record.home);
+		applyEndlessDeltas();
+		const home = record.home ? endlessPlanetIds.indexOf(record.home) : -1;
+		const landed = record.landed ? endlessPlanetIds.indexOf(record.landed) : -1;
+		if (record.home && home < 0) return false;
+		if (record.landed && landed < 0) return false;
+		const career = game.career;
+		career.hq = home;
+		career.at = landed;
+		career.flying = ship.flying;
+		career.stranded = false;
+		career.plannedLanding = -1;
+		game.galaxy.mapSeats = home >= 0 ? [home] : [];
+		cargoSim.landedBody = landed;
+		cargoSim.origin = -1;
+		cargoSim.endBody = -1;
+		cargoSim.routeActive = false;
+		cargoSim.predCount = 0;
+		cargoSim.trailCount = 0;
+		cargoSim.endlessFar.valid = false;
+		career.ship.fuelKg = record.fuel;
+		game.clockSteps = record.clock.steps;
+		tradeSim.t = record.clock.tradeT;
+		cargoSim.fieldT = tradeSim.t;
+		cargoSim.fieldRate = record.rate;
+		cancelAim();
+		hoverBody = -1;
+		hoverPlanet = -1;
+		refreshHoverLabel();
+		setSelected(-1);
+		helperAttachWorld();
+		helperUpdateUi();
+		applyExperiment();
+		applyTradeView();
+		refreshMapsUi();
+		syncSeedUrl(true);
+		refreshPresetUi();
+		refreshGameUi();
+		mapNotice('loaded ' + record.name);
+		dirty = true;
+		hudAt = -Infinity;
+		ok = true;
+	} finally {
+		loadingUrl = false;
+	}
+	return ok;
 }
 
 function attachWorld() {

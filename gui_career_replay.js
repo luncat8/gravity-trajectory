@@ -110,7 +110,10 @@ function careerRecordingMark() {
 }
 
 function careerRecordingCapture(force) {
-	if (!careerRecording.record || !careerRule() || replay.on || careerRecording.loading) return;
+	/* an endless run saves through its own compact record, not the bounded
+	 * per-frame world snapshot (the roster slides and is regenerated) */
+	if (endlessMode || !careerRecording.record || !careerRule() || replay.on ||
+		careerRecording.loading) return;
 	const elapsed = game.clockSteps - careerRecording.step;
 	const wall = performance.now();
 	if (!force && !careerRecording.dirty && careerRecording.revision === bot.traceRevision &&
@@ -127,7 +130,33 @@ function careerRecordingCapture(force) {
 	careerRecording.step = game.clockSteps;
 }
 
+/* The endless full save: a short link when it fits, otherwise the same
+ * paste-into-open-replay text the large bounded recordings use. */
+function copyEndlessSave() {
+	const record = endlessRunRecord();
+	if (!record) {
+		careerNotice('cannot copy this endless run');
+		return;
+	}
+	const encoded = EndlessSave.encode(record);
+	if (!encoded) {
+		careerNotice('cannot encode this endless run');
+		return;
+	}
+	const url = location.href.split('#')[0] + '#game=1&seed=' + record.seed +
+		'&endless=1&esave=' + encoded;
+	const text = url.length <= CAREER_LINK_LIMIT ? url : EndlessSave.PREFIX + encoded;
+	if (text !== url) {
+		careerNotice('long endless save copied as text · paste it into open replay');
+	}
+	copyUrlText(text, careerSaveCopyBtn, 'copy full save');
+}
+
 function copyCareerReplay() {
+	if (endlessMode) {
+		copyEndlessSave();
+		return;
+	}
 	const record = replay.on && replay.career ? careerRecording.movie : careerRecording.record;
 	if (!record) return;
 	if (!replay.on) careerRecordingCapture(true);
@@ -252,6 +281,12 @@ function careerActionsPayload() {
 
 function copyCareerActions() {
 	if (!recordsCareerHistory() || careerActionReplay.active) return;
+	/* a compact input replay re-flies a fixed bounded roster; an endless run
+	 * slides its chunks, so it saves through the compact full save instead */
+	if (endlessMode) {
+		careerNotice('an endless run uses copy full save · its chunk roster is not a fixed opening');
+		return;
+	}
 	if (careerWaitBusy()) { careerNotice('wait for the current fast-forward to finish before copying'); return; }
 	if (careerRecording.restored) {
 		careerNotice('the opening history is unavailable for a restored run · use full save');
@@ -296,7 +331,7 @@ function validActionSeats(data) {
 }
 
 function validCareerActions(data) {
-	if (!data || !CareerActions.DECODE_FORMATS.includes(data.v) ||
+	if (!data || data.endless === true || !CareerActions.DECODE_FORMATS.includes(data.v) ||
 		!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff ||
 		!Number.isSafeInteger(data.steps) || data.steps < 0 ||
 		!Number.isFinite(data.rate) || data.rate < 0.125 || data.rate > 12 ||

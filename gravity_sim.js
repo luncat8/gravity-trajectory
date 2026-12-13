@@ -204,15 +204,16 @@
 		 * EndlessWorld's mass-conserving hierarchy (no FFT, no precalc grid). */
 		this.endless = false;
 		this.endlessSeed = 0;
-		this.endlessFieldScratch = { x: 0, y: 0 };
-		this.endlessFieldOptions = { gravityScale: 0, softening: SOFT, noSheet: true };
+		this.endlessFieldOptions = { gravityScale: 0, softening: SOFT };
 		/* the held far-field correction (0.8.25 §4): live flight sums its
 		 * visible chunk roster directly and adds everything the roster does
-		 * not carry — the hierarchy field minus that sum — sampled on a
-		 * distance cadence so a body loop stays cheap while distant mass and
-		 * the reference sheet still act on every state. Refreshed exactly at
-		 * the state it is applied to when the cadence fires (or when a roster
-		 * rebuild invalidates it), so a slide never injects a force jump. */
+		 * not carry — the converged hierarchy field minus that sum — sampled
+		 * on a distance cadence so a body loop stays cheap while distant mass
+		 * and the reference sheet still act on every state. Refreshed exactly
+		 * at the state it is applied to when the cadence fires (or when a
+		 * roster rebuild invalidates it), so a slide never injects a force
+		 * jump; the convergence query itself is never sampled before it is
+		 * done. */
 		this.endlessFar = { valid: false, x: 0, y: 0, ax: 0, ay: 0 };
 		this._farOut = { ax: 0, ay: 0 };
 
@@ -671,6 +672,12 @@
 			if (this.periodic) this.setPeriodic(false);
 			if (this.precalc) this.setPrecalc(false);
 		}
+		/* the compact root cache is keyed by seed; release it when a run's
+		 * topology or seed changes so a bounded career does not retain an
+		 * endless convergence neighborhood (0.8.25 §4). */
+		if ((!next && this.endless) || (next && this.endlessSeed !== nextSeed)) {
+			if (EndlessWorld && EndlessWorld.clearRootCache) EndlessWorld.clearRootCache();
+		}
 		this.endless = next;
 		this.endlessSeed = nextSeed;
 		this.padX = (next || this.periodic) ? 0 : this.worldW * AREA_PAD;
@@ -1005,67 +1012,77 @@
 	/* ── field sampling & visits ── fieldAt, scales, relocate, system marks and inside tests */
 
 	/* 0.8.25 endless: density-contrast gravity from the deterministic chunk
-	 * hierarchy. Uses the plan's per-root LOD blend and Chebyshev shell order.
-	 * The root tree is cached by EndlessWorld; this path allocates no trees.
-	 * ENDLESS_GRAVITY_SCALE lifts the normalized mass units to game-playable
-	 * acceleration (the module's reference density is intentionally sparse).
-	 * 1024 puts a mean chunk planet near a bounded map planet's strength; the
-	 * page builds the visible roster with the same constant so the body loop
-	 * that advances live flight and the hierarchy field read one law. */
+	 * hierarchy. fieldAtEndless runs EndlessWorld's resumable Chebyshev-shell
+	 * query to its tail/change convergence, using the compact typed-root LOD
+	 * evaluator and per-root reference-sheet compensation. A fixed root window
+	 * would make the field depend on a source cutoff; the convergence rule is
+	 * the boundary condition instead. ENDLESS_GRAVITY_SCALE lifts the
+	 * normalized mass units to game-playable acceleration (the module's
+	 * reference density is intentionally sparse); 1024 puts a mean chunk
+	 * planet near a bounded map planet's strength, and the page builds the
+	 * visible roster with the same constant so the live body loop and the
+	 * hierarchy field read one law. */
 	const ENDLESS_GRAVITY_SCALE = 1024;
 	GravitySim.ENDLESS_GRAVITY_SCALE = ENDLESS_GRAVITY_SCALE;
 	/* Far-correction refresh cadence in world units: how far a state may move
-	 * from the point its held correction was sampled at. The live ship walks
-	 * ~0.7 units per step, so LIVE is effectively every step — the correction
-	 * is exact where the acceleration is applied (an Euler sample). Route
-	 * traces (aim, preview, probes) buy their frame budget with the coarser
-	 * span; the held drift stays a fraction of a px/s² over a 30 s horizon
-	 * while a full trace keeps fitting its slice budget. */
-	const ENDLESS_FAR_SPAN_LIVE = 0.25;
+	 * from the point its held correction was sampled at. The converged shell
+	 * query is deliberately more expensive than the old fixed 17×17 window,
+	 * so live flight holds its correction over a short measured span instead
+	 * of re-running the query at every Euler step. At 64 units the worst
+	 * measured held drift on the deterministic fixtures is ~0.11 px/s²; route
+	 * traces use 192 units (~0.35 px/s²) and still fit their slice budget.
+	 * A refresh is exact at the state where it fires, and a roster rebuild
+	 * invalidates the correction immediately, so a slide never injects a
+	 * force jump. */
+	const ENDLESS_FAR_SPAN_LIVE = 64;
 	const ENDLESS_FAR_SPAN_TRACE = 192;
+	/* Roots evaluated per resumable query step. This is a work-deferral budget,
+	 * not a source cutoff: fieldAtEndless keeps stepping the same deterministic
+	 * shell query until its tail/change rule converges, so a smaller budget
+	 * changes only how many loop iterations it takes, never the field or the
+	 * shell radius at which convergence is declared (0.8.25 §0.4). */
+	const ENDLESS_SOURCE_BUDGET = 256;
+	const ENDLESS_QUERY_ROOT_LIMIT = 100000;
+	/* Optional test hook: set GravitySim.__fieldStats = { calls: 0, roots: 0 }
+	 * before a run to count converged field queries and evaluated roots. It
+	 * never changes the field; acceptance tests use it to prove that a source
+	 * budget changes only the step size, not the convergence cutoff. */
 	GravitySim.ENDLESS_FAR_SPAN_LIVE = ENDLESS_FAR_SPAN_LIVE;
 	GravitySim.ENDLESS_FAR_SPAN_TRACE = ENDLESS_FAR_SPAN_TRACE;
-	GravitySim.prototype.fieldAtEndless = function (x, y, out) {
+	GravitySim.ENDLESS_SOURCE_BUDGET = ENDLESS_SOURCE_BUDGET;
+	GravitySim.prototype.fieldAtEndless = function (x, y, out, rootBudget) {
 		const EW = EndlessWorld;
 		const RS = EW.ROOT_SIZE;
-		const seed = this.endlessSeed;
 		const qRootX = Math.floor(x / RS);
 		const qRootY = Math.floor(y / RS);
 		const qLocalX = x - qRootX * RS;
 		const qLocalY = y - qRootY * RS;
 		const opts = this.endlessFieldOptions;
 		opts.gravityScale = this.gravityScale * ENDLESS_GRAVITY_SCALE;
-		const sourceField = this.endlessFieldScratch;
-		let ax = 0;
-		let ay = 0;
-		const R = 8;
-		for (let dy = -R; dy <= R; dy++) {
-			for (let dx = -R; dx <= R; dx++) {
-				const srx = qRootX + dx;
-				const sry = qRootY + dy;
-				const dist = Math.hypot(dx + 0.5 - qLocalX / RS, dy + 0.5 - qLocalY / RS);
-				const lod = Math.max(0, Math.min(EW.MAX_LEVEL, EW.MAX_LEVEL - Math.log2(Math.max(1, dist))));
-				const lower = Math.floor(lod);
-				const frac = lod - lower;
-				const upper = Math.min(EW.MAX_LEVEL, lower + 1);
-				EW.rootFieldBlended(seed, srx, sry, qRootX, qRootY, qLocalX, qLocalY,
-					lower, upper, frac, opts, sourceField);
-				ax += sourceField.x;
-				ay += sourceField.y;
+		const budget = Number.isInteger(rootBudget) && rootBudget > 0
+			? rootBudget : ENDLESS_SOURCE_BUDGET;
+		const query = EW.createFieldQuery(this.endlessSeed, qRootX, qRootY,
+			qLocalX, qLocalY, {
+				gravityScale: opts.gravityScale,
+				softening: opts.softening,
+				/* the plan's tail tolerance is in the hierarchy's own field
+				 * units; the live field is multiplied by the same gravity
+				 * scale, so scale the convergence bound with it instead of
+				 * silently tightening it by 1024× and never converging */
+				tolerance: EW.DEFAULT_TAIL_TOLERANCE * opts.gravityScale
+			});
+		while (!query.done) {
+			query.step(budget);
+			if (query.rootsProcessed > ENDLESS_QUERY_ROOT_LIMIT) {
+				throw new RangeError('GravitySim: endless field query did not converge');
 			}
 		}
-		/* one reference sheet over the whole window instead of one per root:
-		 * the softened sheet integral is additive over a rect partition, so
-		 * the 289 per-root subtractions sum to exactly this union — and the
-		 * single call keeps the per-step live correction inside its frame
-		 * budget (0.8.25 §4). */
-		const bg = EW.uniformSheetField(-R * RS - qLocalX, -R * RS - qLocalY,
-			(R + 1) * RS - qLocalX, (R + 1) * RS - qLocalY,
-			opts.softening > 0 ? opts.softening : undefined);
-		ax -= opts.gravityScale * bg.x;
-		ay -= opts.gravityScale * bg.y;
-		out.ax = ax;
-		out.ay = ay;
+		out.ax = query.fieldX;
+		out.ay = query.fieldY;
+		if (GravitySim.__fieldStats) {
+			GravitySim.__fieldStats.calls++;
+			GravitySim.__fieldStats.roots += query.rootsProcessed;
+		}
 		return out;
 	};
 
