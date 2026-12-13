@@ -202,6 +202,10 @@ function frame(now) {
 	}
 	updateSoundTelemetry();
 	refreshLaunchList(false);
+	/* 0.8.25 sliding residency: a chunk seam crossing rebuilds the loaded
+	 * window around the ship and remaps every index identity through the
+	 * stable planet ids — once per seam, not per frame */
+	if (typeof slideEndlessWorldIfMoved === 'function') slideEndlessWorldIfMoved();
 	const renderStart = performance.now();
 	draw(now);
 	updateLiveHud();

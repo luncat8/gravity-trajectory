@@ -550,42 +550,100 @@ function freePlanetCount() {
 	}
 	return free;
 }
-/* Rebuild strengths from the world seed without consuming the trade random stream. */
-function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius) {
+/* Rebuild strengths from the world seed without consuming the trade random stream.
+ * `extraChunks` pins additional absolute chunk coords into the window (the
+ * sliding residency keeps a home chunk loaded however far the ship roams);
+ * they are appended after the window in sorted order, so the roster order —
+ * and therefore every planet's index within one build — stays a pure function
+ * of (seed, center, radius, extras). Planets come from the cached typed root
+ * (fastChunkPlanets) so a seam crossing rebuilds in well under a millisecond. */
+function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius, extraChunks) {
 	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
 	if (!EW) return { xs: [], ys: [], rs: [], strengths: [], masses: [], ids: [], count: 0 };
 	const xs = [], ys = [], rs = [], strengths = [], masses = [], ids = [];
+	const seen = new Set();
+	const pushChunk = (chunkX, chunkY) => {
+		const key = chunkX + ',' + chunkY;
+		if (seen.has(key)) return;
+		seen.add(key);
+		const planets = EW.fastChunkPlanets
+			? EW.fastChunkPlanets(seed, chunkX, chunkY)
+			: EW.chunk(seed, chunkX, chunkY).planets;
+		/* the chunk's absolute origin places the planet in the world; the
+		 * planet's own localX/localY are chunk-local either way */
+		const baseX = chunkX * EW.CHUNK_SIZE;
+		const baseY = chunkY * EW.CHUNK_SIZE;
+		for (let i = 0; i < planets.length; i++) {
+			const p = planets[i];
+			xs.push(baseX + p.localX);
+			ys.push(baseY + p.localY);
+			const mass = p.mass;
+			rs.push(Math.max(10, Math.min(46, 8 + Math.sqrt(mass) * 2.4)));
+			/* the same lift the LOD field uses, so a visible planet's pull
+			 * matches the field drawn/queried at its position */
+			strengths.push(mass * EW.MASS_TO_STRENGTH * GravitySim.ENDLESS_GRAVITY_SCALE);
+			masses.push(mass);
+			ids.push(p.id);
+		}
+	};
 	for (let dy = -radius; dy <= radius; dy++) {
 		for (let dx = -radius; dx <= radius; dx++) {
-			const ch = EW.chunk(seed, centerChunkX + dx, centerChunkY + dy);
-			/* planet.chunkX is the root-local leaf index (the hierarchy's own
-			 * coordinate); the record's chunkX is absolute, and only that one
-			 * places the planet in the world */
-			const baseX = ch.chunkX * EW.CHUNK_SIZE;
-			const baseY = ch.chunkY * EW.CHUNK_SIZE;
-			for (let i = 0; i < ch.planets.length; i++) {
-				const p = ch.planets[i];
-				xs.push(baseX + p.localX);
-				ys.push(baseY + p.localY);
-				const mass = p.mass;
-				rs.push(Math.max(10, Math.min(46, 8 + Math.sqrt(mass) * 2.4)));
-				/* the same lift the LOD field uses, so a visible planet's pull
-				 * matches the field drawn/queried at its position */
-				strengths.push(mass * EW.MASS_TO_STRENGTH * GravitySim.ENDLESS_GRAVITY_SCALE);
-				masses.push(mass);
-				ids.push(p.id);
-			}
+			pushChunk(centerChunkX + dx, centerChunkY + dy);
 		}
+	}
+	if (extraChunks && extraChunks.length) {
+		const extras = extraChunks.slice().sort((a, b) =>
+			(a[0] - b[0]) || (a[1] - b[1]));
+		for (let i = 0; i < extras.length; i++) pushChunk(extras[i][0], extras[i][1]);
 	}
 	return { xs: xs, ys: ys, rs: rs, strengths: strengths, masses: masses,
 		ids: ids, count: xs.length };
 }
 
-function applyEndlessWorld() {
+/* 0.8.25 sliding residency: the loaded window follows the live ship across
+ * chunk seams. The center is a pure chunk address; the roster ids live beside
+ * it so every index-keyed identity can be remapped when the window moves. */
+let endlessPlanetIds = [];
+let endlessCenterChunkX = 0;
+let endlessCenterChunkY = 0;
+
+function resetEndlessResidency() {
+	endlessPlanetIds = [];
+	endlessCenterChunkX = 0;
+	endlessCenterChunkY = 0;
+}
+
+function applyEndlessWorld(centerChunkX, centerChunkY) {
 	if (!endlessMode) return;
 	const seed = (tradeSim.seed >>> 0);
-	const b = buildEndlessPlanets(seed, 0, 0, 2);
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	let cx = Number.isInteger(centerChunkX) ? centerChunkX : 0;
+	let cy = Number.isInteger(centerChunkY) ? centerChunkY : 0;
+	/* no explicit center: follow the live ship so an attach/reload keeps the
+	 * roster around the player instead of snapping to the origin */
+	if (!Number.isInteger(centerChunkX) && EW && typeof cargoSim !== 'undefined'
+			&& cargoSim && cargoSim.cargo
+			&& Number.isFinite(cargoSim.cargo.x) && Number.isFinite(cargoSim.cargo.y)) {
+		cx = Math.floor(cargoSim.cargo.x / EW.CHUNK_SIZE);
+		cy = Math.floor(cargoSim.cargo.y / EW.CHUNK_SIZE);
+	}
+	/* pin the home chunk: career.hq (and the pad fitted on it) must survive
+	 * however far the ship flies — practiceHomeReturn lands on it by index */
+	const extras = [];
+	const career = game.career;
+	if (EW && career && Number.isInteger(career.hq) && career.hq >= 0 &&
+			career.hq < tradeSim.planetCount &&
+			career.hq < tradeSim.planetX.length &&
+			Number.isFinite(tradeSim.planetX[career.hq])) {
+		extras.push([
+			Math.floor(tradeSim.planetX[career.hq] / EW.CHUNK_SIZE),
+			Math.floor(tradeSim.planetY[career.hq] / EW.CHUNK_SIZE)]);
+	}
+	const b = buildEndlessPlanets(seed, cx, cy, 2, extras);
 	const n = Math.min(b.count, tradeSim.planetX.length, PLANETS);
+	endlessPlanetIds = b.ids.slice(0, n);
+	endlessCenterChunkX = cx;
+	endlessCenterChunkY = cy;
 	tradeSim.planetCount = n;
 	for (let i = 0; i < n; i++) {
 		tradeSim.planetX[i] = b.xs[i];
@@ -665,10 +723,159 @@ function applyEndlessWorld() {
 	resizeOverlay();
 }
 
+/* ── 0.8.25 stable index-to-ID remapping ──
+ * Every identity the page or a sim holds as a roster index is re-pointed
+ * through the stable planet id when the window slides: the id survives any
+ * unload/reload, so a landed ship, the selected body, the aim, the home and
+ * the visit flags all follow their planet instead of drifting onto whatever
+ * now occupies the old slot. An identity whose planet left the window clears
+ * to -1 (the safe "none" every reader already handles) — except the home,
+ * whose chunk is pinned into the window by applyEndlessWorld. */
+function remapEndlessIdentities(oldIds) {
+	const newIdx = new Map();
+	for (let i = 0; i < endlessPlanetIds.length; i++) {
+		newIdx.set(endlessPlanetIds[i], i);
+	}
+	const to = (index) => {
+		if (!Number.isInteger(index) || index < 0) return index;
+		if (index >= oldIds.length) return -1;
+		const next = newIdx.get(oldIds[index]);
+		return next === undefined ? -1 : next;
+	};
+	const remapSim = (sim) => {
+		if (!sim) return;
+		sim.landedBody = to(sim.landedBody);
+		sim.startPlanet = to(sim.startPlanet);
+		sim.origin = to(sim.origin);
+		sim.endBody = to(sim.endBody);
+		const visited = sim.visited;
+		if (visited) {
+			const next = new Uint8Array(visited.length);
+			let count = 0;
+			for (let i = 0; i < visited.length && i < oldIds.length; i++) {
+				if (!visited[i]) continue;
+				const j = newIdx.get(oldIds[i]);
+				if (j !== undefined && j < next.length) { next[j] = 1; count++; }
+			}
+			visited.set(next);
+			sim.visitedCount = count;
+		}
+		/* a trace's buffers are keyed by the old window: drop it and let the
+		 * frame loop retrace against the new roster (its start state — the
+		 * ship — never moved) */
+		if (sim.routeActive) sim.routeActive = false;
+		sim.predCount = 0;
+	};
+	remapSim(cargoSim);
+	remapSim(helperProbe);
+	if (typeof fogViewSim !== 'undefined') remapSim(fogViewSim);
+	if (typeof bot !== 'undefined' && bot.rivals) {
+		for (let i = 0; i < bot.count; i++) remapSim(bot.rivals[i].sim);
+	}
+	/* page-side selection & aim */
+	if (typeof aimBody !== 'undefined') {
+		const nextAim = to(aimBody);
+		if (nextAim !== aimBody) {
+			if (nextAim < 0 && typeof cancelAim === 'function') cancelAim();
+			else aimBody = nextAim;
+		}
+	}
+	if (typeof selected !== 'undefined') setSelected(to(selected));
+	if (typeof hoverPlanet !== 'undefined') {
+		hoverPlanet = to(hoverPlanet);
+		hoverBody = to(hoverBody);
+		if (typeof refreshHoverLabel === 'function') refreshHoverLabel();
+	}
+	if (typeof blockedPlanet !== 'undefined') blockedPlanet = to(blockedPlanet);
+	/* career anchors: the home chunk is pinned, so hq always maps; `at` is
+	 * the landed planet (inside the window while landed) and clears to
+	 * in-space when its world is gone */
+	const career = game.career;
+	if (career) {
+		career.hq = to(career.hq);
+		career.at = to(career.at);
+		if (career.revealed) {
+			const revealed = new Uint8Array(career.revealed.length);
+			for (let i = 0; i < career.revealed.length && i < oldIds.length; i++) {
+				if (!career.revealed[i]) continue;
+				const j = newIdx.get(oldIds[i]);
+				if (j !== undefined && j < revealed.length) revealed[j] = 1;
+			}
+			career.revealed.set(revealed);
+		}
+		/* the pad structures ride their planets: shuffle in place so every
+		 * shared reference sees the same objects, reusing the pads of worlds
+		 * that left as the defaults worlds that arrived never had */
+		const pads = career.pads;
+		if (pads && pads.length) {
+			const moved = new Array(pads.length);
+			const orphans = [];
+			for (let i = 0; i < oldIds.length && i < pads.length; i++) {
+				const j = newIdx.get(oldIds[i]);
+				if (j !== undefined && j < moved.length) moved[j] = pads[i];
+				else orphans.push(pads[i]);
+			}
+			for (let k = 0; k < pads.length; k++) {
+				moved[k] = moved[k] !== undefined ? moved[k]
+					: (orphans.length ? orphans.pop() : pads[k]);
+			}
+			for (let k = 0; k < pads.length; k++) pads[k] = moved[k];
+		}
+	}
+	const galaxy = game.galaxy;
+	if (galaxy) {
+		if (galaxy.actors) {
+			for (let a = 0; a < galaxy.actors.length; a++) {
+				galaxy.actors[a].hq = to(galaxy.actors[a].hq);
+			}
+		}
+		if (galaxy.mapSeats) {
+			for (let s = 0; s < galaxy.mapSeats.length; s++) {
+				galaxy.mapSeats[s] = to(galaxy.mapSeats[s]);
+			}
+		}
+	}
+	/* recorded launches keep their origin when the world is still loaded;
+	 * a far-past launch keeps its slot until replay persistence (0.8.25 §7) */
+	if (game.shots) {
+		for (let s = 0; s < game.shots.length; s++) {
+			const shot = game.shots[s];
+			const next = to(shot.origin);
+			if (next >= 0) shot.origin = next;
+		}
+	}
+	/* derived views rebuild from the remapped state */
+	if (typeof cancelHelperForChange === 'function') cancelHelperForChange('endless slide');
+	if (typeof syncFogView === 'function') syncFogView(true);
+	if (typeof applyTradeView === 'function') applyTradeView();
+	dirty = true;
+}
+
+/* the seam crossing: the live ship left the loaded window's center chunk */
+function slideEndlessWorldIfMoved() {
+	if (!endlessMode || !cargoSim.endless) return;
+	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+	if (!EW) return;
+	const cx = Math.floor(cargoSim.cargo.x / EW.CHUNK_SIZE);
+	const cy = Math.floor(cargoSim.cargo.y / EW.CHUNK_SIZE);
+	if (cx === endlessCenterChunkX && cy === endlessCenterChunkY) return;
+	const oldIds = endlessPlanetIds.slice();
+	applyEndlessWorld(cx, cy);
+	remapEndlessIdentities(oldIds);
+}
+
 function attachWorld() {
 	syncPeriodicSims();
 	if (endlessMode) {
-		applyEndlessWorld();
+		const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
+		const cx = (EW && Number.isFinite(cargoSim.cargo.x))
+			? Math.floor(cargoSim.cargo.x / EW.CHUNK_SIZE) : endlessCenterChunkX;
+		const cy = (EW && Number.isFinite(cargoSim.cargo.y))
+			? Math.floor(cargoSim.cargo.y / EW.CHUNK_SIZE) : endlessCenterChunkY;
+		const oldIds = endlessPlanetIds.slice();
+		const moved = oldIds.length > 0 && (cx !== endlessCenterChunkX || cy !== endlessCenterChunkY);
+		applyEndlessWorld(cx, cy);
+		if (moved) remapEndlessIdentities(oldIds);
 		cancelAim();
 		hoverBody = -1;
 		hoverPlanet = -1;

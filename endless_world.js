@@ -373,6 +373,38 @@
 			address.chunkX, address.chunkY, generated.targetNode);
 	}
 
+	/* 0.8.25 sliding residency: the roster rebuilds every time the active
+	 * window follows the ship across a chunk seam, so it reads planets from
+	 * the cached typed root (fieldRoot, LRU) instead of rebuilding the object
+	 * tree `chunk()` builds. The records are field-identical to leafPlanets':
+	 * same stable id, same mass, same chunk-local position — only the source
+	 * cache differs. Returns [] when the count slot is empty. */
+	function fastChunkPlanets(seed, chunkX, chunkY) {
+		const address = rootAddress(chunkX, chunkY);
+		const data = fieldRoot(seed, address.rootX, address.rootY);
+		const leaf = address.chunkY * CHUNKS_PER_ROOT + address.chunkX;
+		const count = data.planetCounts[leaf];
+		const planets = [];
+		const chunkBaseX = address.chunkX * CHUNK_SIZE;
+		const chunkBaseY = address.chunkY * CHUNK_SIZE;
+		for (let i = 0; i < count; i++) {
+			const slot = leaf * 4 + i;
+			planets.push({
+				id: String(seed >>> 0) + ':' + address.rootX + ',' + address.rootY + ':' +
+					address.chunkX + ',' + address.chunkY + ':' + i,
+				rootX: address.rootX,
+				rootY: address.rootY,
+				chunkX: address.chunkX,
+				chunkY: address.chunkY,
+				item: i,
+				mass: data.planetMasses[slot],
+				localX: data.planetXs[slot] - chunkBaseX,
+				localY: data.planetYs[slot] - chunkBaseY
+			});
+		}
+		return planets;
+	}
+
 	function node(seed, rootX, rootY, level, x, y) {
 		if (!Number.isInteger(level) || level < 0 || level > MAX_LEVEL) {
 			throw new RangeError('EndlessWorld: invalid hierarchy level');
@@ -546,11 +578,18 @@
 			accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
 				queryLocalX, queryLocalY, gravityScale, soft2, hi, frac, out);
 		}
-		const x0 = (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX;
-		const y0 = (sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY;
-		const background = sheetField(x0, y0, x0 + ROOT_SIZE, y0 + ROOT_SIZE, softening);
-		out.x -= gravityScale * background.x;
-		out.y -= gravityScale * background.y;
+		/* `noSheet` (0.8.25): a caller that subtracts one reference sheet over
+		 * the whole query window itself (the live field sums per-root sheets
+		 * into exactly that union — the integral is additive over a rect
+		 * partition) skips the per-root sheet here. The default path keeps the
+		 * documented per-root reference subtraction unchanged. */
+		if (!settings.noSheet) {
+			const x0 = (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX;
+			const y0 = (sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY;
+			const background = sheetField(x0, y0, x0 + ROOT_SIZE, y0 + ROOT_SIZE, softening);
+			out.x -= gravityScale * background.x;
+			out.y -= gravityScale * background.y;
+		}
 		return out;
 	}
 
@@ -756,6 +795,7 @@
 			return chunk(seed, rootX * CHUNKS_PER_ROOT + chunkX,
 				rootY * CHUNKS_PER_ROOT + chunkY).planets;
 		},
+		fastChunkPlanets: fastChunkPlanets,
 		node: node,
 		uniformSheetField: function (x0, y0, x1, y1, softening) {
 			return sheetField(x0, y0, x1, y1,

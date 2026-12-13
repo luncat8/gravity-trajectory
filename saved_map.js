@@ -208,11 +208,14 @@
 			ps: scale(info.ps),
 			rs: scale(info.rs),
 			ys: scale(info.ys),
-			ht: info.ht === true
-		};
-		if (info.fft === true || info.periodic === true || (info.trade && info.trade.periodic === true)) {
-			fields.fft = true;
-		}
+		ht: info.ht === true
+	};
+	if (info.endless === true || (info.cargo && info.cargo.endless === true)) {
+		fields.endless = true;
+	}
+	if (!fields.endless && (info.fft === true || info.periodic === true || (info.trade && info.trade.periodic === true))) {
+		fields.fft = true;
+	}
 		if (info.rule === GravityGame.RULE_CAREER && info.er === true) {
 			fields.er = true;
 		}
@@ -231,7 +234,7 @@
 		} else if (info.rule === GravityGame.RULE_CAREER && info.at === true) {
 			fields.at = true;
 		}
-		if (!fields.fft && (info.pg === true || info.precalc === true ||
+		if (!fields.fft && !fields.endless && (info.pg === true || info.precalc === true ||
 			(info.cargo && info.cargo.precalc))) fields.pg = true;
 		/* start-gift budgets [all, bot, human]; absent = no gifts */
 		const gift = info.gift;
@@ -254,7 +257,7 @@
 
 	function mapLabel(fields) {
 		return 'seed ' + fields.seed + ' · ' + fields.universe + ' planets · ' +
-			fields.seats.length + ' seats' + (fields.fft ? ' · fft' : fields.pg ? ' · pg' : '');
+			fields.seats.length + ' seats' + (fields.endless ? ' · endless' : fields.fft ? ' · fft' : fields.pg ? ' · pg' : '');
 	}
 
 	function startRecord(info) {
@@ -371,9 +374,11 @@
 	function matchesLaw(record, sim) {
 		if ((record.fft !== undefined && typeof record.fft !== 'boolean') ||
 			(record.pg !== undefined && typeof record.pg !== 'boolean') ||
-			(record.fft && record.pg)) return false;
+			(record.endless !== undefined && typeof record.endless !== 'boolean') ||
+			(record.fft && record.pg) || (record.endless && record.fft) || (record.endless && record.pg)) return false;
 		return Boolean(record.fft) === Boolean(sim && sim.periodic) &&
-			Boolean(record.pg) === Boolean(sim && !sim.periodic && sim.precalc);
+			Boolean(record.pg) === Boolean(sim && !sim.periodic && sim.precalc) &&
+			Boolean(record.endless) === Boolean(sim && sim.endless);
 	}
 
 	/* The saved state is written into the live objects a fresh `startGame` just

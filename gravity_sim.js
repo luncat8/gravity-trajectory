@@ -205,7 +205,16 @@
 		this.endless = false;
 		this.endlessSeed = 0;
 		this.endlessFieldScratch = { x: 0, y: 0 };
-		this.endlessFieldOptions = { gravityScale: 0, softening: SOFT };
+		this.endlessFieldOptions = { gravityScale: 0, softening: SOFT, noSheet: true };
+		/* the held far-field correction (0.8.25 §4): live flight sums its
+		 * visible chunk roster directly and adds everything the roster does
+		 * not carry — the hierarchy field minus that sum — sampled on a
+		 * distance cadence so a body loop stays cheap while distant mass and
+		 * the reference sheet still act on every state. Refreshed exactly at
+		 * the state it is applied to when the cadence fires (or when a roster
+		 * rebuild invalidates it), so a slide never injects a force jump. */
+		this.endlessFar = { valid: false, x: 0, y: 0, ax: 0, ay: 0 };
+		this._farOut = { ax: 0, ay: 0 };
 
 		this.planetCount = 0;
 		this.planetCapacity = 0;
@@ -436,6 +445,9 @@
 		this.orbitRY = orbitRY;
 		this.tiltCos = tiltCos;
 		this.tiltSin = tiltSin;
+		/* a new roster invalidates the held far correction: it was sampled
+		 * against the previous window's sum (0.8.25 sliding residency) */
+		if (this.endless) this.endlessFar.valid = false;
 		this.fitSystems();
 	};
 
@@ -584,6 +596,9 @@
 		this.fillField = fillField;
 		this.fieldStatic = fieldStatic;
 		this.stepStale = true;
+		/* the window changed: the held far correction must re-sample against
+		 * this roster or a slide would pop the acceleration (0.8.25 §4) */
+		if (this.endless) this.endlessFar.valid = false;
 		if (this.periodic) {
 			if (!fieldStatic ||
 				(this.periodicSource_ && this.periodicGrid_ !== null &&
@@ -662,6 +677,7 @@
 		this.padY = (next || this.periodic) ? 0 : this.worldH * AREA_PAD;
 		this._precalcGeom = null;
 		this.stepStale = true;
+		this.endlessFar.valid = false;
 	};
 
 	/* Resize the torus/open field (FFT mode is 3200×2000, classic 1600×1000).
@@ -998,6 +1014,17 @@
 	 * that advances live flight and the hierarchy field read one law. */
 	const ENDLESS_GRAVITY_SCALE = 1024;
 	GravitySim.ENDLESS_GRAVITY_SCALE = ENDLESS_GRAVITY_SCALE;
+	/* Far-correction refresh cadence in world units: how far a state may move
+	 * from the point its held correction was sampled at. The live ship walks
+	 * ~0.7 units per step, so LIVE is effectively every step — the correction
+	 * is exact where the acceleration is applied (an Euler sample). Route
+	 * traces (aim, preview, probes) buy their frame budget with the coarser
+	 * span; the held drift stays a fraction of a px/s² over a 30 s horizon
+	 * while a full trace keeps fitting its slice budget. */
+	const ENDLESS_FAR_SPAN_LIVE = 0.25;
+	const ENDLESS_FAR_SPAN_TRACE = 192;
+	GravitySim.ENDLESS_FAR_SPAN_LIVE = ENDLESS_FAR_SPAN_LIVE;
+	GravitySim.ENDLESS_FAR_SPAN_TRACE = ENDLESS_FAR_SPAN_TRACE;
 	GravitySim.prototype.fieldAtEndless = function (x, y, out) {
 		const EW = EndlessWorld;
 		const RS = EW.ROOT_SIZE;
@@ -1027,6 +1054,16 @@
 				ay += sourceField.y;
 			}
 		}
+		/* one reference sheet over the whole window instead of one per root:
+		 * the softened sheet integral is additive over a rect partition, so
+		 * the 289 per-root subtractions sum to exactly this union — and the
+		 * single call keeps the per-step live correction inside its frame
+		 * budget (0.8.25 §4). */
+		const bg = EW.uniformSheetField(-R * RS - qLocalX, -R * RS - qLocalY,
+			(R + 1) * RS - qLocalX, (R + 1) * RS - qLocalY,
+			opts.softening > 0 ? opts.softening : undefined);
+		ax -= opts.gravityScale * bg.x;
+		ay -= opts.gravityScale * bg.y;
 		out.ax = ax;
 		out.ay = ay;
 		return out;
@@ -1602,7 +1639,7 @@
 		return gained;
 	};
 
-	GravitySim.prototype.advance = function (state, dt) {
+	GravitySim.prototype.advance = function (state, dt, farSpan) {
 		let ax = 0;
 		let ay = 0;
 		if (this.periodic && this.fieldStatic) {
@@ -1650,6 +1687,29 @@
 				const a = mu * s * inv * Math.sqrt(inv);
 				ax += dx * a;
 				ay += dy * a;
+			}
+			/* 0.8.25 endless: the roster above is only the loaded window —
+			 * everything past it (distant chunks at LOD, the reference sheet)
+			 * arrives as the held correction. Refresh when the state has moved
+			 * past its cadence span, using this very step's roster sum so the
+			 * refresh lands exactly on fieldAtEndless(state); a roster rebuild
+			 * clears `valid` (setField) and the next step re-samples against
+			 * the new window, which keeps a slide force-continuous. */
+			if (this.endless) {
+				const far = this.endlessFar;
+				const span = farSpan === undefined ? ENDLESS_FAR_SPAN_LIVE : farSpan;
+				const fdx = state.x - far.x;
+				const fdy = state.y - far.y;
+				if (!far.valid || fdx * fdx + fdy * fdy > span * span) {
+					this.fieldAtEndless(state.x, state.y, this._farOut);
+					far.ax = this._farOut.ax - ax;
+					far.ay = this._farOut.ay - ay;
+					far.x = state.x;
+					far.y = state.y;
+					far.valid = true;
+				}
+				ax += far.ax;
+				ay += far.ay;
 			}
 		}
 		state.vx += ax * dt;
@@ -1990,7 +2050,9 @@
 			}
 			const prevX = state.x;
 			const prevY = state.y;
-			this.advance(state, DT);
+			/* traces carry the coarser far cadence: their frame budget is a
+			 * slice, the held drift stays far below the path's own width */
+			this.advance(state, DT, ENDLESS_FAR_SPAN_TRACE);
 			/* the same scoop law stepOne runs, priced into the trace so a
 			 * predicted landing knows its fuel (no ship on a job) */
 			if (this.routeFuelCap > 0 && this.collectsFuel() &&

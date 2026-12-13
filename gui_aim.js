@@ -595,6 +595,7 @@ function clearCargo() {
 	dirty = false;
 	if (helperState.active) stopHelper();
 	hudAt = -Infinity;
+	if (typeof resetEndlessResidency === 'function') resetEndlessResidency();
 }
 
 /* gravity source: static planets or their moving ports */

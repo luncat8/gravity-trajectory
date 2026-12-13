@@ -170,6 +170,120 @@ for (let dx = -2; dx <= 2; dx++) {
 		}
 	}
 }
+
+/* fastChunkPlanets (0.8.25 sliding residency) reads the cached typed root
+ * and must be field-identical to the full chunk() planet records. */
+for (const [chunkX, chunkY] of [[0, 0], [17, 11], [-3, 4], [16, -1]]) {
+	const full = EndlessWorld.chunk(seed, chunkX, chunkY).planets;
+	const fast = EndlessWorld.fastChunkPlanets(seed, chunkX, chunkY);
+	assert.strictEqual(fast.length, full.length, 'fastChunkPlanets count');
+	for (let i = 0; i < full.length; i++) {
+		assert.strictEqual(fast[i].id, full[i].id);
+		assert.strictEqual(fast[i].mass, full[i].mass);
+		assert.strictEqual(fast[i].localX, full[i].localX);
+		assert.strictEqual(fast[i].localY, full[i].localY);
+		assert.strictEqual(fast[i].rootX, full[i].rootX);
+		assert.strictEqual(fast[i].rootY, full[i].rootY);
+		assert.strictEqual(fast[i].chunkX, full[i].chunkX);
+		assert.strictEqual(fast[i].chunkY, full[i].chunkY);
+	}
+}
+
+/* noSheet (0.8.25): per-root sheet subtraction is additive over a rect
+ * partition, so summing root fields with noSheet and subtracting one union
+ * sheet must equal the default per-root sheet path bit-for-bit. */
+{
+	const qRootX = 1, qRootY = -2;
+	const qLocalX = 321.7, qLocalY = 900.3;
+	const R = 2;
+	const opts = { gravityScale: 7, softening: 60 };
+	let ax = 0, ay = 0;
+	let axRef = 0, ayRef = 0;
+	for (let dy = -R; dy <= R; dy++) {
+		for (let dx = -R; dx <= R; dx++) {
+			const ref = EndlessWorld.rootFieldBlended(seed, qRootX + dx, qRootY + dy,
+				qRootX, qRootY, qLocalX, qLocalY, 0, 4, 0.25, opts);
+			axRef += ref.x; ayRef += ref.y;
+			const noSheet = EndlessWorld.rootFieldBlended(seed, qRootX + dx, qRootY + dy,
+				qRootX, qRootY, qLocalX, qLocalY, 0, 4, 0.25, { ...opts, noSheet: true });
+			ax += noSheet.x; ay += noSheet.y;
+		}
+	}
+	const RS = EndlessWorld.ROOT_SIZE;
+	const bg = EndlessWorld.uniformSheetField(-R * RS - qLocalX, -R * RS - qLocalY,
+		(R + 1) * RS - qLocalX, (R + 1) * RS - qLocalY, opts.softening);
+	ax -= opts.gravityScale * bg.x;
+	ay -= opts.gravityScale * bg.y;
+	assert.ok(Math.abs(ax - axRef) < 1e-9, 'noSheet+union matches per-root: x');
+	assert.ok(Math.abs(ay - ayRef) < 1e-9, 'noSheet+union matches per-root: y');
+}
+/* 0.8.25 far correction (sliding residency): live advance() must equal the
+ * full hierarchy field at the refresh point, and a trace-span hold must
+ * drift only by a fraction of a px/s² when the roster is centered on the
+ * ship (the local direct sum carries the fast-changing near field). */
+{
+	const GravitySim = require('../gravity_sim.js');
+	function roster(cx, cy, r) {
+		const xs = [], ys = [], str = [];
+		for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+			const chx = cx + dx, chy = cy + dy;
+			const planets = EndlessWorld.fastChunkPlanets(seed, chx, chy);
+			for (let i = 0; i < planets.length; i++) {
+				const p = planets[i];
+				xs.push(chx * EndlessWorld.CHUNK_SIZE + p.localX);
+				ys.push(chy * EndlessWorld.CHUNK_SIZE + p.localY);
+				str.push(p.mass * EndlessWorld.MASS_TO_STRENGTH * GravitySim.ENDLESS_GRAVITY_SCALE);
+			}
+		}
+		return { xs, ys, str, n: xs.length };
+	}
+	function makeSim(x, y) {
+		const cx = Math.floor(x / EndlessWorld.CHUNK_SIZE);
+		const cy = Math.floor(y / EndlessWorld.CHUNK_SIZE);
+		const r = roster(cx, cy, 2);
+		const sim = new GravitySim(1600, 1000);
+		sim.setEndless(true, seed);
+		const px = new Float64Array(192), py = new Float64Array(192), pr = new Float64Array(192).fill(20);
+		const oR = new Float64Array(192).fill(60);
+		const tC = new Float64Array(192).fill(1), tS = new Float64Array(192);
+		const st = new Float64Array(192);
+		for (let i = 0; i < r.n; i++) { px[i] = r.xs[i]; py[i] = r.ys[i]; st[i] = r.str[i]; }
+		sim.setPlanets(r.n, px, py, pr, oR, oR, tC, tS, null);
+		sim.setField(r.n, pr, st, function (t, ox, oy, count) {
+			for (let i = 0; i < count; i++) { ox[i] = px[i]; oy[i] = py[i]; }
+		}, true);
+		sim.fillStep(0);
+		return sim;
+	}
+	const out = { ax: 0, ay: 0 };
+	const sim = makeSim(500, 400);
+	const st = { x: 500, y: 400, vx: 0, vy: 0 };
+	sim.fieldAtEndless(500, 400, out);
+	sim.advance(st, 1 / 120);
+	const err = Math.hypot(st.vx * 120 - out.ax, st.vy * 120 - out.ay);
+	assert.ok(err < 1e-9, 'live advance equals fieldAtEndless at refresh: ' + err);
+
+	// A roster rebuild invalidates the held correction.
+	sim.setPlanets(sim.bodyCount, sim.planetX, sim.planetY, sim.planetR,
+		sim.orbitRX, sim.orbitRY, sim.tiltCos, sim.tiltSin, null);
+	assert.strictEqual(sim.endlessFar.valid, false, 'setPlanets invalidates far correction');
+
+	// Held drift is small when the roster is centered on the query point.
+	let worst = 0;
+	for (const [qx, qy] of [[500, 400], [18137, 12271], [-4000, 9000], [6137, -8729]]) {
+		const s = makeSim(qx, qy);
+		s.endlessFar.valid = false;
+		const a = { x: qx, y: qy, vx: 0, vy: 0 };
+		s.advance(a, 1 / 120, GravitySim.ENDLESS_FAR_SPAN_TRACE);
+		const b = { x: qx + 190, y: qy, vx: 0, vy: 0 };
+		s.fieldAtEndless(qx + 190, qy, out);
+		const wantAx = out.ax, wantAy = out.ay;
+		s.advance(b, 1 / 120, GravitySim.ENDLESS_FAR_SPAN_TRACE);
+		worst = Math.max(worst, Math.hypot(b.vx * 120 - wantAx, b.vy * 120 - wantAy));
+	}
+	assert.ok(worst < 2, 'trace-span far drift with centered roster stays small: ' + worst);
+}
+
 const practiceLink = GravityGame.encodeLink({
 	seed: seed,
 	rate: 1,
