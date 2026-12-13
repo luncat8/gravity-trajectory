@@ -789,9 +789,12 @@ function remapEndlessIdentities(oldIds) {
 	if (typeof blockedPlanet !== 'undefined') blockedPlanet = to(blockedPlanet);
 	/* career anchors: the home chunk is pinned, so hq always maps; `at` is
 	 * the landed planet (inside the window while landed) and clears to
-	 * in-space when its world is gone */
-	const career = game.career;
-	if (career) {
+	 * in-space when its world is gone. Deduped because game.career is often
+	 * the same object as a galaxy actor. */
+	const seenCareer = new Set();
+	const remapCareer = (career) => {
+		if (!career || seenCareer.has(career)) return;
+		seenCareer.add(career);
 		career.hq = to(career.hq);
 		career.at = to(career.at);
 		if (career.revealed) {
@@ -808,26 +811,25 @@ function remapEndlessIdentities(oldIds) {
 		 * that left as the defaults worlds that arrived never had */
 		const pads = career.pads;
 		if (pads && pads.length) {
-			const moved = new Array(pads.length);
+			const shuffled = new Array(pads.length);
 			const orphans = [];
 			for (let i = 0; i < oldIds.length && i < pads.length; i++) {
 				const j = newIdx.get(oldIds[i]);
-				if (j !== undefined && j < moved.length) moved[j] = pads[i];
+				if (j !== undefined && j < shuffled.length) shuffled[j] = pads[i];
 				else orphans.push(pads[i]);
 			}
 			for (let k = 0; k < pads.length; k++) {
-				moved[k] = moved[k] !== undefined ? moved[k]
+				shuffled[k] = shuffled[k] !== undefined ? shuffled[k]
 					: (orphans.length ? orphans.pop() : pads[k]);
 			}
-			for (let k = 0; k < pads.length; k++) pads[k] = moved[k];
+			for (let k = 0; k < pads.length; k++) pads[k] = shuffled[k];
 		}
-	}
+	};
+	remapCareer(game.career);
 	const galaxy = game.galaxy;
 	if (galaxy) {
 		if (galaxy.actors) {
-			for (let a = 0; a < galaxy.actors.length; a++) {
-				galaxy.actors[a].hq = to(galaxy.actors[a].hq);
-			}
+			for (let a = 0; a < galaxy.actors.length; a++) remapCareer(galaxy.actors[a]);
 		}
 		if (galaxy.mapSeats) {
 			for (let s = 0; s < galaxy.mapSeats.length; s++) {
