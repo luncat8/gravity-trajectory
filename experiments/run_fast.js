@@ -131,6 +131,7 @@ const SLOW = [
 	['cheat_panel_test.js', 6],
 	['economy_page_test.js', 8],
 	['free_fly_page_test.js', 44],
+	['camera_view_test.js', 4],
 	['lite_mode_test.js', 6],
 	['periodic_gui_test.js', 12],
 	['view_prefs_test.js', 1],

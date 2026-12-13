@@ -549,6 +549,7 @@
 		const ox = (0.5 * (cssW / w) - view.offX) / view.scale;
 		const oy = (0.5 * (cssH / h) - view.offY) / view.scale;
 		const isPot = mode === MODE_POTENTIAL;
+		const tiled = view.cameraMode === 'fft';
 		const lut = isPot ? null : ensureTables();
 		const colour = scratch.zoneColour;
 
@@ -558,11 +559,13 @@
 			const zScale = -(SOFT / (MU * GravityFFT.PERIODIC_STRENGTH));
 			let p = 0;
 			for (let y = 0; y < h; y++) {
-				const wy = oy + y * sy;
+				const rawY = oy + y * sy;
+				const wy = tiled ? rawY - worldH * Math.floor(rawY / worldH) : rawY;
 				const inY = wy >= 0 && wy < worldH;
 				for (let x = 0; x < w; x++) {
-					const wx = ox + x * sx;
-					if (!inY || wx < 0 || wx >= worldW) {
+					const rawX = ox + x * sx;
+					const wx = tiled ? rawX - worldW * Math.floor(rawX / worldW) : rawX;
+					if (!tiled && (!inY || wx < 0 || wx >= worldW)) {
 						pixels[p] = isPot ? 0 : BASE_R;
 						pixels[p + 1] = isPot ? 0 : BASE_G;
 						pixels[p + 2] = isPot ? 0 : BASE_B;
@@ -612,7 +615,7 @@
 			for (let y = 0; y < h; y++) {
 				const wy = oy + y * sy;
 				const inY = wy >= 0 && wy < worldH;
-				if (!inY) {
+				if (!tiled && !inY) {
 					for (let x = 0; x < w; x++) {
 						pixels[p] = 0; pixels[p + 1] = 0; pixels[p + 2] = 0; pixels[p + 3] = 0;
 						p += 4;
@@ -632,7 +635,7 @@
 				}
 				for (let x = 0; x < w; x++) {
 					const wx = ox + x * sx;
-					if (wx < 0 || wx >= worldW) {
+					if (!tiled && (wx < 0 || wx >= worldW)) {
 						pixels[p] = 0; pixels[p + 1] = 0; pixels[p + 2] = 0; pixels[p + 3] = 0;
 					} else {
 						writeZonePixel(pixels, p, row[x] * zScale, colour, premultiply);
@@ -651,7 +654,7 @@
 		for (let y = 0; y < h; y++) {
 			const wy = oy + y * sy;
 			const inY = wy >= 0 && wy < worldH;
-			if (!inY) {
+			if (!tiled && !inY) {
 				for (let x = 0; x < w; x++) {
 					pixels[p] = BASE_R; pixels[p + 1] = BASE_G; pixels[p + 2] = BASE_B; pixels[p + 3] = 255;
 					p += 4;
@@ -677,7 +680,7 @@
 			}
 			for (let x = 0; x < w; x++) {
 				const wx = ox + x * sx;
-				if (wx < 0 || wx >= worldW) {
+				if (!tiled && (wx < 0 || wx >= worldW)) {
 					pixels[p] = BASE_R; pixels[p + 1] = BASE_G; pixels[p + 2] = BASE_B; pixels[p + 3] = 255;
 				} else {
 					writeFieldPixel(pixels, p, axRow[x], ayRow[x], lut);
@@ -698,6 +701,7 @@
 		'uniform vec2 uStep;',
 		'uniform vec2 uWorld;',
 		'uniform vec2 uHalfTexel;',
+		'uniform int uRepeat;',
 		'uniform int uScreenTex;',
 		'uniform int uPotential;',
 		'const vec3 BASE = vec3(2.0 / 255.0, 6.0 / 255.0, 12.0 / 255.0);',
@@ -707,7 +711,7 @@
 		'		return;',
 		'	}',
 		'	vec2 w = uOrigin + gl_FragCoord.xy * uStep;',
-		'	if (w.x < 0.0 || w.x >= uWorld.x || w.y < 0.0 || w.y >= uWorld.y) {',
+		'	if (uRepeat == 0 && (w.x < 0.0 || w.x >= uWorld.x || w.y < 0.0 || w.y >= uWorld.y)) {',
 		'		gl_FragColor = uPotential == 1 ? vec4(0.0) : vec4(BASE, 1.0);',
 		'		return;',
 		'	}',
@@ -801,6 +805,7 @@
 			uStep: gl.getUniformLocation(prog, 'uStep'),
 			uWorld: gl.getUniformLocation(prog, 'uWorld'),
 			uHalfTexel: gl.getUniformLocation(prog, 'uHalfTexel'),
+			uRepeat: gl.getUniformLocation(prog, 'uRepeat'),
 			uScreenTex: gl.getUniformLocation(prog, 'uScreenTex'),
 			uPotential: gl.getUniformLocation(prog, 'uPotential'),
 			texW: 0,
@@ -1048,6 +1053,7 @@
 				gl.uniform2f(glPeriodic.uStep, (cssW / w) / view.scale, -(cssH / h) / view.scale);
 				gl.uniform2f(glPeriodic.uWorld, snap.worldW, snap.worldH);
 				gl.uniform2f(glPeriodic.uHalfTexel, 0.5 / snap.gridX, 0.5 / snap.gridY);
+				gl.uniform1i(glPeriodic.uRepeat, view.cameraMode === 'fft' ? 1 : 0);
 				gl.drawArrays(gl.TRIANGLES, 0, 3);
 				return;
 			}
@@ -1144,9 +1150,21 @@
 				ctx2d.fillRect(0, 0, w, h);
 			}
 			ctx2d.imageSmoothingEnabled = true;
-			ctx2d.drawImage(oc,
-				view.offX * scaleX, view.offY * scaleY,
-				snap.worldW * view.scale * scaleX, snap.worldH * view.scale * scaleY);
+			const tileW = snap.worldW * view.scale * scaleX;
+			const tileH = snap.worldH * view.scale * scaleY;
+			if (view.cameraMode !== 'fft') {
+				ctx2d.drawImage(oc, view.offX * scaleX, view.offY * scaleY, tileW, tileH);
+			} else {
+				const originX = view.offX * scaleX;
+				const originY = view.offY * scaleY;
+				const firstX = originX + Math.floor(-originX / tileW) * tileW;
+				const firstY = originY + Math.floor(-originY / tileH) * tileH;
+				for (let y = firstY; y < h; y += tileH) {
+					for (let x = firstX; x < w; x += tileW) {
+						ctx2d.drawImage(oc, x, y, tileW, tileH);
+					}
+				}
+			}
 			if (typeof ctx2d.getImageData === 'function') {
 				imgData = ctx2d.getImageData(0, 0, w, h);
 			} else {

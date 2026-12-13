@@ -20,19 +20,21 @@ function drawRoutePlanEntry(sim, leader, colour, dimColour, px) {
 	ctx.setLineDash(PRED_DASH);
 	ctx.stroke();
 	ctx.setLineDash(NO_DASH);
-	ctx.beginPath();
-	ctx.arc(sim.predX[planLast], sim.predY[planLast],
-		(leader ? 6 : 4.5) * px, 0, TAU);
-	ctx.strokeStyle = colour;
-	ctx.lineWidth = 1.2 * px;
-	ctx.stroke();
-	if (leader) {
+	const endX = sim.predX[planLast];
+	const endY = sim.predY[planLast];
+	forWorldWraps(endX, endY, 9 * px, 9 * px, (x, y) => {
 		ctx.beginPath();
-		ctx.arc(sim.predX[planLast], sim.predY[planLast], 9 * px, 0, TAU);
+		ctx.arc(x, y, (leader ? 6 : 4.5) * px, 0, TAU);
+		ctx.strokeStyle = colour;
+		ctx.lineWidth = 1.2 * px;
+		ctx.stroke();
+		if (!leader) return;
+		ctx.beginPath();
+		ctx.arc(x, y, 9 * px, 0, TAU);
 		ctx.strokeStyle = GOLD;
 		ctx.lineWidth = 1.1 * px;
 		ctx.stroke();
-	}
+	});
 }
 
 function drawRivalsWorld(now) {
@@ -165,8 +167,7 @@ const PILL_W = 52;
 const PILL_H = 28;
 
 function pillTopY(planet) {
-	let y = (tradeSim.planetY[planet] + tradeSim.planetR[planet]) * view.scale +
-		view.offY + 11 - 7;
+	let y = cameraScreenY(tradeSim.planetY[planet] + tradeSim.planetR[planet]) + 11 - 7;
 	const maxY = window.innerHeight - 18;
 	if (y < 4) y = 4;
 	else if (y > maxY - PILL_H + 14) y = maxY - PILL_H + 14;
@@ -176,7 +177,7 @@ function pillTopY(planet) {
 /* a plate must stay clear of the pill of the planet it names */
 function overPill(planet, x, y, width, height) {
 	if (planet < 0 || !planetMask[planet] || fogHidden(planet)) return false;
-	let x0 = tradeSim.planetX[planet] * view.scale + view.offX - PILL_W * 0.5;
+	let x0 = cameraScreenX(tradeSim.planetX[planet]) - PILL_W * 0.5;
 	if (x0 < 4) x0 = 4;
 	else if (x0 > window.innerWidth - 42 - PILL_W + 38) x0 = window.innerWidth - 42 - PILL_W + 38;
 	const y0 = pillTopY(planet);
@@ -214,7 +215,7 @@ function drawPlanetProfits() {
 		let gi = Math.round(g * 100) + 200;
 		if (gi < 0) gi = 0;
 		else if (gi >= GRAVITY_STRINGS.length) gi = GRAVITY_STRINGS.length - 1;
-		const sx = tradeSim.planetX[i] * view.scale + view.offX;
+		const sx = cameraScreenX(tradeSim.planetX[i]);
 		const width = PILL_W;
 		const height = PILL_H;
 		let x = sx - width * 0.5;
@@ -278,7 +279,7 @@ function drawPlanetProfits() {
 		ctx.fillText(GRAVITY_STRINGS[gi], x + width * 0.5, y + 20.5);
 		if (star || isCapital || isArf || rebel || seized ||
 			(career && !empty && game.market.corruption[i] >= CORRUPTION_TAG_MIN)) {
-			const topY = tradeSim.planetY[i] * view.scale + view.offY -
+			const topY = cameraScreenY(tradeSim.planetY[i]) -
 				tradeSim.planetR[i] * view.scale;
 			ctx.fillStyle = rebel ? REBEL : seized ? 'rgba(255, 148, 120, 0.8)'
 				: star || isCapital ? GOLD : quiet ? QUIET_COLOUR : MINT;
@@ -394,8 +395,8 @@ function careerPadPlate(career) {
 function drawPadPlate(planet, info) {
 	const width = 200;
 	const height = 18;
-	const sx = tradeSim.planetX[planet] * view.scale + view.offX;
-	const sy = tradeSim.planetY[planet] * view.scale + view.offY;
+	const sx = cameraScreenX(tradeSim.planetX[planet]);
+	const sy = cameraScreenY(tradeSim.planetY[planet]);
 	const radius = tradeSim.planetR[planet] * view.scale + 8;
 	const maxX = window.innerWidth - width - 6;
 	const maxY = window.innerHeight - height - 6;
@@ -454,8 +455,8 @@ function drawRivalTags() {
 		if (!flying && (r.basePlanet < 0 || fogHidden(r.basePlanet))) continue;
 		const wx = flying ? r.sim.cargo.x : tradeSim.planetX[r.basePlanet];
 		const wy = flying ? r.sim.cargo.y : tradeSim.planetY[r.basePlanet];
-		let x = wx * view.scale + view.offX + (flying ? 8 : -11 + rIdx * 22);
-		let y = wy * view.scale + view.offY - (flying ? 18 : tradeSim.planetR[r.basePlanet] * view.scale + 19);
+		let x = cameraScreenX(wx) + (flying ? 8 : -11 + rIdx * 22);
+		let y = cameraScreenY(wy) - (flying ? 18 : tradeSim.planetR[r.basePlanet] * view.scale + 19);
 		if (x < 4) x = 4;
 		else if (x > maxX) x = maxX;
 		if (y < 4) y = 4;
@@ -595,8 +596,8 @@ function drawCareerSatellite() {
 		ctx.fillStyle = MINT;
 		ctx.fill();
 	});
-	let sx = x * view.scale + view.offX + 7;
-	let sy = y * view.scale + view.offY - 16;
+	let sx = cameraScreenX(x) + 7;
+	let sy = cameraScreenY(y) - 16;
 	if (sx < 4) sx = 4;
 	else if (sx > window.innerWidth - 40) sx = window.innerWidth - 40;
 	if (sy < 4) sy = 4;
@@ -625,9 +626,8 @@ function drawFleetTags() {
 		if (!flying && (f.at < 0 || fogHidden(f.at))) continue;
 		const wx = flying ? f.sim.cargo.x : tradeSim.planetX[f.at];
 		const wy = flying ? f.sim.cargo.y : tradeSim.planetY[f.at];
-		let x = wx * view.scale + view.offX + (flying ? 8 : 11);
-		let y = wy * view.scale + view.offY -
-			(flying ? 18 : tradeSim.planetR[f.at] * view.scale + 5);
+		let x = cameraScreenX(wx) + (flying ? 8 : 11);
+		let y = cameraScreenY(wy) - (flying ? 18 : tradeSim.planetR[f.at] * view.scale + 5);
 		if (x < 4) x = 4;
 		else if (x > maxX) x = maxX;
 		if (y < 4) y = 4;

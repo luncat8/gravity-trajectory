@@ -297,6 +297,19 @@ function drawWeather(now) {
 	updateWeatherCache(now);
 	const c = weatherCache;
 	if (!c.ready) return;
+	if (c.periodic && cameraPeriodic()) {
+		const firstX = Math.ceil((view.worldLeft - c.x0 - c.spanX) / c.width);
+		const lastX = Math.floor((view.worldRight - c.x0) / c.width);
+		const firstY = Math.ceil((view.worldTop - c.y0 - c.spanY) / c.height);
+		const lastY = Math.floor((view.worldBottom - c.y0) / c.height);
+		for (let iy = firstY; iy <= lastY; iy++) {
+			for (let ix = firstX; ix <= lastX; ix++) {
+				ctx.drawImage(c.bitmap, c.x0 + ix * c.width, c.y0 + iy * c.height,
+					c.spanX, c.spanY);
+			}
+		}
+		return;
+	}
 	ctx.drawImage(c.bitmap, c.x0, c.y0, c.spanX, c.spanY);
 }
 

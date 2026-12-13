@@ -132,6 +132,12 @@ const viewFieldEl = $('viewField');
 const viewPotentialEl = $('viewPotential');
 const viewFullEl = $('viewFull');
 const viewFullLabelEl = $('viewFullLabel');
+const cameraControlsEl = $('cameraControls');
+const cameraFollowEl = $('cameraFollow');
+const cameraZoomOutEl = $('cameraZoomOut');
+const cameraZoomInEl = $('cameraZoomIn');
+const cameraZoomResetEl = $('cameraZoomReset');
+const cameraZoomReadoutEl = $('cameraZoomReadout');
 const potentialLegendEl = $('potentialLegend');
 const zoneBarEl = $('zoneBar');
 const careerCleanEl = $('careerClean');
@@ -381,6 +387,8 @@ let aimCeiling = SPEED_MAX;
 let mode = MODE_PLANETS;
 let viewMode = VIEW_SPACE;
 let viewDesired = VIEW_SPACE;
+let cameraFollowOn = readSetting('cameraFollow');
+let cameraZoom = readSetting('cameraZoom');
 /* career clean canvas: hides the own past-flight trail + thick orbit visit
  * highlights — the own layer only, other players have their own checkboxes */
 let cleanCareerView = readSetting('cleanRender');
@@ -661,6 +669,25 @@ if (viewFullEl) {
 		setViewFrame(viewFullEl.checked ? FRAME_FULL : FRAME_MAIN);
 	});
 }
+if (cameraFollowEl) {
+	cameraFollowEl.addEventListener('change', () => setCameraFollow(cameraFollowEl.checked));
+}
+if (cameraZoomOutEl) {
+	cameraZoomOutEl.addEventListener('click', () => changeCameraZoom(1 / 1.2));
+}
+if (cameraZoomInEl) {
+	cameraZoomInEl.addEventListener('click', () => changeCameraZoom(1.2));
+}
+if (cameraZoomResetEl) {
+	cameraZoomResetEl.addEventListener('click', () => setCameraZoom(1));
+}
+tradeCanvas.addEventListener('wheel', event => {
+	if (!cameraViewActive()) return;
+	if (event.preventDefault) event.preventDefault();
+	const rect = tradeCanvas.getBoundingClientRect();
+	const amount = Math.exp(-event.deltaY * 0.0012);
+	changeCameraZoom(amount, event.clientX - rect.left, event.clientY - rect.top);
+}, { passive: false });
 if (careerCleanEl) {
 	careerCleanEl.addEventListener('change', () => {
 		cleanCareerView = careerCleanEl.checked;
@@ -1157,6 +1184,31 @@ window.addEventListener('keydown', event => {
 		const tag = event.target && event.target.tagName;
 		if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
 			toggleViewFrame();
+			return;
+		}
+	}
+	if (cameraViewActive() && !event.ctrlKey && !event.metaKey && !event.altKey) {
+		const tag = event.target && event.target.tagName;
+		const editable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+			(event.target && event.target.isContentEditable);
+		if (!editable && (event.code === 'Equal' || event.code === 'NumpadAdd' || event.key === '+')) {
+			if (event.preventDefault) event.preventDefault();
+			changeCameraZoom(1.2);
+			return;
+		}
+		if (!editable && (event.code === 'Minus' || event.code === 'NumpadSubtract' || event.key === '-')) {
+			if (event.preventDefault) event.preventDefault();
+			changeCameraZoom(1 / 1.2);
+			return;
+		}
+		if (!editable && event.code === 'Digit0') {
+			if (event.preventDefault) event.preventDefault();
+			setCameraZoom(1);
+			return;
+		}
+		if (!editable && event.code === 'KeyC') {
+			if (event.preventDefault) event.preventDefault();
+			setCameraFollow(!cameraFollowOn);
 			return;
 		}
 	}

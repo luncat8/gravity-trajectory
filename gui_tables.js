@@ -310,6 +310,7 @@ const COMMON_HELP = 'Drag from a planet or pad to aim; hold Shift for 1/20 fine 
 	'negative gravity repels. The seed is in the URL; a seedless startup draws a new one. ' +
 	'f cycles space → gravity field → gravity potential; potential shows gravity zones by size, not direction: blue where gravity repels, see-through near zero, green where it pulls and red around a heavy planet (g ≥ +2). ' +
 	'z switches the camera between the planet field and the whole flight area, where a ship that left the canvas is still visible. ' +
+	'On periodic · FFT and endless maps, c toggles the smooth ship-follow camera, +/− zoom and 0 resets zoom; follow holds still while the ship stays near the center. ' +
 	'Experimental periodic · FFT wraps the world into a borderless 3200×2000 torus (4× roster up to 192 worlds, half well strength, static gravity solved on a 512×256 FFT grid; unavailable in route).';
 /* the politics topic (0.6.1): previewed in the help drawer while the pointer
  * is on the bribe or go-quiet row; same shape as a rule's entry */

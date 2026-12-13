@@ -4092,32 +4092,32 @@ function protoOf(career, family, id) {
 		Math.round(afterEmc * 100) + ' % → ' + Math.round(wCareer.ship.condition * 100) + ' %');
 }
 
-/* 0.8.0 periodic FFT torus smoke: checkbox, full-area hide, planet max 48/192,
+/* Periodic FFT torus smoke: topology radio, full-area hide, planet max 48/192,
  * expTag · fft, route lock, and &fft=1 tour seam wrap. */
 {
 	const pEnv = loadPage({ search: '?mode=lab&seed=7' });
 	const pui = pEnv.elements;
 	const pScene = pEnv.context.GravityScene;
 	pEnv.runFrames(2, 16.0);
-	const expPeriodic = pui.get('expPeriodic');
+	const topologyFft = pui.get('topologyFft');
 	const viewFullLabel = pui.get('viewFullLabel');
 	const planetInput = pui.get('planetCountInput');
-	if (!expPeriodic) throw new Error('0.8.0: expPeriodic checkbox missing');
-	if (expPeriodic.checked || viewFullLabel.hidden || String(planetInput.max) !== '48') {
-		throw new Error('0.8.0: off state wrong: checked=' + expPeriodic.checked +
+	if (!topologyFft) throw new Error('periodic topology radio missing');
+	if (topologyFft.checked || !pui.get('topologyNormal').checked ||
+		viewFullLabel.hidden || String(planetInput.max) !== '48') {
+		throw new Error('normal topology state wrong: fft=' + topologyFft.checked +
 			' fullHidden=' + viewFullLabel.hidden + ' max=' + planetInput.max);
 	}
 	pScene.setPlayMode('route');
 	pEnv.runFrames(1, 16.0);
-	if (!expPeriodic.disabled) throw new Error('0.8.0: route did not disable expPeriodic');
+	if (!topologyFft.disabled) throw new Error('route did not disable FFT topology');
 	pScene.setPlayMode('lab');
 	pEnv.runFrames(1, 16.0);
-	expPeriodic.checked = true;
-	pEnv.fireElement(expPeriodic, 'change', {});
+	pEnv.choose('topologyFft');
 	pEnv.runFrames(2, 16.0);
 	if (!pScene.periodic() || !viewFullLabel.hidden || String(planetInput.max) !== '192' ||
 		!pui.get('expTag').textContent.includes('fft')) {
-		throw new Error('0.8.0: on state wrong: periodic=' + pScene.periodic() +
+		throw new Error('FFT topology state wrong: periodic=' + pScene.periodic() +
 			' fullHidden=' + viewFullLabel.hidden + ' max=' + planetInput.max +
 			' tag=' + pui.get('expTag').textContent);
 	}

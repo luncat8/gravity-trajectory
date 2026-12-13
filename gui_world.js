@@ -121,6 +121,9 @@ function syncPeriodicSims() {
 			}
 		}
 	}
+	const cameraMode = endlessMode ? 'endless'
+		: (periodicMode && !maxDistMode ? 'fft' : 'fixed');
+	if (scene.setCameraMode) scene.setCameraMode(cameraMode);
 	/* the camera frames the live world size, so a dimension change (the long
 	 * strip ↔ the ordinary world) reframes even when the topology did not */
 	if ((topologyChanged || sizeChanged) && scene.syncTopology) scene.syncTopology();

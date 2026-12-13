@@ -23,13 +23,15 @@ function refreshViewUi() {
 	}
 	/* the full-area frame is classic-only: hidden on a periodic torus and on
 	 * the max-distance strip, whose camera fits the live world size (0.8.1 §2) */
-	const fullHidden = periodicMode || maxDistRule();
+	const fullHidden = periodicMode || endlessMode || maxDistRule() ||
+		(scene.cameraMode && scene.cameraMode() !== 'fixed');
 	if (viewFullLabelEl) viewFullLabelEl.hidden = fullHidden;
 	if (viewFullEl) {
 		viewFullEl.hidden = fullHidden;
 		viewFullEl.checked = !fullHidden && scene.view.frame === FRAME_FULL;
 		viewFullEl.disabled = fullHidden;
 	}
+	syncCameraUi();
 	if (viewSpaceEl) viewSpaceEl.checked = viewMode === VIEW_SPACE;
 	if (viewFieldEl) viewFieldEl.checked = viewMode === VIEW_FIELD;
 	if (viewPotentialEl) viewPotentialEl.checked = viewMode === VIEW_POTENTIAL;
@@ -130,6 +132,41 @@ function toggleViewFrame() {
 	return setViewFrame(scene.view.frame === FRAME_FULL ? FRAME_MAIN : FRAME_FULL);
 }
 
+function cameraViewActive() {
+	return scene.cameraMode && scene.cameraMode() !== 'fixed';
+}
+
+function syncCameraUi() {
+	if (cameraControlsEl) cameraControlsEl.hidden = !cameraViewActive();
+	if (cameraFollowEl) cameraFollowEl.checked = cameraFollowOn;
+	if (cameraZoomReadoutEl) {
+		const zoom = cameraZoom.toFixed(1);
+		cameraZoomReadoutEl.textContent = (zoom.endsWith('.0') ? zoom.slice(0, -2) : zoom) + '×';
+	}
+}
+
+function setCameraFollow(next) {
+	cameraFollowOn = Boolean(next);
+	if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
+	saveSetting('cameraFollow', cameraFollowOn);
+	syncCameraUi();
+	return cameraFollowOn;
+}
+
+function setCameraZoom(next, anchorX, anchorY) {
+	if (!scene.setCameraZoom || !scene.setCameraZoom(next, anchorX, anchorY)) return false;
+	cameraZoom = scene.view.zoom;
+	saveSetting('cameraZoom', cameraZoom);
+	if (fieldRenderer) fieldRenderer.invalidate();
+	syncCameraUi();
+	hudAt = -Infinity;
+	return true;
+}
+
+function changeCameraZoom(factor, anchorX, anchorY) {
+	return setCameraZoom(scene.view.zoom * factor, anchorX, anchorY);
+}
+
 function resizeOverlay() {
 	const width = window.innerWidth;
 	const height = window.innerHeight;
@@ -227,6 +264,30 @@ function worldY(clientY) {
 	return (clientY - view.offY) / view.scale;
 }
 
+function cameraPeriodic() {
+	return scene.cameraMode && scene.cameraMode() === 'fft';
+}
+
+function cameraImageX(x) {
+	if (!cameraPeriodic()) return x;
+	const wrapped = wrapWorldX(x);
+	return wrapped + tradeSim.worldW * Math.round((view.cameraX - wrapped) / tradeSim.worldW);
+}
+
+function cameraImageY(y) {
+	if (!cameraPeriodic()) return y;
+	const wrapped = wrapWorldY(y);
+	return wrapped + tradeSim.worldH * Math.round((view.cameraY - wrapped) / tradeSim.worldH);
+}
+
+function cameraScreenX(x) {
+	return cameraImageX(x) * view.scale + view.offX;
+}
+
+function cameraScreenY(y) {
+	return cameraImageY(y) * view.scale + view.offY;
+}
+
 function wrapWorldX(x) {
 	return periodicMode ? GravitySim.wrap(x, tradeSim.worldW) : x;
 }
@@ -246,10 +307,25 @@ function worldDeltaY(dy) {
 /* invokes fn(x, y) plus up to three torus wrap ghosts when an element's AABB
  * crosses the torus; zero allocations, 1 call in the interior */
 function forWorldWraps(x, y, rx, ry, fn) {
-	fn(x, y);
-	if (!periodicMode) return;
+	if (!periodicMode) {
+		fn(x, y);
+		return;
+	}
 	const W = tradeSim.worldW;
 	const H = tradeSim.worldH;
+	if (cameraPeriodic()) {
+		x = wrapWorldX(x);
+		y = wrapWorldY(y);
+		const firstX = Math.ceil((view.worldLeft - rx - x) / W);
+		const lastX = Math.floor((view.worldRight + rx - x) / W);
+		const firstY = Math.ceil((view.worldTop - ry - y) / H);
+		const lastY = Math.floor((view.worldBottom + ry - y) / H);
+		for (let iy = firstY; iy <= lastY; iy++) {
+			for (let ix = firstX; ix <= lastX; ix++) fn(x + ix * W, y + iy * H);
+		}
+		return;
+	}
+	fn(x, y);
 	const sx = x - rx < 0 ? W : x + rx > W ? -W : 0;
 	const sy = y - ry < 0 ? H : y + ry > H ? -H : 0;
 	if (sx !== 0) fn(x + sx, y);
@@ -262,6 +338,35 @@ function traceWorldSegment(x0, y0, x1, y1) {
 	if (!periodicMode) {
 		ctx.moveTo(x0, y0);
 		ctx.lineTo(x1, y1);
+		return;
+	}
+	if (cameraPeriodic()) {
+		const W = tradeSim.worldW;
+		const H = tradeSim.worldH;
+		const wx0 = wrapWorldX(x0);
+		const wy0 = wrapWorldY(y0);
+		const dx = worldDeltaX(wrapWorldX(x1) - wx0);
+		const dy = worldDeltaY(wrapWorldY(y1) - wy0);
+		const sx = wx0 + W * Math.round((view.cameraX - wx0) / W);
+		const sy = wy0 + H * Math.round((view.cameraY - wy0) / H);
+		const ex = sx + dx;
+		const ey = sy + dy;
+		const left = Math.min(sx, ex);
+		const right = Math.max(sx, ex);
+		const top = Math.min(sy, ey);
+		const bottom = Math.max(sy, ey);
+		const firstX = Math.ceil((view.worldLeft - right) / W);
+		const lastX = Math.floor((view.worldRight - left) / W);
+		const firstY = Math.ceil((view.worldTop - bottom) / H);
+		const lastY = Math.floor((view.worldBottom - top) / H);
+		for (let iy = firstY; iy <= lastY; iy++) {
+			for (let ix = firstX; ix <= lastX; ix++) {
+				const ox = ix * W;
+				const oy = iy * H;
+				ctx.moveTo(sx + ox, sy + oy);
+				ctx.lineTo(ex + ox, ey + oy);
+			}
+		}
 		return;
 	}
 	const wx0 = wrapWorldX(x0);
@@ -343,6 +448,18 @@ function evacBendAngle(trip, t) {
 function traceWorldPolylineRange(pathX, pathY, start, count, stride) {
 	if (start < 0) start = 0;
 	if (count - start < 2) return;
+	if (cameraPeriodic()) {
+		let px = pathX[start];
+		let py = pathY[start];
+		for (let i = start + stride; i < count; i += stride) {
+			traceWorldSegment(px, py, pathX[i], pathY[i]);
+			px = pathX[i];
+			py = pathY[i];
+		}
+		const last = count - 1;
+		if ((last - start) % stride !== 0) traceWorldSegment(px, py, pathX[last], pathY[last]);
+		return;
+	}
 	ctx.moveTo(pathX[start], pathY[start]);
 	if (!periodicMode) {
 		for (let i = start + stride; i < count; i += stride) ctx.lineTo(pathX[i], pathY[i]);

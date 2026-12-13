@@ -96,7 +96,7 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 | max-distance trials | `maxdist_test` (open and periodic distance, live and prediction agreement, return DNF), `maxdist_rules_test` (ranking, replay topology and trial-shot validation), `maxdist_mode_test` (long world, shared start, launch, impulse and rival score UI), `maxdist_cleanup_test` (rebuilt geometry/roster, probe/ship cleanup, topology switches and 78-body raster) |
 | career sport races | `competition_test` (both disciplines, variant/return/burn/time gates, mirrors, pool settlement, bot entry and contract forecasts); `harvest_ticks_test` / `two_leg_test` retain farthest in books, run saves and action replays |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
-| `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test` |
+| `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test`; camera-repeat rendering: `camera_view_test` |
 | `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the `AGENTS.md` pairing table, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |
 | the stay-pay trace price (`estimateProfitLog` dwells) and launch-book `logDwell` | `harvest_ticks_test` (both rules, book round trip, heap), `bot_bench` (both-rule parity) |
 | two-leg quest valuation (`careerLegPlan`) and `plan quest` (`#helperPlanQuest`) | `two_leg_test` (heavy/fragile/deadline gates, Capital escrow parity, bot/helper parity, `bookTrace` replay, heap) |
@@ -104,7 +104,7 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 | route visit-log tracking | `route_log_test` (overlap, re-entry, masks, overflow, slice parity), `harvest_ticks_test` (economic parity) |
 | `gravity_bot.js`/`bot_*.js` planning/scoring | the part's row in the `AGENTS.md` pairing table, else `bribe_score_test`, `career_bench`, `career_bot_bench` |
 | a part boundary of `GravityGame`/`GravityBot`/`CommsCopy`: an import line, a publish list, `PARTS`, a new part | `parts_test` (each core's `PARTS` in `index.html` order, every import published earlier, every `inner.name` published, Node and page assembly give the same keys), then the area test |
-| `gravity_gui`/`gui_*.js` page state | the one page test for the area (`politics_gui_test`, `obs_fragile_gui_test`, `career_pause_test`, `profit_monotonic_test`, …) |
+| `gravity_gui`/`gui_*.js` page state | the one page test for the area (`politics_gui_test`, `obs_fragile_gui_test`, `career_pause_test`, `profit_monotonic_test`, …); camera follow/zoom: `camera_view_test` |
 | saved maps: `saved_map.js`, `gui_maps.js`, the `?map=` boot, the map picker | `saved_map_test` |
 | Explorer candidate scan and planet rights auction: `explorer_scan.js`, `game_auction.js`, `gui_auction.js` | `explorer_auction_test` (scan slicing, auction clock, replays) |
 | careerAdv auction start paths: `game.auction`/`auctionAdv` defaults and stale-state leaks (`gui_share.js`, `gui_settings.js`, `gui_maps.js`, `gui_career_replay.js`) | `career_adv_auction_start_test` (every entry path starts the auction unless the toggle is off) |

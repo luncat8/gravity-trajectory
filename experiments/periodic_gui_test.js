@@ -255,11 +255,12 @@ console.log('step 4 field/potential CPU + WebGL seam/scale/moving checks ok');
 	page.runFrames(2);
 
 	/* Off state */
-	const expPeriodic = ui.get('expPeriodic');
+	const topologyFft = ui.get('topologyFft');
 	const viewFullLabel = ui.get('viewFullLabel');
 	const planetInput = ui.get('planetCountInput');
-	check(Boolean(expPeriodic), 'expPeriodic checkbox present');
-	assert.strictEqual(expPeriodic.checked, false);
+	check(Boolean(topologyFft), 'FFT topology radio present');
+	assert.strictEqual(topologyFft.checked, false);
+	assert.strictEqual(ui.get('topologyNormal').checked, true);
 	assert.strictEqual(gs.periodic(), false);
 	assert.strictEqual(gs.periodicGrid(), null);
 	assert.strictEqual(viewFullLabel.hidden, false, 'classic: full view visible');
@@ -269,17 +270,17 @@ console.log('step 4 field/potential CPU + WebGL seam/scale/moving checks ok');
 	/* Route disables periodic checkbox */
 	gs.setPlayMode('route');
 	page.runFrames(2);
-	assert.strictEqual(expPeriodic.disabled, true, 'route disables periodic checkbox');
-	assert.match(expPeriodic.title, /route/i, 'disabled periodic checkbox explains route lock');
+	assert.strictEqual(topologyFft.disabled, true, 'route disables periodic checkbox');
+	assert.match(topologyFft.title, /route/i, 'disabled periodic checkbox explains route lock');
 	assert.strictEqual(gs.setPeriodic(true), false, 'setPeriodic(true) refused in route');
 	assert.strictEqual(gs.periodic(), false);
 
 	/* Back to lab -> tick periodic checkbox */
 	gs.setPlayMode('lab');
 	page.runFrames(2);
-	assert.strictEqual(expPeriodic.disabled, false);
-	expPeriodic.checked = true;
-	page.fireElement(expPeriodic, 'change', {});
+	assert.strictEqual(topologyFft.disabled, false);
+	topologyFft.checked = true;
+	page.fireElement(topologyFft, 'change', {});
 	page.runFrames(2);
 
 	assert.strictEqual(gs.periodic(), true, 'checkbox enables periodicMode');
@@ -668,10 +669,10 @@ console.log('step 5 Voronoi min-image distance & stereo pan ok');
 {
 	/* a checkbox flip stores the choice, both ways */
 	const flip = loadPage({ search: '?mode=lab&seed=7', storage: {} });
-	flip.toggle('expPeriodic');
+	flip.toggle('topologyFft');
 	assert.strictEqual(flip.context.localStorage.getItem('gravity.periodic'), '1',
 		'checkbox on stores the periodic default');
-	flip.toggle('expPeriodic');
+	flip.toggle('topologyFft');
 	assert.strictEqual(flip.context.localStorage.getItem('gravity.periodic'), '0',
 		'checkbox off stores the classic default');
 	assert.strictEqual(new URL(flip.context.location.href).searchParams.get('fft'), null,
@@ -681,7 +682,7 @@ console.log('step 5 Voronoi min-image distance & stereo pan ok');
 	const torus = loadPage({ search: '', storage: { 'gravity.periodic': '1' } });
 	assert.strictEqual(torus.context.GravityScene.periodic(), true,
 		'plain open boots the remembered torus');
-	assert.strictEqual(torus.elements.get('expPeriodic').checked, true,
+	assert.strictEqual(torus.elements.get('topologyFft').checked, true,
 		'checkbox mirrors the remembered default');
 	assert.strictEqual(new URL(torus.context.location.href).searchParams.get('fft'), '1',
 		'plain periodic open writes fft=1 to the address');
@@ -734,14 +735,14 @@ console.log('step 5 Voronoi min-image distance & stereo pan ok');
 		'reset forgets the stored choice');
 	assert.strictEqual(clearPage.context.GravityScene.periodic(), false,
 		'reset unwraps the torus');
-	assert.strictEqual(clearPage.elements.get('expPeriodic').checked, false,
+	assert.strictEqual(clearPage.elements.get('topologyFft').checked, false,
 		'checkbox off after reset');
 	assert.strictEqual(clearPage.elements.get('presetPick').value, 'lab',
 		'preset returns to factory lab after reset');
 
 	/* route still disables the periodic checkbox while allowing preset switch out of route */
 	const routePage = loadPage({ search: '?mode=route&seed=5', storage: {} });
-	assert.strictEqual(routePage.elements.get('expPeriodic').disabled, true,
+	assert.strictEqual(routePage.elements.get('topologyFft').disabled, true,
 		'route locks the periodic checkbox');
 	assert.strictEqual(routePage.elements.get('presetPick').value, 'route');
 }

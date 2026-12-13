@@ -172,7 +172,7 @@ function draw(now) {
 	ctx.save();
 	ctx.translate(view.offX, view.offY);
 	ctx.scale(view.scale, view.scale);
-	if (periodicMode && typeof ctx.clip === 'function') {
+	if (periodicMode && !cameraPeriodic() && typeof ctx.clip === 'function') {
 		ctx.beginPath();
 		ctx.rect(0, 0, tradeSim.worldW, tradeSim.worldH);
 		ctx.clip();

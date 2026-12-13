@@ -44,6 +44,11 @@
 	const VIEW_INSET = 14;
 	const VIEW_FOOT_MAX = 120;
 	const VIEW_FOOT_MIN = 76;
+	const CAMERA_ZOOM_MIN = 0.5;
+	const CAMERA_ZOOM_MAX = 4;
+	const CAMERA_DEAD_X = 0.21;
+	const CAMERA_DEAD_Y = 0.21;
+	const CAMERA_EASE_SEC = 0.18;
 	const FRAME_MAIN = 'main';
 	const FRAME_FULL = 'full';
 	const FRAMES = [FRAME_MAIN, FRAME_FULL];
@@ -81,11 +86,158 @@
 		return dy - sim.worldH * Math.round(dy / sim.worldH);
 	}
 
+	function updateWorldBounds() {
+		view.worldLeft = -view.offX / view.scale;
+		view.worldRight = (window.innerWidth - view.offX) / view.scale;
+		view.worldTop = -view.offY / view.scale;
+		view.worldBottom = (window.innerHeight - view.offY) / view.scale;
+	}
+
+	function projectCamera() {
+		view.offX = view.centerX - view.cameraX * view.scale;
+		view.offY = view.centerY - view.cameraY * view.scale;
+		updateWorldBounds();
+	}
+
+	function nearestImage(value, center, period) {
+		return value + period * Math.round((center - value) / period);
+	}
+
+	function setCameraMode(next) {
+		const mode = next === 'endless' || next === 'fft' ? next : 'fixed';
+		if (view.cameraMode === mode) return false;
+		view.cameraMode = mode;
+		cameraReady = false;
+		cameraWasActive = false;
+		cameraOwner = null;
+		resize();
+		return true;
+	}
+
+	function setCameraFollow(on) {
+		const next = Boolean(on);
+		if (view.follow === next) return false;
+		view.follow = next;
+		cameraWasActive = false;
+		cameraOwner = null;
+		return true;
+	}
+
+	function setCameraZoom(next, anchorX, anchorY) {
+		const value = Number(next);
+		if (!Number.isFinite(value)) return false;
+		const zoom = Math.max(CAMERA_ZOOM_MIN, Math.min(CAMERA_ZOOM_MAX,
+			Math.round(value * 100) / 100));
+		if (Math.abs(zoom - view.zoom) < 1e-9) return false;
+		if (view.cameraMode === 'fixed') {
+			view.zoom = zoom;
+			return true;
+		}
+		let sx = Number.isFinite(anchorX) ? anchorX : view.centerX;
+		let sy = Number.isFinite(anchorY) ? anchorY : view.centerY;
+		if (view.follow && cameraWasActive) {
+			sx = view.cameraTargetX * view.scale + view.offX;
+			sy = view.cameraTargetY * view.scale + view.offY;
+		}
+		const worldX = (sx - view.offX) / view.scale;
+		const worldY = (sy - view.offY) / view.scale;
+		view.zoom = zoom;
+		view.scale = view.baseScale * zoom;
+		view.offX = sx - worldX * view.scale;
+		view.offY = sy - worldY * view.scale;
+		view.cameraX = (view.centerX - view.offX) / view.scale;
+		view.cameraY = (view.centerY - view.offY) / view.scale;
+		updateWorldBounds();
+		stillDirty = true;
+		hudAt = -Infinity;
+		return true;
+	}
+
+	function zoomCameraBy(factor, anchorX, anchorY) {
+		const amount = Number(factor);
+		if (!(amount > 0) || !Number.isFinite(amount)) return false;
+		return setCameraZoom(view.zoom * amount, anchorX, anchorY);
+	}
+
+	function updateCamera(targetX, targetY, active, dt, owner) {
+		if (view.cameraMode === 'fixed' || !view.follow) return false;
+		if (!active) {
+			cameraWasActive = false;
+			return false;
+		}
+		let shipX = targetX;
+		let shipY = targetY;
+		const periodic = view.cameraMode === 'fft';
+		if (cameraWasActive && owner === cameraOwner && periodic) {
+			shipX = view.cameraTargetX + minDx(targetX - lastShipX);
+			shipY = view.cameraTargetY + minDy(targetY - lastShipY);
+		}
+		if (!cameraReady || !cameraWasActive || owner !== cameraOwner) {
+			view.cameraX = shipX;
+			view.cameraY = shipY;
+			view.cameraTargetX = shipX;
+			view.cameraTargetY = shipY;
+			cameraReady = true;
+			cameraWasActive = true;
+			cameraOwner = owner;
+			lastShipX = targetX;
+			lastShipY = targetY;
+			projectCamera();
+			stillDirty = true;
+			return true;
+		}
+		view.cameraTargetX = shipX;
+		view.cameraTargetY = shipY;
+		lastShipX = targetX;
+		lastShipY = targetY;
+		const screenX = shipX * view.scale + view.offX;
+		const screenY = shipY * view.scale + view.offY;
+		const deadX = view.usableW * CAMERA_DEAD_X;
+		const deadY = view.usableH * CAMERA_DEAD_Y;
+		let wantedX = view.cameraX;
+		let wantedY = view.cameraY;
+		if (screenX > view.centerX + deadX) wantedX = shipX - deadX / view.scale;
+		else if (screenX < view.centerX - deadX) wantedX = shipX + deadX / view.scale;
+		if (screenY > view.centerY + deadY) wantedY = shipY - deadY / view.scale;
+		else if (screenY < view.centerY - deadY) wantedY = shipY + deadY / view.scale;
+		const seconds = Math.max(0, Math.min(0.1, dt));
+		const ease = 1 - Math.exp(-seconds / CAMERA_EASE_SEC);
+		const oldX = view.cameraX;
+		const oldY = view.cameraY;
+		view.cameraX += (wantedX - view.cameraX) * ease;
+		view.cameraY += (wantedY - view.cameraY) * ease;
+		if (Math.abs(view.cameraX - oldX) < 1e-9 && Math.abs(view.cameraY - oldY) < 1e-9) return false;
+		projectCamera();
+		stillDirty = true;
+		return true;
+	}
+
+	function resetCamera() {
+		cameraReady = false;
+		cameraWasActive = false;
+		cameraOwner = null;
+		if (view.cameraMode === 'fixed') return;
+		view.cameraX = view.cameraMode === 'endless' ? 0 : sim.worldW * 0.5;
+		view.cameraY = view.cameraMode === 'endless' ? 0 : sim.worldH * 0.5;
+		cameraReady = true;
+		projectCamera();
+	}
+
 	const canvas = $('c');
 	const ctx = canvas.getContext('2d');
 	const backdrop = document.createElement('canvas');
 	const backCtx = backdrop.getContext('2d');
-	const view = { dpr: 1, scale: 1, offX: 0, offY: 0, frame: FRAME_MAIN };
+	const view = {
+		dpr: 1, scale: 1, baseScale: 1, offX: 0, offY: 0, frame: FRAME_MAIN,
+		zoom: 1, follow: false, cameraMode: 'fixed', cameraX: 0, cameraY: 0,
+		cameraTargetX: 0, cameraTargetY: 0, centerX: 0, centerY: 0, usableW: 0, usableH: 0,
+		worldLeft: 0, worldRight: 0, worldTop: 0, worldBottom: 0
+	};
+	let cameraReady = false;
+	let cameraWasActive = false;
+	let cameraOwner = null;
+	let lastShipX = 0;
+	let lastShipY = 0;
 
 	const clockEl = $('tradeClock');
 	const portsEl = $('tradePorts');
@@ -446,6 +598,7 @@
 			backCtx.globalAlpha = 1;
 		}
 
+		if (view.cameraMode !== 'fixed') return;
 		backCtx.setTransform(
 			dpr * view.scale, 0, 0, dpr * view.scale,
 			dpr * view.offX, dpr * view.offY
@@ -498,10 +651,28 @@
 		const foot = Math.min(VIEW_FOOT_MAX, Math.max(VIEW_FOOT_MIN, height * 0.08));
 		const availW = width - VIEW_INSET * 2;
 		const availH = height - VIEW_INSET - foot;
-		const box = view.frame === FRAME_FULL && !sim.periodic ? areaBox() : fieldBox();
-		view.scale = Math.min(availW / box.w, availH / box.h);
-		view.offX = VIEW_INSET + (availW - box.w * view.scale) / 2 - box.x * view.scale;
-		view.offY = VIEW_INSET + (availH - box.h * view.scale) / 2 - box.y * view.scale;
+		const box = view.cameraMode === 'fixed' && view.frame === FRAME_FULL && !sim.periodic
+			? areaBox() : fieldBox();
+		view.usableW = availW;
+		view.usableH = availH;
+		view.centerX = VIEW_INSET + availW * 0.5;
+		view.centerY = VIEW_INSET + availH * 0.5;
+		view.baseScale = Math.min(availW / box.w, availH / box.h);
+		view.scale = view.baseScale * (view.cameraMode === 'fixed' ? 1 : view.zoom);
+		if (view.cameraMode === 'fixed') {
+			view.offX = VIEW_INSET + (availW - box.w * view.scale) / 2 - box.x * view.scale;
+			view.offY = VIEW_INSET + (availH - box.h * view.scale) / 2 - box.y * view.scale;
+			view.cameraX = (view.centerX - view.offX) / view.scale;
+			view.cameraY = (view.centerY - view.offY) / view.scale;
+		} else {
+			if (!cameraReady) {
+				view.cameraX = view.cameraMode === 'endless' ? 0 : sim.worldW * 0.5;
+				view.cameraY = view.cameraMode === 'endless' ? 0 : sim.worldH * 0.5;
+				cameraReady = true;
+			}
+			projectCamera();
+		}
+		updateWorldBounds();
 		paintBackdrop(width, height);
 		hudAt = -Infinity;
 		stillDirty = true;
@@ -510,6 +681,7 @@
 	/* the zoom switch: `main` frames the planet field, `full` frames the whole
 	 * flight area so a ship outside the canvas is still on screen */
 	function setFrame(next) {
+		if (view.cameraMode !== 'fixed') return false;
 		if (FRAMES.indexOf(next) < 0) return false;
 		if (view.frame === next) return false;
 		view.frame = next;
@@ -754,10 +926,25 @@
 	}
 
 	function forOrbitWrap(x, y, rx, ry, fn) {
-		fn(x, y);
-		if (!sim.periodic) return;
+		if (!sim.periodic) {
+			fn(x, y);
+			return;
+		}
 		const W = sim.worldW;
 		const H = sim.worldH;
+		if (view.cameraMode === 'fft') {
+			x = wrapX(x);
+			y = wrapY(y);
+			const firstX = Math.ceil((view.worldLeft - rx - x) / W);
+			const lastX = Math.floor((view.worldRight + rx - x) / W);
+			const firstY = Math.ceil((view.worldTop - ry - y) / H);
+			const lastY = Math.floor((view.worldBottom + ry - y) / H);
+			for (let iy = firstY; iy <= lastY; iy++) {
+				for (let ix = firstX; ix <= lastX; ix++) fn(x + ix * W, y + iy * H);
+			}
+			return;
+		}
+		fn(x, y);
 		const sx = x - rx < 0 ? W : x + rx > W ? -W : 0;
 		const sy = y - ry < 0 ? H : y + ry > H ? -H : 0;
 		if (sx !== 0) fn(x + sx, y);
@@ -769,6 +956,35 @@
 		if (!sim.periodic) {
 			ctx.moveTo(x0, y0);
 			ctx.lineTo(x1, y1);
+			return;
+		}
+		if (view.cameraMode === 'fft') {
+			const W = sim.worldW;
+			const H = sim.worldH;
+			const wx0 = wrapX(x0);
+			const wy0 = wrapY(y0);
+			const dx = minDx(wrapX(x1) - wx0);
+			const dy = minDy(wrapY(y1) - wy0);
+			const sx = nearestImage(wx0, view.cameraX, W);
+			const sy = nearestImage(wy0, view.cameraY, H);
+			const ex = sx + dx;
+			const ey = sy + dy;
+			const left = Math.min(sx, ex);
+			const right = Math.max(sx, ex);
+			const top = Math.min(sy, ey);
+			const bottom = Math.max(sy, ey);
+			const firstX = Math.ceil((view.worldLeft - right) / W);
+			const lastX = Math.floor((view.worldRight - left) / W);
+			const firstY = Math.ceil((view.worldTop - bottom) / H);
+			const lastY = Math.floor((view.worldBottom - top) / H);
+			for (let iy = firstY; iy <= lastY; iy++) {
+				for (let ix = firstX; ix <= lastX; ix++) {
+					const ox = ix * W;
+					const oy = iy * H;
+					ctx.moveTo(sx + ox, sy + oy);
+					ctx.lineTo(ex + ox, ey + oy);
+				}
+			}
 			return;
 		}
 		const wx0 = wrapX(x0);
@@ -819,11 +1035,11 @@
 			const size = moonSize[i];
 			ctx.fillStyle = MOON_COLORS[moonTone[i]];
 			ctx.globalAlpha = moonAlpha[i];
-			if (moonKind[i] === 1) {
-				ctx.fillRect(x - size * 0.5, y - size * 0.5, size, size);
-				continue;
-			}
 			forOrbitWrap(x, y, size, size, (mx, my) => {
+				if (moonKind[i] === 1) {
+					ctx.fillRect(mx - size * 0.5, my - size * 0.5, size, size);
+					return;
+				}
 				ctx.beginPath();
 				ctx.arc(mx, my, size, 0, TAU);
 				ctx.fill();
@@ -1015,23 +1231,27 @@
 				ctx.setLineDash([2, 6]);
 				ctx.stroke();
 			}
-			ctx.globalAlpha = 0.5;
-			ctx.drawImage(colonyGlow, x - 18, y - 18, 36, 36);
-			ctx.beginPath();
-			ctx.arc(endX, endY, 12 + framePulse * 6, 0, TAU);
-			ctx.strokeStyle = COLONY_COLOR;
-			ctx.globalAlpha = 0.4;
-			ctx.setLineDash(NO_DASH);
-			ctx.stroke();
-			ctx.beginPath();
-			ctx.moveTo(x, y - 6);
-			ctx.lineTo(x + 4.4, y);
-			ctx.lineTo(x, y + 6);
-			ctx.lineTo(x - 4.4, y);
-			ctx.closePath();
-			ctx.fillStyle = COLONY_COLOR;
-			ctx.globalAlpha = 0.95;
-			ctx.fill();
+			forOrbitWrap(x, y, 18, 18, (sx, sy) => {
+				ctx.globalAlpha = 0.5;
+				ctx.drawImage(colonyGlow, sx - 18, sy - 18, 36, 36);
+				ctx.beginPath();
+				ctx.moveTo(sx, sy - 6);
+				ctx.lineTo(sx + 4.4, sy);
+				ctx.lineTo(sx, sy + 6);
+				ctx.lineTo(sx - 4.4, sy);
+				ctx.closePath();
+				ctx.fillStyle = COLONY_COLOR;
+				ctx.globalAlpha = 0.95;
+				ctx.fill();
+			});
+			forOrbitWrap(endX, endY, 18, 18, (ex, ey) => {
+				ctx.beginPath();
+				ctx.arc(ex, ey, 12 + framePulse * 6, 0, TAU);
+				ctx.strokeStyle = COLONY_COLOR;
+				ctx.globalAlpha = 0.4;
+				ctx.setLineDash(NO_DASH);
+				ctx.stroke();
+			});
 		}
 		ctx.globalAlpha = 1;
 		ctx.setLineDash(NO_DASH);
@@ -1067,11 +1287,13 @@
 			ctx.lineWidth = 0.9;
 			ctx.setLineDash([4, 5]);
 			ctx.stroke();
-			ctx.beginPath();
-			ctx.arc(aimX, aimY, 3.6, 0, TAU);
-			ctx.globalAlpha = 0.62;
-			ctx.setLineDash(NO_DASH);
-			ctx.stroke();
+			forOrbitWrap(aimX, aimY, 3.6, 3.6, (x, y) => {
+				ctx.beginPath();
+				ctx.arc(x, y, 3.6, 0, TAU);
+				ctx.globalAlpha = 0.62;
+				ctx.setLineDash(NO_DASH);
+				ctx.stroke();
+			});
 		}
 		ctx.globalAlpha = 1;
 		ctx.setLineDash(NO_DASH);
@@ -1089,23 +1311,25 @@
 			const angle = list.angle[i];
 			const alpha = (list.state[i] === 1 ? 1 : list.alpha[i]) * 0.6;
 			const size = 2.6;
-			ctx.beginPath();
-			ctx.moveTo(x - Math.cos(angle) * 7, y - Math.sin(angle) * 7);
-			ctx.lineTo(x - Math.cos(angle) * 2, y - Math.sin(angle) * 2);
-			ctx.strokeStyle = '#9fb6cc';
-			ctx.globalAlpha = alpha * 0.5;
-			ctx.lineWidth = 1;
-			ctx.stroke();
-			ctx.beginPath();
-			ctx.moveTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
-			ctx.lineTo(x + Math.cos(angle + 2.6) * size * 0.8,
-				y + Math.sin(angle + 2.6) * size * 0.8);
-			ctx.lineTo(x + Math.cos(angle - 2.6) * size * 0.8,
-				y + Math.sin(angle - 2.6) * size * 0.8);
-			ctx.closePath();
-			ctx.fillStyle = '#9fb6cc';
-			ctx.globalAlpha = alpha;
-			ctx.fill();
+			forOrbitWrap(x, y, 8, 8, (sx, sy) => {
+				ctx.beginPath();
+				ctx.moveTo(sx - Math.cos(angle) * 7, sy - Math.sin(angle) * 7);
+				ctx.lineTo(sx - Math.cos(angle) * 2, sy - Math.sin(angle) * 2);
+				ctx.strokeStyle = '#9fb6cc';
+				ctx.globalAlpha = alpha * 0.5;
+				ctx.lineWidth = 1;
+				ctx.stroke();
+				ctx.beginPath();
+				ctx.moveTo(sx + Math.cos(angle) * size, sy + Math.sin(angle) * size);
+				ctx.lineTo(sx + Math.cos(angle + 2.6) * size * 0.8,
+					sy + Math.sin(angle + 2.6) * size * 0.8);
+				ctx.lineTo(sx + Math.cos(angle - 2.6) * size * 0.8,
+					sy + Math.sin(angle - 2.6) * size * 0.8);
+				ctx.closePath();
+				ctx.fillStyle = '#9fb6cc';
+				ctx.globalAlpha = alpha;
+				ctx.fill();
+			});
 		}
 		ctx.globalAlpha = 1;
 	}
@@ -1141,31 +1365,33 @@
 			if (!planetInPlay(planet)) continue;
 			const x = portPX[p];
 			const y = portPY[p];
-			ctx.beginPath();
-			traceOrbitSegment(sim.planetX[planet], sim.planetY[planet], x, y);
-			ctx.strokeStyle = colour;
-			ctx.globalAlpha = 0.22;
-			ctx.lineWidth = 0.8;
-			ctx.setLineDash(NO_DASH);
-			ctx.stroke();
-			ctx.globalAlpha = 0.62;
-			ctx.drawImage(glows[spec], x - 24, y - 24, 48, 48);
-			ctx.beginPath();
-			ctx.moveTo(x, y - STATION_R);
-			ctx.lineTo(x + STATION_R, y);
-			ctx.lineTo(x, y + STATION_R);
-			ctx.lineTo(x - STATION_R, y);
-			ctx.closePath();
-			ctx.fillStyle = '#06101b';
-			ctx.globalAlpha = 1;
-			ctx.fill();
-			ctx.strokeStyle = colour;
-			ctx.lineWidth = 1.6;
-			ctx.stroke();
-			ctx.beginPath();
-			ctx.arc(x, y, 1.7, 0, TAU);
-			ctx.fillStyle = colour;
-			ctx.fill();
+			forOrbitWrap(x, y, 24, 24, (sx, sy) => {
+				ctx.beginPath();
+				traceOrbitSegment(sim.planetX[planet], sim.planetY[planet], sx, sy);
+				ctx.strokeStyle = colour;
+				ctx.globalAlpha = 0.22;
+				ctx.lineWidth = 0.8;
+				ctx.setLineDash(NO_DASH);
+				ctx.stroke();
+				ctx.globalAlpha = 0.62;
+				ctx.drawImage(glows[spec], sx - 24, sy - 24, 48, 48);
+				ctx.beginPath();
+				ctx.moveTo(sx, sy - STATION_R);
+				ctx.lineTo(sx + STATION_R, sy);
+				ctx.lineTo(sx, sy + STATION_R);
+				ctx.lineTo(sx - STATION_R, sy);
+				ctx.closePath();
+				ctx.fillStyle = '#06101b';
+				ctx.globalAlpha = 1;
+				ctx.fill();
+				ctx.strokeStyle = colour;
+				ctx.lineWidth = 1.6;
+				ctx.stroke();
+				ctx.beginPath();
+				ctx.arc(sx, sy, 1.7, 0, TAU);
+				ctx.fillStyle = colour;
+				ctx.fill();
+			});
 		}
 
 		for (let p = 0; p < sim.portCount; p++) {
@@ -1178,13 +1404,15 @@
 			let alpha = 0.62;
 			if (ready) alpha = 0.35;
 			if (ready && sim.planetEmpty > 0) alpha = 0.4 + framePulse * 0.55;
-			ctx.beginPath();
-			ctx.arc(portPX[p], portPY[p], PROGRESS_R,
-				-Math.PI * 0.5, -Math.PI * 0.5 + TAU * progress);
-			ctx.strokeStyle = COLONY_COLOR;
-			ctx.globalAlpha = alpha;
-			ctx.lineWidth = ready ? 2.4 : 1.6;
-			ctx.stroke();
+			forOrbitWrap(portPX[p], portPY[p], PROGRESS_R, PROGRESS_R, (x, y) => {
+				ctx.beginPath();
+				ctx.arc(x, y, PROGRESS_R,
+					-Math.PI * 0.5, -Math.PI * 0.5 + TAU * progress);
+				ctx.strokeStyle = COLONY_COLOR;
+				ctx.globalAlpha = alpha;
+				ctx.lineWidth = ready ? 2.4 : 1.6;
+				ctx.stroke();
+			});
 		}
 		ctx.globalAlpha = 1;
 	}
@@ -1202,28 +1430,30 @@
 			if (sailing && good !== NO_GOOD) {
 				size += 2.4 * Math.min(1, sim.shipAmount[ship] / OrbitSim.SHIP_CAPACITY);
 			}
-			if (sailing) {
+			forOrbitWrap(x, y, size + 13, size + 13, (sx, sy) => {
+				if (sailing) {
+					ctx.beginPath();
+					ctx.moveTo(sx - Math.cos(angle) * 13, sy - Math.sin(angle) * 13);
+					ctx.lineTo(sx - Math.cos(angle) * 3, sy - Math.sin(angle) * 3);
+					ctx.strokeStyle = colour;
+					ctx.globalAlpha = 0.3;
+					ctx.lineWidth = 1.2;
+					ctx.stroke();
+				}
 				ctx.beginPath();
-				ctx.moveTo(x - Math.cos(angle) * 13, y - Math.sin(angle) * 13);
-				ctx.lineTo(x - Math.cos(angle) * 3, y - Math.sin(angle) * 3);
-				ctx.strokeStyle = colour;
-				ctx.globalAlpha = 0.3;
-				ctx.lineWidth = 1.2;
+				ctx.moveTo(sx + Math.cos(angle) * size, sy + Math.sin(angle) * size);
+				ctx.lineTo(sx + Math.cos(angle + 2.6) * size * 0.8,
+					sy + Math.sin(angle + 2.6) * size * 0.8);
+				ctx.lineTo(sx + Math.cos(angle - 2.6) * size * 0.8,
+					sy + Math.sin(angle - 2.6) * size * 0.8);
+				ctx.closePath();
+				ctx.fillStyle = colour;
+				ctx.globalAlpha = 1;
+				ctx.fill();
+				ctx.strokeStyle = 'rgba(3, 8, 16, 0.85)';
+				ctx.lineWidth = 0.7;
 				ctx.stroke();
-			}
-			ctx.beginPath();
-			ctx.moveTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
-			ctx.lineTo(x + Math.cos(angle + 2.6) * size * 0.8,
-				y + Math.sin(angle + 2.6) * size * 0.8);
-			ctx.lineTo(x + Math.cos(angle - 2.6) * size * 0.8,
-				y + Math.sin(angle - 2.6) * size * 0.8);
-			ctx.closePath();
-			ctx.fillStyle = colour;
-			ctx.globalAlpha = 1;
-			ctx.fill();
-			ctx.strokeStyle = 'rgba(3, 8, 16, 0.85)';
-			ctx.lineWidth = 0.7;
-			ctx.stroke();
+			});
 		}
 		ctx.globalAlpha = 1;
 	}
@@ -1232,18 +1462,23 @@
 		if (hoverPort < 0 || !planetInPlay(sim.portPlanet[hoverPort])) return;
 		const spec = sim.portSpec[hoverPort];
 		const colour = GOOD_COLORS[spec];
-		const x = portPX[hoverPort];
-		const y = portPY[hoverPort];
+		const x = view.cameraMode === 'fft'
+			? nearestImage(portPX[hoverPort], view.cameraX, sim.worldW) : portPX[hoverPort];
+		const y = view.cameraMode === 'fft'
+			? nearestImage(portPY[hoverPort], view.cameraY, sim.worldH) : portPY[hoverPort];
 		const base = hoverPort * OrbitSim.MAX_LINKS;
 		const count = sim.partnerCount[hoverPort];
 
-		ctx.beginPath();
-		ctx.arc(x, y, OrbitSim.EXPAND_RADIUS, 0, TAU);
-		ctx.strokeStyle = colour;
-		ctx.globalAlpha = 0.17;
-		ctx.lineWidth = 1;
-		ctx.setLineDash([5, 10]);
-		ctx.stroke();
+		forOrbitWrap(portPX[hoverPort], portPY[hoverPort],
+			OrbitSim.EXPAND_RADIUS, OrbitSim.EXPAND_RADIUS, (sx, sy) => {
+				ctx.beginPath();
+				ctx.arc(sx, sy, OrbitSim.EXPAND_RADIUS, 0, TAU);
+				ctx.strokeStyle = colour;
+				ctx.globalAlpha = 0.17;
+				ctx.lineWidth = 1;
+				ctx.setLineDash([5, 10]);
+				ctx.stroke();
+			});
 
 		ctx.beginPath();
 		for (let k = 0; k < count; k++) {
@@ -1260,12 +1495,14 @@
 		for (let k = 0; k < count; k++) {
 			const q = sim.partners[base + k];
 			if (q === NO_PORT) continue;
-			ctx.beginPath();
-			ctx.arc(portPX[q], portPY[q], 9, 0, TAU);
-			ctx.strokeStyle = colour;
-			ctx.globalAlpha = 0.4;
-			ctx.lineWidth = 1;
-			ctx.stroke();
+			forOrbitWrap(portPX[q], portPY[q], 9, 9, (sx, sy) => {
+				ctx.beginPath();
+				ctx.arc(sx, sy, 9, 0, TAU);
+				ctx.strokeStyle = colour;
+				ctx.globalAlpha = 0.4;
+				ctx.lineWidth = 1;
+				ctx.stroke();
+			});
 		}
 
 		const target = sim.scoreTarget(hoverPort);
@@ -1277,20 +1514,23 @@
 			ctx.lineWidth = 1.1;
 			ctx.setLineDash([3, 5]);
 			ctx.stroke();
-			ctx.beginPath();
-			ctx.arc(sim.planetX[target], sim.planetY[target],
-				15 + framePulse * 5, 0, TAU);
-			ctx.globalAlpha = 0.6;
-			ctx.setLineDash(NO_DASH);
-			ctx.stroke();
+			forOrbitWrap(sim.planetX[target], sim.planetY[target], 20, 20, (tx, ty) => {
+				ctx.beginPath();
+				ctx.arc(tx, ty, 15 + framePulse * 5, 0, TAU);
+				ctx.globalAlpha = 0.6;
+				ctx.setLineDash(NO_DASH);
+				ctx.stroke();
+			});
 		}
 
-		ctx.beginPath();
-		ctx.arc(x, y, 16, 0, TAU);
-		ctx.strokeStyle = colour;
-		ctx.globalAlpha = 0.55;
-		ctx.lineWidth = 1.2;
-		ctx.stroke();
+		forOrbitWrap(portPX[hoverPort], portPY[hoverPort], 16, 16, (sx, sy) => {
+			ctx.beginPath();
+			ctx.arc(sx, sy, 16, 0, TAU);
+			ctx.strokeStyle = colour;
+			ctx.globalAlpha = 0.55;
+			ctx.lineWidth = 1.2;
+			ctx.stroke();
+		});
 		ctx.globalAlpha = 1;
 		ctx.setLineDash(NO_DASH);
 	}
@@ -1329,6 +1569,27 @@
 
 	/* ── paint & still frame ── beginPaint, paintStill, the stale test, draw */
 
+	function drawCameraGrid() {
+		const step = view.cameraMode === 'endless' ? 256 : 200;
+		const startX = Math.floor(view.worldLeft / step) * step;
+		const endX = Math.ceil(view.worldRight / step) * step;
+		const startY = Math.floor(view.worldTop / step) * step;
+		const endY = Math.ceil(view.worldBottom / step) * step;
+		ctx.beginPath();
+		for (let x = startX; x <= endX; x += step) {
+			ctx.moveTo(x, view.worldTop);
+			ctx.lineTo(x, view.worldBottom);
+		}
+		for (let y = startY; y <= endY; y += step) {
+			ctx.moveTo(view.worldLeft, y);
+			ctx.lineTo(view.worldRight, y);
+		}
+		ctx.strokeStyle = view.cameraMode === 'endless'
+			? 'rgba(96, 150, 200, 0.035)' : 'rgba(96, 150, 200, 0.045)';
+		ctx.lineWidth = 1 / view.scale;
+		ctx.stroke();
+	}
+
 	/* clears to the sky (or the bare frame over the field view) and leaves
 	 * the world transform applied inside a save() */
 	function beginPaint() {
@@ -1340,7 +1601,8 @@
 		ctx.save();
 		ctx.translate(view.offX, view.offY);
 		ctx.scale(view.scale, view.scale);
-		if (!showBackdrop) {
+		if (view.cameraMode !== 'fixed') drawCameraGrid();
+		else if (!showBackdrop) {
 			if (!sim.periodic) {
 				const area = areaBox();
 				ctx.strokeStyle = 'rgba(103, 224, 255, 0.08)';
@@ -1351,7 +1613,7 @@
 			ctx.lineWidth = 1;
 			ctx.strokeRect(0, 0, sim.worldW, sim.worldH);
 		}
-		if (sim.periodic && typeof ctx.clip === 'function') {
+		if (sim.periodic && view.cameraMode !== 'fft' && typeof ctx.clip === 'function') {
 			ctx.beginPath();
 			ctx.rect(0, 0, sim.worldW, sim.worldH);
 			ctx.clip();
@@ -1531,6 +1793,7 @@
 	 * `deferHistory` leaves the fast-forward to `settle`, for a boot that may
 	 * reset again at once when it starts a run */
 	function resetWorld(seed, deferHistory) {
+		resetCamera();
 		sim.reset(seed);
 		/* visual caches, agents and flashes are disposable, never run state */
 		TradeVisuals.reset(seed);
@@ -1691,6 +1954,13 @@
 		FRAME_MAIN,
 		FRAME_FULL,
 		setFrame,
+		setCameraMode,
+		setCameraFollow,
+		setCameraZoom,
+		zoomCameraBy,
+		updateCamera,
+		resetCamera,
+		cameraMode: () => view.cameraMode,
 		syncTopology: resize,
 		planetG: planetG,
 		setPlanetMask: setPlanetMask,

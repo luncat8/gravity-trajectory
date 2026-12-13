@@ -143,6 +143,8 @@ const SETTINGS_DEFS = {
 	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
 	viewFull: boolField('gravity.viewFull', false),
+	cameraFollow: boolField('gravity.cameraFollow', true),
+	cameraZoom: numField('gravity.cameraZoom', 1, 0.5, 4),
 	trails: boolField('gravity.trails', true),
 	cleanRender: boolField('gravity.cleanRender', true),
 	weatherView: enumField('gravity.weatherView', WEATHER_OFF, WEATHER_VIEWS),
@@ -831,6 +833,10 @@ function applyStoredLocalSettings() {
 	try {
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
+		cameraFollowOn = readSetting('cameraFollow');
+		cameraZoom = readSetting('cameraZoom');
+		if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
+		if (scene.setCameraZoom) scene.setCameraZoom(cameraZoom);
 		cleanCareerView = readSetting('cleanRender');
 		if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
 		trailRivalsOn = readSetting('trails');
@@ -875,6 +881,11 @@ function resetAllSettings() {
 	applyingSettings = true;
 	try {
 		resetLiteToDefault();
+		cameraFollowOn = settingDefault('cameraFollow');
+		cameraZoom = settingDefault('cameraZoom');
+		if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
+		if (scene.setCameraZoom) scene.setCameraZoom(cameraZoom);
+		if (cameraZoomReadoutEl) cameraZoomReadoutEl.textContent = '1×';
 		cleanCareerView = settingDefault('cleanRender');
 		if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
 		trailRivalsOn = settingDefault('trails');

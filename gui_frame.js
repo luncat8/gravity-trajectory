@@ -202,11 +202,17 @@ function frame(now) {
 	}
 	updateSoundTelemetry();
 	refreshLaunchList(false);
-
 	const renderStart = performance.now();
 	draw(now);
 	updateLiveHud();
 	updateHud(now);
+	/* OrbitScene paints its canvas in a sibling RAF callback. Advance the
+	 * shared camera after both layers have painted so their transforms match
+	 * for this frame; the new projection is used together on the next one. */
+	if (scene.updateCamera) {
+		scene.updateCamera(sim.cargo.x, sim.cargo.y,
+			sim.status === STATUS_FLYING, dt, sim);
+	}
 	otherWorkMs = otherWorkMs * 0.8 + (performance.now() - renderStart) * 0.2;
 	const frameWork = performance.now() - frameStart;
 	if (frameWork > FPS_FRAME_MS) {

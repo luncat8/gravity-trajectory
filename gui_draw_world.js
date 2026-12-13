@@ -349,8 +349,8 @@ function drawOccupiedPlanetWorld(src) {
 
 function drawBlockedTooltipScreen(src) {
 	if (blockedKind === 1) {
-		const sx = tradeSim.planetX[src] * view.scale + view.offX;
-		const sy = tradeSim.planetY[src] * view.scale + view.offY;
+		const sx = cameraScreenX(tradeSim.planetX[src]);
+		const sy = cameraScreenY(tradeSim.planetY[src]);
 		const who = blockedBy >= 0 && blockedBy < RIVAL_TAGS.length
 			? RIVAL_TAGS[blockedBy]
 			: slotIsBot(0) ? 'BOT' : 'YOU';
@@ -372,8 +372,8 @@ function drawBlockedTooltipScreen(src) {
 	}
 	const dst = activeSim().landedBody;
 	if (dst < 0) return;
-	const sx = tradeSim.planetX[src] * view.scale + view.offX;
-	const sy = tradeSim.planetY[src] * view.scale + view.offY;
+	const sx = cameraScreenX(tradeSim.planetX[src]);
+	const sy = cameraScreenY(tradeSim.planetY[src]);
 	const dx = worldDeltaX(tradeSim.planetX[dst] - tradeSim.planetX[src]);
 	const dy = worldDeltaY(tradeSim.planetY[dst] - tradeSim.planetY[src]);
 	const angle = Math.atan2(dy, dx);
@@ -602,18 +602,20 @@ function drawLowAccuracyTail(sim, known, count) {
 	const px = 1 / view.scale;
 	const X = sim.predX;
 	const Y = sim.predY;
+	const x = cameraImageX(X[known]);
+	const y = cameraImageY(Y[known]);
 	/* the ring at the fog boundary */
 	ctx.beginPath();
-	ctx.arc(X[known], Y[known], 6 * px, 0, TAU);
+	ctx.arc(x, y, 6 * px, 0, TAU);
 	ctx.strokeStyle = RED_PREVIEW;
 	ctx.lineWidth = 1.2 * px;
 	ctx.setLineDash(NO_DASH);
 	ctx.stroke();
 	ctx.beginPath();
-	ctx.moveTo(X[known] - 9 * px, Y[known]);
-	ctx.lineTo(X[known] + 9 * px, Y[known]);
-	ctx.moveTo(X[known], Y[known] - 9 * px);
-	ctx.lineTo(X[known], Y[known] + 9 * px);
+	ctx.moveTo(x - 9 * px, y);
+	ctx.lineTo(x + 9 * px, y);
+	ctx.moveTo(x, y - 9 * px);
+	ctx.lineTo(x, y + 9 * px);
 	ctx.strokeStyle = 'rgba(255, 106, 92, 0.45)';
 	ctx.lineWidth = 0.9 * px;
 	ctx.stroke();
@@ -669,12 +671,12 @@ function drawPrediction() {
 	for (let i = 119; i < count; i += 120) {
 		ctx.fillStyle = i < known ? 'rgba(255, 207, 110, 0.6)' : 'rgba(255, 106, 92, 0.6)';
 		ctx.beginPath();
-		ctx.arc(pathX[i], pathY[i], 1.7 * px, 0, TAU);
+		ctx.arc(cameraImageX(pathX[i]), cameraImageY(pathY[i]), 1.7 * px, 0, TAU);
 		ctx.fill();
 	}
 
-	const ex = pathX[last];
-	const ey = pathY[last];
+	const ex = cameraImageX(pathX[last]);
+	const ey = cameraImageY(pathY[last]);
 	const guessed = last >= known;
 	/* a landing inside the guess is not a promise either: it only reads gold
 	 * on known ground (0.8.22 fog) */
@@ -872,8 +874,8 @@ function drawRadarPath(record, colour, px) {
 		ctx.globalAlpha = 1;
 		return;
 	}
-	const lx = record.predX[last];
-	const ly = record.predY[last];
+	const lx = cameraImageX(record.predX[last]);
+	const ly = cameraImageY(record.predY[last]);
 	const dx = worldDeltaX(lx - record.predX[last - 1]);
 	const dy = worldDeltaY(ly - record.predY[last - 1]);
 	const angle = dx !== 0 || dy !== 0
@@ -972,8 +974,8 @@ function drawRadarLabels() {
 		if (!flying) {
 			const parkedAt = record.career && record.career.at >= 0 ? record.career.at : -1;
 			if (parkedAt < 0 || fogHidden(parkedAt) || !radarRecordShown(record)) continue;
-			let x = record.x * view.scale + view.offX;
-			let y = record.y * view.scale + view.offY -
+			let x = cameraScreenX(record.x);
+			let y = cameraScreenY(record.y) -
 				(tradeSim.planetR[parkedAt] * view.scale + 18);
 			if (x < 22) x = 22;
 			else if (x > maxX) x = maxX;
@@ -997,8 +999,8 @@ function drawRadarLabels() {
 	for (let k = 0; k < flyCount; k++) {
 		const record = radarOut[radarFlyOrder[k]];
 		const last = record.predCount - 1;
-		let x = record.predX[last] * view.scale + view.offX;
-		let y = record.predY[last] * view.scale + view.offY - 18;
+		let x = cameraScreenX(record.predX[last]);
+		let y = cameraScreenY(record.predY[last]) - 18;
 		if (x < 22) x = 22;
 		else if (x > maxX) x = maxX;
 		if (y < 4) y = 4;
@@ -1190,8 +1192,8 @@ function drawMarkers() {
 
 function drawLabel(text, wx, wy, colour, below) {
 	if (!text) return;
-	const sx = wx * view.scale + view.offX + 14;
-	const sy = wy * view.scale + view.offY - 14 +
+	const sx = cameraScreenX(wx) + 14;
+	const sy = cameraScreenY(wy) - 14 +
 		(below ? cargoSim.bodyR[selected] * view.scale + 34 : 0);
 	const width = 18 + text.length * 6.4;
 	let x = sx;
@@ -1209,8 +1211,8 @@ function drawLabel(text, wx, wy, colour, below) {
 function drawGripLabel() {
 	if (!aimLabel || (!armed && !aiming && !burnArmed && !burnAiming)) return;
 	ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-	const sx = gripX * view.scale + view.offX + 16;
-	const sy = gripY * view.scale + view.offY - 12;
+	const sx = cameraScreenX(gripX) + 16;
+	const sy = cameraScreenY(gripY) - 12;
 	const width = 20 + aimLabel.length * 6.7;
 	let x = sx;
 	let y = sy - 18;
