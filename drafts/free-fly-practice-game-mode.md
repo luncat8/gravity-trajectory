@@ -15,7 +15,6 @@ easy access panel to :
 - start in space
 - installed gas collector, IMP-e2 (hard mode) or IMP-e3, FT-e2 FT-e3
 - FT-e2, FT-e3 add 400 hull strength points
-- repair drone RD1: use fuel repair hull. RD2 2x speed above RD1 , RD3 is RD2 with 2x efficiency
 - checkbox enabled in this mode: render and simulate friction of all planets atmospheres (not only fuel-gas). 
 - allow negative money balance to launch from planets.
 - spawn random commercial: EMC, bat, sol on planets
