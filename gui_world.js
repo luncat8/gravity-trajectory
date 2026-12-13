@@ -550,8 +550,8 @@ function freePlanetCount() {
 /* Rebuild strengths from the world seed without consuming the trade random stream. */
 function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius) {
 	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
-	if (!EW) return { xs: [], ys: [], rs: [], strengths: [], ids: [], count: 0 };
-	const xs = [], ys = [], rs = [], strengths = [], ids = [];
+	if (!EW) return { xs: [], ys: [], rs: [], strengths: [], masses: [], ids: [], count: 0 };
+	const xs = [], ys = [], rs = [], strengths = [], masses = [], ids = [];
 	for (let dy = -radius; dy <= radius; dy++) {
 		for (let dx = -radius; dx <= radius; dx++) {
 			const ch = EW.chunk(seed, centerChunkX + dx, centerChunkY + dy);
@@ -569,11 +569,13 @@ function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius) {
 				/* the same lift the LOD field uses, so a visible planet's pull
 				 * matches the field drawn/queried at its position */
 				strengths.push(mass * EW.MASS_TO_STRENGTH * GravitySim.ENDLESS_GRAVITY_SCALE);
+				masses.push(mass);
 				ids.push(p.id);
 			}
 		}
 	}
-	return { xs: xs, ys: ys, rs: rs, strengths: strengths, ids: ids, count: xs.length };
+	return { xs: xs, ys: ys, rs: rs, strengths: strengths, masses: masses,
+		ids: ids, count: xs.length };
 }
 
 function applyEndlessWorld() {
@@ -586,8 +588,13 @@ function applyEndlessWorld() {
 		tradeSim.planetX[i] = b.xs[i];
 		tradeSim.planetY[i] = b.ys[i];
 		tradeSim.planetR[i] = b.rs[i];
-		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = 0;
-		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = 0;
+		/* a world's orbit radius is not motion here (the planet stays put);
+		 * the gas law reads it as the world's size. A zero would collapse
+		 * every atmosphere disc to nothing, so give each world the ordinary
+		 * 46…166 band from its own mass. */
+		const orbitR = 46 + 120 * Math.min(1, b.masses[i] / 0.6);
+		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = orbitR;
+		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = orbitR;
 		if (tradeSim.orbitTiltCos) tradeSim.orbitTiltCos[i] = 1;
 		if (tradeSim.orbitTiltSin) tradeSim.orbitTiltSin[i] = 0;
 		planetBaseStrength[i] = b.strengths[i];
@@ -612,6 +619,24 @@ function applyEndlessWorld() {
 	game.planetUniverse = n;
 	tradeSim.setPlanetMask(planetMask);
 	if (tradeSim.setPlanetLimit) tradeSim.setPlanetLimit(n);
+	/* the endless roster has no OrbitWorld kinds: rank its worlds by mass so
+	 * the practice's fuel-gas slider still picks fat worlds first, then let
+	 * the normal gas derivation choose the sky from these types */
+	const world = tradeSim.world;
+	if (world && world.planetType && world.planetKind) {
+		const order = [];
+		for (let i = 0; i < n; i++) order.push(i);
+		order.sort((a, c) => b.masses[c] - b.masses[a] || a - c);
+		for (let rank = 0; rank < n; rank++) {
+			const planet = order[rank];
+			world.planetKind[planet] = OrbitWorld.KIND_NORMAL;
+			world.planetType[planet] = rank < 6 ? OrbitWorld.TYPE_GAS
+				: rank < 12 ? OrbitWorld.TYPE_ICE : OrbitWorld.TYPE_NORMAL;
+		}
+		if (practiceRun()) {
+			GravityGame.derivePracticeGas(game.market, planetMask, world, practiceGasWorlds);
+		}
+	}
 	const atmosR = worldAtmosphereRadii ? worldAtmosphereRadii() : null;
 	const gasR = worldGasRadii ? worldGasRadii() : null;
 	cargoSim.setEndless(true, seed);

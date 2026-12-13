@@ -251,6 +251,12 @@ check('endless topology is a free-fly option and round-trips through settings an
 	const field = get(page, '(() => { const o = { x: 0, y: 0 }; cargoSim.fieldAt(cargoSim.cargo.x, cargoSim.cargo.y, o); return [o.ax, o.ay]; })()');
 	assert.ok(Number.isFinite(field[0]) && Number.isFinite(field[1]), 'the endless field is finite');
 	assert.ok(Math.hypot(field[0], field[1]) > 0.05, 'and not a zero field');
+	/* the practice's gas lesson must survive the roster swap: the fuel discs
+	 * are derived from the endless worlds' own types, not the old bounded map */
+	assert.ok(get(page, 'Array.from(cargoSim.gasR || []).some(r => r > 0)'),
+		'endless practice keeps fuel gas worlds');
+	assert.ok(get(page, `document.getElementById('ffPanelTag').textContent.includes('fuel')`),
+		'and the panel tag reports them');
 	const url = get(page, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
 	assert.ok(url.includes('endless=1') && url.includes('ff=1'), 'practice link carries topology and profile');
 	assert.strictEqual(store['gravity.endless'], '1');
