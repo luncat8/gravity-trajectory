@@ -24,28 +24,33 @@ function page(storage = {}) {
 	return env;
 }
 
-/* Both the FFT-grid and direct periodic raster must repeat beyond the canonical tile. */
+/* Both the FFT-grid and direct periodic raster must repeat beyond the canonical tile,
+ * including at the 0.5× and 4× zoom limits. Offsets are world-space periods scaled by
+ * the view scale, so one period always lands on the same sampled world coordinates. */
 {
 	const sim = new GravitySim(1600, 1000);
 	sim.setPeriodic(true);
 	const radius = new Float64Array([20]);
 	const strength = new Float64Array([2]);
 	const positions = (_time, x, y) => { x[0] = 20; y[0] = 100; };
-	const render = (fieldStatic, offX, offY, mode) => {
+	const render = (fieldStatic, zoom, offX, offY, mode) => {
 		sim.setField(1, radius, strength, positions, fieldStatic);
-		const view = { scale: 1, offX, offY, dpr: 1, cameraMode: 'fft' };
+		const view = { scale: zoom, offX, offY, dpr: 1, cameraMode: 'fft' };
 		return GravityField.renderBuffer(new Uint8ClampedArray(5 * 3 * 4),
 			5, 3, sim, view, 5, 3, mode);
 	};
 	for (const mode of ['field', 'potential']) {
 		for (const fieldStatic of [true, false]) {
-			const canonical = render(fieldStatic, 0, 0, mode);
-			const negativeTile = render(fieldStatic, 1600, 1000, mode);
-			const multipleTiles = render(fieldStatic, 4800, 3000, mode);
-			assert.deepStrictEqual(Array.from(negativeTile), Array.from(canonical),
-				mode + ' repeats at negative FFT camera coordinates (' + fieldStatic + ')');
-			assert.deepStrictEqual(Array.from(multipleTiles), Array.from(canonical),
-				mode + ' repeats across multiple FFT periods (' + fieldStatic + ')');
+			for (const zoom of [1, 0.5, 4]) {
+				const canonical = render(fieldStatic, zoom, 0, 0, mode);
+				for (const [ox, oy] of [[1600 * zoom, 1000 * zoom], [-1600 * zoom, -1000 * zoom],
+					[4800 * zoom, 3000 * zoom]]) {
+					const shifted = render(fieldStatic, zoom, ox, oy, mode);
+					assert.deepStrictEqual(Array.from(shifted), Array.from(canonical),
+						mode + ' repeats at zoom ' + zoom + ' and offset ' + ox + ',' + oy +
+							' (' + fieldStatic + ')');
+				}
+			}
 		}
 	}
 }
