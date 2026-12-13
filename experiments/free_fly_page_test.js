@@ -232,7 +232,7 @@ check('the panel shows only under the profile', () => {
 
 check('endless topology is a free-fly option and round-trips through settings and links', () => {
 	const store = {};
-	const page = loadPage({ search: '?mode=freefly&seed=193847&endless=1', storage: store });
+	const page = loadPage({ search: '?mode=freefly&seed=193847&endless=1&faa=1', storage: store });
 	page.runFrames(3, 16);
 	assert.strictEqual(get(page, 'game.freeFly'), true);
 	assert.strictEqual(get(page, 'game.endless'), true);

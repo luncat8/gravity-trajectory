@@ -116,6 +116,7 @@ const SETTINGS_DEFS = {
 	 * practice reads, remembered like any other setting */
 	ffAtmosR: numField('gravity.ffAtmosR', 1, 0, 2),
 	ffAtmosD: numField('gravity.ffAtmosD', 1, 0, 2),
+	ffEngine: intField('gravity.ffEngine', 2, 2, 3),
 	ffGasWorlds: intField('gravity.ffGasWorlds', 2, 0, 6),
 	/* every in-play world's air, not only the fuel gas worlds: the practice's
 	 * one live box (0.8.23) — on in the profile, kept once it is turned off */
@@ -182,7 +183,7 @@ const GAMEPLAY_KEYS = [
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
-	'ffAtmosR', 'ffAtmosD', 'ffGasWorlds', 'ffAllAtmos', 'ffImpPower', 'ffTankCap', 'ffPrecalc',
+	'ffAtmosR', 'ffAtmosD', 'ffEngine', 'ffGasWorlds', 'ffAllAtmos', 'ffImpPower', 'ffTankCap', 'ffPrecalc',
 	'ffStars', 'fleet', 'explorerRoster',
 	'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
@@ -193,12 +194,17 @@ const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
-	'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fpc', 'fst',
+	'fengine', 'fdrag', 'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fpc', 'fst',
 	'fft', 'endless', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
 
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
+const ENDLESS_EXPLORER = {
+	mode: RULE_CAREER, freeFly: true, endless: true, negativeBalance: true, randomCommercial: true,
+	bot: BOT_OFF, player: PLAYER_BOT, gravityScale: 0.05, atmos: true, atmosDrag: 0.2,
+	ffEngine: 3, ffAtmosR: 2, ffAtmosD: 0.8, ffGasWorlds: 6, ffAllAtmos: false
+};
 const PRESETS = [
 	{ id: 'career', label: 'career · standard', values: { mode: RULE_CAREER } },
 	{ id: 'careerAdv', label: 'careerAdv · explorer', values: { mode: RULE_CAREER_ADV, periodic: true, auctionAdv: true } },
@@ -207,6 +213,8 @@ const PRESETS = [
 	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
 	{ id: 'career-gifts', label: 'career · starter gifts', values: { mode: RULE_CAREER, giftAll: 10 } },
 	{ id: 'career-freefly', label: 'career · free-fly practice', values: { mode: RULE_CAREER, freeFly: true, negativeBalance: true, randomCommercial: true, bot: BOT_OFF, players: 1, atmos: true, atmosDrag: 1, ffAtmosR: 1, ffAtmosD: 1, ffGasWorlds: 2, ffAllAtmos: true, ffStars: true } },
+	{ id: 'endless-explorer', label: 'free fly · endless explorer · IMP-3', values: ENDLESS_EXPLORER },
+	{ id: 'endless-hard', label: 'free fly · endless explorer · IMP-2 hard', values: { ...ENDLESS_EXPLORER, ffEngine: 2 } },
 	{ id: 'career-hard', label: 'career · hard · entrenched', values: { mode: RULE_CAREER, bot: BOT_HARD, permanentCorruption: true, spaceWearScale: 1.5 } },
 	{ id: 'career-casual', label: 'career · relaxed', values: { mode: RULE_CAREER, bot: BOT_EASY, spaceWearScale: 0.5, padScale: 1.5, payScale: 1.5, giftHuman: 8 } },
 	{ id: 'career-crowded', label: 'career · 6 companies', values: { mode: RULE_CAREER, universe: 24, players: 6 } },
@@ -280,6 +288,12 @@ function readStoredGameplayObj() {
 		const key = GAMEPLAY_KEYS[i];
 		out[key] = readSetting(key);
 	}
+	/* A seed link remembers the mode but not its session overrides. */
+	if (out.endless && (out.mode === MODE_FREEFLY || (out.mode === RULE_CAREER && out.freeFly))) {
+		for (const key in ENDLESS_EXPLORER) {
+			if (!hasStoredSetting(key)) out[key] = ENDLESS_EXPLORER[key];
+		}
+	}
 	return out;
 }
 
@@ -329,7 +343,7 @@ function presetMatchesLive(preset) {
 		? planetCount
 		: (game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(PLAY_LAB));
 	const normUniverse = rawUniverse === planetUniverseDefault(currentMode) ? 0 : rawUniverse;
-	if (normUniverse !== want.universe) return false;
+	if (!endlessMode && normUniverse !== want.universe) return false;
 	if (Math.abs(gravityScale - want.gravityScale) > 1e-6 ||
 		Math.abs(forceScale - want.forceScale) > 1e-6) return false;
 	const checkSpeed = mode === MODE_PORTS || preset.values.tradeSpeed !== undefined ||
@@ -383,6 +397,7 @@ function presetMatchesLive(preset) {
 		Boolean(game.freeFly) === want.freeFly &&
 		(practiceAtmosRadius === want.ffAtmosR && practiceAtmosDensity === want.ffAtmosD &&
 			practiceGasWorlds === want.ffGasWorlds &&
+			(!endlessMode || (practiceEngine === want.ffEngine && atmosDrag === want.atmosDrag)) &&
 			practiceImpPower === want.ffImpPower && practiceTankCap === want.ffTankCap &&
 			Boolean(practicePrecalc) === Boolean(want.ffPrecalc) &&
 			Boolean(practiceAllAtmos) === (want.ffAllAtmos !== false) &&
@@ -434,7 +449,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	 * `ff=1` profile reads as the plain career to anyone editing the address */
 	params.set('mode', !game.on ? PLAY_LAB
 		: (game.freeFly && game.rule === RULE_CAREER ? MODE_FREEFLY : game.rule));
-	params.set('universe', String(universeParam()));
+	if (endlessMode) params.delete('universe');
+	else params.set('universe', String(universeParam()));
 	params.delete('game');
 	params.delete('rule');
 	params.delete('source');
@@ -445,7 +461,15 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	if (fieldMap) params.set('map', fieldMap);
 	else params.delete('map');
 	if (game.on && game.player === PLAYER_BOT) params.set('you', PLAYER_BOT);
+	else if (endlessMode && practiceRun()) params.set('you', PLAYER_USER);
 	else params.delete('you');
+	if (endlessMode && practiceRun()) {
+		params.set('fengine', String(practiceEngine));
+		params.set('fdrag', String(atmosDrag));
+	} else {
+		params.delete('fengine');
+		params.delete('fdrag');
+	}
 	if (game.on && game.bot !== BOT_NORMAL) params.set('bot', game.bot);
 	else params.delete('bot');
 	if (game.on && game.cheat) params.set('cheat', game.cheat);
@@ -461,7 +485,7 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('players');
 	if (game.on && game.rule === RULE_CAREER) params.set('start', game.startMode);
 	else params.delete('start');
-	if (gravityScale !== 1) params.set('gs', String(gravityScale));
+	if (gravityScale !== 1 || (endlessMode && practiceRun())) params.set('gs', String(gravityScale));
 	else params.delete('gs');
 	if (forceScale !== 1) params.set('fs', String(forceScale));
 	else params.delete('fs');
@@ -495,14 +519,13 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	 * of §6 — every knob that changes the field a fork would have to match */
 	if (game.on && careerRule() && game.freeFly) {
 		params.set('ff', '1');
-		if (practiceAtmosRadius !== 1) params.set('far', String(practiceAtmosRadius));
+		if (endlessMode || practiceAtmosRadius !== 1) params.set('far', String(practiceAtmosRadius));
 		else params.delete('far');
-		if (practiceAtmosDensity !== 1) params.set('fad', String(practiceAtmosDensity));
+		if (endlessMode || practiceAtmosDensity !== 1) params.set('fad', String(practiceAtmosDensity));
 		else params.delete('fad');
-		if (practiceGasWorlds !== 2) params.set('fgw', String(practiceGasWorlds));
+		if (endlessMode || practiceGasWorlds !== 2) params.set('fgw', String(practiceGasWorlds));
 		else params.delete('fgw');
-		/* the box is on in the profile, so only turning it off rides the link */
-		if (!practiceAllAtmos) params.set('faa', '0');
+		if (endlessMode || !practiceAllAtmos) params.set('faa', practiceAllAtmos ? '1' : '0');
 		else params.delete('faa');
 		if (practiceImpPower !== 1) params.set('fim', String(practiceImpPower));
 		else params.delete('fim');
@@ -618,7 +641,8 @@ function applyGameplaySettings(values, options = {}) {
 		}
 		clearMapField();
 		if (game.on && target.mode === PLAY_LAB) stopGame();
-		else if (game.on && game.rule === RULE_ROUTE && (target.periodic || target.endless)) game.rule = target.mode;
+		else if ((routeRule() && (target.periodic || target.endless)) ||
+			(maxDistRule() && target.endless)) game.rule = target.mode;
 		game.freeFly = GravityGame.ruleIsCareer(target.mode) && Boolean(target.freeFly);
 		GravityGame.setFreeFly(game.freeFly);
 		const wantTopology = target.endless ? 'endless'
@@ -635,6 +659,8 @@ function applyGameplaySettings(values, options = {}) {
 		GravityGame.setRandomCommercial(Boolean(target.randomCommercial));
 		if (expRandomCommercialEl) expRandomCommercialEl.checked = GravityGame.randomCommercialOn();
 		/* its panel knobs ride the preset too (0.8.22 §6) */
+		practiceEngine = target.ffEngine;
+		setAtmosDrag(target.atmosDrag, false);
 		setPracticePanel(target.ffAtmosR, target.ffAtmosD, target.ffGasWorlds,
 			target.ffStars !== false, false, target.ffAllAtmos !== false,
 			target.ffImpPower, target.ffTankCap, Boolean(target.ffPrecalc));

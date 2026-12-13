@@ -825,7 +825,7 @@ function onAtmosDragInput() {
 		if (expAtmosDragEl) expAtmosDragEl.value = String(atmosDrag);
 		return;
 	}
-	setAtmosDrag(Number(expAtmosDragEl.value));
+	if (setAtmosDrag(Number(expAtmosDragEl.value)) && endlessMode && practiceRun()) syncSeedUrl();
 }
 
 /* the ship the burn and the fuel HUD read: the selected career's ship in

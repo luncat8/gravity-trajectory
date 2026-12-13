@@ -203,6 +203,14 @@ function setTopologyMode(next, rebuild = true) {
 	}
 	const wantPeriodic = want === 'fft';
 	const wantEndless = want === 'endless';
+	/* Stock practice gets the balanced opening. A tuned lab keeps its knobs. */
+	if (rebuild && wantEndless && !endlessMode && practiceRun() && stockPracticeSky()) {
+		return applyPreset('endless-explorer');
+	}
+	if (rebuild && want === 'normal' && endlessMode && practiceRun()) {
+		const preset = activePresetId();
+		if (preset === 'endless-explorer' || preset === 'endless-hard') return applyPreset('career-freefly');
+	}
 	if (wantPeriodic === periodicMode && wantEndless === endlessMode) {
 		syncTopologyUi();
 		refreshExperimentUi();
@@ -231,7 +239,8 @@ function setTopologyMode(next, rebuild = true) {
 	}
 	game.planetUniverse = 0;
 	if (game.on) {
-		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+		startGame(game.seed, game.fixedRate, game.rule, game.bot,
+			practiceRun() ? (wantEndless ? PLAYER_BOT : PLAYER_USER) : game.player, game.cheat);
 		refreshPresetUi();
 		return true;
 	}
@@ -604,6 +613,26 @@ function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius, extraChun
  * chunk seams. The center is a pure chunk address; the roster ids live beside
  * it so every index-keyed identity can be remapped when the window moves. */
 let endlessPlanetIds = [];
+const endlessGasKeys = new Uint32Array(PLANETS);
+
+/* A moving window cannot rank its heaviest N: the same world would change
+ * fuel type on a seam. Six slider ticks cover a seeded 0…20% share. */
+function deriveEndlessGas() {
+	const world = tradeSim.world;
+	game.market.gas.fill(0);
+	for (let i = 0; i < endlessPlanetIds.length; i++) {
+		const id = endlessPlanetIds[i];
+		let key = 0;
+		for (let j = 0; j < id.length; j++) key = Math.imul(key, 31) + id.charCodeAt(j);
+		endlessGasKeys[i] = key;
+		const gas = OrbitWorld.hash01(tradeSim.seed, key, ExplorerRoster.GAS_SALT) < practiceGasWorlds / 30;
+		game.market.gas[i] = gas ? 1 : 0;
+		world.planetKind[i] = OrbitWorld.KIND_NORMAL;
+		world.planetType[i] = gas ? OrbitWorld.TYPE_GAS : OrbitWorld.TYPE_NORMAL;
+	}
+	game.market.stamp++;
+}
+
 let endlessCenterChunkX = 0;
 let endlessCenterChunkY = 0;
 
@@ -700,7 +729,7 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	const pinnedChunk = EW && pinnedId ? EW.planetChunk(pinnedId) : null;
 	if (pinnedChunk) {
 		extras.push(pinnedChunk);
-	} else if (EW && career && Number.isInteger(career.hq) && career.hq >= 0 &&
+	} else if (endlessPlanetIds.length && EW && career && Number.isInteger(career.hq) && career.hq >= 0 &&
 			career.hq < tradeSim.planetCount &&
 			career.hq < tradeSim.planetX.length &&
 			Number.isFinite(tradeSim.planetX[career.hq])) {
@@ -714,15 +743,13 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	endlessCenterChunkX = cx;
 	endlessCenterChunkY = cy;
 	tradeSim.planetCount = n;
+	/* Give low-mass worlds enough sky for a grazing refill in practice. */
+	const orbitFloor = practiceRun() ? 120 : 46;
 	for (let i = 0; i < n; i++) {
 		tradeSim.planetX[i] = b.xs[i];
 		tradeSim.planetY[i] = b.ys[i];
 		tradeSim.planetR[i] = b.rs[i];
-		/* a world's orbit radius is not motion here (the planet stays put);
-		 * the gas law reads it as the world's size. A zero would collapse
-		 * every atmosphere disc to nothing, so give each world the ordinary
-		 * 46…166 band from its own mass. */
-		const orbitR = 46 + 120 * Math.min(1, b.masses[i] / 0.6);
+		const orbitR = orbitFloor + (166 - orbitFloor) * Math.min(1, b.masses[i] / 0.6);
 		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = orbitR;
 		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = orbitR;
 		if (tradeSim.orbitTiltCos) tradeSim.orbitTiltCos[i] = 1;
@@ -749,40 +776,28 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	game.planetUniverse = n;
 	tradeSim.setPlanetMask(planetMask);
 	if (tradeSim.setPlanetLimit) tradeSim.setPlanetLimit(n);
-	/* the endless roster has no OrbitWorld kinds: rank its worlds by mass so
-	 * the practice's fuel-gas slider still picks fat worlds first, then let
-	 * the normal gas derivation choose the sky from these types */
-	const world = tradeSim.world;
-	if (world && world.planetType && world.planetKind) {
-		const order = [];
-		for (let i = 0; i < n; i++) order.push(i);
-		order.sort((a, c) => b.masses[c] - b.masses[a] || a - c);
+	if (practiceRun()) deriveEndlessGas();
+	else {
+		/* Outside practice retain the lab’s visual giant ranking. */
+		const order = b.masses.slice(0, n).map((_, i) => i);
+		order.sort((a, c) => b.masses[c] - b.masses[a]);
 		for (let rank = 0; rank < n; rank++) {
-			const planet = order[rank];
-			world.planetKind[planet] = OrbitWorld.KIND_NORMAL;
-			world.planetType[planet] = rank < 6 ? OrbitWorld.TYPE_GAS
+			tradeSim.world.planetKind[order[rank]] = OrbitWorld.KIND_NORMAL;
+			tradeSim.world.planetType[order[rank]] = rank < 6 ? OrbitWorld.TYPE_GAS
 				: rank < 12 ? OrbitWorld.TYPE_ICE : OrbitWorld.TYPE_NORMAL;
 		}
-		if (practiceRun()) {
-			GravityGame.derivePracticeGas(game.market, planetMask, world, practiceGasWorlds);
-		}
 	}
-	const atmosR = worldAtmosphereRadii ? worldAtmosphereRadii() : null;
-	const gasR = worldGasRadii ? worldGasRadii() : null;
 	cargoSim.setEndless(true, seed);
 	cargoSim.setPlanets(n, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 		tradeSim.reportScale2);
 	cargoSim.setPlanetMask(planetMask);
-	if (atmosR) cargoSim.setAtmosphere(atmosR);
-	if (gasR) cargoSim.setGas(gasR);
 	helperProbe.setEndless(true, seed);
 	helperProbe.setPlanets(n, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 		tradeSim.reportScale2);
 	helperProbe.setPlanetMask(planetMask);
-	if (atmosR) helperProbe.setAtmosphere(atmosR);
-	if (gasR) helperProbe.setGas(gasR);
+	pushWorldAtmosphere();
 	syncPlanetStrengths();
 	bot.attachWorld(tradeSim);
 	bot.setEndless(true, seed);
@@ -901,6 +916,7 @@ function remapEndlessIdentities(oldIds) {
 	if (typeof cancelHelperForChange === 'function') cancelHelperForChange('endless slide');
 	if (typeof syncFogView === 'function') syncFogView(true);
 	if (typeof applyTradeView === 'function') applyTradeView();
+	if (practiceRun()) refreshPracticePanelUi();
 	dirty = true;
 }
 
@@ -952,7 +968,8 @@ function endlessRunRecord() {
 		knobs: {
 			far: practiceAtmosRadius, fad: practiceAtmosDensity,
 			fgw: practiceGasWorlds, faa: practiceAllAtmos,
-			fim: practiceImpPower, ftc: practiceTankCap
+			fim: practiceImpPower, ftc: practiceTankCap,
+			gs: gravityScale, fdrag: atmosDrag, fengine: practiceEngine, bot: slotIsBot(0)
 		},
 		deltas: EW.captureDeltas()
 	});
@@ -980,9 +997,12 @@ function startEndlessRunRecord(record) {
 		game.chars = null;
 		scene.setSpeed(record.rate);
 		const k = record.knobs;
+		practiceEngine = k.fengine ?? 2;
+		setExperimentScales(k.gs ?? 1, forceScale, harvestTick);
+		setAtmosDrag(k.fdrag ?? 1, false);
 		setPracticePanel(k.far, k.fad, k.fgw, practiceStars, false,
 			k.faa, k.fim, k.ftc, false);
-		startGame(record.seed, true, record.rule, 'off', PLAYER_USER, null);
+		startGame(record.seed, true, record.rule, 'off', k.bot ? PLAYER_BOT : PLAYER_USER, null);
 		if (!endlessMode || !game.freeFly || !cargoSim.endless) return false;
 		if (!EW.restoreDeltas(record.deltas)) return false;
 		const ship = record.ship;
@@ -1047,9 +1067,10 @@ function attachWorld() {
 	syncPeriodicSims();
 	if (endlessMode) {
 		const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
-		const cx = (EW && Number.isFinite(cargoSim.cargo.x))
+		/* A fresh field must not inherit the last expedition’s coordinates. */
+		const cx = (endlessPlanetIds.length && EW && Number.isFinite(cargoSim.cargo.x))
 			? Math.floor(cargoSim.cargo.x / EW.CHUNK_SIZE) : endlessCenterChunkX;
-		const cy = (EW && Number.isFinite(cargoSim.cargo.y))
+		const cy = (endlessPlanetIds.length && EW && Number.isFinite(cargoSim.cargo.y))
 			? Math.floor(cargoSim.cargo.y / EW.CHUNK_SIZE) : endlessCenterChunkY;
 		const oldIds = endlessPlanetIds.slice();
 		const moved = oldIds.length > 0 && (cx !== endlessCenterChunkX || cy !== endlessCenterChunkY);

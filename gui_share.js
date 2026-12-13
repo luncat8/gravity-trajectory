@@ -411,6 +411,9 @@ function loadSearchParams() {
 	const rcFlag = readUrlBool(params, 'rc', false);
 	const ffFlag = readUrlBool(params, 'ff', false);
 	const ffPanel = readUrlPracticePanel(params);
+	const engine = Number(params.get('fengine') ?? ENDLESS_EXPLORER.ffEngine);
+	const drag = readUrlScale(params, 'fdrag', 0, 4);
+	if ((engine !== 2 && engine !== 3) || drag === null) return false;
 	const erFlag = readUrlBool(params, 'er', false);
 	const auRaw = params.has('au') ? readUrlBool(params, 'au', false) : undefined;
 	const fgRaw = params.has('fg') ? readUrlBool(params, 'fg', false) : undefined;
@@ -597,6 +600,15 @@ function loadSearchParams() {
 	 * read whole or refused above */
 	game.freeFly = isCareerUrl && (ffFlag || freeFlyParam);
 	GravityGame.setFreeFly(game.freeFly);
+	const expedition = effectiveEndless && game.freeFly;
+	if (expedition) {
+		practiceEngine = engine;
+		setAtmosDrag(params.has('fdrag') ? drag : ENDLESS_EXPLORER.atmosDrag, false);
+		if (!params.has('far')) ffPanel.atmosR = ENDLESS_EXPLORER.ffAtmosR;
+		if (!params.has('fad')) ffPanel.atmosD = ENDLESS_EXPLORER.ffAtmosD;
+		if (!params.has('fgw')) ffPanel.gasWorlds = ENDLESS_EXPLORER.ffGasWorlds;
+		if (!params.has('faa')) ffPanel.allAtmos = ENDLESS_EXPLORER.ffAllAtmos;
+	}
 	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
 		ffPanel.stars, false, ffPanel.allAtmos,
 		ffPanel.impPower, ffPanel.tankCap, ffPanel.precalc);
@@ -626,10 +638,12 @@ function loadSearchParams() {
 	if (expObsDtEl) expObsDtEl.checked = game.obsDt;
 	if (speedStr !== null) scene.setSpeed(rateNum);
 	else scene.setSpeed(scene.trade.speedDefault);
-	setExperimentScales(gsNum, fsNum, isCareerUrl && htFlag,
+	setExperimentScales(expedition && !params.has('gs') ? ENDLESS_EXPLORER.gravityScale : gsNum,
+		fsNum, isCareerUrl && htFlag,
 		wsNum, psNum, rsNum, ysNum);
 	setGiftBudgets(gifts[0], gifts[1], gifts[2]);
-	startGame(seedNum, rateStr !== null, ruleStr, botStr || BOT_NORMAL, playerStr || PLAYER_USER,
+	startGame(seedNum, rateStr !== null, ruleStr, expedition ? BOT_OFF : botStr || BOT_NORMAL,
+		playerStr || (expedition ? PLAYER_BOT : PLAYER_USER),
 		cheatStr || null);
 	if (sourceStr === 'ports' || sourceStr === 'port') setSource(MODE_PORTS);
 	else setSource(MODE_PLANETS);

@@ -341,10 +341,10 @@
 
 	/* the disc edge of one gas world (px): the draft's `f(gas amount, size)`,
 	 * the mean port-orbit radius scaled by the world's seeded gas amount */
-	function gasAtmosphereRadius(trade, seed, planet, out, radiusMul) {
+	function gasAtmosphereRadius(trade, seed, planet, out, radiusMul, key = planet) {
 		const base = (trade.orbitRX[planet] + trade.orbitRY[planet]) / 2;
 		if (!(base > 0)) return 0;
-		const amount = ExplorerRoster.gasAmount(seed >>> 0, planet);
+		const amount = ExplorerRoster.gasAmount(seed >>> 0, key);
 		const share = ExplorerRoster.GAS_RADIUS_MIN + ExplorerRoster.GAS_RADIUS_SPAN * amount;
 		const scale = radiusMul === undefined ? 1 : setAtmosphereRadiusScale(radiusMul);
 		let r = base * share * scale;
@@ -358,8 +358,8 @@
 	/* The fuel-gas discs: the sky a ram scoop fills from, and the plain rules'
 	 * only sky. `count` only when the caller asked for every-world air, so the
 	 * two readers share one edge and one seeded gas amount. */
-	function atmosphereRadii(market, trade, out, radiusMul) {
-		return deriveAtmosRadii(market, trade, out, radiusMul, false);
+	function atmosphereRadii(market, trade, out, radiusMul, keys) {
+		return deriveAtmosRadii(market, trade, out, radiusMul, false, keys);
 	}
 
 	/* Every in-play world's air (the practice's "all atmospheres" box): a
@@ -369,11 +369,11 @@
 	 * scoop set, so the drawn sky and the brake widen while the tank fills
 	 * where it filled before. Hidden worlds and unworldly cores carry none,
 	 * so the fog boundary and the drawn set never disagree. */
-	function worldAtmosphereRadii(market, trade, out, radiusMul) {
-		return deriveAtmosRadii(market, trade, out, radiusMul, true);
+	function worldAtmosphereRadii(market, trade, out, radiusMul, keys) {
+		return deriveAtmosRadii(market, trade, out, radiusMul, true, keys);
 	}
 
-	function deriveAtmosRadii(market, trade, out, radiusMul, everyWorld) {
+	function deriveAtmosRadii(market, trade, out, radiusMul, everyWorld, keys) {
 		const radii = out || new Float64Array(OrbitWorld.PLANETS);
 		radii.fill(0);
 		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
@@ -386,9 +386,9 @@
 		for (let p = 0; p < count; p++) {
 			let r = 0;
 			if (market.gas[p] === 1 && (!market.star || market.star[p] !== 1)) {
-				r = gasAtmosphereRadius(trade, seed, p, null, scale);
+				r = gasAtmosphereRadius(trade, seed, p, null, scale, keys ? keys[p] : p);
 			} else if (everyWorld && planetAiry(market, trade, p)) {
-				r = everydayAtmosphereRadius(trade, seed, p, scale);
+				r = everydayAtmosphereRadius(trade, seed, p, scale, keys ? keys[p] : p);
 			}
 			if (r > 0) { radii[p] = r; any++; }
 		}
@@ -409,10 +409,10 @@
 	 * `EVERY_GAS_RADIUS_MIN…SPAN` band — a skin that still brakes a dive and
 	 * never reaches the drawn orbit, so the fat, dark discs stay the worlds
 	 * that refuel and the thin skins stay the worlds that only slow a ship */
-	function everydayAtmosphereRadius(trade, seed, planet, radiusMul) {
+	function everydayAtmosphereRadius(trade, seed, planet, radiusMul, key = planet) {
 		const base = (trade.orbitRX[planet] + trade.orbitRY[planet]) / 2;
 		if (!(base > 0)) return 0;
-		const amount = ExplorerRoster.gasAmount(seed >>> 0, planet);
+		const amount = ExplorerRoster.gasAmount(seed >>> 0, key);
 		const share = ExplorerRoster.EVERY_GAS_RADIUS_MIN +
 			ExplorerRoster.EVERY_GAS_RADIUS_SPAN * amount;
 		const scale = radiusMul === undefined ? 1 : setAtmosphereRadiusScale(radiusMul);

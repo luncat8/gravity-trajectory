@@ -1089,11 +1089,11 @@
 	 * launch out of one. The home world stays `career.hq` (the field's seeded
 	 * people world), so the panel's "new field" and a crash return
 	 * (`practiceReturn`) land where they always did. */
-	function startFreeFly(career, sim, seed, trade, galaxy) {
+	function startFreeFly(career, sim, seed, trade, galaxy, engineTier) {
 		setFreeFly(true);
 		setSpecialPlanets(false);
 		startCareer(career, sim, seed, trade, null, galaxy, undefined, START_PLANET, false);
-		openPracticeFlight(career, sim, trade.world, seed);
+		openPracticeFlight(career, sim, trade.world, seed, engineTier);
 		return career;
 	}
 
@@ -1166,6 +1166,7 @@
 	/* the opening coast (px/s): slow enough to read the field, fast enough
 	 * that the nearest well is a shape to steer by, not a fall */
 	const PRACTICE_OPEN_SPEED = 18;
+	const ENDLESS_CRUISE_SPEED = 36;
 	/* how far ahead the opening coast looks for a world, and the room it
 	 * wants there before the seeded heading is kept */
 	const PRACTICE_OPEN_LOOK_SEC = 45;
@@ -1324,23 +1325,21 @@
 	 * (a ship at rest would just fall — the field is the subject, not a
 	 * wait). The hull is the ordinary practice one plus the collector; the
 	 * space-start gifts are not paid, since a practice is not a career. */
-	function openPracticeFlight(career, sim, world, seed) {
+	function openPracticeFlight(career, sim, world, seed, engineTier) {
 		if (!career || !sim || !world) return false;
 		/* the career's own sim when it has one: the panel rebuilds the field on
 		 * the live sim, and the opening must live on the same one */
 		sim = practiceFlightSim(career, sim);
 		let spawn = practiceSpawnAt(world, career.planetMask, seed >>> 0);
 		openSpaceStartFlight(career, sim, spawn);
-		/* a slow drift, not a still: a ship at rest only falls. The heading
-		 * is the seeded one unless the coast ahead runs into a world, in which
-		 * case the clear direction that keeps the most room is taken — the
-		 * practice opens with a body to steer by, never with an impact. */
+		/* A matched eastbound start for both endless fits. Bounded practice
+		 * still chooses a seeded heading with room for a slow coast. */
 		const seeded = ((OrbitWorld.hashBits(seed >>> 0, 1, SALT_HQ) & 0xffff) / 65536) * Math.PI * 2;
-		const heading = practiceOpenHeading(world, career.planetMask, spawn, seeded,
+		const heading = sim.endless ? 0 : practiceOpenHeading(world, career.planetMask, spawn, seeded,
 			PRACTICE_OPEN_MIN_PX);
-		sim.cargo.vx = Math.cos(heading) * PRACTICE_OPEN_SPEED;
-		sim.cargo.vy = Math.sin(heading) * PRACTICE_OPEN_SPEED;
-		sim.speed = PRACTICE_OPEN_SPEED;
+		sim.speed = sim.endless ? ENDLESS_CRUISE_SPEED : PRACTICE_OPEN_SPEED;
+		sim.cargo.vx = Math.cos(heading) * sim.speed;
+		sim.cargo.vy = Math.sin(heading) * sim.speed;
 		/* the collector is the point of the practice (§5): fitted on the ground
 		 * by `applyPracticePanel`, and re-fitted here for a caller that starts
 		 * the practice without the page's panel (a headless run, a test) */
@@ -1350,6 +1349,10 @@
 		/* the practice fit: an FT-2, half full, so the first dive is a dive for
 		 * fuel and not a sightseeing lap on a full tank */
 		if (career.cheat !== CHEAT_ENDGAME) {
+			if (sim.endless && engineTier === 3) {
+				career.ship.engine = OrbitTech.ENGINES[2];
+				ownPart(career, career.ship.engine);
+			}
 			career.ship.tank = OrbitTech.TANKS[2];
 			ownPart(career, career.ship.tank);
 			career.ship.fuelKg = practiceFuelKg(career.ship.tank);
@@ -1487,7 +1490,7 @@
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
 		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,
 		launchSatellite, stepSatellites, spaceSpawnAt, openPracticeFlight,
-		practiceSpawnAt, practiceClearance, practiceHomeReturn, practiceFuelKg, applyPracticeFit
+		practiceSpawnAt, practiceClearance, practiceHomeReturn, practiceFuelKg, applyPracticeFit, ENDLESS_CRUISE_SPEED
 	});
 	Object.assign(inner, {
 		placeShip, checkEnded, liquidateCareer, careerShipSim, satelliteRefusal,

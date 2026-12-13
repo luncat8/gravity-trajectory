@@ -74,6 +74,25 @@ synths** preserve the older manual launch cues. See [sounds/README.md](sounds/RE
 The sound button, generator/preset/mapping choices and volume are persistent;
 audio starts only after a user gesture and never changes physics or replays.
 
+## Endless free fly
+
+Choose **free fly · endless explorer · IMP-3** or open `?mode=freefly&endless=1&seed=7`.
+The **bot** checkbox on YOU starts checked. The explorer steers east, skimming
+gas on the way in and looking for a clear exit before committing to a pass.
+Uncheck it to take over mid-flight. If you land, use **new field** to retry the
+same seed. **IMP-2 hard** (`&fengine=2`) uses the same starting coast, FC-1 and
+half-full FT-2, but has less thrust and less range per kg.
+
+In endless practice the **fuel worlds** slider sets a seeded share (0–20%),
+not a fixed count in the current window. Both presets use 20%, gravity ×0.05,
+gas radius ×2, density ×0.8 and friction ×0.2. Only fuel worlds have air.
+The wider, lighter atmospheres give the collector more time to work on a
+shallow pass without changing the fuel law in other modes.
+
+Run `node experiments/endless_explorer_test.js --balance` to compare both
+engines on ten seeds for 900 simulated seconds each. A pass requires remaining
+in flight, collecting gas and advancing at least 9,000 units east.
+
 ## controls
 
 The scoreboard supports up to 16 rivals and 48 active planets (up to 192 with

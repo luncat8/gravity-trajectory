@@ -215,21 +215,31 @@
 	function clearRootCache() {
 		rootCache.clear();
 		fieldRootCache.clear();
+		centroidCache.clear();
 	}
 
 	const NODE_OFFSETS = [0, 1, 5, 21, 85];
 	const ROOT_NODE_COUNT = 341;
 	const ROOT_CHUNK_COUNT = CHUNKS_PER_ROOT * CHUNKS_PER_ROOT;
 	const ROOT_PLANET_SLOTS = ROOT_CHUNK_COUNT * 4;
-	/* A converged field query visits deterministic Chebyshev shells out to a
-	 * radius set by the tail rule (up to ~3500 roots on the shipped fixtures).
-	 * The compact typed roots are pure functions of seed/address, so a cache
-	 * large enough for a whole convergence neighborhood keeps repeated live
-	 * and trace queries from regenerating the same immutable roots. It is a
-	 * bounded active-source cache, not a world-sized array: its size does not
-	 * grow with travel distance or the number of visited chunks. */
-	const FIELD_ROOT_CACHE_MAX = 3600;
+	/* Only near roots need the whole hierarchy. A long shell (e.g. 3969
+	 * sources at seed 8) otherwise evicts the entire previous query on
+	 * every refresh. Keep the exact level-zero source separately. */
+	const FIELD_ROOT_CACHE_MAX = 1200;
+	const CENTROID_CACHE_MAX = 16384;
 	const fieldRootCache = new Map();
+	const centroidCache = new Map();
+
+	function rootCentroid(seed, x, y) {
+		const key = rootCacheKey(seed, x, y);
+		let point = centroidCache.get(key);
+		if (point) return point;
+		const data = fieldRoot(seed, x, y);
+		point = { mass: data.masses[0], x: data.centerX[0], y: data.centerY[0] };
+		if (centroidCache.size >= CENTROID_CACHE_MAX) centroidCache.delete(centroidCache.keys().next().value);
+		centroidCache.set(key, point);
+		return point;
+	}
 
 	function fieldRoot(seed, rootX, rootY) {
 		const key = rootCacheKey(seed, rootX, rootY);
@@ -598,8 +608,13 @@
 		const out = output || { x: 0, y: 0 };
 		out.x = 0;
 		out.y = 0;
-		const data = fieldRoot(seed, sourceRootX, sourceRootY);
-		if (frac <= 0 || lo === hi) {
+		const singlePoint = lo === 0 && (frac <= 0 || lo === hi);
+		const data = singlePoint ? null : fieldRoot(seed, sourceRootX, sourceRootY);
+		if (singlePoint) {
+			const point = rootCentroid(seed, sourceRootX, sourceRootY);
+			addPointFieldScaled(point.mass, (sourceRootX - queryRootX) * ROOT_SIZE - queryLocalX + point.x,
+				(sourceRootY - queryRootY) * ROOT_SIZE - queryLocalY + point.y, gravityScale, soft2, 1, out);
+		} else if (frac <= 0 || lo === hi) {
 			accumulateCompactLevel(data, sourceRootX, sourceRootY, queryRootX, queryRootY,
 				queryLocalX, queryLocalY, gravityScale, soft2, lo, 1, out);
 		} else if (frac >= 1) {

@@ -418,7 +418,8 @@ function startCareerRun(seed) {
 function startFreeFlyRun(seed) {
 	game.galaxy.mapSeats = null;
 	applyPracticePanel();
-	GravityGame.startFreeFly(game.career, cargoSim, seed, tradeSim, game.galaxy);
+	GravityGame.startFreeFly(game.career, cargoSim, seed, tradeSim, game.galaxy,
+		endlessMode ? practiceEngine : 2);
 	game.galaxy.mapSeats = [game.career.hq];
 	finishCareerStart(seed);
 }
@@ -1159,6 +1160,7 @@ function openPracticeEconomy() {
  */
 function setFreeFlyMode(on) {
 	const want = Boolean(on);
+	if (want && !practiceRun() && endlessMode && stockPracticeSky()) return applyPreset('endless-explorer');
 	if (game.on && game.rule === RULE_CAREER && Boolean(game.freeFly) === want) {
 		syncModeRadios();
 		refreshPresetUi();
@@ -1189,7 +1191,8 @@ function setFreeFlyMode(on) {
 	 * a plain-open reload reads `freefly` back as this profile */
 	saveSetting('mode', want ? MODE_FREEFLY : RULE_CAREER);
 	updateRuleHelp(want ? MODE_FREEFLY : RULE_CAREER);
-	startGame(game.on ? game.seed : tradeSim.seed, game.on ? game.fixedRate : false, RULE_CAREER);
+	startGame(game.on ? game.seed : tradeSim.seed, game.on ? game.fixedRate : false, RULE_CAREER,
+		game.bot, endlessMode ? (want ? PLAYER_BOT : PLAYER_USER) : game.player);
 	refreshPresetUi();
 }
 
@@ -1582,6 +1585,8 @@ function launchPlayerBotIfReady(budgetMs, force) {
  * the world clock, the HUD and the flight end stay exactly as if YOU aimed.
  */
 function careerPlayerBotLaunch() {
+	/* The endless explorer never queues a career trade launch from a landing. */
+	if (endlessMode && practiceRun()) return true;
 	const career = game.career;
 	if (career.ended !== GravityGame.CAREER_OPEN || slotTurrets[0].pending) return true;
 	if (cargoSim.status === STATUS_FLYING) return true;
@@ -1667,6 +1672,8 @@ function advanceCareerOneStep() {
 	const moves = flying && cargoSim.liveSteps < cargoSim.stepLimit;
 	GravityGame.careerAdvance(game.career, 1, moves);
 	if (flying) cargoSim.stepOne();
+	/* A forecast on a seam must see the same roster at every playback speed. */
+	if (flying && endlessMode) slideEndlessWorldIfMoved();
 	stepCareerSatellite();
 	if (game.career && game.career.evacuating) {
 		const arrived = !GravityGame.advanceEvacuation(game.career, cargoSim, game.clockSteps, tradeSim);
@@ -1875,13 +1882,16 @@ function careerBotBurn() {
 	if (!careerRule() || replay.on || !slotIsBot(0)) return false;
 	if (!game.career || cargoSim.status !== STATUS_FLYING) return false;
 	const step = cargoSim.liveSteps;
-	const burn = bot.tickCareerPlayerFlight(game.clockSteps, game.market);
+	const explorer = endlessMode && practiceRun();
+	const burn = explorer ? explorerBurn(game.career, cargoSim)
+		: bot.tickCareerPlayerFlight(game.clockSteps, game.market);
 	if (!burn) return false;
 	if (game.shots.length > 0) {
 		game.shots[game.shots.length - 1].burns.push(GravityGame.createBurn(step,
 			GravityGame.angleUnits(burn.angle), GravityGame.speedUnits(burn.dv)));
 	}
 	dirty = true;
+	if (explorer) return true;
 	careerNotice('bot burn Δv ' + burn.dv.toFixed(1) + ' px/s → P' + burn.body +
 		' · fuel ' + game.career.ship.fuelKg.toFixed(1) + ' kg');
 	refreshGameUi();

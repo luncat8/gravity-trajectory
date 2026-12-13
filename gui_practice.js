@@ -50,6 +50,7 @@ const ffPanelTagEl = $('ffPanelTag');
 /* the panel's five knobs: two geometry, two live gas scales, one paint */
 let practiceAtmosRadius = readSetting('ffAtmosR');
 let practiceAtmosDensity = readSetting('ffAtmosD');
+let practiceEngine = readSetting('ffEngine');
 let practiceGasWorlds = readSetting('ffGasWorlds');
 let practiceAllAtmos = readSetting('ffAllAtmos');
 let practiceImpPower = readSetting('ffImpPower');
@@ -65,6 +66,11 @@ function practiceRun() {
 	return game.on && game.rule === RULE_CAREER && Boolean(game.freeFly);
 }
 
+function stockPracticeSky() {
+	return gravityScale === 1 && atmosDrag === 1 && practiceGasWorlds === 2 && practiceAllAtmos &&
+		practiceAtmosRadius === 1 && practiceAtmosDensity === 1 && practiceImpPower === 1 && practiceTankCap === 1;
+}
+
 function practiceRadiusLabel(value) {
 	return 'radius ×' + (Math.round(value * 10) / 10);
 }
@@ -74,6 +80,7 @@ function practiceDensityLabel(value) {
 }
 
 function practiceGasLabel(value) {
+	if (endlessMode) return '≈' + Math.round(value * 20 / 6) + '% fuel';
 	return value + (value === 1 ? ' world' : ' worlds');
 }
 
@@ -160,7 +167,8 @@ function applyPracticePrecalc() {
  * would put the hull back on its opening coast, which read as a teleport. */
 function practiceGeometryChanged(reason) {
 	if (!practiceRun()) return false;
-	GravityGame.derivePracticeGas(game.market, planetMask, tradeSim.world, practiceGasWorlds);
+	if (endlessMode) deriveEndlessGas();
+	else GravityGame.derivePracticeGas(game.market, planetMask, tradeSim.world, practiceGasWorlds);
 	pushWorldAtmosphere();
 	/* no restart means no `startGame` to rewrite the address: the knob that
 	 * moved is what a link has to fork, so it syncs here instead */
@@ -426,7 +434,7 @@ function refreshPracticePanelUi() {
  * precalc grid with its fill, or the direct sum — and the torus has no grid,
  * as everywhere */
 function practiceFieldTag() {
-	if (endlessMode) return 'endless LOD';
+	if (endlessMode) return slotIsBot(0) ? 'explorer → east' : 'endless LOD';
 	if (cargoSim.periodic) return 'torus';
 	if (!cargoSim.precalc) return 'direct';
 	if (!precalcFieldReady) return 'grid ' + Math.floor(precalcFieldProgress * 100) + ' %';
@@ -464,9 +472,9 @@ function practiceAllAtmosOn() {
 function worldAtmosphereRadii() {
 	const scale = practiceRun() ? practiceAtmosRadius : 1;
 	if (practiceAllAtmosOn()) {
-		return GravityGame.worldAtmosphereRadii(game.market, tradeSim, null, scale);
+		return GravityGame.worldAtmosphereRadii(game.market, tradeSim, null, scale, endlessMode ? endlessGasKeys : null);
 	}
-	return GravityGame.atmosphereRadii(game.market, tradeSim, null, scale);
+	return GravityGame.atmosphereRadii(game.market, tradeSim, null, scale, endlessMode ? endlessGasKeys : null);
 }
 
 /* the scoop set under those same discs: the fuel gas worlds alone, so the
@@ -476,10 +484,100 @@ function worldAtmosphereRadii() {
 function worldGasRadii() {
 	if (!practiceAllAtmosOn()) return null;
 	const fuel = GravityGame.atmosphereRadii(game.market, tradeSim, null,
-		practiceAtmosRadius);
+		practiceAtmosRadius, endlessMode ? endlessGasKeys : null);
 	if (fuel !== null) return fuel;
 	/* no fuel world has air, but the wide sky is up: the scoop set is an
 	 * explicit all-zero array, not `null` — `null` means "the two sets agree",
 	 * which would make every thin disc a fuel disc */
 	return new Float64Array(PLANETS);
+}
+
+/* Endless explorer: re-price a fan of grazing coasts every three seconds.
+ * Keep the live far correction fixed during the short forecasts: advance
+ * still integrates every local well, overlap, ram brake and descent gate.
+ * Only the winning impulse touches the ship, through the normal fuel law. */
+const EXPLORER_INTERVAL = Math.round(3 / DT);
+const explorerProbe = { x: 0, y: 0, vx: 0, vy: 0 };
+const explorerChoice = { angle: 0, dv: 0, score: 0 };
+
+function explorerCoast(sim, dx, dy, limit) {
+	const dv = Math.hypot(dx, dy);
+	if (dv > limit || (dv > 0 && dv < 0.1)) return;
+	const ship = sim.ship;
+	const c = sim.cargo;
+	const p = explorerProbe;
+	p.x = c.x;
+	p.y = c.y;
+	p.vx = c.vx + dx;
+	p.vy = c.vy + dy;
+	const cost = OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg);
+	const room = ship.tank.fuelCap - ship.fuelKg + cost;
+	let gain = 0;
+	let reward = 0;
+	let risk = 0;
+	const dt = 1.25;
+	for (let k = 0; k < 48; k++) {
+		sim.advance(p, dt, Infinity);
+		if (ship.fuelCollector && sim._gasDescending) {
+			const scoop = Math.min(room - gain, GravitySim.FUEL_COLLECT_KG_PER_SEC * sim._gasDensity * dt);
+			gain += scoop;
+			reward += scoop * (1 - k / 96);
+		}
+		/* Leave extra clearance at massive cores, even on a fast pass
+		 * that crosses the landing disc between two coarse samples. */
+		for (let i = 0; i < sim.planetCount; i++) {
+			const x = p.x - sim.planetX[i];
+			const y = p.y - sim.planetY[i];
+			const d2 = x * x + y * y;
+			if (d2 > 14400) continue;
+			const gap = Math.sqrt(d2) - sim.planetR[i];
+			if (gap < 20) return;
+			risk = Math.max(risk, (52 + 10 * sim.strength[i] - gap) * 1.5);
+		}
+	}
+	/* A full tank in a drag trap isn't a successful pass. Prefer an
+	 * eastbound exit with enough speed to reach the next disc. */
+	const speed = Math.hypot(p.vx, p.vy);
+	/* Price steering in Δv so the efficient engine banks its advantage
+	 * rather than spending it on more course changes. */
+	const score = (p.x - c.x) / 60 + 0.8 * p.vx - 4 * Math.max(0, 28 - speed)
+		+ 1.1 * reward - 1.7 * dv - risk - Math.max(0, 12 - ship.fuelKg + cost) * 2;
+	if (score <= explorerChoice.score) return;
+	explorerChoice.score = score;
+	explorerChoice.angle = Math.atan2(dy, dx);
+	explorerChoice.dv = dv;
+}
+
+function explorerBurn(career, sim) {
+	if (sim.liveSteps % EXPLORER_INTERVAL !== 1 || !sim.endlessFar.valid) return null;
+	const limit = sim.burnLimit();
+	if (!(limit > 0)) return null;
+	const c = sim.cargo;
+	const speed = Math.hypot(c.vx, c.vy);
+	const angle = Math.atan2(c.vy, c.vx);
+	explorerChoice.score = -Infinity;
+	explorerChoice.dv = 0;
+	explorerCoast(sim, 0, 0, limit);
+	for (let i = -16; i <= 16; i++) {
+		if (i === 0) continue;
+		const a = angle + i * 0.05;
+		explorerCoast(sim, speed * Math.cos(a) - c.vx, speed * Math.sin(a) - c.vy, limit);
+	}
+	const cruise = GravityGame.ENDLESS_CRUISE_SPEED;
+	for (let i = -5; i <= 5; i++) {
+		explorerCoast(sim, cruise * Math.cos(i * 0.15) - c.vx, cruise * Math.sin(i * 0.15) - c.vy, limit);
+	}
+	/* A stalled scoop needs an outward kick, not another turn at zero speed. */
+	if (speed < 19 || explorerChoice.score < -15) {
+		const kick = Math.min(limit * 0.99, 30 - Math.min(12, speed));
+		for (let i = 0; i < 16; i++) {
+			const a = i * Math.PI / 8;
+			explorerCoast(sim, kick * Math.cos(a), kick * Math.sin(a), limit);
+		}
+	}
+	const burn = explorerChoice;
+	if (burn.dv < 0.1) return null;
+	burn.angle = GravityGame.angleOf(GravityGame.angleUnits(burn.angle));
+	burn.dv = Math.floor(burn.dv * GravityGame.SPEED_STEPS) / GravityGame.SPEED_STEPS;
+	return GravityGame.careerBurn(career, sim, burn.angle, burn.dv) ? burn : null;
 }

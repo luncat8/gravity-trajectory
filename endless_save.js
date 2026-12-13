@@ -20,8 +20,9 @@
 		'universe', 'center', 'ship', 'home', 'landed', 'fuel', 'knobs', 'deltas', 'clock'];
 	const SHIP_KEYS = SHIP_NUMBERS.concat(['status', 'flying']);
 	const CLOCK_KEYS = ['steps', 'tradeT'];
-	const KNOB_KEYS = ['far', 'fad', 'fgw', 'faa', 'fim', 'ftc'];
+	const KNOB_KEYS = ['far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fengine', 'fdrag', 'gs', 'bot'];
 	const KNOB_RANGES = {
+		fengine: [2, 3], fdrag: [0, 4], gs: [0, 9],
 		far: [0, 2], fad: [0, 2], fgw: [0, 6], fim: [0.2, 2], ftc: [0.2, 4]
 	};
 
@@ -39,13 +40,13 @@
 		if (!onlyKeys(knobs, KNOB_KEYS)) return false;
 		for (const key of Object.keys(knobs)) {
 			const value = knobs[key];
-			if (key === 'faa') {
+			if (key === 'faa' || key === 'bot') {
 				if (typeof value !== 'boolean') return false;
 				continue;
 			}
 			const range = KNOB_RANGES[key];
 			if (!range || !Number.isFinite(value) || value < range[0] || value > range[1]) return false;
-			if (key === 'fgw' && !Number.isInteger(value)) return false;
+			if ((key === 'fgw' || key === 'fengine') && !Number.isInteger(value)) return false;
 		}
 		return true;
 	}
