@@ -831,7 +831,7 @@
 	/* The practice hull (0.8.22 §5): the stock career ship. The parts menu is
 	 * free in a practice, so the outfitting is not the subject — the flight is.
 	 * The opening flight refits the tank and fills it to the practice ration
-	 * (half an FT-2, see `openPracticeFlight`). */
+	 * (half the fitted tank, see `openPracticeFlight`). */
 	function practiceShip(career) {
 		career.ship.hold = OrbitTech.HOLDS[0];
 		career.ship.engine = OrbitTech.ENGINES[1];
@@ -1166,15 +1166,19 @@
 	/* the opening coast (px/s): slow enough to read the field, fast enough
 	 * that the nearest well is a shape to steer by, not a fall */
 	const PRACTICE_OPEN_SPEED = 18;
-	const ENDLESS_CRUISE_SPEED = 36;
+	/* the endless transit band at career gravity (0.8.27): 36 px/s was the
+	 * weak-gravity drift — below every well's orbital speed it captured the
+	 * ship on sight, and the cruise fan could only ever decelerate */
+	const ENDLESS_CRUISE_SPEED = 60;
 	/* how far ahead the opening coast looks for a world, and the room it
 	 * wants there before the seeded heading is kept */
 	const PRACTICE_OPEN_LOOK_SEC = 45;
 	const PRACTICE_OPEN_LOOK_PAD_PX = 90;
-	/* the practice fit's tank (2026-12-11): IMP-2 with a half-full FT-2, so a
-	 * dive has a reason — the scoop is the first thing the practice teaches,
-	 * and a full tank would fly the whole first lesson without it. Every
-	 * practice flight starts on the same ration, a resumed one included. */
+	/* the practice ration: half of the fitted tank (FT-2 bounded, FT-3 in
+	 * the endless run), so a dive has a reason — the scoop is the first
+	 * thing the practice teaches, and a full tank would fly the whole first
+	 * lesson without it. Every practice flight starts on the same ration, a
+	 * resumed one included. */
 	const PRACTICE_FUEL_FRAC = 0.5;
 
 	/* the practice ration on a tank: what a fresh flight opens with and what a
@@ -1346,14 +1350,17 @@
 		if (career.ship && !career.ship.fuelCollector) {
 			fitCollectorOnStart(career);
 		}
-		/* the practice fit: an FT-2, half full, so the first dive is a dive for
-		 * fuel and not a sightseeing lap on a full tank */
+		/* the practice fit: half a tank, so the first dive is a dive for
+		 * fuel and not a sightseeing lap on a full tank. The endless run
+		 * takes the big tank and its own engine rung (0.8.27): at career
+		 * gravity an FT-1 is one climb with nothing left, and the stock
+		 * rungs cap their burns too low to work a disc well. */
 		if (career.cheat !== CHEAT_ENDGAME) {
-			if (sim.endless && engineTier === 3) {
-				career.ship.engine = OrbitTech.ENGINES[2];
+			if (sim.endless) {
+				career.ship.engine = OrbitTech.endlessEngine(engineTier);
 				ownPart(career, career.ship.engine);
 			}
-			career.ship.tank = OrbitTech.TANKS[2];
+			career.ship.tank = sim.endless ? OrbitTech.TANKS[3] : OrbitTech.TANKS[2];
 			ownPart(career, career.ship.tank);
 			career.ship.fuelKg = practiceFuelKg(career.ship.tank);
 			refitShip(career);

@@ -403,7 +403,7 @@ function updateFlightGas(sim, ship, flying) {
 		text = pct + ' % · ' + state;
 		/* a scoop that is actually filling the tank, in kg per second of gas */
 		const rate = descending && sim.collectsFuel() && ship.tank.fuelCap > ship.fuelKg
-			? GravitySim.FUEL_COLLECT_KG_PER_SEC * fuelDensity : 0;
+			? sim.scoopRate() * fuelDensity : 0;
 		if (rate > 0) text += ' · ' + rate.toFixed(1) + ' kg/s';
 	}
 	if (text !== flightHud.gas) {

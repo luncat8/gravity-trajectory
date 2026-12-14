@@ -112,6 +112,22 @@
 		{ id: 'IMP-3', tier: 3, thrust: 48, isp: 2000, mass: 2.5 }
 	];
 
+	/* The endless explorer ladder (0.8.27): the endless preset flies at career
+	 * gravity, where a stock rung caps one burn near 24 px/s and one tank
+	 * barely spans a disc climb. These two are fitted by `openPracticeFlight`
+	 * on the endless topology only — never in the shop, the research curve or
+	 * `fitEndgame`. Thrust buys the per-burn cap the explorer commits every
+	 * 3 s tick inside a well; isp buys px/s per kg, so a tank covers a climb
+	 * plus several corrections between scoops. `ffEngine` picks by tier. */
+	const ENDLESS_ENGINES = [
+		{ id: 'IMP-e2', tier: 2, thrust: 56, isp: 1500, mass: 1.8 },
+		{ id: 'IMP-e3', tier: 3, thrust: 96, isp: 2600, mass: 2.5 }
+	];
+
+	function endlessEngine(tier) {
+		return tier === 3 ? ENDLESS_ENGINES[1] : ENDLESS_ENGINES[0];
+	}
+
 	const TANKS = [
 		{ id: 'FT-0', tier: 0, fuelCap: 0, emptyMass: 0.0 },
 		{ id: 'FT-1', tier: 1, fuelCap: 40, emptyMass: 0.5 },
@@ -473,7 +489,7 @@
 
 	const OrbitTech = {
 		SHIP_DRY_MASS, KWH_PER_T_V2, RAIL_M, BURN_SEC,
-		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, TANKS, HELPERS, TABLES,
+		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, ENDLESS_ENGINES, endlessEngine, TANKS, HELPERS, TABLES,
 		COLONY_KIT, FUEL_COLLECTOR, SATELLITE, SAT_OBS, satelliteShip,
 		KIND_CATAPULT, KIND_PANEL, KIND_BATTERY, KIND_HOLD, KIND_ENGINE, KIND_TANK, KIND_HELPER, KIND_OBS,
 		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS, HULL_BASE, HULL_MIN, HULL_SCIENCE_MAX,

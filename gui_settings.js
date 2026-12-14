@@ -200,9 +200,12 @@ const URL_GAME_HINT_KEYS = [
 ];
 
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
+/* The endless explorer flies the career gravity law (0.8.27): ×1 gravity,
+ * the IMP-e3/e2 rungs by `ffEngine`, a ×2 sky at ×0.8 density and the
+ * friction slider at ×0.2 — the scoop's own ×0.5 lives on the topology. */
 const ENDLESS_EXPLORER = {
 	mode: RULE_CAREER, freeFly: true, endless: true, negativeBalance: true, randomCommercial: true,
-	bot: BOT_OFF, player: PLAYER_BOT, gravityScale: 0.05, atmos: true, atmosDrag: 0.2,
+	bot: BOT_OFF, player: PLAYER_BOT, gravityScale: 1, atmos: true, atmosDrag: 0.2,
 	ffEngine: 3, ffAtmosR: 2, ffAtmosD: 0.8, ffGasWorlds: 6, ffAllAtmos: false
 };
 const PRESETS = [
@@ -213,8 +216,8 @@ const PRESETS = [
 	{ id: 'career-capital', label: 'career · capital start', values: { mode: RULE_CAREER, startMode: GravityGame.START_CAPITAL } },
 	{ id: 'career-gifts', label: 'career · starter gifts', values: { mode: RULE_CAREER, giftAll: 10 } },
 	{ id: 'career-freefly', label: 'career · free-fly practice', values: { mode: RULE_CAREER, freeFly: true, negativeBalance: true, randomCommercial: true, bot: BOT_OFF, players: 1, atmos: true, atmosDrag: 1, ffAtmosR: 1, ffAtmosD: 1, ffGasWorlds: 2, ffAllAtmos: true, ffStars: true } },
-	{ id: 'endless-explorer', label: 'free fly · endless explorer · IMP-3', values: ENDLESS_EXPLORER },
-	{ id: 'endless-hard', label: 'free fly · endless explorer · IMP-2 hard', values: { ...ENDLESS_EXPLORER, ffEngine: 2 } },
+	{ id: 'endless-explorer', label: 'free fly · endless explorer · IMP-e3', values: ENDLESS_EXPLORER },
+	{ id: 'endless-hard', label: 'free fly · endless explorer · IMP-e2 hard', values: { ...ENDLESS_EXPLORER, ffEngine: 2 } },
 	{ id: 'career-hard', label: 'career · hard · entrenched', values: { mode: RULE_CAREER, bot: BOT_HARD, permanentCorruption: true, spaceWearScale: 1.5 } },
 	{ id: 'career-casual', label: 'career · relaxed', values: { mode: RULE_CAREER, bot: BOT_EASY, spaceWearScale: 0.5, padScale: 1.5, payScale: 1.5, giftHuman: 8 } },
 	{ id: 'career-crowded', label: 'career · 6 companies', values: { mode: RULE_CAREER, universe: 24, players: 6 } },

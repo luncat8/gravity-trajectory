@@ -95,6 +95,13 @@
 	const ATMOS_DRAG = 6;
 	const ATMOS_SCOOP_DRAG_MUL = 5;
 	const FUEL_COLLECT_KG_PER_SEC = 56;
+	/* the endless explorer scoops slower than stock (0.8.27): at the stock
+	 * rate one touch of a disc topped any tank, so a run never had to come
+	 * back. ×0.5 keeps a pass worth taking against career-gravity climb
+	 * costs while a graze still banks only a fraction of the big tank.
+	 * Scaled on the topology, not the law — live flight, traces and the HUD
+	 * all read `scoopRate()`, so a forecast prices the fill it will get. */
+	const ENDLESS_SCOOP_SCALE = 0.5;
 	/* the density profile: `ATMOS_PROFILE_LINEAR` is the spec's linear
 	 * (1 − r/R); the squared profile is the throttle a coarse DT step needs,
 	 * because the measured 1/120 s walk takes each step at its start point and
@@ -1625,9 +1632,9 @@
 			/* the whole-disc brake at full density, the friction slider and
 			 * the gas knob included: `ATMOS_DRAG` is what ×1 buys */
 			brake: ATMOS_DRAG * this.atmosDensity * this.atmosDrag,
-			/* a scoop fills only where the gas is fuel: 14 kg/s at the core,
-			 * falling with the same density the brake reads */
-			scoop: fills ? FUEL_COLLECT_KG_PER_SEC : 0
+			/* a scoop fills only where the gas is fuel: the core rate this
+			 * sim scoops at, falling with the density the brake reads */
+			scoop: fills ? this.scoopRate() : 0
 		};
 	};
 
@@ -1644,6 +1651,12 @@
 		return ship !== null ? Boolean(ship.fuelCollector) : this.collector;
 	};
 
+	/* the core rate this sim actually scoops at: the stock law scaled down
+	 * on the endless topology (0.8.27) — one number every reader shares */
+	GravitySim.prototype.scoopRate = function () {
+		return this.endless ? FUEL_COLLECT_KG_PER_SEC * ENDLESS_SCOOP_SCALE : FUEL_COLLECT_KG_PER_SEC;
+	};
+
 	GravitySim.prototype.scoopFuel = function () {
 		if (!this._gasDescending || !(this._gasDensity > 0)) return 0;
 		if (!this.collectsFuel()) return 0;
@@ -1651,7 +1664,7 @@
 		if (ship === null || !ship.tank) return 0;
 		const room = ship.tank.fuelCap - ship.fuelKg;
 		if (!(room > 0)) return 0;
-		const gained = Math.min(FUEL_COLLECT_KG_PER_SEC * this._gasDensity * DT, room);
+		const gained = Math.min(this.scoopRate() * this._gasDensity * DT, room);
 		ship.fuelKg += gained;
 		return gained;
 	};
@@ -2075,7 +2088,7 @@
 			if (this.routeFuelCap > 0 && this.collectsFuel() &&
 				this._gasDescending && this._gasDensity > 0 &&
 				this.routeFuelKg < this.routeFuelCap) {
-				const gain = Math.min(FUEL_COLLECT_KG_PER_SEC * this._gasDensity * DT,
+				const gain = Math.min(this.scoopRate() * this._gasDensity * DT,
 					this.routeFuelCap - this.routeFuelKg);
 				this.routeFuelKg += gain;
 				this.routeFuelGain += gain;
@@ -2507,6 +2520,7 @@
 	GravitySim.ATMOS_PROFILE_LINEAR = ATMOS_PROFILE_LINEAR;
 	GravitySim.ATMOS_PROFILE_SQUARED = ATMOS_PROFILE_SQUARED;
 	GravitySim.FUEL_COLLECT_KG_PER_SEC = FUEL_COLLECT_KG_PER_SEC;
+	GravitySim.ENDLESS_SCOOP_SCALE = ENDLESS_SCOOP_SCALE;
 	GravitySim.SUN_SEC_PER_GAME_SEC = SUN_SEC_PER_GAME_SEC;
 
 	GravitySim.WAIT_SEC = WAIT_SEC;

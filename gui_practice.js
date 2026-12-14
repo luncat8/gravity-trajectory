@@ -493,9 +493,9 @@ function worldGasRadii() {
 }
 
 /* Endless explorer: re-price a fan of grazing coasts every three seconds.
- * Keep the live far correction fixed during the short forecasts: advance
- * still integrates every local well, overlap, ram brake and descent gate.
- * Only the winning impulse touches the ship, through the normal fuel law. */
+ * The forecast flies the live law — a dt the career wells resolve, the
+ * trace's far-cadence, segment-exact core clearance — and only the winning
+ * impulse touches the ship, through the normal fuel law. */
 const EXPLORER_INTERVAL = Math.round(3 / DT);
 const explorerProbe = { x: 0, y: 0, vx: 0, vy: 0 };
 const explorerChoice = { angle: 0, dv: 0, score: 0 };
@@ -515,33 +515,83 @@ function explorerCoast(sim, dx, dy, limit) {
 	let gain = 0;
 	let reward = 0;
 	let risk = 0;
-	const dt = 1.25;
-	for (let k = 0; k < 48; k++) {
-		sim.advance(p, dt, Infinity);
+	/* The live law, forecast (0.8.27): dt 1/48 resolves a career-gravity
+	 * well the way the ship's 1/120 steps do — a 0.25 s Euler coast and a
+	 * held far correction diverge from the live path within seconds, which
+	 * is how a forecast sailed through a core the ship then hit. The far
+	 * correction rides the trace cadence (a held drift far below the path's
+	 * own width, the same allowance `routeDrain` takes), and the gap is the
+	 * step segment's closest approach, so no sample can leap a 10 px core. */
+	const dt = 1 / 48;
+	const steps = Math.round(30 / dt);
+	let hit = -1;
+	for (let k = 0; k < steps; k++) {
+		const prevX = p.x;
+		const prevY = p.y;
+		sim.advance(p, dt, GravitySim.ENDLESS_FAR_SPAN_TRACE);
 		if (ship.fuelCollector && sim._gasDescending) {
-			const scoop = Math.min(room - gain, GravitySim.FUEL_COLLECT_KG_PER_SEC * sim._gasDensity * dt);
+			const scoop = Math.min(room - gain, sim.scoopRate() * sim._gasDensity * dt);
 			gain += scoop;
-			reward += scoop * (1 - k / 96);
+			reward += scoop * (1 - k / steps);
 		}
-		/* Leave extra clearance at massive cores, even on a fast pass
-		 * that crosses the landing disc between two coarse samples. */
+		const segLen = Math.hypot(p.x - prevX, p.y - prevY);
 		for (let i = 0; i < sim.planetCount; i++) {
-			const x = p.x - sim.planetX[i];
-			const y = p.y - sim.planetY[i];
-			const d2 = x * x + y * y;
-			if (d2 > 14400) continue;
-			const gap = Math.sqrt(d2) - sim.planetR[i];
-			if (gap < 20) return;
+			const ax = prevX - sim.planetX[i];
+			const ay = prevY - sim.planetY[i];
+			const bx = p.x - sim.planetX[i];
+			const by = p.y - sim.planetY[i];
+			/* Live death is planet + CARGO_R (3.5) — the forecast keeps a
+			 * ~10 px margin for its own drift, not the old 16: a margin
+			 * that wide rejected every orbit and pass at career speed and
+			 * left the ship burning nothing while it spiralled in. */
+			const reach = sim.planetR[i] + 14 + segLen;
+			const a2 = ax * ax + ay * ay;
+			const b2 = bx * bx + by * by;
+			if (a2 > reach * reach && b2 > reach * reach) continue;
+			const ex = bx - ax;
+			const ey = by - ay;
+			const e2 = ex * ex + ey * ey;
+			let t = e2 > 0 ? -(ax * ex + ay * ey) / e2 : 0;
+			if (t < 0) t = 0; else if (t > 1) t = 1;
+			const nearX = ax + ex * t;
+			const nearY = ay + ey * t;
+			const gap = Math.sqrt(nearX * nearX + nearY * nearY) - sim.planetR[i];
+			if (gap < 14) { hit = k; break; }
+			/* Wider berth, nothing more: the hit window below is what
+			 * handles an imminent impact, and a closing-weighted risk here
+			 * reads every deliberate dive as a doomed approach. */
 			risk = Math.max(risk, (52 + 10 * sim.strength[i] - gap) * 1.5);
 		}
+		if (hit >= 0) break;
 	}
-	/* A full tank in a drag trap isn't a successful pass. Prefer an
-	 * eastbound exit with enough speed to reach the next disc. */
+	/* Where the coast ENDS matters as much as what it clears: a capture
+	 * orbits harmlessly for forty seconds and dies beyond the window, so a
+	 * horizon that finishes still deep inside a well is priced by depth. */
+	let endGap = Infinity;
+	for (let i = 0; i < sim.planetCount; i++) {
+		const g = Math.hypot(p.x - sim.planetX[i], p.y - sim.planetY[i]) - sim.planetR[i];
+		if (g < endGap) endGap = g;
+	}
 	const speed = Math.hypot(p.vx, p.vy);
-	/* Price steering in Δv so the efficient engine banks its advantage
-	 * rather than spending it on more course changes. */
-	const score = (p.x - c.x) / 60 + 0.8 * p.vx - 4 * Math.max(0, 28 - speed)
-		+ 1.1 * reward - 1.7 * dv - risk - Math.max(0, 12 - ship.fuelKg + cost) * 2;
+	/* 0.8.25's score shape at the ×1 constants: position and band, the
+	 * scoop reward against Δv, the berth, and the reserve on the tank the
+	 * coast ENDS with — burn minus scoop — so a dive that tops up beats a
+	 * coast that drains, and depth at the horizon edge prices captures
+	 * that would outlive the window. */
+	const endFuel = ship.fuelKg - cost + gain;
+	let score = (p.x - c.x) / 16 + 0.5 * p.vx - 4 * Math.max(0, 28 - speed)
+		- 3 * Math.max(0, speed - 120)
+		+ 4 * reward - 1.7 * dv - risk - Math.max(0, 36 - endFuel) * 2
+		- Math.max(0, 90 - endGap) * 2;
+	/* Receding horizon (0.8.27): the explorer re-plans every 3 s, so an
+	 * impact inside the next eighteen seconds — six re-plans — is a hard
+	 * reject, while a later one is a time-scaled penalty the re-plan can
+	 * still live down: condemning any far hit outright left every candidate
+	 * rejected and the ship burning nothing on its way in. */
+	if (hit >= 0) {
+		if (hit < 864) return;
+		score -= 600 * (1 - hit * dt / 30);
+	}
 	if (score <= explorerChoice.score) return;
 	explorerChoice.score = score;
 	explorerChoice.angle = Math.atan2(dy, dx);
@@ -558,20 +608,53 @@ function explorerBurn(career, sim) {
 	explorerChoice.score = -Infinity;
 	explorerChoice.dv = 0;
 	explorerCoast(sim, 0, 0, limit);
-	for (let i = -16; i <= 16; i++) {
+	for (let i = -8; i <= 8; i++) {
 		if (i === 0) continue;
 		const a = angle + i * 0.05;
 		explorerCoast(sim, speed * Math.cos(a) - c.vx, speed * Math.sin(a) - c.vy, limit);
 	}
+	/* Disc-anchored grazes — only while the tank needs them. With a full
+	 * bank these aims are pure pull: the pilot farmed one disc, burning and
+	 * refilling, never crossing the window. The turn fan alone reaches
+	 * ±23° of the current heading, which a passing ship rarely lines up
+	 * with the disc it is about to cross, so a thirsty ship aims arcs at
+	 * the nearest fuel discs instead — off-centre enough to bottom at the
+	 * rim, across a full window spacing. */
+	for (let i = 0, found = 0; career.ship.fuelKg < 80 && i < sim.planetCount && found < 3; i++) {
+		const gas = sim.gasR === null ? sim.atmosR[i] > 0 : sim.gasR[i] > 0;
+		if (!gas) continue;
+		const gx = sim.planetX[i] - c.x;
+		const gy = sim.planetY[i] - c.y;
+		const gd = Math.hypot(gx, gy);
+		if (gd > 1500 || gd < 60) continue;
+		found++;
+		const ga = Math.atan2(gy, gx);
+		/* Gravity bends every aim inward, so one geometric offset bottoms
+		 * below the core and gets rejected: fan the aim wider and let the
+		 * forecast pick whichever arc actually grazes. */
+		const off = Math.min(0.9, sim.atmosR[i] * 0.7 / gd);
+		for (const k of [-2, -1.2, -0.6, 0.6, 1.2, 2]) {
+			const aim = ga + off * k;
+			explorerCoast(sim, speed * Math.cos(aim) - c.vx, speed * Math.sin(aim) - c.vy, limit);
+		}
+		/* The same aim slowed: a speed-preserving turn toward a disc ahead
+		 * costs 2·v·sin(Δ/2), which prunes the instant the ship is fast —
+		 * shedding a third on the way in is the affordable version. */
+		explorerCoast(sim, 0.65 * speed * Math.cos(ga) - c.vx,
+			0.65 * speed * Math.sin(ga) - c.vy, limit);
+	}
 	const cruise = GravityGame.ENDLESS_CRUISE_SPEED;
-	for (let i = -5; i <= 5; i++) {
+	for (let i = -3; i <= 3; i++) {
 		explorerCoast(sim, cruise * Math.cos(i * 0.15) - c.vx, cruise * Math.sin(i * 0.15) - c.vy, limit);
 	}
-	/* A stalled scoop needs an outward kick, not another turn at zero speed. */
+	/* A stalled scoop needs an outward kick, not another turn at zero speed
+	 * — and a captured orbit needs the same kick at the burn cap: at career
+	 * gravity escape from a well is a large fraction of the limit, so the
+	 * weak-gravity 18 px/s nudge only ever circled the core. */
 	if (speed < 19 || explorerChoice.score < -15) {
-		const kick = Math.min(limit * 0.99, 30 - Math.min(12, speed));
-		for (let i = 0; i < 16; i++) {
-			const a = i * Math.PI / 8;
+		const kick = Math.min(limit * 0.99, Math.max(30 - Math.min(12, speed), speed * 0.8));
+		for (let i = 0; i < 8; i++) {
+			const a = i * Math.PI / 4;
 			explorerCoast(sim, kick * Math.cos(a), kick * Math.sin(a), limit);
 		}
 	}
