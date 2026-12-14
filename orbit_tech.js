@@ -112,6 +112,19 @@
 		{ id: 'IMP-3', tier: 3, thrust: 48, isp: 2000, mass: 2.5 }
 	];
 
+	/* The endless explorer's own engines (0.8.27): at career gravity (×1) a
+	 * near-core well costs 50–116 px/s to leave and the stock ladder prices
+	 * that above a whole practice ration, so the mode's dive-fill-escape loop
+	 * never closes on IMP-2/IMP-3. IMP-e* buy the same escape for a third of
+	 * the kg (isp) and burn it in one kick (thrust), which is what makes a
+	 * 45 kg start fund multiple corrections. A separate table keeps them out
+	 * of ENGINES: the ladder, the endgame fit, the science gifts and the
+	 * career shop all read that one. Never sold — the practice refit is free. */
+	const ENDLESS_ENGINES = [
+		{ id: 'IMP-e2', tier: 2, thrust: 108, isp: 18000, mass: 2.2, buildCost: 0 },
+		{ id: 'IMP-e3', tier: 3, thrust: 180, isp: 36000, mass: 3.0, buildCost: 0 }
+	];
+
 	const TANKS = [
 		{ id: 'FT-0', tier: 0, fuelCap: 0, emptyMass: 0.0 },
 		{ id: 'FT-1', tier: 1, fuelCap: 40, emptyMass: 0.5 },
@@ -473,7 +486,7 @@
 
 	const OrbitTech = {
 		SHIP_DRY_MASS, KWH_PER_T_V2, RAIL_M, BURN_SEC,
-		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, TANKS, HELPERS, TABLES,
+		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, ENDLESS_ENGINES, TANKS, HELPERS, TABLES,
 		COLONY_KIT, FUEL_COLLECTOR, SATELLITE, SAT_OBS, satelliteShip,
 		KIND_CATAPULT, KIND_PANEL, KIND_BATTERY, KIND_HOLD, KIND_ENGINE, KIND_TANK, KIND_HELPER, KIND_OBS,
 		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS, HULL_BASE, HULL_MIN, HULL_SCIENCE_MAX,

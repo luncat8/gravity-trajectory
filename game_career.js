@@ -1347,15 +1347,22 @@
 			fitCollectorOnStart(career);
 		}
 		/* the practice fit: an FT-2, half full, so the first dive is a dive for
-		 * fuel and not a sightseeing lap on a full tank */
+		 * fuel and not a sightseeing lap on a full tank. The endless field
+		 * flies its own engine ladder (0.8.27 IMP-e2/IMP-e3): both rungs are
+		 * owned so the parts menu can switch between them, and the fitted one
+		 * follows the rung the preset asked for. An endless run opens on a
+		 * FULL FT-2 instead — the field's wells price an escape at tens of kg,
+		 * so the ration has to fund multiple correction burns up front (FT-1's
+		 * 40 kg would be stranded halfway). */
 		if (career.cheat !== CHEAT_ENDGAME) {
-			if (sim.endless && engineTier === 3) {
-				career.ship.engine = OrbitTech.ENGINES[2];
-				ownPart(career, career.ship.engine);
+			if (sim.endless && (engineTier === 2 || engineTier === 3)) {
+				career.ship.engine = OrbitTech.ENDLESS_ENGINES[engineTier === 3 ? 1 : 0];
+				for (const endlessEngine of OrbitTech.ENDLESS_ENGINES) ownPart(career, endlessEngine);
 			}
 			career.ship.tank = OrbitTech.TANKS[2];
 			ownPart(career, career.ship.tank);
-			career.ship.fuelKg = practiceFuelKg(career.ship.tank);
+			career.ship.fuelKg = sim.endless ? career.ship.tank.fuelCap
+				: practiceFuelKg(career.ship.tank);
 			refitShip(career);
 		}
 		return true;

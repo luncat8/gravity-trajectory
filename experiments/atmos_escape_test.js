@@ -229,7 +229,13 @@ check('the scoop keeps working on the way down and stops on the way up', () => {
 		return JSON.stringify({ gained: gained, climbed: ship.fuelKg });
 	})()`);
 	const run = JSON.parse(rate);
-	assert.strictEqual(run.gained > 5, true, 'a descending dive scoops in 0.25 s: ' + run.gained.toFixed(1) + ' kg');
+	/* the floor tracks FUEL_COLLECT_KG_PER_SEC: at the 56 kg/s law this is
+	 * the same >5 kg the check always asked for (slightly stricter — 5.6),
+	 * and at the slowed endless rate it asks for the same density in the
+	 * same 0.25 s rather than a stale absolute (0.8.27). */
+	const RATE = get('GravitySim.FUEL_COLLECT_KG_PER_SEC');
+	assert.strictEqual(run.gained > RATE * 0.1, true,
+		'a descending dive scoops in 0.25 s: ' + run.gained.toFixed(1) + ' kg (need > ' + (RATE * 0.1).toFixed(2) + ')');
 	assert.strictEqual(run.climbed, 0, 'and an ascending ship scoops nothing');
 });
 

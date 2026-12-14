@@ -661,7 +661,8 @@ check('a gas pass reads density and the scoop state', () => {
 		updateFlightGas(cargoSim, ship, true);
 		return document.getElementById('flightGas').textContent;
 	})()`);
-	assert.strictEqual(text, '50 % · scoop · 28.0 kg/s', 'the live row · ' + text);
+	const RATE = get(env, 'GravitySim.FUEL_COLLECT_KG_PER_SEC');
+	assert.strictEqual(text, '50 % · scoop · ' + (RATE * 0.5).toFixed(1) + ' kg/s', 'the live row · ' + text);
 	const brake = get(env, `(() => {
 		cargoSim._gasDescending = false;
 		updateFlightGas(cargoSim, game.career.ship, true);

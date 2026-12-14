@@ -89,12 +89,12 @@
 	 * Both live in the shared step law, so live flight, prediction and every
 	 * bot/helper probe trace identical physics. `FUEL_COLLECT_KG_PER_SEC` is
 	 * calibrated to the drafts/fuel-collector.md anchors: a 300 px disc
-	 * crossed at 300 px/s would fill ≈64 kg (a whole FT-1) at full density, and
-	 * the density-weighted chord of a graze fills ≈26 kg per fly-through, so a
-	 * dive fills an FT-2 and the tank, not the ship, is the limit. */
+	 * crossed at 300 px/s fills ≈16 kg at full density and a graze ≈6.5 kg —
+	 * cut ×4 (0.8.27) so a tank is a dwell, not a touch: one slow pass or
+	 * several encounters fill it, and the tank, not the ship, is the limit. */
 	const ATMOS_DRAG = 6;
 	const ATMOS_SCOOP_DRAG_MUL = 5;
-	const FUEL_COLLECT_KG_PER_SEC = 56;
+	const FUEL_COLLECT_KG_PER_SEC = 14;
 	/* the density profile: `ATMOS_PROFILE_LINEAR` is the spec's linear
 	 * (1 − r/R); the squared profile is the throttle a coarse DT step needs,
 	 * because the measured 1/120 s walk takes each step at its start point and

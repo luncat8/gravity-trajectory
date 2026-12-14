@@ -510,38 +510,90 @@ function explorerCoast(sim, dx, dy, limit) {
 	p.y = c.y;
 	p.vx = c.vx + dx;
 	p.vy = c.vy + dy;
-	const cost = OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg);
-	const room = ship.tank.fuelCap - ship.fuelKg + cost;
+	let dvUsed = dv;
+	/* Entry speed picks the pricing regime: a stalled ship (the same <19
+	 * arm explorerBurn triggers on) prices an escape sequence as one modest
+	 * burn, so re-kicked launches out of a pocket can beat sitting still;
+	 * anything already flying pays the full Δv price, or a dv90 kick would
+	 * beat coasting at spawn speed and the probe would launch the rocket
+	 * that burns the tank out before the field ends (0.8.27). */
+	const entrySpeed = Math.hypot(c.vx, c.vy);
+	const stall = entrySpeed < 19;
+	let cost = OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg);
+	let room = ship.tank.fuelCap - ship.fuelKg + cost;
 	let gain = 0;
 	let reward = 0;
 	let risk = 0;
 	const dt = 1.25;
-	for (let k = 0; k < 48; k++) {
-		sim.advance(p, dt, Infinity);
-		if (ship.fuelCollector && sim._gasDescending) {
-			const scoop = Math.min(room - gain, GravitySim.FUEL_COLLECT_KG_PER_SEC * sim._gasDensity * dt);
-			gain += scoop;
-			reward += scoop * (1 - k / 96);
+	/* the forecast's own step: at career gravity (0.8.27) a single 1.25 s
+	 * Euler step bends tens of px near a core — more than the 10 px gap it
+	 * is checking — so the coarse pass rated a fatal burn safe (min gap 25.6
+	 * coarse vs −7.3 fine on the burn that ended the run). Eight slices
+	 * keep the bend under a px without changing the 30 s horizon (an A/B
+	 * at twelve slices scored worse — the tighter gap readings shifted the
+	 * reject pattern faster than the accuracy paid for itself, 0.8.27). */
+	const sub = 8;
+	const h = dt / sub;
+	for (let k = 0; k < 24; k++) {
+		/* A stall can't be cured by one impulse: in a gravity pocket the
+		 * single kick decelerates back to rest inside the horizon, every
+		 * candidate round-trips, and the probe parks the ship full in open
+		 * space (0.8.27). Roll the candidate out the way the bot would
+		 * actually fly it — re-kick every three seconds while still stalled
+		 * (the same speed arm explorerBurn triggers on) — and price the
+		 * whole sequence, so a real escape trajectory can beat doing
+		 * nothing. The sequence stops when the tank can't fund it. */
+		if (k > 0 && stall && dv > 0.1 && Math.hypot(p.vx, p.vy) < 19
+			&& Math.floor(k * dt / 3) > Math.floor((k - 1) * dt / 3)) {
+			const need = OrbitTech.impulseFuel(dvUsed + dv, ship.engine, ship.mass, ship.fuelKg);
+			if (need < ship.fuelKg) {
+				p.vx += dx;
+				p.vy += dy;
+				dvUsed = dvUsed + dv;
+				cost = need;
+				room = ship.tank.fuelCap - ship.fuelKg + cost;
+			}
 		}
-		/* Leave extra clearance at massive cores, even on a fast pass
-		 * that crosses the landing disc between two coarse samples. */
-		for (let i = 0; i < sim.planetCount; i++) {
-			const x = p.x - sim.planetX[i];
-			const y = p.y - sim.planetY[i];
-			const d2 = x * x + y * y;
-			if (d2 > 14400) continue;
-			const gap = Math.sqrt(d2) - sim.planetR[i];
-			if (gap < 20) return;
-			risk = Math.max(risk, (52 + 10 * sim.strength[i] - gap) * 1.5);
+		for (let s = 0; s < sub; s++) {
+			sim.advance(p, h, Infinity);
+			if (ship.fuelCollector && sim._gasDescending) {
+				const scoop = Math.min(room - gain, GravitySim.FUEL_COLLECT_KG_PER_SEC * sim._gasDensity * h);
+				gain += scoop;
+				reward += scoop * (1 - (k * sub + s) / (48 * sub));
+			}
+			/* Leave extra clearance at massive cores:10 px over the 3.5 px
+			 * hull, since the sub-stepped forecast now lands within a px of
+			 * the live path (the old 20 px bought accuracy the coarse step
+			 * needed — it priced every deep approach out of the fan). */
+			for (let i = 0; i < sim.planetCount; i++) {
+				const x = p.x - sim.planetX[i];
+				const y = p.y - sim.planetY[i];
+				const d2 = x * x + y * y;
+				if (d2 > 14400) continue;
+				const gap = Math.sqrt(d2) - sim.planetR[i];
+				if (gap < 10) return;
+				risk = Math.max(risk, (52 + 10 * sim.strength[i] - gap) * 1.5);
+			}
 		}
 	}
 	/* A full tank in a drag trap isn't a successful pass. Prefer an
-	 * eastbound exit with enough speed to reach the next disc. */
+	 * eastbound exit with enough speed to reach the next disc — but only
+	 * enough: both east terms saturate (progress at 40 px/s, exit at twice
+	 * cruise), or a ×1 field's slingshots outrank every other score term and
+	 * the probe ratchets the ship faster on kicks until the tank is gone
+	 * (0.8.27). The caps leave the margin the endurance sweep needs (10 px/s)
+	 * while keeping slow, scoopable flight the best-scoring style. */
 	const speed = Math.hypot(p.vx, p.vy);
 	/* Price steering in Δv so the efficient engine banks its advantage
-	 * rather than spending it on more course changes. */
-	const score = (p.x - c.x) / 60 + 0.8 * p.vx - 4 * Math.max(0, 28 - speed)
-		+ 1.1 * reward - 1.7 * dv - risk - Math.max(0, 12 - ship.fuelKg + cost) * 2;
+	 * rather than spending it on more course changes — but from a stall,
+	 * cap the price at one modest burn: an escape sequence (re-kicks out
+	 * of a pocket) spends 60–150 px/s of Δv total, and an uncapped price
+	 * would rank every escape below sitting still at −28 (0.8.27). Flying
+	 * ships pay in full. The tank guard below still counts every kilogram. */
+	const score = Math.min((p.x - c.x) / 60, 40) + 0.8 * Math.min(p.vx, 56)
+		- 1 * Math.max(0, 60 - speed)
+		+ 5 * reward - 1.7 * Math.min(dvUsed, stall ? 30 : Infinity) - risk
+		- Math.max(0, 12 - ship.fuelKg + cost) * 2;
 	if (score <= explorerChoice.score) return;
 	explorerChoice.score = score;
 	explorerChoice.angle = Math.atan2(dy, dx);
@@ -567,12 +619,24 @@ function explorerBurn(career, sim) {
 	for (let i = -5; i <= 5; i++) {
 		explorerCoast(sim, cruise * Math.cos(i * 0.15) - c.vx, cruise * Math.sin(i * 0.15) - c.vy, limit);
 	}
-	/* A stalled scoop needs an outward kick, not another turn at zero speed. */
+	/* A stalled scoop needs an outward kick, not another turn at zero speed.
+	 * Three rungs (0.8.27): a cheap nudge leaves a calm park — one big kick
+	 * prices itself out of that (dv90 costs more score than the stall it
+	 * cures, so the probe sat full in open space forever); the mid rung
+	 * corrects a drifting capture; the full-limit blow clears a deep hang,
+	 * where a ×1 well prices escape at 60–90 px/s. Bounded practice
+	 * collapses the rungs to its single old kick: stock thrust caps every
+	 * rung at the same value. */
 	if (speed < 19 || explorerChoice.score < -15) {
-		const kick = Math.min(limit * 0.99, 30 - Math.min(12, speed));
-		for (let i = 0; i < 16; i++) {
-			const a = i * Math.PI / 8;
-			explorerCoast(sim, kick * Math.cos(a), kick * Math.sin(a), limit);
+		let prev = 0;
+		for (const size of [24, 48, 90]) {
+			const kick = Math.min(size, limit * 0.99);
+			if (!(kick > prev + 0.5)) continue;
+			prev = kick;
+			for (let i = 0; i < 16; i++) {
+				const a = i * Math.PI / 8;
+				explorerCoast(sim, kick * Math.cos(a), kick * Math.sin(a), limit);
+			}
 		}
 	}
 	const burn = explorerChoice;

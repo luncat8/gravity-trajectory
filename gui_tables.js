@@ -68,7 +68,15 @@ const GEAR_ROWS = [
 	{ kind: OrbitTech.KIND_BATTERY, label: 'battery', table: OrbitTech.BATTERIES }
 ];
 const TANK_ROW = { kind: OrbitTech.KIND_TANK, label: 'tank', table: OrbitTech.TANKS };
-const ENGINE_ROW = { kind: OrbitTech.KIND_ENGINE, label: 'engine', table: OrbitTech.ENGINES };
+/* the endless practice flies its own engine ladder (0.8.27 IMP-e2/IMP-e3):
+ * the row and every button lookup resolve through this one table, so a click
+ * lands on the record the row rendered. Bounded practice and career keep the
+ * stock ladder. */
+function engineRowTable() {
+	return endlessMode && practiceRun() ? OrbitTech.ENDLESS_ENGINES : OrbitTech.ENGINES;
+}
+const ENGINE_ROW = { kind: OrbitTech.KIND_ENGINE, label: 'engine',
+	get table() { return engineRowTable(); } };
 const PART_ROWS = [
 	{ kind: OrbitTech.KIND_HOLD, label: 'hold', table: OrbitTech.HOLDS },
 	TANK_ROW,
@@ -82,7 +90,7 @@ const TECH_TABLES = {
 	battery: OrbitTech.BATTERIES,
 	hold: OrbitTech.HOLDS,
 	tank: OrbitTech.TANKS,
-	engine: OrbitTech.ENGINES,
+	get engine() { return engineRowTable(); },
 	obs: OrbitTech.OBS
 };
 /* §10 science: the researchable parameter spaces and their slider ranges;

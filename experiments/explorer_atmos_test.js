@@ -248,12 +248,15 @@ function flyThrough(withCollector, tankCap, fuelKg, opts = {}) {
 
 {
 	const run = flyThrough(true, 400, 0);
-	/* the draft anchor at the 0.8.24 rate: a 300 px disc crossed at 300 px/s
-	 * would fill ≈ 64 kg (a whole FT-1) at full density, and the
+	/* the draft anchor, scaled by the scoop law: a 300 px disc crossed at
+	 * 300 px/s fills ≈ 1.14·RATE kg at full density, and the
 	 * density-weighted chord — a graze at 45 px off-centre integrates a bit
-	 * under a third of that dwell — fills ≈ 26 kg, two thirds of an FT-1 */
-	assert.ok(run.fuel > 20 && run.fuel < 35,
-		'the anchor graze fills ≈ 26 kg (≈66 % FT-1): ' + run.fuel);
+	 * under a third of that dwell — fills ≈ 0.46·RATE kg: ≈26 kg (two
+	 * thirds of an FT-1) at the 0.8.24 rate of 56, ≈6.5 kg at the slowed
+	 * endless rate (0.8.27). The band scales so the check keeps asking
+	 * for the same dwell, not a stale absolute. */
+	assert.ok(run.fuel > 20 * RATE / 56 && run.fuel < 35 * RATE / 56,
+		'the anchor graze fills ≈ 26 kg at 56 kg/s (≈66 % FT-1): ' + run.fuel);
 	assert.ok(run.fuel < RATE * run.inside * DT,
 		'the rim graze collects less than a full-density pass: ' + run.fuel);
 	assert.strictEqual(flyThrough(false, 400, 0).fuel, 0, 'no collector, no fill');
