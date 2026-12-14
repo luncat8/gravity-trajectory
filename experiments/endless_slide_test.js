@@ -107,4 +107,67 @@ check('sliding back to the original chunk restores the original center and home'
 	assert.strictEqual(homeIdAfter, homeId, 'home stable id survives a round trip');
 });
 
+check('a seam keeps a planet\'s wild and gas facts with the planet', () => {
+	/* the market's empty/gas arrays are index-keyed while the window is keyed by
+	 * stable id: a crossing must re-derive them, not let a flag wander to the
+	 * neighbour that took the slot */
+	const facts = () => get(page, `(function () {
+		const out = {};
+		for (let i = 0; i < endlessPlanetIds.length; i++) {
+			out[endlessPlanetIds[i]] = game.market.empty[i] + '/' + game.market.gas[i];
+		}
+		return out;
+	})()`);
+	let prev = facts();
+	for (let s = 0; s < 12; s++) {
+		get(page, `cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;`);
+		page.runFrames(1, 16);
+		const cur = facts();
+		for (const id of Object.keys(cur)) {
+			if (id in prev && prev[id] !== cur[id]) assert.fail('planet ' + id + ' changed facts ' + prev[id] + ' -> ' + cur[id]);
+		}
+		assert.strictEqual(get(page, 'game.market.empty[game.career.hq]'), 0, 'the home is never wild');
+		prev = cur;
+	}
+});
+
+check('a seam crossing does not re-cut the canvases', () => {
+	/* `syncTopology`/`resizeOverlay` clear the map canvas: called on every seam
+	 * they blanked one frame of the flight (a blink whose cadence followed the
+	 * motion). The window load only owes the still paint and the field raster. */
+	let resizes = 0;
+	let paints = 0;
+	get(page, `(function () {
+		window.__seamProbe = { resizes: 0, topology: 0 };
+		const overlay = resizeOverlay;
+		resizeOverlay = function () { window.__seamProbe.resizes++; return overlay.apply(this, arguments); };
+		const topology = OrbitScene.syncTopology;
+		OrbitScene.syncTopology = function () { window.__seamProbe.topology++; return topology.apply(this, arguments); };
+	})()`);
+	get(page, `cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;`);
+	page.runFrames(1, 16);
+	resizes = get(page, 'window.__seamProbe.resizes');
+	paints = get(page, 'window.__seamProbe.topology');
+	assert.strictEqual(get(page, 'endlessCenterChunkX'), get(page, 'Math.floor(cargoSim.cargo.x / EndlessWorld.CHUNK_SIZE)'),
+		'the seam really crossed');
+	assert.strictEqual(resizes, 0, 'no overlay resize on a seam');
+	assert.strictEqual(paints, 0, 'no backdrop re-cut on a seam');
+});
+
+check('the shop charge sync survives a pad that no longer carries a battery', () => {
+	/* the reported crash: a live span outlived its pad and read a null battery */
+	get(page, `(function () {
+		careerFollow = false;
+		refreshCareerPanel();
+		setPadChargeUi(null, null, null);
+		setPadChargeUi(document.getElementById('careerShopCharge'), null, { chargeKwh: 0, battery: null });
+		setPadChargeUi(document.getElementById('careerShopCharge'), null, GravityGame.padAt(game.career, careerPickPlanet()));
+	})()`);
+	/* and the frame loop keeps syncing it across a window that moves the pick */
+	for (let s = 0; s < 6; s++) {
+		get(page, `cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;`);
+		page.runFrames(1, 16);
+	}
+});
+
 console.log('ENDLESS SLIDE OK · ' + passed + ' checks');

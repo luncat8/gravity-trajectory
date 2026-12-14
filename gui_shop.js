@@ -956,6 +956,7 @@ function padChargeHtml(career, planet) {
 /* keep the drawer's charge readouts live while the clock runs: the landed
  * pad block and the selected-planet shop block each name their own pad */
 function setPadChargeUi(el, bar, pad) {
+	if (!el || !pad || !pad.battery) return;
 	const text = pad.chargeKwh.toFixed(2) + ' / ' + pad.battery.capacity.toFixed(2) + ' kWh';
 	if (el.textContent !== text) el.textContent = text;
 	if (bar && bar.style) {
@@ -965,17 +966,32 @@ function setPadChargeUi(el, bar, pad) {
 	}
 }
 
+/* The two spans are built by the panel render, and the node a span belongs to
+ * can outlive its meaning: the shop block is rebuilt on career events, not on
+ * every planet the roster moves, and an endless seam remaps the planets under
+ * a panel that is still on screen (the pinned picker, a sky knob). So the span
+ * is the render's own claim that a battery-backed pad is shown there: ask the
+ * live pad again and, when the panel does not back it any more (an uninhabited
+ * world, a star, the imperial rail, a commercial rail), let the next career
+ * event rebuild the block instead of writing into a readout that no longer
+ * describes a pad. */
+function padChargeShown(career, planet, pad) {
+	if (!pad || !pad.catapult || !pad.battery) return false;
+	const owner = GravityGame.padOwner(career, planet);
+	return owner !== GravityGame.OWNER_COMMERCIAL && owner !== GravityGame.OWNER_CAPITAL;
+}
+
 function syncPadChargeUi(career) {
 	const padEl = $('careerPadCharge');
-	if (padEl && career.at >= 0 && career.pads[career.at].catapult !== null) {
-		setPadChargeUi(padEl, $('careerPadBar'), career.pads[career.at]);
+	if (padEl && career.at >= 0) {
+		const landed = career.pads[career.at];
+		if (landed.catapult !== null && landed.battery) setPadChargeUi(padEl, $('careerPadBar'), landed);
 	}
 	const shopEl = $('careerShopCharge');
 	if (shopEl) {
 		const planet = careerPickPlanet();
-		if (GravityGame.padOwner(career, planet) !== GravityGame.OWNER_COMMERCIAL) {
-			setPadChargeUi(shopEl, $('careerShopBar'), GravityGame.padAt(career, planet));
-		}
+		const pad = GravityGame.padAt(career, planet);
+		if (padChargeShown(career, planet, pad)) setPadChargeUi(shopEl, $('careerShopBar'), pad);
 	}
 }
 

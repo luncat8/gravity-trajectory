@@ -615,17 +615,23 @@ function buildEndlessPlanets(seed, centerChunkX, centerChunkY, radius, extraChun
 let endlessPlanetIds = [];
 const endlessGasKeys = new Uint32Array(PLANETS);
 
+/* the id a seeded per-planet fact hashes with: it must survive a slot move */
+function endlessPlanetKey(i) {
+	let key = 0;
+	const id = endlessPlanetIds[i];
+	for (let j = 0; j < id.length; j++) key = Math.imul(key, 31) + id.charCodeAt(j);
+	endlessGasKeys[i] = key;
+	return key;
+}
+
 /* A moving window cannot rank its heaviest N: the same world would change
  * fuel type on a seam. Six slider ticks cover a seeded 0…20% share. */
 function deriveEndlessGas() {
 	const world = tradeSim.world;
 	game.market.gas.fill(0);
 	for (let i = 0; i < endlessPlanetIds.length; i++) {
-		const id = endlessPlanetIds[i];
-		let key = 0;
-		for (let j = 0; j < id.length; j++) key = Math.imul(key, 31) + id.charCodeAt(j);
-		endlessGasKeys[i] = key;
-		const gas = OrbitWorld.hash01(tradeSim.seed, key, ExplorerRoster.GAS_SALT) < practiceGasWorlds / 30;
+		const gas = OrbitWorld.hash01(tradeSim.seed, endlessPlanetKey(i), ExplorerRoster.GAS_SALT) <
+			practiceGasWorlds / 30;
 		game.market.gas[i] = gas ? 1 : 0;
 		world.planetKind[i] = OrbitWorld.KIND_NORMAL;
 		world.planetType[i] = gas ? OrbitWorld.TYPE_GAS : OrbitWorld.TYPE_NORMAL;
@@ -635,6 +641,40 @@ function deriveEndlessGas() {
 
 let endlessCenterChunkX = 0;
 let endlessCenterChunkY = 0;
+
+/* ── the wild-world slice, keyed by the planet and not by its slot ──
+ * A career derives its uninhabited worlds once, over a fixed roster, so the
+ * market's `empty`/`heavy` arrays are index-keyed facts. An endless window
+ * moves those indices under them: the same slot names another planet after a
+ * seam, and a flag read by index would wander to a neighbour. So the endless
+ * slice is a hash of the stable planet id (like `deriveEndlessGas`), and the
+ * arrays are re-derived from it whenever the window moves. */
+const ENDLESS_EMPTY_SHARE = 0.2;
+const ENDLESS_WILD_SALT = 0x5a17;
+
+/* the home is the one world that is never wild (a ship always comes back to
+ * it), and it is named by stable id because its index is what a crossing moves */
+function endlessHomePlanet(i) {
+	const hq = game.career.hq;
+	return Number.isInteger(hq) && hq >= 0 && i === hq;
+}
+
+function deriveEndlessWild() {
+	const market = game.market;
+	market.empty.fill(0);
+	market.heavy.fill(0);
+	market.nonTrade.fill(0);
+	for (let i = 0; i < endlessPlanetIds.length; i++) {
+		const wild = !endlessHomePlanet(i) &&
+			OrbitWorld.hash01(tradeSim.seed, endlessPlanetKey(i), ENDLESS_WILD_SALT) < ENDLESS_EMPTY_SHARE;
+		if (!wild) continue;
+		market.empty[i] = 1;
+		market.heavy[i] = 1;
+		market.nonTrade[i] = 1;
+	}
+	market.stamp += 1;
+	return market;
+}
 
 function resetEndlessResidency() {
 	endlessPlanetIds = [];
@@ -776,8 +816,11 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	game.planetUniverse = n;
 	tradeSim.setPlanetMask(planetMask);
 	if (tradeSim.setPlanetLimit) tradeSim.setPlanetLimit(n);
-	if (practiceRun()) deriveEndlessGas();
-	else {
+	if (practiceRun()) {
+		deriveEndlessWild();
+		deriveEndlessGas();
+		tradeSim.setEmptyMask(game.market.empty, game.market.heavy);
+	} else {
 		/* Outside practice retain the lab’s visual giant ranking. */
 		const order = b.masses.slice(0, n).map((_, i) => i);
 		order.sort((a, c) => b.masses[c] - b.masses[a]);
@@ -803,8 +846,14 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	bot.setEndless(true, seed);
 	bot.setPlanetMask(planetMask, planetCount);
 	applyMode();
-	if (scene.syncTopology) scene.syncTopology();
-	resizeOverlay();
+	/* The roster moved, the world did not: an endless window has no frame to
+	 * refit and its canvas keeps the size it had, so cross the seam without
+	 * rebuilding the backdrop and the overlay (`syncTopology` and
+	 * `resizeOverlay` clear the map canvas, and a seam crossing would blank one
+	 * whole frame of every flight — a blink whose cadence follows the motion).
+	 * Only the still paint is owed: the planet facts behind it changed. */
+	if (scene.markStillDirty) scene.markStillDirty();
+	if (fieldRenderer) fieldRenderer.invalidate();
 }
 
 /* ── 0.8.25 stable index-to-ID remapping ──
@@ -910,8 +959,20 @@ function remapEndlessIdentities(oldIds) {
 			if (next >= 0) shot.origin = next;
 		}
 	}
-	/* the new roster re-reads the mutable flags by stable planet id */
+	/* the new roster re-reads the mutable flags by stable planet id, and the
+	 * uninhabited slice re-flags the slots the window moved the worlds to */
 	applyEndlessDeltas();
+	if (practiceRun()) {
+		/* both rosters hash the stable id, so they follow their worlds across the
+		 * roster move; the trade world reads the arrays by slot, so hand it the
+		 * fresh ones before anything samples it this frame */
+		deriveEndlessWild();
+		deriveEndlessGas();
+		tradeSim.setEmptyMask(game.market.empty, game.market.heavy);
+	}
+	/* the new roster's strengths: a wild world draws the band's own gravity,
+	 * so it has to be re-synced on the remapped slots, not only on load */
+	syncPlanetStrengths();
 	/* derived views rebuild from the remapped state */
 	if (typeof cancelHelperForChange === 'function') cancelHelperForChange('endless slide');
 	if (typeof syncFogView === 'function') syncFogView(true);

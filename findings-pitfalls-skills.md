@@ -71,6 +71,63 @@ never in the repo. Launch takes 0.3 s; the page loads from `file://` in 6 s.
 - a component's CSS variants are compared fastest on a static page that links
 	the repo's `style.css` and hand-writes the markup: 2 s per shot.
 
+## a canvas resize is a blank frame, so keep it off the hot path
+
+`canvas.width = …` clears the bitmap even when the value does not change. A
+resize therefore blanks the map until the next paint, and a resize driven by a
+game event blinks once per event. The endless window showed it clearly: every
+chunk-seam crossing called `scene.syncTopology()` (a full `resize()`: backdrop
+re-cut, camera re-projection) and `resizeOverlay()` (both canvas bitmaps wiped),
+so a ship on a slow eastward coast lost a frame at each 1024-unit seam — the
+"map blinks every few seconds, depending on motion" complaint. The raster field
+canvas was already re-rendered every frame from the shared camera, so the pair
+was pure waste. Rule: a roster/window change marks the paint dirty
+(`OrbitScene.markStillDirty`) and invalidates the field raster; only a real
+topology or viewport change may resize. Measure it before and after with a
+luminance probe rather than by eye:
+
+```js
+// opaque pixels of the map canvas after one frame; 0 = the blank frame
+small.drawImage(document.getElementById('c'), 0, 0, 320, 200);
+const d = sctx.getImageData(0, 0, 320, 200).data;
+for (let i = 3; i < d.length; i += 4) if (d[i] > 8) opaque++;
+```
+
+At 18 seam crossings the old code blanked 2 frames and 1 other; with the resize
+gone, 25 crossings blanked none. A seam still changes more pixels than a steady
+frame (the roster slid), which is correct — the test is "no blank frame", not
+"no change".
+
+## a per-planet fact in an endless window is keyed by stable id, never a slot
+
+The career market's `empty`, `heavy` and `gas` arrays are index-keyed, and that
+is fine for a fixed roster. An endless window moves the indices under them at
+every seam (`applyEndlessWorld` rebuilds the 5×5 roster, `remapEndlessIdentities`
+re-points the identities that matter). `deriveEndlessGas` was already a hash of
+the stable id, but the wild-world slice was not: `deriveEmptyWorlds` had picked
+the *tail slots*, so after a crossing the uninhabited verdicts stayed on slots
+13–15 and hopped to whichever planets arrived there — and because `hq` moves on
+a crossing (the pinned home chunk re-orders the roster), the home sometimes wore
+a wild flag. Derive both rosters from the same id hash (`endlessPlanetKey`,
+`ENDLESS_WILD_SALT`), keep the home out by index, and re-derive plus
+`tradeSim.setEmptyMask(...)` on load *and* inside the remap. Catching it needs an
+identity check, not a count: snapshot `{id → flags}` across a dozen crossings and
+fail on any retained id whose flags moved.
+
+## a live DOM span must re-read its value, not trust the block that rendered it
+
+`syncPadChargeUi` wrote into `#careerShopCharge` because the node existed. After
+an endless seam remapped the shop's pinned planet to an uninhabited world, the
+span was still there and the pad under it became `EMPTY_PAD` (battery `null`), so
+the offscreen HUD sync threw `Cannot read properties of null (reading
+'capacity')` from inside the `requestAnimationFrame` loop — every frame, in the
+console, with the panel frozen. Two rules: the setter takes a nullable pad
+(`if (!el || !pad || !pad.battery) return`), and the sync asks the live game
+whether the readout is still backed (`padChargeShown(career, planet, pad)`) before
+writing it; the block rebuilds on the next career event. The stack line
+numbers are worth trusting: when a report names `gui_shop.js:959` and the
+checkout's `setPadChargeUi` starts on 958, the reviewer is on the same file.
+
 ## state marks on a grid row (scoreboard pause hatch)
 
 - give every meaning its own channel: on the scoreboard, colour and the left bar

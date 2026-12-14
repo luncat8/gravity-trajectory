@@ -1962,6 +1962,9 @@
 		resetCamera,
 		cameraMode: () => view.cameraMode,
 		syncTopology: resize,
+		/* a caller that changed what the still paint shows (an endless seam
+		 * swaps the whole roster) repaints without re-cutting the canvases */
+		markStillDirty: () => { stillDirty = true; },
 		planetG: planetG,
 		setPlanetMask: setPlanetMask,
 		setStarMask: setStarMask,
