@@ -74,6 +74,7 @@ const FAST = [
 	['career_space_start_test.js', 2],
 	['bribe_score_test.js', 0.2],
 	['wear_flight_test.js', 0.2],
+	['speed_wear_repair_test.js', 0.5],
 	['route_log_test.js', 0.2],
 	['harvest_ticks_test.js', 5],
 	['balance_knobs_test.js', 5],

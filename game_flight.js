@@ -21,7 +21,7 @@
 		sportStateOf, settleSport, sportGunStep, refreshMedicSlot, loadMedics, finishContract,
 		dropContract, refreshBoard, loadCargo, clearMedicalCargo, pacifyPlanet, placeShip,
 		checkEnded, liquidateCareer, freeFlyOn, SPORT_MAXDIST, practiceHomeReturn,
-		practiceFuelKg
+		practiceFuelKg, repairDroneAdvance
 	} = inner;
 
 	const ENDGAME_LIMIT_STEPS = Math.round(600 / GravitySim.DT);
@@ -192,7 +192,7 @@
 /* pads charge on the sun clock, never on the flight clock: the career sees
  * SUN_SEC_PER_GAME_SEC pad seconds of sunlight per game second, so a step
  * buys DT of sunlight against the battery's leak in pad minutes */
-function careerAdvance(career, steps, flightStep) {
+function careerAdvance(career, steps, flightStep, speed) {
 	if (career.ended !== CAREER_OPEN) return;
 	checkEnded(career);
 	if (career.recoverySteps >= 0) {
@@ -211,17 +211,17 @@ function careerAdvance(career, steps, flightStep) {
 			OrbitTech.solarCharge(pad.panel, career.light[i], padSec);
 		pad.chargeKwh = charge < pad.battery.capacity ? charge : pad.battery.capacity;
 	}
-	careerAdvanceShip(career, steps, flightStep);
+	careerAdvanceShip(career, steps, flightStep, speed);
 }
 
 /* the wear half of careerAdvance, split for the fleet step (0.7.45): a fleet
  * ship charges the shared pads once through its owner's careerAdvance and
  * takes only this space wear on its own context */
-function careerAdvanceShip(career, steps, flightStep) {
+function careerAdvanceShip(career, steps, flightStep, speed) {
 	/* only space wears the ship: a landing, a pad wait or a held clock does not */
 	if (!career.flying || flightStep === false) return;
-	setShipCondition(career, career.ship.condition -
-		spaceWear(career, steps));
+	setShipCondition(career, career.ship.condition - spaceWear(career, steps, speed));
+	repairDroneAdvance(career, steps);
 }
 
 	/*

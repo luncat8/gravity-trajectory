@@ -187,7 +187,8 @@
 				const shot = r.shots[r.shots.length - 1];
 				if (burn && shot) shot.burns.push(GravityGame.createBurn(r.sim.liveSteps, burn.angleU, burn.dvU));
 			}
-			GravityGame.careerAdvance(career, 1, flightStep);
+			GravityGame.careerAdvance(career, 1, flightStep,
+				Math.sqrt(r.sim.cargo.vx * r.sim.cargo.vx + r.sim.cargo.vy * r.sim.cargo.vy));
 			if (career.evacuating) {
 				const arrived = !GravityGame.advanceEvacuation(career, r.sim, runStep);
 				if (arrived) {

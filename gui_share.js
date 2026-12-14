@@ -339,7 +339,7 @@ const PRACTICE_PANEL_FIELDS = {
 
 function readUrlPracticePanel(params) {
 	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, allAtmos: true,
-		impPower: 1, tankCap: 1, precalc: false, stars: true };
+		impPower: 1, tankCap: 1, speedWear: false, uncappedSpeed: false, precalc: false, stars: true };
 	for (const key in PRACTICE_PANEL_BOUNDS) {
 		if (!params.has(key)) continue;
 		const value = Number(params.get(key));
@@ -353,6 +353,12 @@ function readUrlPracticePanel(params) {
 	const allAtmos = readUrlBool(params, 'faa', true);
 	if (allAtmos === null) return null;
 	out.allAtmos = allAtmos;
+	const speedWear = readUrlBool(params, 'fwear', false);
+	if (speedWear === null) return null;
+	out.speedWear = speedWear;
+	const uncappedSpeed = readUrlBool(params, 'fcap', false);
+	if (uncappedSpeed === null) return null;
+	out.uncappedSpeed = uncappedSpeed;
 	const precalc = readUrlBool(params, 'fpc', false);
 	if (precalc === null) return null;
 	out.precalc = precalc;
@@ -434,7 +440,7 @@ function loadSearchParams() {
 	const hasCareerScale = params.has('ht') || params.has('pc') || params.has('nb') ||
 		params.has('rc') || params.has('ff') || params.has('af') ||
 		params.has('far') || params.has('fad') || params.has('fgw') ||
-		params.has('faa') || params.has('fst') ||
+		params.has('faa') || params.has('fst') || params.has('fwear') || params.has('fcap') ||
 		params.has('er') || params.has('au') || params.has('fg') || params.has('at') || params.has('cheat') || params.has('ws') ||
 		params.has('ps') || params.has('rs') || params.has('ys') ||
 		params.has('ga') || params.has('gb') || params.has('gh');
@@ -608,10 +614,11 @@ function loadSearchParams() {
 		if (!params.has('fad')) ffPanel.atmosD = ENDLESS_EXPLORER.ffAtmosD;
 		if (!params.has('fgw')) ffPanel.gasWorlds = ENDLESS_EXPLORER.ffGasWorlds;
 		if (!params.has('faa')) ffPanel.allAtmos = ENDLESS_EXPLORER.ffAllAtmos;
+		if (!params.has('fwear')) ffPanel.speedWear = ENDLESS_EXPLORER.ffSpeedWear;
 	}
 	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
 		ffPanel.stars, false, ffPanel.allAtmos,
-		ffPanel.impPower, ffPanel.tankCap, ffPanel.precalc);
+		ffPanel.impPower, ffPanel.tankCap, ffPanel.precalc, ffPanel.speedWear, ffPanel.uncappedSpeed);
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

@@ -227,6 +227,37 @@
 		return true;
 	}
 
+	function repairDroneRefusal(career, drone) {
+		if (!career || career.ended !== CAREER_OPEN) return 'career closed';
+		if (career.at < 0 || career.flying) return 'land to fit a repair drone';
+		if (!drone || !OrbitTech.REPAIR_DRONES.includes(drone)) return 'unknown repair drone';
+		if (career.ship.repairDrone === drone || career.owned[drone.id] || freeFlyOn()) return '';
+		return canPay(career, drone.cost) ? '' : 'purse too small';
+	}
+
+	function fitRepairDrone(career, drone) {
+		if (repairDroneRefusal(career, drone)) return false;
+		if (!career.owned[drone.id]) {
+			if (!freeFlyOn()) {
+				career.ledger.purse -= price(career, drone.cost);
+				career.buildSpent += price(career, drone.cost);
+			}
+			ownPart(career, drone);
+		}
+		career.ship.repairDrone = drone;
+		refitShip(career);
+		inner.checkEnded(career);
+		return true;
+	}
+
+	function stowRepairDrone(career) {
+		if (!career || !career.ship.repairDrone || career.at < 0 || career.flying) return false;
+		career.ship.repairDrone = null;
+		refitShip(career);
+		inner.checkEnded(career);
+		return true;
+	}
+
 	/* founding: land on an uninhabited world with the kit aboard and consume
 	 * it into a colony. The world joins the trade sim (a port with partners),
 	 * its visit clock starts paying, and the commercial EMC-1 every inhabited
@@ -438,7 +469,7 @@
 		radarPredict, radarShips, gearKnown, planetBuildable, planetSeized, buildGear,
 		bulkUpgradeCost, bulkUpgrade, installPart, partRefusal, HULL_WEAK,
 		kitRefusal, buyColonyKit, foundColony, foundRefusal,
-		collectorRefusal, toggleFuelCollector
+		collectorRefusal, toggleFuelCollector, repairDroneRefusal, fitRepairDrone, stowRepairDrone
 	});
 	Object.assign(inner, {
 		fitPad, RADAR_COST, ownPart, gearKnown, planetBuildable,

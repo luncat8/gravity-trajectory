@@ -97,7 +97,7 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 | career sport races | `competition_test` (both disciplines, variant/return/burn/time gates, mirrors, pool settlement, bot entry and contract forecasts); `harvest_ticks_test` / `two_leg_test` retain farthest in books, run saves and action replays |
 | `gravity_sim` tracing, field, predict | `gravity_bench` (parity + budget), `route_bench` (long trace), `bot_gravity_test` (exit/claim decisions on a saved field) |
 | `gravity_field` CPU raster and palette | `gravity_bench` (color + budget), `gravity_view_test`; camera-repeat rendering: `camera_view_test` |
-| `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the `AGENTS.md` pairing table, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test` |
+| `gravity_game.js`/`game_*.js` career/economy/laws | the part's row in the `AGENTS.md` pairing table, else `career_wear_test`, `obs_test`, `politics_test`, `balance_changes_test`; speed-scaled hull wear and repair drones: `speed_wear_repair_test` |
 | the stay-pay trace price (`estimateProfitLog` dwells) and launch-book `logDwell` | `harvest_ticks_test` (both rules, book round trip, heap), `bot_bench` (both-rule parity) |
 | two-leg quest valuation (`careerLegPlan`) and `plan quest` (`#helperPlanQuest`) | `two_leg_test` (heavy/fragile/deadline gates, Capital escrow parity, bot/helper parity, `bookTrace` replay, heap) |
 | career opening and the seat search | `seat_search_test` (read-only reports, sliced determinism), `career_start_fairness` (independent exit-safe pay band), `career_start_seat_test`, `make_saved_maps.js --check` (stale records) |

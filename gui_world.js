@@ -1020,6 +1020,7 @@ function endlessRunRecord() {
 		ship: {
 			x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy,
 			status: cargoSim.status, speed: cargoSim.speed,
+			condition: career && career.ship ? career.ship.condition : 1,
 			flightTime: cargoSim.flightTime, flightLength: cargoSim.flightLength,
 			liveSteps: cargoSim.liveSteps,
 			flying: Boolean(career && career.flying)
@@ -1029,7 +1030,7 @@ function endlessRunRecord() {
 		knobs: {
 			far: practiceAtmosRadius, fad: practiceAtmosDensity,
 			fgw: practiceGasWorlds, faa: practiceAllAtmos,
-			fim: practiceImpPower, ftc: practiceTankCap,
+			fim: practiceImpPower, ftc: practiceTankCap, fwear: practiceSpeedWear,
 			gs: gravityScale, fdrag: atmosDrag, fengine: practiceEngine, bot: slotIsBot(0)
 		},
 		deltas: EW.captureDeltas()
@@ -1062,7 +1063,7 @@ function startEndlessRunRecord(record) {
 		setExperimentScales(k.gs ?? 1, forceScale, harvestTick);
 		setAtmosDrag(k.fdrag ?? 1, false);
 		setPracticePanel(k.far, k.fad, k.fgw, practiceStars, false,
-			k.faa, k.fim, k.ftc, false);
+			k.faa, k.fim, k.ftc, false, k.fwear);
 		startGame(record.seed, true, record.rule, 'off', k.bot ? PLAYER_BOT : PLAYER_USER, null);
 		if (!endlessMode || !game.freeFly || !cargoSim.endless) return false;
 		if (!EW.restoreDeltas(record.deltas)) return false;
@@ -1097,6 +1098,8 @@ function startEndlessRunRecord(record) {
 		cargoSim.trailCount = 0;
 		cargoSim.endlessFar.valid = false;
 		career.ship.fuelKg = record.fuel;
+		career.speedWearHold = !career.speedWear && ship.condition < 1;
+		GravityGame.setShipCondition(career, ship.condition);
 		game.clockSteps = record.clock.steps;
 		tradeSim.t = record.clock.tradeT;
 		cargoSim.fieldT = tradeSim.t;

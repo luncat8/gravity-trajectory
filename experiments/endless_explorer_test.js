@@ -11,12 +11,22 @@ const run = code => vm.runInContext(code, page.context);
 assert.ok(run(`applyPreset('endless-explorer')`));
 assert.equal(run('activePresetId()'), 'endless-explorer');
 assert.equal(run('cargoSim.ship.engine.id'), 'IMP-e3');
+assert.equal(run('cargoSim.ship.tank.id'), 'FT-e3');
+assert.equal(run('cargoSim.ship.repairDrone.id'), 'RD-3');
+assert.equal(run('practiceSpeedWear'), true);
 assert.equal(run('playerBotEl.checked && slotIsBot(0) && bot.count === 0'), true);
 const url = new URL(run('buildShareUrl(false, false)'));
 const linked = loadPage({ search: url.search });
 assert.equal(linked.context.GravityScene.activePreset(), 'endless-explorer');
 const defaults = loadPage({ search: '?mode=freefly&endless=1&seed=7' });
 assert.equal(defaults.context.GravityScene.activePreset(), 'endless-explorer');
+assert.equal(vm.runInContext('practiceSpeedWear', defaults.context), true);
+defaults.toggle('ffSpeedWear');
+const noWearUrl = new URL('https://example.test/' + vm.runInContext('location.search', defaults.context));
+assert.equal(noWearUrl.searchParams.get('fwear'), '0');
+const noWear = loadPage({ search: noWearUrl.search });
+assert.equal(vm.runInContext('practiceSpeedWear', noWear.context), false);
+defaults.toggle('ffSpeedWear');
 defaults.toggle('ffEndless');
 assert.equal(defaults.context.GravityScene.game.player, 'user');
 defaults.toggle('ffEndless');
@@ -61,17 +71,21 @@ for (const seed of seeds) {
 		const result = run(`(() => {
 			const preset = PRESETS.find(p => p.id === '${tier === 3 ? 'endless-explorer' : 'endless-hard'}');
 			applyGameplaySettings(preset.values, { seed: ${seed} });
-			const sim = cargoSim, ship = sim.ship;
+			const sim = cargoSim, ship = sim.ship, career = game.career;
 			const x = sim.cargo.x, initial = JSON.stringify(sim.cargo);
 			let gas = 0;
 			while (sim.liveSteps < ${seconds} / DT && sim.status === STATUS_FLYING) {
 				careerBotBurn();
+				const speed = Math.hypot(sim.cargo.vx, sim.cargo.vy);
+				GravityGame.careerAdvanceShip(career, 1, true, speed);
 				const before = ship.fuelKg;
 				sim.stepOne();
 				gas += ship.fuelKg - before;
 				slideEndlessWorldIfMoved();
 			}
-			return { initial, engine: ship.engine.id, east: sim.cargo.x - x, gas,
+			return { initial, engine: ship.engine.id, tank: ship.tank.id,
+				drone: ship.repairDrone && ship.repairDrone.id,
+				east: sim.cargo.x - x, gas, condition: ship.condition,
 				seconds: sim.liveSteps * DT, flying: sim.status === STATUS_FLYING };
 		})()`);
 		if (tier === 3) start = result.initial;

@@ -204,6 +204,9 @@
 		 * EndlessWorld's mass-conserving hierarchy (no FFT, no precalc grid). */
 		this.endless = false;
 		this.endlessSeed = 0;
+		/* optional practice rule: ignore the artificial 320 px/s input ceiling,
+		 * while keeping rail/engine physics as the actual speed limit. */
+		this.removeSpeedCeiling = false;
 		this.endlessFieldOptions = { gravityScale: 0, softening: SOFT };
 		/* the held far-field correction (0.8.25 §4): live flight sums its
 		 * visible chunk roster directly and adds everything the roster does
@@ -981,15 +984,15 @@
 		return OrbitTech.launchEnergy(this.ship.mass, this.pads[planet].catapult, speed);
 	};
 
-	/* fastest shot the pad affords now, capped at the world ceiling SPEED_MAX;
-	 * charge already claimed by a queued launch cannot be aimed with again */
+	/* The rail's force and remaining charge are the only career launch ceiling;
+	 * SPEED_MAX is retained solely for non-career aim controls. */
 	GravitySim.prototype.speedLimit = function (planet) {
 		if (this.pads === null) return SPEED_MAX;
 		const pad = this.pads[planet];
 		if (pad.catapult === null) return 0;
 		const free = pad.chargeKwh - pad.reservedKwh;
 		const limit = OrbitTech.speedLimit(free, this.ship.mass, pad.catapult, this.forceScale);
-		return limit > SPEED_MAX ? SPEED_MAX : limit;
+		return this.removeSpeedCeiling || limit <= SPEED_MAX ? limit : SPEED_MAX;
 	};
 
 	GravitySim.prototype.canFire = function (planet, speed) {
@@ -1002,7 +1005,7 @@
 		if (this.status !== STATUS_FLYING || this.liveSteps >= this.stepLimit) return 0;
 		if (this.ship === null) return SPEED_MAX;
 		const limit = OrbitTech.burnLimit(this.ship.fuelKg, this.ship.engine, this.ship.mass);
-		return limit > SPEED_MAX ? SPEED_MAX : limit;
+		return this.removeSpeedCeiling || limit <= SPEED_MAX ? limit : SPEED_MAX;
 	};
 
 	GravitySim.prototype.canBurn = function (dv) {

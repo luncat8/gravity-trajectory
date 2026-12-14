@@ -35,6 +35,8 @@ const ffGasWorldsEl = $('ffGasWorlds');
 const ffAllAtmosEl = $('ffAllAtmos');
 const ffImpPowerEl = $('ffImpPower');
 const ffTankCapEl = $('ffTankCap');
+const ffSpeedWearEl = $('ffSpeedWear');
+const ffUncappedSpeedEl = $('ffUncappedSpeed');
 const ffPrecalcEl = $('ffPrecalc');
 const ffEndlessEl = $('ffEndless');
 const ffStarsEl = $('ffStars');
@@ -55,6 +57,8 @@ let practiceGasWorlds = readSetting('ffGasWorlds');
 let practiceAllAtmos = readSetting('ffAllAtmos');
 let practiceImpPower = readSetting('ffImpPower');
 let practiceTankCap = readSetting('ffTankCap');
+let practiceSpeedWear = readSetting('ffSpeedWear');
+let practiceUncappedSpeed = readSetting('ffUncappedSpeed');
 let practicePrecalc = readSetting('ffPrecalc');
 let practiceStars = readSetting('ffStars');
 
@@ -115,6 +119,10 @@ function applyPracticePanel() {
 	applyPracticeDensity();
 	applyPracticeScalars();
 	applyPracticePrecalc();
+	if (practiceRun()) {
+		GravityGame.setPracticeSpeedWear(game.career, practiceSpeedWear);
+		applyPracticeSpeedCeiling();
+	}
 	/* the collector is the scoop end of the gas law and a practice is for
 	 * practising it (§5): the practice hull carries FC-1 from the start, and
 	 * the shop's stow button still drops it for a brake-only pass */
@@ -277,6 +285,35 @@ function onPracticeTankCapInput() {
 	syncSeedUrl();
 }
 
+function onPracticeSpeedWearChange() {
+	if (careerInputLocked() || replay.on) {
+		if (ffSpeedWearEl) ffSpeedWearEl.checked = practiceSpeedWear;
+		return;
+	}
+	practiceSpeedWear = Boolean(ffSpeedWearEl && ffSpeedWearEl.checked);
+	saveSetting('ffSpeedWear', practiceSpeedWear);
+	if (practiceRun()) GravityGame.setPracticeSpeedWear(game.career, practiceSpeedWear);
+	hudAt = -Infinity;
+	syncSeedUrl();
+	return true;
+}
+
+function applyPracticeSpeedCeiling() {
+	const sims = [cargoSim, tradeSim, helperProbe, bot && bot.sim];
+	for (const sim of sims) if (sim) sim.removeSpeedCeiling = practiceUncappedSpeed;
+}
+
+function onPracticeUncappedSpeedChange() {
+	if (careerInputLocked() || replay.on) {
+		if (ffUncappedSpeedEl) ffUncappedSpeedEl.checked = practiceUncappedSpeed;
+		return;
+	}
+	practiceUncappedSpeed = Boolean(ffUncappedSpeedEl && ffUncappedSpeedEl.checked);
+	saveSetting('ffUncappedSpeed', practiceUncappedSpeed);
+	if (practiceRun()) applyPracticeSpeedCeiling();
+	syncSeedUrl();
+}
+
 function onPracticeEndlessChange() {
 	if (careerInputLocked() || replay.on || !practiceRun()) {
 		if (ffEndlessEl) ffEndlessEl.checked = endlessMode;
@@ -374,7 +411,7 @@ function practiceNewSeed() {
 /* the link, the stored settings and a preset all come through here, so the
  * fields, the labels and the sims never disagree */
 function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos,
-	impPower, tankCap, precalc) {
+	impPower, tankCap, precalc, speedWear, uncappedSpeed) {
 	const r = Number.isFinite(atmosR) ? Math.max(0, Math.min(2, Math.round(atmosR * 100) / 100)) : 1;
 	const d = Number.isFinite(atmosD) ? Math.max(0, Math.min(2, Math.round(atmosD * 100) / 100)) : 1;
 	const g = Number.isInteger(Number(gasWorlds)) ? Math.max(0, Math.min(6, Number(gasWorlds))) : 2;
@@ -386,6 +423,8 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos,
 	practiceStars = s;
 	practiceImpPower = Number.isFinite(impPower) ? Math.max(0.2, Math.min(2, Math.round(impPower * 10) / 10)) : 1;
 	practiceTankCap = Number.isFinite(tankCap) ? Math.max(0.2, Math.min(4, Math.round(tankCap * 10) / 10)) : 1;
+	practiceSpeedWear = speedWear === undefined ? practiceSpeedWear : Boolean(speedWear);
+	practiceUncappedSpeed = uncappedSpeed === undefined ? practiceUncappedSpeed : Boolean(uncappedSpeed);
 	practicePrecalc = Boolean(precalc);
 	if (persist !== false) {
 		saveSetting('ffAtmosR', r);
@@ -393,6 +432,8 @@ function setPracticePanel(atmosR, atmosD, gasWorlds, stars, persist, allAtmos,
 		saveSetting('ffGasWorlds', g);
 		saveSetting('ffImpPower', practiceImpPower);
 		saveSetting('ffTankCap', practiceTankCap);
+		saveSetting('ffSpeedWear', practiceSpeedWear);
+		saveSetting('ffUncappedSpeed', practiceUncappedSpeed);
 		saveSetting('ffPrecalc', practicePrecalc);
 		saveSetting('ffStars', s);
 	}
@@ -420,6 +461,8 @@ function refreshPracticePanelUi() {
 	if (ffGasWorldsEl) ffGasWorldsEl.value = String(practiceGasWorlds);
 	if (ffImpPowerEl) ffImpPowerEl.value = String(practiceImpPower);
 	if (ffTankCapEl) ffTankCapEl.value = String(practiceTankCap);
+	if (ffSpeedWearEl) ffSpeedWearEl.checked = practiceSpeedWear;
+	if (ffUncappedSpeedEl) ffUncappedSpeedEl.checked = practiceUncappedSpeed;
 	if (ffPrecalcEl) ffPrecalcEl.checked = practicePrecalc;
 	if (ffStarsEl) ffStarsEl.checked = practiceStars;
 	if (ffAtmosRLabelEl) ffAtmosRLabelEl.textContent = practiceRadiusLabel(practiceAtmosRadius);

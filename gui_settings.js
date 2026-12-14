@@ -123,6 +123,8 @@ const SETTINGS_DEFS = {
 	ffAllAtmos: boolField('gravity.ffAllAtmos', true),
 	ffImpPower: numField('gravity.ffImpPower', 1, 0.2, 2),
 	ffTankCap: numField('gravity.ffTankCap', 1, 0.2, 4),
+	ffSpeedWear: boolField('gravity.ffSpeedWear', false),
+	ffUncappedSpeed: boolField('gravity.ffUncappedSpeed', false),
 	ffPrecalc: boolField('gravity.ffPrecalc', false),
 	ffStars: boolField('gravity.ffStars', true),
 	fleet: boolField('gravity.fleet', true),
@@ -183,7 +185,7 @@ const GAMEPLAY_KEYS = [
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
-	'ffAtmosR', 'ffAtmosD', 'ffEngine', 'ffGasWorlds', 'ffAllAtmos', 'ffImpPower', 'ffTankCap', 'ffPrecalc',
+	'ffAtmosR', 'ffAtmosD', 'ffEngine', 'ffGasWorlds', 'ffAllAtmos', 'ffImpPower', 'ffTankCap', 'ffSpeedWear', 'ffUncappedSpeed', 'ffPrecalc',
 	'ffStars', 'fleet', 'explorerRoster',
 	'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
@@ -194,7 +196,7 @@ const URL_GAME_HINT_KEYS = [
 	'map', 'mode', 'game', 'rule', 'seed', 'rate', 'speed', 'bot',
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
-	'fengine', 'fdrag', 'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fpc', 'fst',
+	'fengine', 'fdrag', 'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fwear', 'fcap', 'fpc', 'fst',
 	'fft', 'endless', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'chars'
 ];
@@ -203,7 +205,7 @@ const URL_GAME_HINT_KEYS = [
 const ENDLESS_EXPLORER = {
 	mode: RULE_CAREER, freeFly: true, endless: true, negativeBalance: true, randomCommercial: true,
 	bot: BOT_OFF, player: PLAYER_BOT, gravityScale: 1, atmos: true, atmosDrag: 1,
-	ffEngine: 3, ffAtmosR: 2, ffAtmosD: 0.8, ffGasWorlds: 6, ffAllAtmos: false
+	ffEngine: 3, ffAtmosR: 2, ffAtmosD: 0.8, ffGasWorlds: 6, ffAllAtmos: false, ffSpeedWear: true
 };
 const PRESETS = [
 	{ id: 'career', label: 'career · standard', values: { mode: RULE_CAREER } },
@@ -399,6 +401,8 @@ function presetMatchesLive(preset) {
 			practiceGasWorlds === want.ffGasWorlds &&
 			(!endlessMode || (practiceEngine === want.ffEngine && atmosDrag === want.atmosDrag)) &&
 			practiceImpPower === want.ffImpPower && practiceTankCap === want.ffTankCap &&
+			Boolean(practiceSpeedWear) === Boolean(want.ffSpeedWear) &&
+			Boolean(practiceUncappedSpeed) === Boolean(want.ffUncappedSpeed) &&
 			Boolean(practicePrecalc) === Boolean(want.ffPrecalc) &&
 			Boolean(practiceAllAtmos) === (want.ffAllAtmos !== false) &&
 			Boolean(practiceStars) === (want.ffStars !== false)) &&
@@ -531,6 +535,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		else params.delete('fim');
 		if (practiceTankCap !== 1) params.set('ftc', String(practiceTankCap));
 		else params.delete('ftc');
+		if (practiceSpeedWear !== Boolean(endlessMode)) params.set('fwear', practiceSpeedWear ? '1' : '0');
+		else params.delete('fwear');
+		if (practiceUncappedSpeed) params.set('fcap', '1');
+		else params.delete('fcap');
 		if (practicePrecalc) params.set('fpc', '1');
 		else params.delete('fpc');
 		if (!practiceStars) params.set('fst', '0');
@@ -543,6 +551,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		params.delete('faa');
 		params.delete('fim');
 		params.delete('ftc');
+		params.delete('fwear');
+		params.delete('fcap');
 		params.delete('fpc');
 		params.delete('fst');
 	}
@@ -663,7 +673,8 @@ function applyGameplaySettings(values, options = {}) {
 		setAtmosDrag(target.atmosDrag, false);
 		setPracticePanel(target.ffAtmosR, target.ffAtmosD, target.ffGasWorlds,
 			target.ffStars !== false, false, target.ffAllAtmos !== false,
-			target.ffImpPower, target.ffTankCap, Boolean(target.ffPrecalc));
+			target.ffImpPower, target.ffTankCap, Boolean(target.ffPrecalc), Boolean(target.ffSpeedWear),
+			Boolean(target.ffUncappedSpeed));
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
@@ -826,7 +837,8 @@ function primeStoredGameplay() {
 		/* the practice panel (0.8.22 §6) is remembered with the rest */
 		setPracticePanel(stored.ffAtmosR, stored.ffAtmosD, stored.ffGasWorlds,
 			stored.ffStars, false, stored.ffAllAtmos !== false,
-			stored.ffImpPower, stored.ffTankCap, Boolean(stored.ffPrecalc));
+			stored.ffImpPower, stored.ffTankCap, Boolean(stored.ffPrecalc), Boolean(stored.ffSpeedWear),
+			Boolean(stored.ffUncappedSpeed));
 	} finally {
 		applyingSettings = prevApplying;
 	}

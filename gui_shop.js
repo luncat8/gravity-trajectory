@@ -1055,6 +1055,21 @@ function shopBlockHtml(career) {
 		(collectorReason ? ' disabled' : '') + '>' +
 		(career.ship.fuelCollector ? 'stow collector' : 'fit collector') + '</button>' +
 		(collectorReason ? ' · ' + collectorReason : '') + '</div>';
+	for (let i = 0; i < OrbitTech.REPAIR_DRONES.length; i++) {
+		const drone = OrbitTech.REPAIR_DRONES[i];
+		const fitted = career.ship.repairDrone === drone;
+		const owned = Boolean(career.owned[drone.id]);
+		const reason = GravityGame.repairDroneRefusal(career, drone);
+		const priceText = owned ? 'owned' : GravityGame.freeFlyOn()
+			? 'free' : careerCost(career, drone.cost).toFixed(2) + ' cr';
+		html += '<div class="careerLine">' + drone.id + ' Repair Drone · ' +
+			drone.mass.toFixed(1) + ' t · ' + drone.repairRate + ' hull/s · ' + priceText + ' ' +
+			'<button class="miniBtn" data-act="fitRepairDrone" data-tier="' + i + '" title="' +
+			(reason || (fitted ? 'already fitted' : 'repairs hull in flight using tank fuel')) + '"' +
+			(reason || fitted ? ' disabled' : '') + '>' + (fitted ? 'fitted' : 'fit') + '</button></div>';
+	}
+	if (career.ship.repairDrone) html += '<div class="careerLine">' +
+		'<button class="miniBtn" data-act="stowRepairDrone" title="stow the fitted repair drone">stow repair drone</button></div>';
 	/* 0.8.21 §7: the scout is a single-use observation satellite launched from
 	 * the rail this ship is sitting on, flying the aim already laid down */
 	const satReason = GravityGame.satelliteRefusal(career);

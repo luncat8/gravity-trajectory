@@ -137,7 +137,9 @@
 			<output id="ffTankCapLabel">×1</output>
 		</label>
 		<label class="ctl" title="free-fly only · give every in-play world an atmosphere, not only the fuel gas worlds: a thin skin that brakes a dive and never fills the tank. Live, and kept when you leave the profile"><input id="ffAllAtmos" type="checkbox" checked> all atmospheres</label>
-		<label class="ctl" title="free-fly only · an unbounded seed-derived chunk plane with converged LOD gravity, a sliding interactable roster and compact run saves. Endless careers/economy are still open. FFT and precalculated grids are disabled"><input id="ffEndless" type="checkbox"> endless map</label>
+		<label class="ctl" title="free-fly only · apply hull wear during practice, multiplied by instantaneous flight speed: 1 + (v / 50)^4. The repair drone can offset it by spending tank fuel"><input id="ffSpeedWear" type="checkbox"> speed wear</label>
+		<label class="ctl" title="free-fly only · remove the artificial 320 px/s launch and impulse ceiling; actual rail force, charge, engine thrust and fuel still apply"><input id="ffUncappedSpeed" type="checkbox"> remove 320 px/s ceiling</label>
+		<label class="ctl" title="free-fly only · an unbounded seed-derived chunk plane with converged LOD gravity, a sliding interactable roster and compact run saves. FFT and precalculated grids are disabled"><input id="ffEndless" type="checkbox"> endless map</label>
 		<label class="ctl" title="free-fly only · fly the classic pre-calculated gravity grid instead of the direct sum: the same field, sampled bilinearly from a built snapshot. The practice is the interactive proof of its speed; the torus has no grid anywhere and the box is dim there"><input id="ffPrecalc" type="checkbox"> precalc grid</label>
 		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
 			<div class="actions freeflyActions">

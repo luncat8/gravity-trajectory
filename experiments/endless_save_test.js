@@ -68,10 +68,10 @@ const sampleRecord = EndlessSave.create({
 	seed: 193847, rule: 'career', rate: 0.125, universe: 64,
 	center: [4, 2], ship: {
 		x: 4608.25, y: 2500.5, vx: 3, vy: -4, status: 0, speed: 0,
-		flightTime: 1.5, flightLength: 90, liveSteps: 180, flying: false
+		flightTime: 1.5, flightLength: 90, liveSteps: 180, condition: 0.8, flying: false
 	},
 	home: sampleId, landed: sampleId, fuel: 21,
-	knobs: { far: 1.5, fad: 1, fgw: 3, faa: false, fim: 1.2, ftc: 2 },
+	knobs: { far: 1.5, fad: 1, fgw: 3, faa: false, fim: 1.2, ftc: 2, fwear: true },
 	deltas: [[sampleId, { visited: true, stock: 3.5 }]],
 	clock: { steps: 420, tradeT: 12.5 }
 });

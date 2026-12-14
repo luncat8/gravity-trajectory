@@ -51,7 +51,8 @@
 	/* the one writer of condition, so the report flag is never stale: a ship
 	 * that wears out between two harvests stops paying at the next visit */
 	function setShipCondition(career, value) {
-		career.ship.condition = freeFlyOn() ? 1 : value <= WEAR_EPS ? 0 : value > 1 ? 1 : value;
+		career.ship.condition = freeFlyOn() && !career.speedWear && !career.speedWearHold
+			? 1 : value <= WEAR_EPS ? 0 : value > 1 ? 1 : value;
 		career.ledger.reports = career.ship.obs.fitted && career.ship.condition > 0;
 	}
 
@@ -67,7 +68,22 @@
 
 	/* wear drains fixed strength, so it costs a stronger pool a smaller share */
 	function wearFactor(career) {
-		return freeFlyOn() ? 0 : career.wearScale * WEAR_HULL_REF / shipStrength(career);
+		return freeFlyOn() && !career.speedWear
+			? 0 : career.wearScale * WEAR_HULL_REF / shipStrength(career);
+	}
+
+	function speedWearMultiplier(speed) {
+		const ratio = Math.max(0, Number.isFinite(speed) ? speed : 0) / 50;
+		return 1 + ratio * ratio * ratio * ratio;
+	}
+
+	function setPracticeSpeedWear(career, enabled) {
+		if (!career) return false;
+		const wasEnabled = career.speedWear;
+		career.speedWear = freeFlyOn() && Boolean(enabled);
+		career.speedWearHold = career.speedWear ? false
+			: wasEnabled && career.ship.condition < 1;
+		return career.speedWear;
 	}
 
 	/* The experimental knob changes space ageing, not launch, landing or burns. */
@@ -128,8 +144,24 @@
 			WEAR_EMC_REF * wearFactor(career));
 	}
 
-	function spaceWear(career, steps) {
-		return WEAR_SPACE * spaceWearScale * GravitySim.gameSeconds(steps) * wearFactor(career);
+	function spaceWear(career, steps, speed) {
+		const speedScale = freeFlyOn() && career.speedWear ? speedWearMultiplier(speed || 0) : 1;
+		return WEAR_SPACE * spaceWearScale * GravitySim.gameSeconds(steps) * wearFactor(career) * speedScale;
+	}
+
+	/* The fitted drone repairs hull-strength points while flying. Fuel is charged
+	 * only for applied repair, so a full hull never wastes a tank. */
+	function repairDroneAdvance(career, steps) {
+		const drone = career.ship.repairDrone;
+		if (!drone || !career.flying || career.ship.condition >= 1 || career.ship.fuelKg <= 0) return 0;
+		const strength = shipStrength(career);
+		const missing = (1 - career.ship.condition) * strength;
+		const amount = Math.min(missing, drone.repairRate * GravitySim.gameSeconds(steps),
+			career.ship.fuelKg * drone.fuelEfficiency);
+		if (!(amount > 0)) return 0;
+		career.ship.fuelKg -= amount / drone.fuelEfficiency;
+		setShipCondition(career, career.ship.condition + amount / strength);
+		return amount;
 	}
 
 	function impulseWear(career, dv) {
@@ -144,7 +176,7 @@
 	 * Landing wear follows the final visit, so it does not shorten reporting. */
 	function forecastCondition(career, condition, steps, speed, dv, landed) {
 		const wear = launchWear(career, speed || 0) + impulseWear(career, dv || 0) +
-			spaceWear(career, steps) + (landed ? landingWear(career) : 0);
+			spaceWear(career, steps, speed || 0) + (landed ? landingWear(career) : 0);
 		const remaining = condition - wear;
 		return remaining <= WEAR_EPS ? 0 : remaining;
 	}
@@ -153,7 +185,7 @@
 		if (!career.ship.obs.fitted) return 0;
 		const remaining = condition - launchWear(career, speed || 0) - impulseWear(career, dv || 0);
 		if (remaining <= WEAR_EPS) return 0;
-		const perStep = spaceWear(career, 1);
+		const perStep = spaceWear(career, 1, speed || 0);
 		return perStep > 0 ? (remaining - WEAR_EPS) / perStep : Infinity;
 	}
 
@@ -172,10 +204,10 @@
 	 * its mean density (game_debris supplies the mean from the live field):
 	 * extra condition = GAIN · min(meanρ, cap) · space wear, in repair steps.
 	 * The field is frozen over the path — an estimate, not a guarantee. */
-	function debrisWear(career, steps, meanRho) {
+	function debrisWear(career, steps, meanRho, speed) {
 		if (!(meanRho > 0)) return 0;
 		const rho = meanRho > WEAR_DEBRIS_RHO_CAP ? WEAR_DEBRIS_RHO_CAP : meanRho;
-		return WEAR_DEBRIS_GAIN * rho * spaceWear(career, steps);
+		return WEAR_DEBRIS_GAIN * rho * spaceWear(career, steps, speed);
 	}
 	function debrisWearCost(career, steps, meanRho) {
 		return debrisWear(career, steps, meanRho) * WEAR_REPAIR_COST;
@@ -193,8 +225,8 @@
 	function careerWeatherWear(career, sim) {
 		const extra = careerWearAt(career, sim.cargo.x, sim.cargo.y) - 1;
 		if (extra === 0 || !career.flying) return;
-		setShipCondition(career, career.ship.condition -
-			spaceWear(career, 1) * extra);
+		const speed = Math.sqrt(sim.cargo.vx * sim.cargo.vx + sim.cargo.vy * sim.cargo.vy);
+		setShipCondition(career, career.ship.condition - spaceWear(career, 1, speed) * extra);
 	}
 
 	/* what the purse pays for a full repair, to the cent */
@@ -302,7 +334,7 @@
 		FUEL_KG_PER_KWH, FUEL_PRICE, fuelPrice, produceFuel, buyFuel, WEAR_SPACE, WEAR_LANDING,
 		WEAR_EMC, WEAR_EMC_REF, WEAR_EMC_MAX, WEAR_IMP, WEAR_IMP_DV, WEAR_FLEET, WEAR_HULL_REF,
 		WEAR_REPAIR_COST, shipStrength, WEAR_DEBRIS_GAIN, WEAR_DEBRIS_RHO_CAP,
-		wearFactor, setSpaceWearScale, spaceWearScaleOf,
+		wearFactor, speedWearMultiplier, setPracticeSpeedWear, repairDroneAdvance, setSpaceWearScale, spaceWearScaleOf,
 		setPadScale, padScaleOf, setRotScale, rotScaleOf, setPayScale, payScaleOf, careerPadSeconds,
 		careerPadMinutes, careerWaitPadSeconds, launchWear, spaceWear, impulseWear, landingWear,
 		forecastCondition, forecastReportUntil, forecastRepairReserve, forecastWearCost,
@@ -313,6 +345,7 @@
 	Object.assign(inner, {
 		careerShipUsable, setShipCondition, refitShip, padScaleOf, rotScaleOf, payScaleOf,
 		careerPadSeconds, careerPadMinutes, launchWear, spaceWear, impulseWear, landingWear,
+		setPracticeSpeedWear, repairDroneAdvance,
 		forecastCondition, forecastReportUntil, forecastRepairReserve, forecastWearCost,
 		careerWearAt, repairCost, evacTarget, canEvacuate, evacuationCost, evacuationSecondsForPaid,
 		evacuationSeconds, WEAR_DEBRIS_GAIN, WEAR_DEBRIS_RHO_CAP, debrisWear, debrisWearCost

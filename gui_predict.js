@@ -268,8 +268,7 @@ function refreshAimLabel() {
  * letting the player aim a shot the pad then refuses to fire */
 function speedCeiling(planet) {
 	const limit = careerRule() && planet >= 0 ? activeCareerSim().speedLimit(planet) : SPEED_MAX;
-	if (limit < SPEED_MIN) return SPEED_MIN;
-	return limit > SPEED_MAX ? SPEED_MAX : limit;
+	return limit < SPEED_MIN ? SPEED_MIN : limit;
 }
 
 /* One world: all ships and predictions use the same experimental settings. */

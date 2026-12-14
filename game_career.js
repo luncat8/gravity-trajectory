@@ -479,7 +479,7 @@
 				hold: OrbitTech.HOLDS[0], engine: null, tank: OrbitTech.TANKS[0],
 				obs: OrbitTech.OBS[1],
 				cargoTons: 0, fuelKg: 0, mass: 0,
-				colonyKit: false,
+				colonyKit: false, repairDrone: null,
 				condition: 1
 			},
 		/* 1 flagship; a bought ship wears WEAR_FLEET times faster */
@@ -731,9 +731,12 @@
 		if (freeFlyOn()) practiceShip(career);
 		career.ship.cargoTons = 0;
 		career.ship.colonyKit = false;
+		career.ship.repairDrone = null;
 		career.ship.fuelKg = (career.cheat === CHEAT_ENDGAME || freeFlyOn())
 			? career.ship.tank.fuelCap : 0;
 		career.ship.condition = 1;
+		career.speedWear = false;
+		career.speedWearHold = false;
 		career.wearScale = 1;
 		career.repairs = 0;
 		career.maintenanceSpent = 0;
@@ -1359,10 +1362,17 @@
 				career.ship.engine = OrbitTech.ENDLESS_ENGINES[engineTier === 3 ? 1 : 0];
 				for (const endlessEngine of OrbitTech.ENDLESS_ENGINES) ownPart(career, endlessEngine);
 			}
-			career.ship.tank = OrbitTech.TANKS[2];
+			career.ship.tank = sim.endless ? OrbitTech.ENDLESS_TANKS[1] : OrbitTech.TANKS[2];
 			ownPart(career, career.ship.tank);
+			if (sim.endless) {
+				for (const endlessTank of OrbitTech.ENDLESS_TANKS) ownPart(career, endlessTank);
+			}
 			career.ship.fuelKg = sim.endless ? career.ship.tank.fuelCap
 				: practiceFuelKg(career.ship.tank);
+			if (sim.endless) {
+				career.ship.repairDrone = OrbitTech.REPAIR_DRONES[2];
+				ownPart(career, career.ship.repairDrone);
+			}
 			refitShip(career);
 		}
 		return true;
@@ -1398,7 +1408,8 @@
 		const k = Number.isFinite(ft) ? ft : 1;
 		return {
 			id: base.id, tier: base.tier, fuelCap: base.fuelCap * k,
-			emptyMass: base.emptyMass * k, buildCost: base.buildCost, base: base
+			emptyMass: base.emptyMass * k, buildCost: base.buildCost,
+			hullStrength: base.hullStrength, base: base
 		};
 	}
 

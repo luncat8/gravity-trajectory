@@ -816,6 +816,8 @@ if (ffGasWorldsEl) ffGasWorldsEl.addEventListener('input', onPracticeGasWorldsIn
 if (ffAllAtmosEl) ffAllAtmosEl.addEventListener('change', onPracticeAllAtmosChange);
 if (ffImpPowerEl) ffImpPowerEl.addEventListener('input', onPracticeImpPowerInput);
 if (ffTankCapEl) ffTankCapEl.addEventListener('input', onPracticeTankCapInput);
+if (ffSpeedWearEl) ffSpeedWearEl.addEventListener('change', onPracticeSpeedWearChange);
+if (ffUncappedSpeedEl) ffUncappedSpeedEl.addEventListener('change', onPracticeUncappedSpeedChange);
 if (ffPrecalcEl) ffPrecalcEl.addEventListener('change', onPracticePrecalcChange);
 if (ffEndlessEl) ffEndlessEl.addEventListener('change', onPracticeEndlessChange);
 if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);

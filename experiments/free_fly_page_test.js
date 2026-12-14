@@ -177,12 +177,20 @@ check('the live knobs ride the address and come back', () => {
 	 * address), so they sync it themselves */
 	page.setValue('ffAtmosR', 1.5);
 	page.setValue('ffGasWorlds', 4);
+	assert.strictEqual(get(page, 'practiceSpeedWear'), false, 'speed wear is optional and off by default');
+	page.toggle('ffSpeedWear');
+	assert.strictEqual(get(page, 'cargoSim.removeSpeedCeiling'), false,
+		'the physical speed limit stays capped unless explicitly opted out');
+	page.toggle('ffUncappedSpeed');
+	assert.strictEqual(get(page, 'cargoSim.removeSpeedCeiling'), true);
 	const url = get(page, 'location.search');
 	assert.ok(url.includes('fad=1.7'), 'the density · ' + url);
 	assert.ok(url.includes('faa=0'), 'the wide sky off · ' + url);
 	assert.ok(url.includes('fst=0'), 'the stars off · ' + url);
 	assert.ok(url.includes('far=1.5'), 'the radius · ' + url);
 	assert.ok(url.includes('fgw=4'), 'the gas roster · ' + url);
+	assert.ok(url.includes('fwear=1'), 'optional speed wear · ' + url);
+	assert.ok(url.includes('fcap=1'), 'optional uncapped speed · ' + url);
 	const back = loadPage({ search: url, storage: {} });
 	back.runFrames(2, 16);
 	assert.strictEqual(get(back, 'practiceAtmosDensity'), 1.7);
@@ -190,6 +198,9 @@ check('the live knobs ride the address and come back', () => {
 	assert.strictEqual(get(back, 'practiceStars'), false);
 	assert.strictEqual(get(back, 'practiceAtmosRadius'), 1.5);
 	assert.strictEqual(get(back, 'practiceGasWorlds'), 4);
+	assert.strictEqual(get(back, 'practiceSpeedWear'), true);
+	assert.strictEqual(get(back, 'practiceUncappedSpeed'), true);
+	assert.strictEqual(get(back, 'cargoSim.removeSpeedCeiling'), true);
 	assert.strictEqual(get(back, 'document.getElementById("ffAtmosD").value'), '1.7');
 });
 
@@ -1002,6 +1013,18 @@ check('a practice refuses to save a start map', () => {
 		'says why · ' + note);
 	assert.ok(note.includes('copy its replay'), 'and points at the replay');
 	assert.strictEqual(get(page, 'savedMapList().length'), before, 'nothing was recorded');
+});
+
+check('the endless free-fly shop fits reinforced tanks and repair drones', () => {
+	const page = loadPage({ search: '?mode=freefly&endless=1&seed=7' });
+	page.runFrames(2, 16);
+	get(page, 'GravityGame.placeShip(game.career, cargoSim, game.career.hq); refreshCareerPanel()');
+	const html = get(page, `document.getElementById('careerShop').innerHTML`);
+	assert.ok(html.includes('FT-e2') && html.includes('FT-e3'), 'endless reinforced tank rows');
+	assert.ok(html.includes('RD-1') && html.includes('RD-2') && html.includes('RD-3'), 'repair drone rows');
+	get(page, `careerAct({ act: 'fitRepairDrone', tier: 1 })`);
+	assert.strictEqual(get(page, 'game.career.ship.repairDrone.id'), 'RD-2');
+	assert.ok(get(page, `document.getElementById('careerShop').innerHTML`).includes('stow repair drone'));
 });
 
 console.log('\nFREE FLY PAGE OK · ' + passed + ' checks');

@@ -420,6 +420,8 @@ function startFreeFlyRun(seed) {
 	applyPracticePanel();
 	GravityGame.startFreeFly(game.career, cargoSim, seed, tradeSim, game.galaxy,
 		endlessMode ? practiceEngine : 2);
+	GravityGame.setPracticeSpeedWear(game.career, practiceSpeedWear);
+	applyPracticePanel();
 	game.galaxy.mapSeats = [game.career.hq];
 	finishCareerStart(seed);
 }
@@ -1670,7 +1672,8 @@ function advanceCareerOneStep() {
 	GravityGame.advanceDebris(game.market, tradeSim, game.clockSteps);
 	GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	const moves = flying && cargoSim.liveSteps < cargoSim.stepLimit;
-	GravityGame.careerAdvance(game.career, 1, moves);
+	GravityGame.careerAdvance(game.career, 1, moves,
+		Math.sqrt(cargoSim.cargo.vx * cargoSim.cargo.vx + cargoSim.cargo.vy * cargoSim.cargo.vy));
 	if (flying) cargoSim.stepOne();
 	/* A forecast on a seam must see the same roster at every playback speed. */
 	if (flying && endlessMode) slideEndlessWorldIfMoved();
@@ -1955,7 +1958,8 @@ function advanceGameOneStep() {
 	if (careerRule()) GravityGame.advanceDebris(game.market, tradeSim, game.clockSteps);
 	GravityGame.advanceReportRange(game.market, tradeSim, game.clockSteps);
 	if (careerRule()) GravityGame.careerAdvance(game.career, 1,
-		cargoSim.status === STATUS_FLYING && cargoSim.liveSteps < cargoSim.stepLimit);
+		cargoSim.status === STATUS_FLYING && cargoSim.liveSteps < cargoSim.stepLimit,
+		Math.sqrt(cargoSim.cargo.vx * cargoSim.cargo.vx + cargoSim.cargo.vy * cargoSim.cargo.vy));
 	if (cargoSim.status === STATUS_FLYING) {
 		cargoSim.stepOne();
 		if (careerRule()) GravityGame.careerWeatherWear(game.career, cargoSim);

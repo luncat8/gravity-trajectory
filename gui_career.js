@@ -894,6 +894,23 @@ function careerAct(data) {
 		careerChanged();
 		return true;
 	}
+	if (act === 'fitRepairDrone') {
+		const drone = OrbitTech.REPAIR_DRONES[Number(data.tier)];
+		const reason = GravityGame.repairDroneRefusal(career, drone);
+		if (reason) { careerNotice(reason); return false; }
+		if (!GravityGame.fitRepairDrone(career, drone)) { careerNotice('repair drone fit failed'); return false; }
+		recordCareerAction('act', { act: act, tier: Number(data.tier) });
+		careerNotice(drone.id + ' fitted · ' + drone.repairRate + ' hull/s');
+		careerChanged();
+		return true;
+	}
+	if (act === 'stowRepairDrone') {
+		if (!GravityGame.stowRepairDrone(career)) { careerNotice('repair drone cannot be stowed now'); return false; }
+		recordCareerAction('act', { act: act });
+		careerNotice('repair drone stowed');
+		careerChanged();
+		return true;
+	}
 	/* OBS-dt scout (0.8.21 §7): a single-use satellite flies the aim the player
 	 * has already laid down, so the launch needs a live aim off this world */
 	if (act === 'launchSat') {

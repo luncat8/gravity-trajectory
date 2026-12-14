@@ -67,7 +67,10 @@ const GEAR_ROWS = [
 	{ kind: OrbitTech.KIND_PANEL, label: 'panel', table: OrbitTech.PANELS },
 	{ kind: OrbitTech.KIND_BATTERY, label: 'battery', table: OrbitTech.BATTERIES }
 ];
-const TANK_ROW = { kind: OrbitTech.KIND_TANK, label: 'tank', table: OrbitTech.TANKS };
+function tankRowTable() {
+	return endlessMode && practiceRun() ? OrbitTech.ENDLESS_TANKS : OrbitTech.TANKS;
+}
+const TANK_ROW = { kind: OrbitTech.KIND_TANK, label: 'tank', get table() { return tankRowTable(); } };
 /* the endless practice flies its own engine ladder (0.8.27 IMP-e2/IMP-e3):
  * the row and every button lookup resolve through this one table, so a click
  * lands on the record the row rendered. Bounded practice and career keep the
@@ -89,7 +92,7 @@ const TECH_TABLES = {
 	panel: OrbitTech.PANELS,
 	battery: OrbitTech.BATTERIES,
 	hold: OrbitTech.HOLDS,
-	tank: OrbitTech.TANKS,
+	get tank() { return tankRowTable(); },
 	get engine() { return engineRowTable(); },
 	obs: OrbitTech.OBS
 };

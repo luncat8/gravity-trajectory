@@ -232,6 +232,7 @@ function practiceRecordOpening() {
 		faa: practiceAllAtmos,
 		fim: practiceImpPower,
 		ftc: practiceTankCap,
+		fwear: practiceSpeedWear,
 		fpc: practicePrecalc
 	};
 }
@@ -241,7 +242,7 @@ function practiceRecordOpening() {
 function validPracticeOpening(data) {
 	const knobs = data.far !== undefined || data.fad !== undefined ||
 		data.fgw !== undefined || data.faa !== undefined ||
-		data.fim !== undefined || data.ftc !== undefined || data.fpc !== undefined;
+		data.fim !== undefined || data.ftc !== undefined || data.fwear !== undefined || data.fpc !== undefined;
 	if (data.ff === undefined) return !knobs;
 	if (data.ff !== true || data.rule !== RULE_CAREER) return false;
 	if (data.far !== undefined && (!Number.isFinite(data.far) || data.far < 0 || data.far > 2)) return false;
@@ -250,6 +251,7 @@ function validPracticeOpening(data) {
 	if (data.fim !== undefined && (!Number.isFinite(data.fim) || data.fim < 0.2 || data.fim > 2)) return false;
 	if (data.ftc !== undefined && (!Number.isFinite(data.ftc) || data.ftc < 0.2 || data.ftc > 4)) return false;
 	if (data.faa !== undefined && typeof data.faa !== 'boolean') return false;
+	if (data.fwear !== undefined && typeof data.fwear !== 'boolean') return false;
 	if (data.fpc !== undefined && typeof data.fpc !== 'boolean') return false;
 	return true;
 }
@@ -451,7 +453,7 @@ function startCareerActionsReplay(data) {
 	if (data.ff === true) {
 		game.freeFly = true;
 		setPracticePanel(data.far, data.fad, data.fgw, practiceStars, false, data.faa,
-			data.fim, data.ftc, data.fpc);
+			data.fim, data.ftc, data.fpc, data.fwear);
 	}
 	startGame(data.seed, true, data.rule === RULE_CAREER_ADV ? RULE_CAREER_ADV : RULE_CAREER, data.bot, data.players[0], data.cheat);
 	for (let i = 0; data.cast && i < data.cast.length; i++) {

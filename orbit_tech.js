@@ -132,6 +132,21 @@
 		{ id: 'FT-3', tier: 3, fuelCap: 160, emptyMass: 1.4 }
 	];
 
+	/* Endless-only practice tanks (0.8.28): the e-series keeps the familiar
+	 * tank masses/capacities but carries a reinforced 400-point hull shell. */
+	const ENDLESS_TANKS = [
+		{ id: 'FT-e2', tier: 2, fuelCap: 90, emptyMass: 0.9, hullStrength: 400, buildCost: 0 },
+		{ id: 'FT-e3', tier: 3, fuelCap: 160, emptyMass: 1.4, hullStrength: 400, buildCost: 0 }
+	];
+
+	/* Repair drones are bolt-on equipment, not stock ladder parts. Repair points
+	 * are hull-strength points per second; efficiency is points per kg of fuel. */
+	const REPAIR_DRONES = [
+		{ id: 'RD-1', tier: 1, mass: 0.2, repairRate: 2, fuelEfficiency: 50, cost: 10 },
+		{ id: 'RD-2', tier: 2, mass: 0.3, repairRate: 4, fuelEfficiency: 50, cost: 20 },
+		{ id: 'RD-3', tier: 3, mass: 0.4, repairRate: 4, fuelEfficiency: 100, cost: 30 }
+	];
+
 	const HELPERS = [
 		{ id: 'HELP-0', tier: 0, candidates: 0, horizon: 0, buildCost: 0 },
 		{ id: 'HELP-1', tier: 1, candidates: 28, horizon: 60, buildCost: 0.5 },
@@ -235,6 +250,7 @@
 		m += partMass(kind === KIND_TANK ? item : ship.tank);
 		if (ship.colonyKit) m += COLONY_KIT.mass;
 		if (ship.fuelCollector) m += FUEL_COLLECTOR.mass;
+		if (ship.repairDrone) m += ship.repairDrone.mass;
 		return m;
 	}
 
@@ -251,7 +267,7 @@
 	function partStrength(kind, item) {
 		if (item === null) return 0;
 		if (kind === KIND_OBS) return item.fitted ? -10 * (Math.pow(4, item.strength - 1) - 1) : 0;
-		if (kind === KIND_TANK) return item.fuelCap / 5;
+		if (kind === KIND_TANK) return item.hullStrength === undefined ? item.fuelCap / 5 : item.hullStrength;
 		if (kind === KIND_ENGINE) return -item.thrust / 2;
 		if (kind === KIND_HOLD) return -item.capacity / 2;
 		return 0;
@@ -487,7 +503,7 @@
 	const OrbitTech = {
 		SHIP_DRY_MASS, KWH_PER_T_V2, RAIL_M, BURN_SEC,
 		CATAPULTS, PANELS, BATTERIES, HOLDS, ENGINES, ENDLESS_ENGINES, TANKS, HELPERS, TABLES,
-		COLONY_KIT, FUEL_COLLECTOR, SATELLITE, SAT_OBS, satelliteShip,
+		COLONY_KIT, FUEL_COLLECTOR, ENDLESS_TANKS, REPAIR_DRONES, SATELLITE, SAT_OBS, satelliteShip,
 		KIND_CATAPULT, KIND_PANEL, KIND_BATTERY, KIND_HOLD, KIND_ENGINE, KIND_TANK, KIND_HELPER, KIND_OBS,
 		GEAR_KINDS, PART_KINDS, OBS, HULL_MASS, HULL_BASE, HULL_MIN, HULL_SCIENCE_MAX,
 		partStrength, refitStrength, shipStrength,
