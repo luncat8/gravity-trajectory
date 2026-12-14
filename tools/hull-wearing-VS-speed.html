@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Speed Growth Curve</title>
+	<style>
+	body {
+		max-width: 760px;
+		margin: 2rem auto;
+		padding: 0 1rem;
+		font: 16px system-ui, sans-serif;
+		color: #18212b;
+	}
+	canvas {
+		display: block;
+		width: 100%;
+		height: 360px;
+		border: 1px solid #ccd3dc;
+		border-radius: 8px;
+		touch-action: none;
+	}
+	.controls { margin: 1rem 0; }
+	input[type="range"] { width: min(100%, 420px); vertical-align: middle; }
+	code, output { font-family: ui-monospace, monospace; }
+	button { padding: .55rem .8rem; cursor: pointer; }
+	</style>
+</head>
+<body>
+	<h1>Speed growth curve</h1>
+
+	<div class="controls">
+	<label for="power">Growth exponent p: <output id="powerValue">4.0</output></label><br>
+	<input id="power" type="range" min="1" max="12" step="0.1" value="4">
+	</div>
+
+	<p>Formula: <code id="formula"></code></p>
+	<button id="copy">Copy formula</button>
+	<span id="status" role="status"></span>
+
+	<p>p60 (speed where multiplier = 2): <output id="p60Value"></output></p>
+	<p>At speed <span id="s0"></span>: <output id="at0"></output>
+	&nbsp; At speed <span id="s1"></span>: <output id="at1"></output>
+	&nbsp; At speed <span id="s2"></span>: <output id="at2"></output></p>
+
+	<canvas id="plot" aria-label="Plot of multiplier against speed"></canvas>
+
+	<script>
+	const slider = document.querySelector("#power");
+	const canvas = document.querySelector("#plot");
+	const ctx = canvas.getContext("2d");
+
+	const controlSpeeds = [30, 60, 90]; // x-positions of the 3 control points (set by x handles)
+	const P_MIN = 1, P_MAX = 12;
+	const P60_MIN = 5, P60_MAX = 400;
+	const X_MIN = 1, X_MAX = 120;
+
+	let P = Number(slider.value); // exponent p, kept unrounded during drags
+	let p60 = 50;                 // speed where multiplier = 2
+	let geom = null;              // filled by draw(): coordinate helpers and plot size
+	let dragIndex = null;         // index of point being dragged
+	let dragAxis = null;          // "x" (handle under axis) or "y" (point itself)
+	let anchorIndex = null;       // index of point kept fixed on screen
+	let anchorValue = null;       // its multiplier when the drag started
+	let frozenMax = null;         // vertical scale locked during a drag
+	let hover = null;             // cursor position {px, py} over the canvas
+
+	function multiplier(speed, power, pSixty) {
+		return 1 + (speed / pSixty) ** power;
+	}
+
+	function clamp(v, lo, hi) {
+		return Math.min(hi, Math.max(lo, v));
+	}
+
+	// Solve 1 + (sA/p60)^p = yA and 1 + (sB/p60)^p = yB for p and p60
+	function solveTwoPoints(sA, yA, sB, yB) {
+		const a = Math.log(yA - 1), b = Math.log(yB - 1);
+		if (Math.abs(b) < 1e-9) return null;
+		const r = a / b;
+		if (Math.abs(1 - r) < 1e-9) return null;
+		const lnA = Math.log(sA), lnB = Math.log(sB);
+		const L = (lnA - r * lnB) / (1 - r);   // L = ln(p60)
+		const denom = lnA - L;
+		if (Math.abs(denom) < 1e-9) return null;
+		return { p: a / denom, p60: Math.exp(L) };
+	}
+
+	function update() {
+		const formula = `f(v) = 1 + (v / ${p60.toFixed(1)})^${P.toFixed(1)}`;
+
+		slider.value = clamp(P, P_MIN, P_MAX);
+		document.querySelector("#powerValue").value = P.toFixed(1);
+		document.querySelector("#p60Value").value = p60.toFixed(1);
+		document.querySelector("#formula").textContent = formula;
+
+		controlSpeeds.forEach((s, i) => {
+			document.querySelector(`#s${i}`).textContent = s;
+			document.querySelector(`#at${i}`).textContent =
+				multiplier(s, P, p60).toFixed(3);
+		});
+
+		draw();
+	}
+
+	function draw() {
+		const rect = canvas.getBoundingClientRect();
+		const dpr = window.devicePixelRatio || 1;
+		canvas.width = rect.width * dpr;
+		canvas.height = rect.height * dpr;
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+		const w = rect.width, h = rect.height;
+		const margin = { left: 52, right: 16, top: 18, bottom: 38 };
+		const pw = w - margin.left - margin.right;
+		const ph = h - margin.top - margin.bottom;
+		const maxSpeed = 120;
+		// Keep the vertical scale fixed during a drag so screen positions stay stable
+		const maxValue = frozenMax !== null
+		? frozenMax
+		: Math.max(3, multiplier(maxSpeed, P, p60));
+
+		const x = v => margin.left + (v / maxSpeed) * pw;
+		const y = value => margin.top + ph - (value / maxValue) * ph;
+		const axisY = margin.top + ph;
+
+		geom = { x, y, margin, pw, ph, maxSpeed, maxValue, axisY };
+
+		ctx.clearRect(0, 0, w, h);
+		ctx.font = "12px system-ui, sans-serif";
+		ctx.fillStyle = "#526170";
+		ctx.strokeStyle = "#e1e6ec";
+		ctx.lineWidth = 1;
+		ctx.setLineDash([4, 4]);
+
+		for (let i = 0; i <= 4; i++) {
+		const value = maxValue * i / 4;
+		const yy = y(value);
+		ctx.beginPath();
+		ctx.moveTo(margin.left, yy);
+		ctx.lineTo(w - margin.right, yy);
+		ctx.stroke();
+		ctx.textAlign = "right";
+		ctx.fillText(value.toFixed(1), margin.left - 8, yy + 4);
+		}
+
+		for (let speed = 0; speed <= maxSpeed; speed += 20) {
+		const xx = x(speed);
+		ctx.beginPath();
+		ctx.moveTo(xx, margin.top);
+		ctx.lineTo(xx, margin.top + ph);
+		ctx.stroke();
+		ctx.textAlign = "center";
+		ctx.fillText(String(speed), xx, h - 12);
+		}
+		ctx.setLineDash([]);
+
+		// Curve
+		ctx.beginPath();
+		for (let speed = 0; speed <= maxSpeed; speed++) {
+		const px = x(speed), py = y(multiplier(speed, P, p60));
+		if (speed === 0) ctx.moveTo(px, py);
+		else ctx.lineTo(px, py);
+		}
+		ctx.strokeStyle = "#1677d2";
+		ctx.lineWidth = 3;
+		ctx.stroke();
+
+		// Control points: Y value to the left, speed below
+		controlSpeeds.forEach((s, i) => {
+		const value = multiplier(s, P, p60);
+		const px = x(s), py = y(value);
+		ctx.beginPath();
+		ctx.arc(px, py, 7, 0, Math.PI * 2);
+		ctx.fillStyle = i === dragIndex ? "#1677d2" : "#ffffff";
+		ctx.strokeStyle = "#1677d2";
+		ctx.lineWidth = 2.5;
+		ctx.fill();
+		ctx.stroke();
+		ctx.fillStyle = "#263342";
+		ctx.textAlign = "right";
+		ctx.fillText(value.toFixed(3), px - 10, py + 4);
+		ctx.textAlign = "center";
+		ctx.fillText(`${s}`, px, py + 22);
+		});
+
+		// X handles under the axis (drag horizontally)
+		controlSpeeds.forEach((s, i) => {
+		const hx = x(s);
+		ctx.beginPath();
+		ctx.moveTo(hx, axisY + 1);
+		ctx.lineTo(hx - 6, axisY + 10);
+		ctx.lineTo(hx + 6, axisY + 10);
+		ctx.closePath();
+		ctx.fillStyle = i === dragIndex && dragAxis === "x" ? "#1677d2" : "#526170";
+		ctx.fill();
+		});
+
+		ctx.fillStyle = "#263342";
+		ctx.textAlign = "center";
+		ctx.fillText("Speed", margin.left + pw / 2, h - 1);
+		ctx.save();
+		ctx.translate(14, margin.top + ph / 2);
+		ctx.rotate(-Math.PI / 2);
+		ctx.fillText("Multiplier", 0, 0);
+		ctx.restore();
+
+		drawHover(w);
+	}
+
+	// Crosshair and Y-value readout that follow the cursor
+	function drawHover(w) {
+		if (!hover || dragIndex !== null || !geom) return;
+		const { px, py } = hover;
+		const { x, y, margin, pw, ph, maxSpeed } = geom;
+		if (px < margin.left || px > w - margin.right ||
+		    py < margin.top || py > margin.top + ph) return;
+
+		const speed = (px - margin.left) / pw * maxSpeed;
+		const value = multiplier(speed, P, p60);
+		const cx = x(speed), cy = y(value);
+
+		ctx.save();
+		ctx.setLineDash([4, 4]);
+		ctx.strokeStyle = "#7a8794";
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(cx, margin.top);
+		ctx.lineTo(cx, margin.top + ph);
+		ctx.moveTo(margin.left, cy);
+		ctx.lineTo(w - margin.right, cy);
+		ctx.stroke();
+		ctx.setLineDash([]);
+
+		ctx.beginPath();
+		ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+		ctx.fillStyle = "#1677d2";
+		ctx.fill();
+
+		const lines = [`Speed: ${speed.toFixed(1)}`, `Y (multiplier): ${value.toFixed(3)}`];
+		ctx.font = "12px system-ui, sans-serif";
+		ctx.textAlign = "left";
+		const textWidth = Math.max(...lines.map(t => ctx.measureText(t).width));
+		const bw = textWidth + 12, bh = 38;
+
+		let bx = cx + 12;
+		if (bx + bw > w - margin.right) bx = cx - 12 - bw;
+		let by = cy - 12 - bh;
+		if (by < margin.top) by = cy + 12;
+
+		ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+		ctx.strokeStyle = "#ccd3dc";
+		ctx.fillRect(bx, by, bw, bh);
+		ctx.strokeRect(bx, by, bw, bh);
+		ctx.fillStyle = "#263342";
+		ctx.fillText(lines[0], bx + 6, by + 15);
+		ctx.fillText(lines[1], bx + 6, by + 31);
+		ctx.restore();
+	}
+
+	function pointerPos(e) {
+		const rect = canvas.getBoundingClientRect();
+		return { px: e.clientX - rect.left, py: e.clientY - rect.top };
+	}
+
+	// Index of the point under the pointer, or null
+	function hitTest(px, py) {
+		if (!geom) return null;
+		let best = null, bestDist = 16;
+		controlSpeeds.forEach((s, i) => {
+		const d = Math.hypot(geom.x(s) - px, geom.y(multiplier(s, P, p60)) - py);
+		if (d < bestDist) { bestDist = d; best = i; }
+		});
+		return best;
+	}
+
+	// Index of the x handle under the pointer (strip below the x-axis), or null
+	function handleHit(px, py) {
+		if (!geom) return null;
+		if (py < geom.axisY - 4 || py > geom.axisY + 14) return null;
+		let best = null, bestDist = 12;
+		controlSpeeds.forEach((s, i) => {
+		const d = Math.abs(geom.x(s) - px);
+		if (d < bestDist) { bestDist = d; best = i; }
+		});
+		return best;
+	}
+
+	// Which point stays put: the last point anchors the first, every other point anchors the last
+	function anchorFor(i) {
+		return i === controlSpeeds.length - 1 ? 0 : controlSpeeds.length - 1;
+	}
+
+	function valueFromPointer(py) {
+		return (geom.margin.top + geom.ph - py) / geom.ph * geom.maxValue;
+	}
+
+	function speedFromPointer(px) {
+		const s = (px - geom.margin.left) / geom.pw * geom.maxSpeed;
+		return clamp(Math.round(s), X_MIN, X_MAX);
+	}
+
+	canvas.addEventListener("pointerdown", e => {
+		const { px, py } = pointerPos(e);
+		hover = null;
+
+		const hi = handleHit(px, py);
+		if (hi !== null) {
+		dragIndex = hi;
+		dragAxis = "x";
+		canvas.setPointerCapture(e.pointerId);
+		canvas.style.cursor = "ew-resize";
+		update();
+		return;
+		}
+
+		const i = hitTest(px, py);
+		if (i === null) return;
+		dragIndex = i;
+		dragAxis = "y";
+		anchorIndex = anchorFor(i);
+		anchorValue = multiplier(controlSpeeds[anchorIndex], P, p60);
+		frozenMax = geom.maxValue;
+		canvas.setPointerCapture(e.pointerId);
+		canvas.style.cursor = "ns-resize";
+		update();
+	});
+
+	canvas.addEventListener("pointermove", e => {
+		const { px, py } = pointerPos(e);
+
+		if (dragIndex === null) {
+		if (handleHit(px, py) !== null) canvas.style.cursor = "ew-resize";
+		else canvas.style.cursor = hitTest(px, py) !== null ? "ns-resize" : "default";
+		hover = { px, py };
+		draw();
+		return;
+		}
+
+		if (dragAxis === "x") {
+		const s = speedFromPointer(px);
+		if (s !== controlSpeeds[dragIndex]) {
+			controlSpeeds[dragIndex] = s;
+			update();
+		}
+		return;
+		}
+
+		const yA = Math.max(valueFromPointer(py), 1 + 1e-4);
+		const sol = solveTwoPoints(controlSpeeds[dragIndex], yA,
+			controlSpeeds[anchorIndex], anchorValue);
+		if (sol) {
+		P = clamp(sol.p, P_MIN, P_MAX);
+		p60 = clamp(sol.p60, P60_MIN, P60_MAX);
+		update();
+		}
+	});
+
+	canvas.addEventListener("pointerleave", () => {
+		hover = null;
+		if (dragIndex === null) draw();
+	});
+
+	function endDrag(e) {
+		if (dragIndex === null) return;
+		dragIndex = null;
+		dragAxis = null;
+		anchorIndex = null;
+		anchorValue = null;
+		frozenMax = null;
+		canvas.releasePointerCapture(e.pointerId);
+		canvas.style.cursor = "default";
+		update();
+	}
+	canvas.addEventListener("pointerup", endDrag);
+	canvas.addEventListener("pointercancel", endDrag);
+
+	slider.addEventListener("input", () => {
+		P = Number(slider.value);
+		update();
+	});
+
+	document.querySelector("#copy").addEventListener("click", async () => {
+		const formula = document.querySelector("#formula").textContent;
+		try {
+		await navigator.clipboard.writeText(formula);
+		document.querySelector("#status").textContent = " Copied!";
+		} catch {
+		document.querySelector("#status").textContent =
+		" Clipboard access unavailable; select and copy the formula above.";
+		}
+	});
+
+	window.addEventListener("resize", update);
+	update();
+	</script>
+</body>
+</html>
