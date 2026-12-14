@@ -1821,10 +1821,16 @@
 		return true;
 	}
 
+	let externalFrame = false;
 	function frame(now) {
+		if (externalFrame) return;
+		requestAnimationFrame(frame);
+		paintFrame(now);
+	}
+
+	function paintFrame(now) {
 		const dt = Math.min(0.1, (now - lastFrame) / 1000);
 		lastFrame = now;
-		requestAnimationFrame(frame);
 		if (still) {
 			if (stillStale()) paintStill();
 			updateHud(now);
@@ -1951,6 +1957,8 @@
 		sim: sim,
 		view: view,
 		trade: tradeState,
+		useExternalFrame: () => { externalFrame = true; },
+		paintFrame: paintFrame,
 		FRAME_MAIN,
 		FRAME_FULL,
 		setFrame,
@@ -1965,6 +1973,8 @@
 		/* a caller that changed what the still paint shows (an endless seam
 		 * swaps the whole roster) repaints without re-cutting the canvases */
 		markStillDirty: () => { stillDirty = true; },
+		/* Rebuild moon geometry after a roster change. */
+		initMoons: initMoonSystems,
 		planetG: planetG,
 		setPlanetMask: setPlanetMask,
 		setStarMask: setStarMask,

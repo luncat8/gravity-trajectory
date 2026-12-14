@@ -93,8 +93,9 @@ function drawSystemVisits(now) {
 		/* 0.8.21 §4: no visit outline on an unrevealed body */
 		if (!planetMask[i] || fogHidden(i)) continue;
 		const inside = liveHarvestMask[i] === 1;
-		const willVisit = inside || (activePred &&
-			(game.on ? predHarvestMask[i] === 1 : sim.predVisit[i] === 1));
+		/* The path and its visit mask are produced by the same trace. The
+		 * economic log is capped and is not a complete visual visit set. */
+		const willVisit = inside || (activePred && sim.predCount >= 2 && sim.predVisit[i] === 1);
 		const wasVisited = !clean && sim.visited[i] === 1;
 		if (willVisit) {
 			if (!clean || reportView) drawSystemArea(i, px, AREA_LIT, obsReach);

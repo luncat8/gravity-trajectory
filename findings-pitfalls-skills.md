@@ -1377,3 +1377,10 @@ same session:
   with a back-reference) goes into `CAREER_SKIP` in `saved_map.js` the moment it
   is added, with the restore story written next to it (here: a reload simply
   has no scout flying).
+
+## Endless roster rendering
+
+When rebuilding the endless roster, update both `tradeSim.planetCount` and
+`tradeSim.world.planetCount`: the planet renderer and trade limit read the latter.
+The prediction path and planet layer must paint with the same roster and camera;
+the visual visit mask comes from the trace, not the capped economic log.

@@ -41,6 +41,7 @@ const FAST = [
 	['classic_physics_test.js', 0.1],
 	['endless_world_test.js', 2.5],
 	['endless_slide_test.js', 20],
+	['visit_render_test.js', 10],
 	['endless_save_test.js', 10],
 	['endless_convergence_test.js', 2],
 	['world_size_test.js', 1],

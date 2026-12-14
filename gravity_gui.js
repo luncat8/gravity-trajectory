@@ -17,6 +17,7 @@
 
 /* ── composer state · gravity_gui.js ── shared sims, every element ref, the game/replay/helperState/sound objects, slot factories */
 const scene = root.OrbitScene;
+scene.useExternalFrame();
 const tradeSim = scene.sim;
 const view = scene.view;
 const cargoSim = new GravitySim(OrbitSim.WORLD_W, OrbitSim.WORLD_H);

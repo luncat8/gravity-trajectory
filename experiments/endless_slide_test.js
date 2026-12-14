@@ -166,6 +166,36 @@ check('a seam crossing does not re-cut the canvases', () => {
 	assert.strictEqual(paints, 0, 'no backdrop re-cut on a seam');
 });
 
+check('every roster planet, gas discs included, is drawn after a seam', () => {
+	/* `world.planetCount` is what the drawn layer gates on: left at the
+	 * generated world's CLASSIC_PLANETS, a window of 120 worlds painted 48 —
+	 * the rest drew their well and mass sign but no disc, no orbit and no
+	 * gas, so a gas giant lost its sky. The trade limit and the HUD count
+	 * read the same field and must follow the roster. */
+	const drawn = () => get(page, `(function () {
+		let gas = 0, gasDrawn = 0, drawn = 0;
+		for (let i = 0; i < endlessPlanetIds.length; i++) {
+			const inPlay = OrbitScene.planetInPlay(i);
+			if (inPlay) drawn++;
+			if (game.market.gas[i] === 1) {
+				gas++;
+				if (inPlay) gasDrawn++;
+			}
+		}
+		return { n: endlessPlanetIds.length, drawn: drawn, gas: gas, gasDrawn: gasDrawn,
+			world: tradeSim.world.planetCount, limit: tradeSim.tradePlanetLimit };
+	})()`);
+	for (let s = 0; s < 4; s++) {
+		const d = drawn();
+		assert.strictEqual(d.world, d.n, 'world.planetCount follows the roster: ' + d.world + '/' + d.n);
+		assert.strictEqual(d.drawn, d.n, 'every roster planet is in play for the drawn layer');
+		assert.strictEqual(d.gasDrawn, d.gas, 'every gas world draws its atmosphere disc');
+		assert.ok(d.limit >= d.n, 'trade may reach every roster planet: ' + d.limit + '/' + d.n);
+		get(page, `cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;`);
+		page.runFrames(1, 16);
+	}
+});
+
 check('the shop charge sync survives a pad that no longer carries a battery', () => {
 	/* the reported crash: a live span outlived its pad and read a null battery */
 	get(page, `(function () {
@@ -180,6 +210,21 @@ check('the shop charge sync survives a pad that no longer carries a battery', ()
 		get(page, `cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;`);
 		page.runFrames(1, 16);
 	}
+});
+
+
+check('a seam discards the old path and slot-keyed prediction', () => {
+	get(page, `(function () {
+		cargoSim.predCount = 2;
+		cargoSim.predLogCount = 1;
+		cargoSim.predLogPlanet[0] = 0;
+		cargoSim.predVisit[0] = 1;
+		cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;
+		slideEndlessWorldIfMoved();
+	})()`);
+	assert.strictEqual(get(page, 'cargoSim.predCount'), 0);
+	assert.strictEqual(get(page, 'cargoSim.predLogCount'), 0);
+	assert.strictEqual(get(page, 'cargoSim.predVisit[0]'), 0);
 });
 
 console.log('ENDLESS SLIDE OK · ' + passed + ' checks');

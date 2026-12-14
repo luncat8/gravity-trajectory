@@ -121,4 +121,29 @@ for (const sliced of [false, true]) {
 	assert.strictEqual(sim.predOpenCount, 0);
 }
 
+/* Visit highlights use the trace set, which stays complete after the capped
+ * economic entry log fills with repeated crossings of another system. */
+{
+	const sim = new Sim(1000, 600);
+	const x = Float64Array.of(100, 300);
+	const y = Float64Array.of(100, 100);
+	const r = new Float64Array(2);
+	const orbit = Float64Array.of(20, 20);
+	sim.setPlanets(2, x, y, r, orbit, orbit, Float64Array.of(1, 1), r);
+	sim.setField(0, r, r, () => {}, true);
+	sim.probe.x = 150;
+	sim.probe.y = 115;
+	sim.routeBeginAt(sim.probe, 0, 0, 2, 240);
+	let step = 0;
+	sim.advance = state => {
+		step++;
+		state.x = step <= 200 ? (step % 2 ? 100 : 150) : 300;
+	};
+	sim.routeDrain(1e9);
+	assert.strictEqual(sim.predLogCount, Sim.PRED_LOG_MAX);
+	assert.strictEqual(sim.predVisit[1], 1, 'trace records the later system despite full log');
+	assert.ok(!Array.from(sim.predLogPlanet.subarray(0, sim.predLogCount)).includes(1),
+		'the capped economic log is not the complete visit set');
+}
+
 console.log('ROUTE LOG OK · overlap, re-entry, mask, overflow, slices, reset and body-only impact');

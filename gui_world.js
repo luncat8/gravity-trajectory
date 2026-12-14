@@ -786,6 +786,8 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	endlessCenterChunkX = cx;
 	endlessCenterChunkY = cy;
 	tradeSim.planetCount = n;
+	/* The renderer and trade limit read the world's count, not the sim's. */
+	tradeSim.world.planetCount = n;
 	/* Give low-mass worlds enough sky for a grazing refill in practice. */
 	const orbitFloor = practiceRun() ? 120 : 46;
 	for (let i = 0; i < n; i++) {
@@ -795,6 +797,8 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 		const orbitR = orbitFloor + (166 - orbitFloor) * Math.min(1, b.masses[i] / 0.6);
 		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = orbitR;
 		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = orbitR;
+		/* Keep the drawn orbit and simulation plane aligned. */
+		if (tradeSim.orbitTilt) tradeSim.orbitTilt[i] = 0;
 		if (tradeSim.orbitTiltCos) tradeSim.orbitTiltCos[i] = 1;
 		if (tradeSim.orbitTiltSin) tradeSim.orbitTiltSin[i] = 0;
 		planetBaseStrength[i] = b.strengths[i];
@@ -806,6 +810,7 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 		tradeSim.planetR[i] = 0;
 		if (tradeSim.orbitRX) tradeSim.orbitRX[i] = 0;
 		if (tradeSim.orbitRY) tradeSim.orbitRY[i] = 0;
+		if (tradeSim.orbitTilt) tradeSim.orbitTilt[i] = 0;
 		if (tradeSim.orbitTiltCos) tradeSim.orbitTiltCos[i] = 1;
 		if (tradeSim.orbitTiltSin) tradeSim.orbitTiltSin[i] = 0;
 		if (i < planetBaseStrength.length) {
@@ -856,6 +861,8 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	 * whole frame of every flight — a blink whose cadence follows the motion).
 	 * Only the still paint is owed: the planet facts behind it changed. */
 	if (scene.markStillDirty) scene.markStillDirty();
+	/* Moon geometry follows the new roster. */
+	if (scene.initMoons) scene.initMoons();
 	if (fieldRenderer) fieldRenderer.invalidate();
 }
 
@@ -890,6 +897,8 @@ function remapEndlessIdentities(oldIds) {
 		 * ship — never moved) */
 		if (sim.routeActive) sim.routeActive = false;
 		sim.predCount = 0;
+		sim.predLogCount = 0;
+		sim.predVisit.fill(0);
 	};
 	remapSim(cargoSim);
 	remapSim(helperProbe);
