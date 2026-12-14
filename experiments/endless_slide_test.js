@@ -1,5 +1,5 @@
 /*
- * 0.8.25 sliding endless residency: the loaded 5x5 chunk roster follows the
+ * 0.8.25 sliding endless residency: the loaded 7x7 chunk roster follows the
  * live ship across chunk seams, stable planet ids remap index identities, and
  * the home chunk stays pinned. Runs in the node page stub (no browser).
  *
@@ -22,13 +22,25 @@ check('endless practice starts with a roster centered on the ship', () => {
 	assert.strictEqual(get(page, 'endlessMode'), true);
 	assert.strictEqual(get(page, 'cargoSim.endless'), true);
 	const n = get(page, 'endlessPlanetIds.length');
-	assert.ok(n > 20 && n <= 192, 'a 5x5 chunk roster is loaded: ' + n);
+	assert.ok(n > 20 && n <= 192, 'a 7x7 chunk roster is loaded: ' + n);
 	const cx = get(page, 'endlessCenterChunkX');
 	const cy = get(page, 'endlessCenterChunkY');
 	const shipCx = get(page, 'Math.floor(cargoSim.cargo.x / EndlessWorld.CHUNK_SIZE)');
 	const shipCy = get(page, 'Math.floor(cargoSim.cargo.y / EndlessWorld.CHUNK_SIZE)');
 	assert.strictEqual(cx, shipCx, 'center chunk follows ship x');
 	assert.strictEqual(cy, shipCy, 'center chunk follows ship y');
+});
+
+check('the retrograde camera edge stays resident at minimum zoom', () => {
+	const ids = get(page, 'endlessPlanetIds');
+	const behindChunk = get(page, 'EndlessWorld.fastChunkPlanets(tradeSim.seed, endlessCenterChunkX - 3, endlessCenterChunkY)');
+	assert.ok(behindChunk.length > 0, 'the trailing third chunk has planets');
+	for (let i = 0; i < behindChunk.length; i++) {
+		assert.ok(ids.includes(behindChunk[i].id), 'trailing planet remains in the live roster: ' + behindChunk[i].id);
+	}
+	const camera = get(page, 'OrbitScene');
+	camera.setCameraZoom(0.5);
+	assert.strictEqual(camera.view.zoom, 0.5, 'minimum zoom exposes the largest view the roster must cover');
 });
 
 check('a seam crossing slides the roster and keeps the home planet', () => {

@@ -651,6 +651,9 @@ let endlessCenterChunkY = 0;
  * arrays are re-derived from it whenever the window moves. */
 const ENDLESS_EMPTY_SHARE = 0.2;
 const ENDLESS_WILD_SALT = 0x5a17;
+/* Keep the full zoomed-out camera view resident, including its trailing
+ * dead-zone: two chunks could leave the retrograde edge of the canvas empty. */
+const ENDLESS_VIEW_CHUNK_RADIUS = 3;
 
 /* the home is the one world that is never wild (a ship always comes back to
  * it), and it is named by stable id because its index is what a crossing moves */
@@ -777,7 +780,7 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 			Math.floor(tradeSim.planetX[career.hq] / EW.CHUNK_SIZE),
 			Math.floor(tradeSim.planetY[career.hq] / EW.CHUNK_SIZE)]);
 	}
-	const b = buildEndlessPlanets(seed, cx, cy, 2, extras);
+	const b = buildEndlessPlanets(seed, cx, cy, ENDLESS_VIEW_CHUNK_RADIUS, extras);
 	const n = Math.min(b.count, tradeSim.planetX.length, PLANETS);
 	endlessPlanetIds = b.ids.slice(0, n);
 	endlessCenterChunkX = cx;
