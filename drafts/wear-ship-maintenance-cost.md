@@ -54,3 +54,19 @@ deferred: Bots research hull later (balance plan).
 → **plan** · `../archive/0.7.3-plan-hull-strength.md` — user model (2026-11-30):
 → **done** (0.7.3): ..., fits under 20 are refused, hull research is the
 `hull` lab family; the shop previews `hull S → S′`.
+
+## fly speed vs wear
+
+remove speed limit.
+
+make optional: hull wearing ~ speed.
+i suggest
+f(v) = 1 + (v / 50)^4
+
+visual select formula:
+tools/hull-wearing-VS-speed.html
+
+## hull repairing drone
+
+drafts/ship-equipment.md
+balance reasonable repairing speed so with RP-1 hard be possible fly endless free mode
