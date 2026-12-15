@@ -29,3 +29,50 @@ cb:
 [] Test mode: install all stock upgrades
 
 i recommend place panel under HUD right bottom.
+
+### canvas gravity view modes
+
+separate view modes:
+- Field magnitude |a|
+- True potential φ
+log amplitude color scale - setting to range in the Small popover/context menu over radio button of select mode
+adjust log or exponent factor to scale big gravity change to visible good looking range. 
+
+
+Without precalc (and in endless), how should the potential view compute its smooth zones?
+Low-res cell grid + bilinear interpolation. 1/8 seems ok for cpu but for endless map may be need 1/16 or disable if it will be slow.
+gpu acceleration in corresponding plan, fallback to CPU
+
+#### far out of map bodies
+
+draw far gravity field as compressed border around map that represent distant gravity. use 5% min (canvas w h) border of canvas to draw distant gravity as compressed distance scale.
+The far-gravity border's palette potential view show Absolute value as map - same colors.
+
+## save
+
+save canvas image in browser should save what i see. add context menu on canvas with composition image
+
+agent suggest:
+
+/* composite the three canvases into one PNG — no DOM, no CSS effects */
+function saveCombinedPng() {
+	const world = document.getElementById('c');   // OrbitScene does not export its canvas
+	const out = document.createElement('canvas');
+	out.width = canvas.width;                     // #g bitmap size (innerWidth * min(2, dpr))
+	out.height = canvas.height;
+	const c = out.getContext('2d');
+	c.fillStyle = '#02060c';                      // the CSS body colour, not in any bitmap
+	c.fillRect(0, 0, out.width, out.height);
+	if (!fieldCanvas.hidden) c.drawImage(fieldCanvas, 0, 0, out.width, out.height);
+	c.drawImage(world, 0, 0, out.width, out.height);
+	c.drawImage(canvas, 0, 0, out.width, out.height);
+	out.toBlob(blob => {
+		if (!blob) return;
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = 'gravity-cargo.png';
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}, 'image/png');
+}

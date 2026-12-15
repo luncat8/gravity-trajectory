@@ -48,5 +48,11 @@ Do not pre-calculate gravity map (because it will be huge).
 far planets Store their mass in a sparse grid, or combine them, and apply gravity from each region as a single body.
 stable seed: When the player approaches, gravity precision increases, but the total mass of a region must stay the same at every level of detail. Example: at LOD L2, a distant region is one body of mass 123 units. At L4, the same region resolves into a few concentrations of 10–20 units each, whose sum is 123. At the top level, every planet is shown individually, and the sums still match the parent level.
 
+#### negative gravity bodies in endless mode
+
+agent suggest:
+The invariant-preserving route is to sign only the *last* split: keep positive budgets down to chunk level, then within a chunk assign signed planet masses that still sum to the chunk budget (capping the negative share, say ≤20% of budget, so the signed COM shift stays bounded). Root masses, the reference sheet, and shell convergence are unchanged; only leaf-level first moments move. Two downstream spots assume positivity and would need a guard: planet radius `sqrt(mass)` at `gui_world.js:590` (NaN for negative) and the orbit-radius formula at line 806. Signing at every level, or drawing planets independently like bounded mode, would break invariants 1–3 above and isn't worth it.
+
+
 → **planned** · `../0.8.25-plan-endless-map.md` specifies the chunked topology, seeded mass hierarchy, on-demand gravity LOD, persistence and acceptance tests; implementation remains open.
 
