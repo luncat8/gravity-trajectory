@@ -1,7 +1,8 @@
 /*
  * Normal-play career snapshots: fly real hard-bot career legs, then compare
  * scheduled ordinary-exploration fans. A 35-flight research-enabled campaign
- * naturally buys EMC-2 pads; a separate grant-assisted fixture unlocks EMC-3.
+ * naturally buys EMC-2 pads; earned funds support post-play BAT-3/SP-3
+ * upgrades for a boundary band, while a grant-assisted fixture unlocks EMC-3.
  * Run: node experiments/career_profile_order_playthroughs.js
  */
 'use strict';
@@ -18,11 +19,14 @@ const SNAPSHOTS = [
 	{ name: 'normal', seed: 93293, flights: 7 },
 	// No finite fan scores in the natural EMC-2 snapshot; compare empty rank lists.
 	{ name: 'natural-emc2-campaign', seed: 1, flights: 35, research: true, allowEmptyRefine: true },
+	{ name: 'native-funded-postplay-emc2-boundary', seed: 520383, flights: 47, research: true, nativeBatteryUpgrade: true },
 	{ name: 'grant-assisted-late-equipment', seed: 93293, flights: 7, lateEquipment: true }
 ];
 const MAX_SHOT_ATTEMPTS = 160;
 const MAX_FLIGHT_STEPS = 200000;
 const LATE_WAIT_SECONDS = 900;
+const NATIVE_BAND_WAIT_SECONDS = 900;
+const NATIVE_BAND_RESERVE = 2;
 const LATE_FUEL_KG = 30;
 const LATE_RESERVE = 15;
 
@@ -210,6 +214,93 @@ function stageLateEquipment(context, bot, career, sim, stepRef) {
 	};
 }
 
+function stageNativeBatteryBand(context, bot, career, sim, stepRef) {
+	const game = context.GravityGame;
+	const simCore = context.GravitySim;
+	const tech = context.OrbitTech;
+	assert.strictEqual(career.ended, game.CAREER_OPEN, 'native-funded fixture campaign ended before staging');
+	assert.strictEqual(career.contract, -1, 'native-funded fixture must measure ordinary exploration');
+	assert.strictEqual(career.ship.cargoTons, 0, 'native-funded fixture must not carry contract cargo');
+	assert.strictEqual(career.cheat, null, 'native-funded fixture must use ordinary campaign prices');
+	assert.ok(career.research >= 1, 'late campaign must retain its naturally researched tank');
+	assert.ok(game.gearKnown(career, tech.BATTERIES[2]), 'native BAT-3 stock must be available');
+	assert.ok(game.gearKnown(career, tech.PANELS[2]), 'native SP-3 stock must be available');
+
+	const battery = tech.BATTERIES[2];
+	const panel = tech.PANELS[2];
+	const openingPurse = career.ledger.purse;
+	const openingBuildSpent = career.buildSpent;
+	const openingSciSpent = career.sciSpent;
+	let selected = null;
+	for (let planet = 0; planet < career.pads.length; planet++) {
+		const pad = career.pads[planet];
+		if (!sim.planetActive(planet) || planet === career.at ||
+			planet === career.capitalPlanet || !pad.catapult || !pad.battery ||
+			pad.catapult.id !== tech.CATAPULTS[1].id ||
+			!tech.upgrades(pad, tech.KIND_BATTERY, battery)) continue;
+		const mass = bot.careerArrivalMass(career, planet);
+		if (estimatedBand(context, bot, sim, planet, mass, pad.catapult, battery.capacity) !== 'boundary') continue;
+		const panelUpgrade = tech.upgrades(pad, tech.KIND_PANEL, panel);
+		const cost = battery.buildCost + (panelUpgrade ? panel.buildCost : 0);
+		if (openingPurse - cost < NATIVE_BAND_RESERVE) continue;
+		if (!selected || career.light[planet] > selected.light) {
+			selected = { planet, light: career.light[planet], oldBattery: pad.battery.id,
+				oldPanel: pad.panel.id, openingCharge: pad.chargeKwh, panelUpgrade, cost };
+		}
+	}
+	assert.ok(selected, 'earned campaign funds must cover a legal EMC-2 boundary-site upgrade');
+	assert.ok(game.buildGear(career, selected.planet, tech.KIND_BATTERY, battery),
+		'native BAT-3 upgrade failed');
+	if (selected.panelUpgrade) {
+		assert.ok(game.buildGear(career, selected.planet, tech.KIND_PANEL, panel),
+			'native SP-3 upgrade failed');
+	}
+	assert.ok(Math.abs((openingPurse - career.ledger.purse) - selected.cost) < 1e-8,
+		'native upgrade purse debit must match ordinary gear prices');
+	assert.ok(Math.abs((career.buildSpent - openingBuildSpent) - selected.cost) < 1e-8,
+		'native upgrade build ledger must match ordinary gear prices');
+	assert.strictEqual(career.sciSpent, openingSciSpent,
+		'native battery-band fixture must not stage research');
+	assert.ok(career.ledger.purse >= NATIVE_BAND_RESERVE,
+		'native battery-band fixture must retain its measured purse reserve');
+
+	advanceWorld(context, bot, career, sim, stepRef,
+		stepRef.value + simCore.stepsForGameSeconds(NATIVE_BAND_WAIT_SECONDS));
+	assert.strictEqual(career.ended, game.CAREER_OPEN, 'native charging wait ended the campaign');
+	assert.strictEqual(career.contract, -1, 'native charging wait must remain outside contract play');
+	assert.strictEqual(career.ship.cargoTons, 0, 'native charging wait must not acquire cargo');
+	const pad = career.pads[selected.planet];
+	assert.strictEqual(pad.battery, battery, 'native battery purchase did not reach the selected pad');
+	assert.ok(pad.chargeKwh > battery.capacity - 1e-9,
+		'native solar charging must fill the upgraded battery');
+	const mass = bot.careerArrivalMass(career, selected.planet);
+	const capacityBand = estimatedBand(context, bot, sim, selected.planet,
+		mass, pad.catapult, battery.capacity);
+	const chargedBand = estimatedBand(context, bot, sim, selected.planet,
+		mass, pad.catapult, pad.chargeKwh);
+	assert.strictEqual(capacityBand, 'boundary', 'native EMC-2 site must land in the boundary band');
+	assert.strictEqual(chargedBand, 'boundary', 'native stored charge must retain the boundary band');
+	assert.strictEqual(career.cheat, null, 'native-funded fixture must not enable a price override');
+
+	return {
+		purseBefore: Number(openingPurse.toFixed(9)),
+		purseAfter: Number(career.ledger.purse.toFixed(9)),
+		buildCost: Number(selected.cost.toFixed(9)),
+		reserve: NATIVE_BAND_RESERVE,
+		sciSpent: Number(career.sciSpent.toFixed(9)),
+		waitSeconds: NATIVE_BAND_WAIT_SECONDS,
+		site: selected.planet,
+		oldBattery: selected.oldBattery,
+		oldPanel: selected.oldPanel,
+		battery: pad.battery.id,
+		panel: pad.panel.id,
+		openingCharge: Number(selected.openingCharge.toFixed(9)),
+		chargeKwh: Number(pad.chargeKwh.toFixed(9)),
+		capacityBand,
+		chargedBand
+	};
+}
+
 function destinationBandMix(context, bot, sim, career) {
 	const mix = {
 		capacity: { clear: 0, captured: 0, boundary: 0, noOwnedRail: 0 },
@@ -232,7 +323,7 @@ function destinationBandMix(context, bot, sim, career) {
 	return mix;
 }
 
-function playToSnapshot(seed, targetFlights, profileOrdering, lateEquipment, researchEnabled) {
+function playToSnapshot(seed, targetFlights, profileOrdering, lateEquipment, researchEnabled, nativeBatteryUpgrade) {
 	const { context } = loadPage({ search: mapSearch(seed) + '&rate=0.5' });
 	const scene = context.GravityScene;
 	const { bot, sim, career } = scene;
@@ -279,8 +370,9 @@ function playToSnapshot(seed, targetFlights, profileOrdering, lateEquipment, res
 			'natural late campaign should purchase an EMC-2 rail with campaign funds');
 	}
 
-	const lateSetup = lateEquipment
-		? stageLateEquipment(context, bot, career, sim, stepRef) : null;
+	let lateSetup = null;
+	if (lateEquipment) lateSetup = stageLateEquipment(context, bot, career, sim, stepRef);
+	else if (nativeBatteryUpgrade) lateSetup = stageNativeBatteryBand(context, bot, career, sim, stepRef);
 	bot.careerProfileOrdering = profileOrdering;
 	let traces = 0;
 	const predictFast = bot.probe.predictFast;
@@ -355,15 +447,15 @@ function playToSnapshot(seed, targetFlights, profileOrdering, lateEquipment, res
 }
 
 console.log(
-	'scheduled ordinary exploration · normal-play, natural EMC-2 and grant-assisted EMC-3 snapshots');
+	'scheduled ordinary exploration · natural EMC-2, native-funded post-play battery-band and grant-assisted EMC-3 snapshots');
 let totalTraces = 0;
 let totalScored = 0;
 let totalBook = 0;
 let totalExactExit = 0;
 for (const scenario of SNAPSHOTS) {
-	const { seed, flights, lateEquipment, research } = scenario;
-	const control = playToSnapshot(seed, flights, false, lateEquipment, research);
-	const profile = playToSnapshot(seed, flights, true, lateEquipment, research);
+	const { seed, flights, lateEquipment, research, nativeBatteryUpgrade } = scenario;
+	const control = playToSnapshot(seed, flights, false, lateEquipment, research, nativeBatteryUpgrade);
+	const profile = playToSnapshot(seed, flights, true, lateEquipment, research, nativeBatteryUpgrade);
 	assert.strictEqual(control.profileOrdered, 0,
 		'control unexpectedly ordered for seed ' + seed + ' at flight ' + flights);
 	assert.strictEqual(profile.profileOrdered, 1,
@@ -384,7 +476,7 @@ for (const scenario of SNAPSHOTS) {
 	const profileRanks = profile.refineRows.map(row => row.score).sort((a, b) => b - a);
 	assert.deepStrictEqual(profileRanks, controlRanks,
 		'coarse refinement-score ranks changed for seed ' + seed + ' at flight ' + flights);
-	if (research && !lateEquipment) {
+	if (research && !lateEquipment && !nativeBatteryUpgrade) {
 		assert.strictEqual(control.lateSetup, null,
 			'natural late campaign must not stage any post-play purchases');
 		assert.ok(control.snapshot.research >= 1 && control.snapshot.sciSpent > 0,
@@ -403,6 +495,22 @@ for (const scenario of SNAPSHOTS) {
 			'late capacity profile must exercise clear and boundary bands');
 		assert.ok(control.bandMix.charged.clear > 0 && control.bandMix.charged.boundary > 0,
 			'late stored-charge profile must exercise clear and boundary bands');
+	}
+	if (nativeBatteryUpgrade) {
+		const setup = control.lateSetup;
+		assert.ok(setup && setup.purseBefore > setup.purseAfter,
+			'native band fixture must spend earned campaign funds');
+		assert.ok(Math.abs((setup.purseBefore - setup.purseAfter) - setup.buildCost) < 1e-8,
+			'native band fixture must debit only the quoted ordinary gear price');
+		assert.strictEqual(setup.capacityBand, 'boundary');
+		assert.strictEqual(setup.chargedBand, 'boundary');
+		assert.ok(control.bandMix.capacity.boundary > 0 && control.bandMix.charged.boundary > 0,
+			'native capacity and stored charge must exercise the boundary band');
+		assert.ok(control.snapshot.ownedPads.some(pad => pad.planet === setup.site &&
+			pad.catapult === 'EMC-2' && pad.battery === 'BAT-3' && pad.panel === 'SP-3'),
+			'native boundary site must keep its EMC-2 rail and legal BAT-3/SP-3 purchases');
+		assert.ok(control.snapshot.purse >= setup.reserve,
+			'native battery-band snapshot must retain its purse reserve');
 	}
 	totalTraces += control.traces;
 	totalScored += control.scored;
