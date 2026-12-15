@@ -37,14 +37,22 @@
 		return mix32(low ^ Math.imul(high, 0x9e3779b1));
 	}
 
-	function hashFolded(seed, foldX, foldY, level, x, y, salt, index) {
+	function hashPrefix(seed, foldX, foldY, level, x, y, salt) {
 		let value = mix32(seed >>> 0 ^ salt);
 		value = mix32(value ^ foldX);
 		value = mix32(value ^ Math.imul(foldY, 0x85ebca6b));
 		value = mix32(value ^ Math.imul(level + 1, 0xc2b2ae35));
 		value = mix32(value ^ Math.imul(foldInteger(x), 0x27d4eb2f));
-		value = mix32(value ^ Math.imul(foldInteger(y), 0x165667b1));
-		return mix32(value ^ Math.imul(index + 1, 0x9e3779b1));
+		return mix32(value ^ Math.imul(foldInteger(y), 0x165667b1));
+	}
+
+	function unitFromPrefix(prefix, index) {
+		return mix32(prefix ^ Math.imul(index + 1, 0x9e3779b1)) / 4294967296;
+	}
+
+	function hashFolded(seed, foldX, foldY, level, x, y, salt, index) {
+		return mix32(hashPrefix(seed, foldX, foldY, level, x, y, salt) ^
+			Math.imul(index + 1, 0x9e3779b1));
 	}
 
 	function hash(seed, rootX, rootY, level, x, y, salt, index) {
@@ -83,9 +91,10 @@
 
 	function splitMassesFolded(seed, foldX, foldY, level, x, y, total, count) {
 		const weights = new Float64Array(count);
+		const prefix = hashPrefix(seed, foldX, foldY, level, x, y, SALT_SPLIT);
 		let weightTotal = 0;
 		for (let i = 0; i < count; i++) {
-			weights[i] = 0.5 + unitFolded(seed, foldX, foldY, level, x, y, SALT_SPLIT, i);
+			weights[i] = 0.5 + unitFromPrefix(prefix, i);
 			weightTotal += weights[i];
 		}
 		const masses = new Float64Array(count);
@@ -127,9 +136,10 @@
 		let mass = 0;
 		let momentX = 0;
 		let momentY = 0;
+		const positionPrefix = hashPrefix(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION);
 		for (let i = 0; i < count; i++) {
-			const localX = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
-			const localY = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
+			const localX = CHUNK_SIZE * unitFromPrefix(positionPrefix, i * 2);
+			const localY = CHUNK_SIZE * unitFromPrefix(positionPrefix, i * 2 + 1);
 			const planetMass = masses[i];
 			if (planets) planets.push({
 				id: String(seed >>> 0) + ':' + rootX + ',' + rootY + ':' + x + ',' + y + ':' + i,
@@ -234,20 +244,24 @@
 		const key = rootCacheKey(seed, x, y);
 		let point = centroidCache.get(key);
 		if (point) return point;
-		const data = fieldRoot(seed, x, y);
+		const data = fieldRoot(seed, x, y, false);
 		point = { mass: data.masses[0], x: data.centerX[0], y: data.centerY[0] };
 		if (centroidCache.size >= CENTROID_CACHE_MAX) centroidCache.delete(centroidCache.keys().next().value);
 		centroidCache.set(key, point);
 		return point;
 	}
 
-	function fieldRoot(seed, rootX, rootY) {
+	function fieldRoot(seed, rootX, rootY, cacheResult) {
 		const key = rootCacheKey(seed, rootX, rootY);
 		let data = fieldRootCache.get(key);
 		if (data) {
 			fieldRootCache.delete(key);
 			fieldRootCache.set(key, data);
 			return data;
+		}
+		if (EndlessWorld.__cacheStats) {
+			if (cacheResult === false) EndlessWorld.__cacheStats.centroidBuilds++;
+			else EndlessWorld.__cacheStats.detailBuilds++;
 		}
 		const foldX = foldInteger(rootX);
 		const foldY = foldInteger(rootY);
@@ -287,10 +301,11 @@
 				let momentX = 0;
 				let momentY = 0;
 				planetCounts[leaf] = count;
+				const positionPrefix = hashPrefix(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION);
 				for (let i = 0; i < count; i++) {
 					const slot = leaf * 4 + i;
-					const localX = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2);
-					const localY = CHUNK_SIZE * unitFolded(seed, foldX, foldY, MAX_LEVEL, x, y, SALT_POSITION, i * 2 + 1);
+					const localX = CHUNK_SIZE * unitFromPrefix(positionPrefix, i * 2);
+					const localY = CHUNK_SIZE * unitFromPrefix(positionPrefix, i * 2 + 1);
 					const planetMass = massesForPlanets[i];
 					const planetX = x * CHUNK_SIZE + localX;
 					const planetY = y * CHUNK_SIZE + localY;
@@ -331,8 +346,12 @@
 		}
 		data = { masses: masses, centerX: centerX, centerY: centerY,
 			planetCounts: planetCounts, planetMasses: planetMasses, planetXs: planetXs, planetYs: planetYs };
-		if (fieldRootCache.size >= FIELD_ROOT_CACHE_MAX) fieldRootCache.delete(fieldRootCache.keys().next().value);
-		fieldRootCache.set(key, data);
+		/* A far centroid needs no hierarchy on later queries; retaining it here
+		 * evicts nearby detailed roots before the next flight refresh. */
+		if (cacheResult !== false) {
+			if (fieldRootCache.size >= FIELD_ROOT_CACHE_MAX) fieldRootCache.delete(fieldRootCache.keys().next().value);
+			fieldRootCache.set(key, data);
+		}
 		return data;
 	}
 
