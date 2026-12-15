@@ -1384,3 +1384,17 @@ When rebuilding the endless roster, update both `tradeSim.planetCount` and
 `tradeSim.world.planetCount`: the planet renderer and trade limit read the latter.
 The prediction path and planet layer must paint with the same roster and camera;
 the visual visit mask comes from the trace, not the capped economic log.
+
+## endless sliding windows: move state before deriving slot facts
+
+A sliding roster has two different operations: move persisted mutable arrays
+through `oldIds → newIndex`, then derive deterministic facts (gas, wild flags,
+light, rails) from the new stable IDs. Doing only the second makes derived
+facts look correct while visit clocks, politics state, UI photos or ports still
+belong to whichever planet inherited the slot. Conversely, deriving gas/wild
+before `applyMarketUniverse` can have newly joined slots cleared again. Keep
+the phases explicit: build the new roster, remap slot state with reset defaults
+for arrivals, derive the stable-ID facts, then invalidate cached reports,
+traces and field geometry. For pathological chunk density, shrink the outer
+window ring deterministically before truncating; truncation can silently drop
+the pinned home even when the array cap itself is respected.

@@ -634,7 +634,7 @@ function deriveEndlessGas() {
 			practiceGasWorlds / 30;
 		game.market.gas[i] = gas ? 1 : 0;
 		world.planetKind[i] = OrbitWorld.KIND_NORMAL;
-		world.planetType[i] = gas ? OrbitWorld.TYPE_GAS : OrbitWorld.TYPE_NORMAL;
+		world.planetType[i] = gas ? OrbitWorld.TYPE_GAS : OrbitWorld.TYPE_ROCK;
 	}
 	game.market.stamp++;
 }
@@ -654,6 +654,7 @@ const ENDLESS_WILD_SALT = 0x5a17;
 /* Keep the full zoomed-out camera view resident, including its trailing
  * dead-zone: two chunks could leave the retrograde edge of the canvas empty. */
 const ENDLESS_VIEW_CHUNK_RADIUS = 3;
+const ENDLESS_LIGHT_SALT = 0x1e17;
 
 /* the home is the one world that is never wild (a ship always comes back to
  * it), and it is named by stable id because its index is what a crossing moves */
@@ -725,7 +726,10 @@ function applyEndlessDeltas() {
 	const sims = endlessLiveSims();
 	const career = game.career;
 	for (let s = 0; s < sims.length; s++) {
-		if (sims[s] && sims[s].visited) sims[s].visited.fill(0);
+		if (sims[s] && sims[s].visited) {
+			sims[s].visited.fill(0);
+			sims[s].visitedCount = 0;
+		}
 	}
 	if (career && career.revealed) career.revealed.fill(0);
 	for (let i = 0; i < endlessPlanetIds.length; i++) {
@@ -780,7 +784,12 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 			Math.floor(tradeSim.planetX[career.hq] / EW.CHUNK_SIZE),
 			Math.floor(tradeSim.planetY[career.hq] / EW.CHUNK_SIZE)]);
 	}
-	const b = buildEndlessPlanets(seed, cx, cy, ENDLESS_VIEW_CHUNK_RADIUS, extras);
+	let radius = ENDLESS_VIEW_CHUNK_RADIUS;
+	let b = buildEndlessPlanets(seed, cx, cy, radius, extras);
+	while (b.count > PLANETS && radius > 0) {
+		radius--;
+		b = buildEndlessPlanets(seed, cx, cy, radius, extras);
+	}
 	const n = Math.min(b.count, tradeSim.planetX.length, PLANETS);
 	endlessPlanetIds = b.ids.slice(0, n);
 	endlessCenterChunkX = cx;
@@ -824,6 +833,21 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	game.planetUniverse = n;
 	tradeSim.setPlanetMask(planetMask);
 	if (tradeSim.setPlanetLimit) tradeSim.setPlanetLimit(n);
+	GravityGame.setCareerUniverse(game.career, planetMask, n);
+	GravityGame.applyMarketUniverse(game.market, planetMask, n);
+	for (let i = 0; i < n; i++) {
+		const key = endlessPlanetKey(i);
+		tradeSim.world.planetLight[i] = 0.2 + 0.8 * OrbitWorld.hash01(seed, key, ENDLESS_LIGHT_SALT);
+	}
+	tradeSim.world.planetLight.fill(0, n);
+	GravityGame.fillLight(game.career, tradeSim.world);
+	if (game.galaxy && game.galaxy.actors) {
+		for (let a = 0; a < game.galaxy.actors.length; a++) {
+			const actor = game.galaxy.actors[a];
+			GravityGame.setCareerUniverse(actor, planetMask, n);
+			GravityGame.fillLight(actor, tradeSim.world);
+		}
+	}
 	if (practiceRun()) {
 		deriveEndlessWild();
 		deriveEndlessGas();
@@ -835,9 +859,26 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 		for (let rank = 0; rank < n; rank++) {
 			tradeSim.world.planetKind[order[rank]] = OrbitWorld.KIND_NORMAL;
 			tradeSim.world.planetType[order[rank]] = rank < 6 ? OrbitWorld.TYPE_GAS
-				: rank < 12 ? OrbitWorld.TYPE_ICE : OrbitWorld.TYPE_NORMAL;
+				: rank < 12 ? OrbitWorld.TYPE_ICE : OrbitWorld.TYPE_ROCK;
 		}
 	}
+	if (game.galaxy) {
+		GravityGame.seedEndlessNetwork(game.galaxy, endlessGasKeys, n);
+		for (let a = 0; a < game.galaxy.actors.length; a++) {
+			GravityGame.syncCareerNetwork(game.galaxy.actors[a]);
+			GravityGame.clearReturnLandingVisits(game.galaxy.actors[a]);
+		}
+	} else {
+		if (!game.career.commercialPads) game.career.commercialPads = Array(PLANETS).fill(null);
+		for (let i = 0; i < PLANETS; i++) {
+			game.career.commercialPads[i] = i < n
+				? GravityGame.commercialPadRecordKey(seed, endlessGasKeys[i]) : null;
+		}
+		GravityGame.syncCareerNetwork(game.career);
+	}
+	GravityGame.clearReturnLandingVisits(game.career);
+	game.market.debris = null;
+	game.market.debrisStep = -1;
 	cargoSim.setEndless(true, seed);
 	cargoSim.setPlanets(n, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
@@ -886,6 +927,36 @@ function remapEndlessIdentities(oldIds) {
 		const next = newIdx.get(oldIds[index]);
 		return next === undefined ? -1 : next;
 	};
+	const remapSlots = (array, initial) => {
+		if (!array || !array.length) return;
+		const old = array.slice();
+		array.fill(initial);
+		for (let i = 0; i < oldIds.length && i < old.length; i++) {
+			const j = newIdx.get(oldIds[i]);
+			if (j !== undefined && j < array.length) array[j] = old[i];
+		}
+	};
+	const market = game.market;
+	const initStep = -GravityGame.initSteps();
+	const defaults = [
+		['lastVisitStep', initStep], ['reportStep', initStep], ['reportPrev', initStep],
+		['visitPay', 0], ['quiet', 0], ['corruption', OrbitEcon.CORRUPTION_TRADITION],
+		['corruptionFloor', OrbitEcon.CORRUPTION_TRADITION], ['bribeVisitStep', GravityGame.BRIBE_OPEN],
+		['rebel', 0], ['seized', 0], ['rebelSinceStep', 0], ['patients', 0],
+		['rebelCooldownStep', 0], ['lastCheckEpoch', -1], ['jammer', 0],
+		['jammerEpoch', -1], ['rebelPads', null]
+	];
+	for (let i = 0; i < defaults.length; i++) remapSlots(market[defaults[i][0]], defaults[i][1]);
+	market.stamp++;
+	const remapLedger = (ledger) => {
+		if (!ledger) return;
+		ledger.lastPlanet = to(ledger.lastPlanet);
+		remapSlots(ledger.inside, 0);
+		remapSlots(ledger.fresh, 0);
+		remapSlots(ledger.entered, 0);
+	};
+	remapSlots(photoSpace, 0);
+	remapSlots(photoLanded, 0);
 	const remapSim = (sim) => {
 		if (!sim) return;
 		sim.landedBody = to(sim.landedBody);
@@ -899,6 +970,13 @@ function remapEndlessIdentities(oldIds) {
 		sim.predCount = 0;
 		sim.predLogCount = 0;
 		sim.predVisit.fill(0);
+		sim.predBody = GravitySim.NO_BODY;
+		sim.predLogOpen.fill(-1);
+		if (sim.predLogPlanet) sim.predLogPlanet.fill(0);
+		if (sim.predLogStep) sim.predLogStep.fill(0);
+		if (sim.predLogDwell) sim.predLogDwell.fill(0);
+		if (sim.endlessFar) sim.endlessFar.valid = false;
+		if (sim.visited) sim.visitedCount = 0;
 	};
 	remapSim(cargoSim);
 	remapSim(helperProbe);
@@ -926,11 +1004,65 @@ function remapEndlessIdentities(oldIds) {
 	 * in-space when its world is gone. Deduped because game.career is often
 	 * the same object as a galaxy actor. */
 	const seenCareer = new Set();
+	const seenTaskLists = new Set();
+	const remapTask = (task) => {
+		if (!task) return;
+		const active = task.kind !== GravityGame.TASK_NONE;
+		let invalid = false;
+		if (Number.isInteger(task.from) && task.from >= 0) {
+			task.from = to(task.from);
+			if (task.from < 0) invalid = true;
+		}
+		if (Number.isInteger(task.to) && task.to >= 0) {
+			task.to = to(task.to);
+			if (task.to < 0) invalid = true;
+		}
+		if (Number.isInteger(task.planet) && task.planet >= 0) {
+			task.planet = to(task.planet);
+			if (task.planet < 0) invalid = true;
+		}
+		if (active && invalid) GravityGame.clearTask(task);
+	};
+	const remapTaskList = (tasks) => {
+		if (!tasks || seenTaskLists.has(tasks)) return;
+		seenTaskLists.add(tasks);
+		for (let i = 0; i < tasks.length; i++) remapTask(tasks[i]);
+	};
 	const remapCareer = (career) => {
 		if (!career || seenCareer.has(career)) return;
 		seenCareer.add(career);
 		career.hq = to(career.hq);
 		career.at = to(career.at);
+		career.commercialPlanet = to(career.commercialPlanet);
+		career.plannedLanding = to(career.plannedLanding);
+		career.capitalPlanet = to(career.capitalPlanet);
+		career.arfPlanet = to(career.arfPlanet);
+		career.evacFrom = to(career.evacFrom);
+		remapLedger(career.ledger);
+		remapTaskList(career.tasks);
+		remapTaskList(career.fleetTasks);
+		if (career.launchBook) GravityGame.resetLaunchBook(career.launchBook);
+		if (career.sport) career.sport.planet = to(career.sport.planet);
+		if (career.satellite) {
+			career.satellite.from = to(career.satellite.from);
+			remapSim(career.satellite.sim);
+			if (career.satellite.sim && career.satellite.from < 0) career.satellite = null;
+		}
+		if (career.fleet) {
+			for (let f = 0; f < career.fleet.length; f++) {
+				const record = career.fleet[f];
+				if (!record) continue;
+				record.at = to(record.at);
+				record.basePlanet = to(record.basePlanet);
+				record.plannedLanding = to(record.plannedLanding);
+				record.commercialPlanet = to(record.commercialPlanet);
+				if (record.flight) {
+					record.flight.lastPlanet = to(record.flight.lastPlanet);
+					remapSlots(record.flight.inside, 0);
+				}
+				if (record.sim) remapSim(record.sim);
+			}
+		}
 		/* the pad structures ride their planets: shuffle in place so every
 		 * shared reference sees the same objects, reusing the pads of worlds
 		 * that left as the defaults worlds that arrived never had */
@@ -961,6 +1093,52 @@ function remapEndlessIdentities(oldIds) {
 				galaxy.mapSeats[s] = to(galaxy.mapSeats[s]);
 			}
 		}
+		if (galaxy.sport) galaxy.sport.planet = to(galaxy.sport.planet);
+	}
+	market.capitalPlanet = to(market.capitalPlanet);
+	market.arfPlanet = to(market.arfPlanet);
+	if (game.market.galaxy && game.market.galaxy !== galaxy) {
+		const marketGalaxy = game.market.galaxy;
+		if (marketGalaxy.sport) marketGalaxy.sport.planet = to(marketGalaxy.sport.planet);
+	}
+	const trade = tradeSim;
+	const portIds = new Array(trade.portCount);
+	for (let p = 0; p < trade.portCount; p++) portIds[p] = oldIds[trade.portPlanet[p]];
+	for (let p = trade.portCount - 1; p >= 0; p--) {
+		if (newIdx.has(portIds[p])) continue;
+		const last = trade.portCount - 1;
+		if (p !== last) portIds[p] = portIds[last];
+		trade.dropPort(p);
+	}
+	trade.planetState.fill(0);
+	trade.planetPort.fill(255);
+	trade.colonyOn.fill(255);
+	for (let p = 0; p < trade.portCount; p++) {
+		const planet = newIdx.get(portIds[p]);
+		trade.portPlanet[p] = planet;
+		trade.planetState[planet] = 1;
+		trade.planetPort[planet] = p;
+		trade.colonyOn[planet] = p;
+		if (trade.colonies[p]) trade.colonies[p].planet = planet;
+	}
+	trade.planetEmpty = Math.max(0, trade.planetCount - trade.portCount - trade.reserved);
+	trade.refreshPartners();
+	if (trade.reportScale2) trade.reportScale2.fill(1);
+	trade.reportSec = -1;
+	trade.reportField = null;
+	if (galaxy) {
+		for (let a = 0; a < galaxy.actors.length; a++) GravityGame.syncCareerNetwork(galaxy.actors[a]);
+	}
+	if (careerWaitAnim && careerWaitAnim.career) cancelCareerWait();
+	for (let s = 0; s < slotTurrets.length; s++) {
+		const queued = slotTurrets[s];
+		if (!queued.pending) continue;
+		queued.body = to(queued.body);
+		if (queued.body < 0) cancelTurret(queued);
+	}
+	if (typeof helperState !== 'undefined') {
+		helperState.best = null;
+		helperState.bestScore = -Infinity;
 	}
 	/* recorded launches keep their origin when the world is still loaded;
 	 * a far-past launch keeps its slot until replay persistence (0.8.25 §7) */

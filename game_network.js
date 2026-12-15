@@ -93,9 +93,9 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 	 * from the seed, so a replay or a saved map re-derives the same rails
 	 * instead of storing them.
 	 */
-	function commercialPadRecord(seed, planet) {
+	function commercialPadRecordKey(seed, key) {
 		if (!randomCommercial) return null;
-		const roll = OrbitWorld.hashBits(seed >>> 0, planet + 1, SALT_COMMERCIAL) / 4294967296;
+		const roll = OrbitWorld.hashBits(seed >>> 0, key >>> 0, SALT_COMMERCIAL) / 4294967296;
 		const tier = 1 + Math.floor(roll * COMMERCIAL_TOP);
 		const battery = OrbitTech.BATTERIES[tier - 1];
 		return {
@@ -106,6 +106,30 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 			reservedKwh: 0,
 			commTier: tier
 		};
+	}
+
+	/* Bounded maps retain their historical p + 1 hash input exactly. Endless
+	 * windows instead pass a stable planet key to the same record constructor. */
+	function commercialPadRecord(seed, planet) {
+		return commercialPadRecordKey(seed, planet + 1);
+	}
+
+	function seedEndlessNetwork(galaxy, keys, count) {
+		const seed = galaxy.seed >>> 0;
+		for (let p = 0; p < OrbitWorld.PLANETS; p++) {
+			if (p >= count) {
+				galaxy.period[p] = 0;
+				galaxy.phase[p] = 0;
+				galaxy.commercialPads[p] = null;
+				continue;
+			}
+			const key = keys[p] >>> 0;
+			galaxy.period[p] = CAREER.turretMinSec + CAREER.turretSpanSec *
+				(OrbitWorld.hashBits(seed, key, SALT_TURRET) / 4294967296);
+			galaxy.phase[p] = TAU * (OrbitWorld.hashBits(seed,
+				(key + OrbitWorld.DEFAULT_PLANETS) >>> 0, SALT_TURRET) / 4294967296);
+			galaxy.commercialPads[p] = commercialPadRecordKey(seed, key);
+		}
 	}
 
 	function setNegativeBalanceLaunch(on) {
@@ -596,14 +620,18 @@ const STATS_EVERY = Math.round(STATS_SEC / GravitySim.DT);
 		return visit && visit.planet === career.at ? visit : null;
 	}
 
+	function clearReturnLandingVisits(career) {
+		returnLandingVisits.delete(career);
+	}
+
 	Object.assign(GravityGame, {
 		COMMERCIAL_BASE_SHARE, COMMERCIAL_FULL_SHARE, COMMERCIAL_BASE, COMMERCIAL_KWH, EMPTY_PAD, commercialFee, commercialMinFee, commercialPadAt,
-		COMMERCIAL_TOP, COMMERCIAL_RENT_CAP, commercialPrice, commercialPadRecord,
+		COMMERCIAL_TOP, COMMERCIAL_RENT_CAP, commercialPrice, commercialPadRecord, commercialPadRecordKey, seedEndlessNetwork,
 		setNegativeBalanceLaunch, negativeBalanceLaunchOn, setRandomCommercial, randomCommercialOn, canPay,
 		createGalaxy, resetGalaxy, rivalSeed, turretPeriod, turretAngle, padAt, padOwner, claimOwner,
-		refreshNetwork, setCommercial, launchFee, exitCost, exitCostAt, careerCanFire, padLift,
+		refreshNetwork, syncCareerNetwork, setCommercial, launchFee, exitCost, exitCostAt, careerCanFire, padLift,
 		railOwnerText, railText, launchBlock, railBlock, repairLaunchBlock, fragileBreaks,
-		launchReason, launchReasons, formatLaunchReason, WORN_OUT_BLOCK, returnLandingVisit
+		launchReason, launchReasons, formatLaunchReason, WORN_OUT_BLOCK, returnLandingVisit, clearReturnLandingVisits
 	});
 	Object.assign(inner, {
 		createSportRecord, commercialPadAt, padAt, padOwner, setCommercial, claimOwner,

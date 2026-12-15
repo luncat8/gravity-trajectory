@@ -1503,7 +1503,7 @@
 		coveredPlanets, careerStats, mapStats, sampleStats, START_PLANET, START_SPACE, START_CAPITAL, START_AUCTION,
 		SPACE_START_FUEL_KG, SPACE_START_BONUS, CAPITAL_START_BONUS, AUCTION_START_PURSE,
 		CAREER_BROKE, CAREER_COMPLETE, createCareer, resetCareer, startCareer, startFreeFly, checkEnded, placeShip,
-		ENDGAME_WARNING_STEPS, capitalCovered, joinGalaxy, installStockUpgrades,
+		ENDGAME_WARNING_STEPS, capitalCovered, joinGalaxy, installStockUpgrades, fillLight,
 		FLEET_COST, FLEET_RESERVE, FLEET_GAP, createFlightBlock, saveCareerContext,
 		loadCareerContext, storeCareerContext, restoreCareerContext, fleetBuyRefusal, buyFleetShip,
 		restoreFleetShip, careerEndedTag, careerShipSim, satelliteRefusal,

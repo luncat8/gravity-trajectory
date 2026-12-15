@@ -10,6 +10,7 @@
 const assert = require('assert');
 const vm = require('vm');
 const { loadPage } = require('./dom_stub.js');
+const GravityGame = require('../gravity_game.js');
 
 let passed = 0;
 function check(name, fn) { fn(); passed++; console.log('ok - ' + name); }
@@ -17,6 +18,17 @@ function get(env, expr) { return vm.runInContext(expr, env.context); }
 
 const page = loadPage({ search: '?mode=freefly&seed=193847&endless=1' });
 page.runFrames(2, 16);
+
+check('the id-keyed commercial helper preserves bounded p plus one seeds', () => {
+	GravityGame.setRandomCommercial(true);
+	for (let p = 0; p < 192; p++) {
+		const bounded = GravityGame.commercialPadRecord(193847, p);
+		const keyed = GravityGame.commercialPadRecordKey(193847, p + 1);
+		assert.strictEqual(keyed.commTier, bounded.commTier);
+		assert.strictEqual(keyed.chargeKwh, bounded.chargeKwh);
+	}
+	GravityGame.setRandomCommercial(false);
+});
 
 check('endless practice starts with a roster centered on the ship', () => {
 	assert.strictEqual(get(page, 'endlessMode'), true);
@@ -225,6 +237,144 @@ check('a seam discards the old path and slot-keyed prediction', () => {
 	assert.strictEqual(get(page, 'cargoSim.predCount'), 0);
 	assert.strictEqual(get(page, 'cargoSim.predLogCount'), 0);
 	assert.strictEqual(get(page, 'cargoSim.predVisit[0]'), 0);
+});
+
+
+check('type, light, career universe and market scale stay defined across a slide', () => {
+	const before = get(page, `(function () {
+		const center = EndlessWorld.fastChunkPlanets(tradeSim.seed, endlessCenterChunkX, endlessCenterChunkY);
+		const at = center.length ? endlessPlanetIds.indexOf(center[0].id) : -1;
+		if (at < 0) throw new Error('no center planet for stable-fact check');
+		const id = endlessPlanetIds[at];
+		game.market.lastVisitStep[at] = 731;
+		game.market.visitPay[at] = 12.5;
+		return { id: id, last: 731, pay: 12.5, light: tradeSim.world.planetLight[at], careerLight: game.career.light[at],
+			period: game.galaxy.period[at], phase: game.galaxy.phase[at], tier: game.galaxy.commercialPads[at].commTier };
+	})()`);
+	get(page, 'cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;');
+	page.runFrames(1, 16);
+	const after = get(page, `(function () {
+		const at = endlessPlanetIds.indexOf(${JSON.stringify(before.id)});
+		if (at < 0) throw new Error('tracked inner planet left roster unexpectedly');
+		return { at: at, id: endlessPlanetIds[at], type: tradeSim.world.planetType[at], light: tradeSim.world.planetLight[at],
+			careerLight: game.career.light[at], last: game.market.lastVisitStep[at], pay: game.market.visitPay[at],
+			period: game.galaxy.period[at], phase: game.galaxy.phase[at], tier: game.galaxy.commercialPads[at].commTier,
+			careerCount: game.career.planetCount, marketCount: game.market.planetCount,
+			k: game.market.k, n: endlessPlanetIds.length,
+			lightExpected: (0.25 + 0.75 * tradeSim.world.planetLight[at]) *
+				(0.5 + 0.5 * Math.max(0, Math.min(1, Math.sqrt(tradeSim.world.lum) / 1.5)))};
+	})()`);
+	assert.ok(Array.from({ length: after.n }, (_, i) => get(page, `tradeSim.world.planetType[${i}]`)).every(Number.isInteger));
+	assert.strictEqual(after.id, before.id);
+	assert.strictEqual(after.last, before.last);
+	assert.strictEqual(after.pay, before.pay);
+	assert.strictEqual(after.light, before.light);
+	assert.strictEqual(after.careerLight, after.lightExpected);
+	assert.strictEqual(after.period, before.period);
+	assert.strictEqual(after.phase, before.phase);
+	assert.strictEqual(after.tier, before.tier);
+	assert.strictEqual(after.careerCount, after.n);
+	assert.strictEqual(after.marketCount, after.n);
+	assert.strictEqual(after.k, get(page, 'GravityGame.MONEY.k') * (26 / after.n));
+	assert.strictEqual(get(page, 'cargoSim.visitedCount'), get(page, 'cargoSim.visited.reduce((n, v) => n + v, 0)'));
+});
+
+check('new market slots start with reset clocks and discarded debris is rebuilt safely', () => {
+	const defaults = get(page, '({ step: -GravityGame.initSteps(), corruption: OrbitEcon.CORRUPTION_TRADITION, bribe: GravityGame.BRIBE_OPEN })');
+	const old = get(page, 'endlessPlanetIds.slice()');
+	get(page, `(function () {
+		game.market.lastVisitStep.fill(999);
+		game.market.visitPay.fill(44);
+		game.market.debris = { marker: true };
+		game.market.debrisStep = 42;
+		cargoSim.cargo.x += 4 * EndlessWorld.CHUNK_SIZE;
+		slideEndlessWorldIfMoved();
+	})()`);
+	assert.strictEqual(get(page, 'game.market.debris'), null);
+	assert.strictEqual(get(page, 'game.market.debrisStep'), -1);
+	const hasNew = get(page, `(function () {
+		for (let i = 0; i < endlessPlanetIds.length; i++) if (!${JSON.stringify(old)}.includes(endlessPlanetIds[i])) {
+			if (game.market.lastVisitStep[i] !== ${defaults.step} || game.market.visitPay[i] !== 0 ||
+				game.market.corruption[i] !== ${defaults.corruption} || game.market.bribeVisitStep[i] !== ${defaults.bribe}) return false;
+			return true;
+		}
+		return false;
+	})()`);
+	assert.strictEqual(hasNew, true, 'new arrivals have resetMarket defaults');
+	page.runFrames(1, 16);
+	const field = get(page, 'game.market.debris');
+	if (field) for (const p of field.planet) assert.ok(p < get(page, 'tradeSim.planetCount'));
+});
+
+
+check('photos, ports, launch book, helper and pending turret follow or clear their planet', () => {
+	const target = get(page, `(function () {
+		const row = EndlessWorld.fastChunkPlanets(tradeSim.seed, endlessCenterChunkX, endlessCenterChunkY);
+		const i = endlessPlanetIds.indexOf(row[0].id);
+		photoSpace[i] = 1;
+		photoLanded[i] = 1;
+		game.career.launchBook.entries.push({ sentinel: true });
+		const bookVersion = game.career.launchBook.version;
+		helperState.best = { origin: i, body: i };
+		helperState.bestScore = 99;
+		cargoSim.cargo.x += EndlessWorld.CHUNK_SIZE;
+		slideEndlessWorldIfMoved();
+		const photoIndex = endlessPlanetIds.indexOf(row[0].id);
+		const photoStayed = photoIndex >= 0 && photoSpace[photoIndex] === 1 && photoLanded[photoIndex] === 1;
+		const ports = [];
+		for (let p = 0; p < tradeSim.portCount; p++) ports.push(endlessPlanetIds[tradeSim.portPlanet[p]]);
+		const queued = slotTurrets[0];
+		queued.pending = true;
+		queued.body = 0;
+		queued.pad = game.career.pads[0];
+		queued.energy = 1;
+		queued.pad.reservedKwh += 1;
+		cargoSim.cargo.x += 5 * EndlessWorld.CHUNK_SIZE;
+		slideEndlessWorldIfMoved();
+		return { id: row[0].id, photoStayed: photoStayed, ports: ports, bookVersion: bookVersion,
+			queuedPad: queued.pad };
+	})()`);
+	assert.strictEqual(target.photoStayed, true);
+	assert.strictEqual(get(page, 'game.career.launchBook.entries.length'), 0);
+	assert.strictEqual(get(page, 'game.career.launchBook.version'), target.bookVersion + 2);
+	assert.strictEqual(get(page, 'helperState.best'), null);
+	assert.strictEqual(get(page, 'slotTurrets[0].pending'), false);
+	assert.strictEqual(target.queuedPad.reservedKwh, 0);
+	const portState = get(page, `(function () {
+		const out = [];
+		for (let p = 0; p < tradeSim.portCount; p++) {
+			const i = tradeSim.portPlanet[p];
+			out.push({ id: endlessPlanetIds[i], port: p, state: tradeSim.planetPort[i], colony: tradeSim.colonyOn[i] });
+		}
+		return out;
+	})()`);
+	for (const row of portState) {
+		assert.ok(target.ports.includes(row.id), 'no stale port remains on a departed identity');
+		assert.strictEqual(row.state, row.port);
+		assert.strictEqual(row.colony, row.port);
+	}
+});
+
+check('capacity fallback keeps the center and pinned home at four planets per chunk', () => {
+	const homeId = get(page, 'endlessPlanetIds[game.career.hq]');
+	const original = get(page, 'EndlessWorld.fastChunkPlanets');
+	get(page, `(function () {
+		const home = ${JSON.stringify(homeId)};
+		const homeChunk = EndlessWorld.planetChunk(home);
+		const homeX = homeChunk[0], homeY = homeChunk[1];
+		EndlessWorld.fastChunkPlanets = function (seed, x, y) {
+			const out = [];
+			for (let i = 0; i < 4; i++) out.push({ id: (x === homeX && y === homeY && i === 0) ? home :
+				(seed + ':0,0:' + x + ',' + y + ':' + i), localX: 100 + i * 10, localY: 100 + i * 10, mass: 0.3 });
+			return out;
+		};
+		window.__capacityHome = home;
+		applyEndlessWorld(1000, 1000, home);
+	})()`);
+	assert.ok(get(page, 'endlessPlanetIds.length') <= 192);
+	assert.ok(get(page, 'endlessPlanetIds.includes(window.__capacityHome)'));
+	assert.ok(get(page, 'endlessPlanetIds.some(id => id.includes(\'1000,1000\'))'));
+	get(page, `EndlessWorld.fastChunkPlanets = ${original};`);
 });
 
 console.log('ENDLESS SLIDE OK · ' + passed + ' checks');
