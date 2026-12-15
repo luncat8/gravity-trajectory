@@ -69,6 +69,7 @@ const FAST = [
 	['comms_call_test.js', 1],
 	['balance_changes_test.js', 0.2],
 	['career_exit_margin_test.js', 0.5],
+	['career_early_search_test.js', 2],
 	['start_composition_test.js', 1],
 	['found_colony_test.js', 2],
 	['seat_search_test.js', 8],

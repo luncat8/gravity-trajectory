@@ -11,4 +11,4 @@ sport variations about max trajectory, max distance, visit:
 
 so system should be flexible, simple and fast, and allow bots to make decisions without fan of trajectories when it does not matter. with first more or less good trajectory in desired direction in modes when it is ok or if IMP available to correct after launch). normal long search if result is critical and correction is not available.
 
-→ open: `../0.8.33-plan-resource-aware-aim.md`; no launch-cost profile or intent-aware search policy is implemented yet.
+→ open: `../0.8.33-plan-resource-aware-aim.md`; an experimental, default-off early-stop control exists; the launch-cost profile and full intent-aware policy remain open.

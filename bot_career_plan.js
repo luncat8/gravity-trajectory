@@ -29,6 +29,16 @@
 	const CAREER_BOOK_EXPLORE_EVERY = 4;
 	const CAREER_BOOK_MIN_NET = CAREER_PURSE_RESERVE;
 
+	/* Experimental control: never rely on an unplanned impulse for safety. */
+	function careerEarlyEnough(career, best, fallback, relaxed, explore) {
+		const ship = career.ship;
+		return !fallback && !relaxed && !explore && career.contract < 0 &&
+			!ship.colonyKit && ship.engine && ship.tank && ship.tank.fuelCap > 0 &&
+			ship.fuelKg >= ship.tank.fuelCap * 0.5 && best.origin >= 0 &&
+			best.body !== best.origin && best.score >= CAREER_BOOK_ENOUGH &&
+			best.cashNet - best.exitCost >= CAREER_BOOK_MIN_NET;
+	}
+
 	GravityBot.prototype.careerTarget = function (career) {
 		/* the rule names the next leg of whatever contract is open, so the
 		 * bot never has to know which kind it is flying */
@@ -343,6 +353,11 @@
 					: targetAngle + (a - angleCount - CAREER_TARGET_OFFSETS) * CAREER_TARGET_STEP;
 				const angleU = GravityGame.angleUnits(angle);
 				const score = this.careerFanShot(career, sim, market, runStep, angleU, speedU, horizon, requiredBody);
+				if (this.careerEarlySearch && Number.isFinite(score) &&
+					careerEarlyEnough(career, best, fallback, relaxed, explore)) {
+					this.careerSaveBest(career, tag);
+					return best;
+				}
 				if (!refines || score === null) continue;
 				let rank = score;
 				const probe = this.probe;
@@ -376,6 +391,7 @@
 		return best.origin >= 0 ? best : null;
 	};
 	GravityBot.CAREER_BOOK_ENOUGH = CAREER_BOOK_ENOUGH;
+	GravityBot.careerEarlyEnough = careerEarlyEnough;
 
 	Object.assign(inner, {
 		careerAimOffer, advancesCareerLeg, careerCargoSpeed,
