@@ -12,3 +12,7 @@ sport variations about max trajectory, max distance, visit:
 so system should be flexible, simple and fast, and allow bots to make decisions without fan of trajectories when it does not matter. with first more or less good trajectory in desired direction in modes when it is ok or if IMP available to correct after launch). normal long search if result is critical and correction is not available.
 
 → open: `../0.8.33-plan-resource-aware-aim.md`; an experimental, default-off early-stop control exists; the launch-cost profile and full intent-aware policy remain open.
+
+Today, bot launch planning scans up to 32 angles × 5 speed levels, then refines candidates; race search has its own fan. Separately, careerExitSpeed() runs up to 16 bearings at two speed tiers to verify that a landing has a viable departure. Those exact checks matter when a bad choice could strand the ship or fail a task—but they’re costly when the bot only needs a decent, correctable trajectory.
+
+The plan proposes separating cheap estimates from exact guarantees: use an interpolated launch-cost profile to rank destinations, account for remaining fuel and refuel/EMC options, and stop early on a safe, good-enough shot when correction is available. Keep exact verification for critical decisions, and make sports state their endpoint and landing policy explicitly.
