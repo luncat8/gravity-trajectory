@@ -38,6 +38,7 @@ Both originals were removed once their text was placed, and
 | 21 | `balance-economy.md` | commercial EMC cheaper than building EMC-1 (→ partial: price linked to the EMC-1 build in `game_network.js`, calibration in `0.8.3`), visit-profit regeneration speed |
 | 22 | `start-splash.md` | start splash: storyline while the page prepares, settings stay live · `0.8.19` plan open |
 | 23 | `../archive/0.8.22-freefly-plan.md` · `../0.8.22-plan-fog-modes.md` · `../0.8.28-plan-speed-wear-repair-gear.md` · `ship-equipment.md` | **free fly practice** — the career-shaped `&ff=1` profile, credit mode and random commercial rails are in code; the practice panel carries its live sky/engine/tank settings and optional speed wear (`fwear=1`). Career launches and impulse burns use their physical rail/fuel ceilings rather than an artificial 320 px/s cap. Endless practice starts with IMP-e2/e3, FT-e3 (+400 hull strength), FC-1 and RD-3; the endless hard preset enables speed wear. RD-1/2/3 repair hull in flight by spending fuel. Fog test modes (object fog vs masked pre-calculated field, round-brush reveal) remain planned from `flight-lab-and-modes.md` §1.2 |
+| 24 | `bot-aim.md` | resource-aware launch-cost estimates, intent-aware early acceptance and sport endpoint policies → `../0.8.33-plan-resource-aware-aim.md` (plan written; implementation open) |
 
 What is *not* here:
 

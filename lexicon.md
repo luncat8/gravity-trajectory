@@ -162,6 +162,8 @@ disagree; see [problem terms](#problem-terms)).
 - **bot level** — rival controller skill · `off`, `easy`, `normal`, `hard`; hard fields two rivals and adds one-ply lookahead · `&bot=` · `gravity_game.js` `BOTS`, `bot_setup.js` `LEVELS` · `code`
 - **persona (rival character)** — builder / emissary / rocketeer / racer preferences over legal actions, plus the `uniform` benchmark · `&chars=` · `bot_career_persona.js` `CAREER_CHARACTERS` · `code` · `0.8.2-plan-rival-characters.md`
 - **launch list (launch book, shots tab)** — a company's saved trajectories, deduped by start, landing and visited systems · 10 kept; data in `game_book.js`, tab in `gui_book.js` · `game_book.js` `BOOK_MAX`, `recordLaunch` · `code`
+- **aim intent** — proposed compact objective, landing/correction policy and resource guard that determine a bot search's scoring and stopping rule · `0.8.33-plan-resource-aware-aim.md` · `planned`
+- **launch-cost profile** — proposed cached, interpolated advisory estimate of departure cost and margin by ship, rail and gravity; never a legality result · `0.8.33-plan-resource-aware-aim.md` · `planned`
 - **map statistics** — scoreboard plots of profit/time, property, science, distance/time, rot and standing value · 256-sample thinning blocks · `game_career.js` `STATS_SAMPLES`, `gui_hud_game.js` · `code`
 
 ## helpers
