@@ -1,32 +1,64 @@
-scheduled ordinary exploration · normal-play campaign snapshots
+scheduled ordinary exploration · normal-play, natural EMC-2 and grant-assisted EMC-3 snapshots
 
-Four campaigns stopped after flight 3 (seeds 2, 9, 42, 93293); three stopped
-after flight 7 (seeds 2, 42, 93293). Each is run twice from a fresh saved-map
-world with the hard career bot, the normal career player loop, actual launches,
-flight integration, harvest/income, native purchases and pad charging. The
-profile-order switch stays off during the campaign history and is enabled only
-for the measured ordinary-exploration search. The script asserts the paired
-pre-search snapshots are identical, no contract is active, owned-pad purchases
-were paid through play, and every exact departure/winner/refinement result is
-unchanged by the ordering.
+Seven campaign-only early pairs stop at flight 3 or 7 (seeds 2, 9, 42, 93293
+at flight 3; seeds 2, 42, 93293 at flight 7). Each replays a fresh saved-map
+world with the hard career bot, actual launches, integration, harvest/income,
+purchases, settlement and pad charging. Profile ordering stays off through
+each campaign history and is enabled only for the measured search.
 
-stage              comparisons  traces  finite scores  exact exits  bands (clear/captured/boundary/no-rail)
-flight 3                 4         718       86             135       0 / 12 / 0 / 48
-flight 7                 3         527       36              65       0 / 11 / 0 / 34
-total                    7        1245      122             200       0 / 23 / 0 / 82
+A separate naturally funded late campaign uses seed 1 through 35 actual flights
+with the hard bot's research routine enabled and ordering off. At the eligible
+flight-35 ordinary-exploration snapshot, no contract or cargo is active. Native
+play has researched the R1 tank (research 1, sciSpent 3.310400966), fitted
+HOLD-8 + R1 tank, and purchased four EMC-2 rails plus BAT-2/BAT-3 upgrades
+through the ordinary shop; no grant, direct gear edit or price override was
+used. Its purse is 3.519634842, buildSpent 57.17, mass 11.95 t and condition 1.
+The four higher-tier sites are P3 EMC-2/BAT-1 at 1.50/1.50 kWh, P6 EMC-2/BAT-2
+at 2.556202/3.00, P8 EMC-2/BAT-3 at 1.685734/6.00, and P12 EMC-2/BAT-3 at
+0.503424/6.00. All owned destinations remain in the captured band at both
+battery capacity and current charge. This is actual campaign-funded EMC-2
+coverage, not the constructed purchase fixture below.
 
-All seven pairs matched trace, score and exact-exit counts; winner, feasibility,
-three hard-level refinement-score ranks and the full pre-search career snapshot
-also matched. Four of seven searches returned a feasible winner; the other
-three had no payable finite winner. No trace or exact-check reduction was found.
-All sampled owned rails were naturally purchased EMC-1s and profile bands were
-captured; clear/boundary claims were absent in these early-to-mid-game states.
+The ninth pair is intentionally separate and grant-assisted. It uses seed 93293
+at flight 7 with the native research routine enabled. After the paired campaign
+history, both arms receive the same explicit 99.426570729-credit fixture grant
+(the natural purse plus a 15-credit reserve remains after legal transactions).
+EMC-3 is unlocked through `researchPoint`; EMC-3/BAT-3, EMC-2/BAT-2, IMP-1,
+fuel and an SP-4 panel are bought/fitted through game APIs. A 900-game-second
+native `careerAdvance` wait produces one full BAT-3, one partial BAT-3 and one
+full BAT-2. This is a research-funded late-equipment fixture, not an unassisted
+normal-play outcome.
 
-Natural snapshot range: purse 0.07–3.11 credits, 2–6 purchased rails, owned-pad
-charge 0.25–1.50 kWh, ship condition 0.51–1.00, and last-flight visit gain
-−0.61–3.44. Sampled ships had no cargo or fuel; these are ordinary exploration
-turns with no active contract, which is required for this selector to run.
-The campaign history uses the same controller for both arms and is not a
-complete playthrough or a cargo/prototype/late-career matrix. Timing is omitted.
+stage                    comparisons  traces  finite scores  book rows  exact exits  capacity bands (clear/captured/boundary/no-rail)  stored-charge bands
+flight 3                         4       718       86           0       135           0 / 12 / 0 / 48                                0 / 12 / 0 / 48
+flight 7                         3       527       36           2        65           0 / 11 / 0 / 34                                0 / 11 / 0 / 34
+natural EMC-2 campaign           1       160        0           2        54           0 / 9  / 0 / 6                                 0 / 9 / 0 / 6
+grant-assisted EMC-3 fixture      1       223       57           0        57           2 / 3 / 1 / 9                                 1 / 3 / 2 / 9
+all                              9      1628      179           4       311           —                                              —
+
+Every paired pre-search campaign state matched. Trace, finite-score, launch-book
+and exact-departure counts, winner/feasibility, destination-band mixes and
+refinement-score ranks matched. The natural EMC-2 case returned the same
+feasible book winner (score 0.750772240, body 12, angleU 747596, speedU 58933)
+in both arms, but had zero finite fan scores and no coarse refinement rows; the
+paired refinement-rank check is therefore empty on both sides. The other eight
+pairs retained their refinement candidates and rank parity. Six of nine searches
+returned a feasible winner; three had none. Profile ordering reduced neither
+traces nor exact exits; no early-stop threshold was calibrated.
+
+The grant-assisted fixture ends at purse 17.041424384, research 2 (including the
+naturally researched R1 tank), IMP-1 + R1 tank, 30 kg purchased fuel, mass
+11.45 t, condition 0.911720160 and zero cargo. New pad charges: P0
+EMC-3/BAT-3/SP-4 at 6.00/6.00 kWh (clear); P8 EMC-3/BAT-3/SP-1 at
+3.029760/6.00 (boundary at stored charge); P12 EMC-2/BAT-2/SP-1 at 3.00/3.00
+(boundary). The ordering heuristic prices destinations at battery capacity, so
+capacity-based and actual stored-charge bands are reported separately.
+
+Contract cargo is absent at every measured snapshot: active contract and colony
+kit paths bypass this ordinary-exploration selector. The analytical launch-profile
+mass matrix still covers 10/24/38 t, but these playthrough comparisons contain
+no cargo. A continued unassisted seed-1 run later had an active contract at
+flight 40 and stranded after flight 49; those states were not used as ordinary
+exploration comparisons.
 
 Run: node experiments/career_profile_order_playthroughs.js
