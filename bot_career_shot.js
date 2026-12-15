@@ -91,11 +91,14 @@
 		sport, angleU, speedU, horizon, share, condition) {
 		const race = this.careerRace;
 		const origin = career.at;
+		const stats = this.careerRaceSearchStats;
+		stats.candidates += 1;
 		if (this.careerShotBusy(career, origin, angleU, speedU)) return -Infinity;
 		const speed = GravityGame.speedOf(speedU);
 		const probe = this.probe;
 		probe.visited.set(sim.visited);
 		probe.visitedCount = sim.visitedCount;
+		stats.traces += 1;
 		probe.predictFast(origin, GravityGame.angleOf(angleU), speed, horizon);
 		if (probe.predReason !== END_IMPACT || probe.predBody < 0) return -Infinity;
 		if (!GravityGame.sportFlightMeets(sport, origin, probe.predBody,
@@ -163,6 +166,7 @@
 				const angleU = GravityGame.angleUnits((a + 0.5) / count * TAU);
 				const score = this.careerRaceAttempt(career, sim, market, runStep,
 					sport, angleU, speedU, CAREER_HORIZON, share, condition);
+				if (Number.isFinite(score)) this.careerRaceSearchStats.qualified += 1;
 				if (!(score > bestScore + 1e-12)) continue;
 				bestScore = score;
 				const probe = this.probe;
@@ -187,6 +191,7 @@
 			? this.careerEnergyWait(career, origin, race.energy) : 0;
 		/* the winner must not strand the company on its landing: the shared
 		 * exit floor applies to an attempt like to any plan */
+		this.careerRaceSearchStats.exactExit += 1;
 		const exit = this.careerDeparture(career, race.body,
 			career.ledger.purse - race.fee - GravityGame.COMPETE_ENTRY, career.ship.mass,
 			sim, career.ship.condition, true, true, GravitySim.gameSeconds(race.steps));

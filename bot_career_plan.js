@@ -196,6 +196,7 @@
 	GravityBot.prototype.careerFanShot = function (career, sim, market, runStep, angleU, speedU, horizon, requiredBody) {
 		const origin = career.at;
 		const scan = this.careerScan;
+		this.careerSearchStats.candidates += 1;
 		if (this.careerShotBusy(career, origin, angleU, speedU)) {
 			scan.busy += 1;
 			return null;
@@ -204,6 +205,7 @@
 		const probe = this.probe;
 		probe.visited.set(sim.visited);
 		probe.visitedCount = sim.visitedCount;
+		this.careerSearchStats.traces += 1;
 		probe.predictFast(origin, GravityGame.angleOf(angleU), speed, horizon);
 		scan.tried += 1;
 		if (probe.predReason === END_IMPACT && probe.predBody >= 0) scan.impacts += 1;
@@ -218,6 +220,7 @@
 		}
 		if (requiredBody >= 0 && !advancesCareerLeg(this.careerEval.leg)) return -Infinity;
 		scan.finite += 1;
+		this.careerSearchStats.scored += 1;
 		this.careerBurnOffer(score, angleU, speedU, false);
 		const best = this.careerBest;
 		const better = score > best.score + 1e-12 ||
@@ -255,6 +258,12 @@
 	GravityBot.prototype.careerPlan = function (career, sim, market, runStep, fallback, angles, relaxed) {
 		const best = this.careerBest;
 		const scan = this.careerScan;
+		const stats = this.careerSearchStats;
+		stats.candidates = 0;
+		stats.traces = 0;
+		stats.scored = 0;
+		stats.exactExit = 0;
+		stats.book = 0;
 		this.careerScanReset(runStep);
 		best.origin = -1;
 		best.score = -Infinity;
@@ -316,6 +325,7 @@
 					continue;
 				}
 				scan.book += 1;
+				this.careerSearchStats.book += 1;
 				const score = this.careerScoreStored(career, sim, market, runStep, entry);
 				if (requiredBody >= 0 && !advancesCareerLeg(this.careerEval.leg)) continue;
 				this.careerBurnOffer(score, entry.angleU, entry.speedU, true);

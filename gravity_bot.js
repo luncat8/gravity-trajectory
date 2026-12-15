@@ -378,6 +378,9 @@
 			step: -1, tried: 0, impacts: 0, finite: 0, bounce: 0, exit: 0,
 			noImpact: 0, book: 0, busy: 0, burn: 0, rescue: 0
 		};
+		this.careerSearchStats = { candidates: 0, traces: 0, scored: 0, exactExit: 0, book: 0 };
+		this.careerRaceSearchStats = { candidates: 0, traces: 0, qualified: 0, exactExit: 0 };
+		this.careerRailEstimate = { speedLimit: 0, energyKwh: 0, chargeMarginKwh: 0, launchable: false };
 		/* radar (0.7.49): the planets another ship's predicted trajectory lands
 		 * on, with the earliest rival landing time on each, refreshed once per
 		 * scanned company and step */

@@ -151,6 +151,11 @@
 
 	GravityBot.prototype.careerRaceReset = function () {
 		const race = this.careerRace;
+		const stats = this.careerRaceSearchStats;
+		stats.candidates = 0;
+		stats.traces = 0;
+		stats.qualified = 0;
+		stats.exactExit = 0;
 		race.qualifies = false;
 		race.landAt = Infinity;
 		race.score = -Infinity;

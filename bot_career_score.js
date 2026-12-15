@@ -197,6 +197,7 @@
 		const arrivalMass = this.careerArrivalMass(career, body) -
 			(foundsColony ? OrbitTech.COLONY_KIT.mass : 0);
 		const contested = this.careerContested(career, body);
+		this.careerSearchStats.exactExit += 1;
 		const departure = this.careerDeparture(career, body, exitCash, arrivalMass, this.probe,
 			arrivalCondition === 0 ? 1 : arrivalCondition, !contested, true,
 			GravitySim.gameSeconds(steps), foundsColony);

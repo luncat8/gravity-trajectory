@@ -243,6 +243,22 @@
 		return out;
 	};
 
+	/* Analytical rail facts are exact for the current mass, charge and EMC;
+	 * this deliberately says nothing about clearing a planet's gravity well. */
+	function careerRailLaunchEstimate(out, mass, catapult, chargeKwh, forceScale, speed) {
+		const limit = catapult
+			? OrbitTech.speedLimit(chargeKwh, mass, catapult, forceScale) : 0;
+		const energy = catapult
+			? OrbitTech.launchEnergy(mass, catapult, speed) : Infinity;
+		out.speedLimit = limit;
+		out.energyKwh = energy;
+		out.chargeMarginKwh = chargeKwh - energy;
+		out.launchable = !!catapult && speed > 0 && speed <= limit + 1e-9;
+		return out;
+	}
+
+	GravityBot.careerRailLaunchEstimate = careerRailLaunchEstimate;
+
 	function careerProbeCacheSlot(caps, stamps, base, preferred, capU, stamp) {
 		let reusable = -1;
 		for (let way = 0; way < CAREER_EXIT_CACHE_WAYS; way++) {
@@ -463,6 +479,6 @@
 	};
 
 	Object.assign(inner, {
-		careerNextItem, careerPrice
+		careerNextItem, careerPrice, careerRailLaunchEstimate
 	});
 });
