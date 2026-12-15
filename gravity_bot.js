@@ -380,7 +380,10 @@
 		};
 		this.careerSearchStats = { candidates: 0, traces: 0, scored: 0, exactExit: 0, book: 0 };
 		this.careerRaceSearchStats = { candidates: 0, traces: 0, qualified: 0, exactExit: 0 };
-		this.careerRailEstimate = { speedLimit: 0, energyKwh: 0, chargeMarginKwh: 0, launchable: false };
+		this.careerProfileEstimate = {
+			speedLimit: 0, energyKwh: 0, chargeMarginKwh: 0, launchable: false,
+			escapeSpeed: 0, exitNeedSpeed: 0, exitFloorSpeed: 0, exitMargin: 0, exitBand: 'boundary'
+		};
 		/* radar (0.7.49): the planets another ship's predicted trajectory lands
 		 * on, with the earliest rival landing time on each, refreshed once per
 		 * scanned company and step */

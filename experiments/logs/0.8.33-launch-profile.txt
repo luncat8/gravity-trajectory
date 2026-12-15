@@ -1,0 +1,27 @@
+0.8.33 — analytical launch profile vs exact departure (career_launch_profile_test.js)
+
+model: escape speed sqrt(2·depth) from the summed softened wells (fieldAt's
+potential) at the impact surface, worst case over the 16 exit bearings;
+bands clear/boundary/captured at (1±0.15)·escape; periodic/endless always
+boundary. seeds 1,2,3,42,93293 · 13 planets · masses 10/24/38 t · EMC-1..3
+with BAT-1..3 · charge 25/60/100 % · default scales.
+
+{"rows":1690,"capClear":137,"capBoundary":145,"capCaptured":1408,"marginClear":69,"marginBoundary":72,"marginCaptured":1549,"clearFallback":0,"capClearMissedExit":9,"capCapturedButExit":936,"capBoundaryExit":145,"marginClearMissedMargin":15,"marginCapturedButMargin":912,"marginBoundaryMargin":61,"starterRows":195,"starterClearMissed":1,"starterCapturedButExit":83}
+
+reading the matrix (exit = exact fan reaches another in-play world; margin =
+exit found at ≤ 75 % of the cap, the starter law):
+- clearFallback 0/206 clear claims: the safety envelope holds — a clear claim
+  never falls back to the launch world on any bearing.
+- clear → exit 128/137 (93 %) at the cap tier, 54/69 (78 %) margin-tier
+  agreement with the starter law: cleared-but-missed rows are fast overshoots
+  (s1/s2 P2 at 253 px/s) and isolated worlds (93293 P2/P12).
+- captured → exit 936/1408 (66 %): below-escape hops to close neighbours are
+  common, so captured is a well-depth claim, never a "cannot leave" verdict.
+- boundary rows 145/145 exit: the corridor is the cheapest place to run the
+  exact check first.
+- starter query (careerDeparture.starterCanExit): 1 clear miss (93293 P12),
+  83 captured-but-exit of 195.
+
+consequence: the profile ranks (well depth correlates with exit likelihood:
+93 % vs 66 %) and prices rail cost exactly; every legality call — starter
+margin, departure, stranding — keeps its exact careerDeparture check.

@@ -243,9 +243,55 @@
 		return out;
 	};
 
-	/* Analytical rail facts are exact for the current mass, charge and EMC;
-	 * this deliberately says nothing about clearing a planet's gravity well. */
-	function careerRailLaunchEstimate(out, mass, catapult, chargeKwh, forceScale, speed) {
+	/* The analytical escape model prices the summed softened wells at the
+	 * impact surface; this relative error remains (spawn gap, field drift,
+	 * integrator). The band claims 'clear' only above (1 + M)·escape and
+	 * 'captured' only below (1 − M)·escape, so both claims stay sound inside
+	 * the error bound and the corridor between them is exactly where
+	 * careerDeparture must decide. Calibrated against exact exit checks in
+	 * experiments/career_launch_profile_test.js. */
+	const CAREER_EXIT_UNCERTAINTY = 0.15;
+
+	/* Escape energy per unit mass at (x, y): the potential of `fieldAt`'s
+	 * softened wells (its integral, not its gradient), so a heavy neighbour
+	 * sitting on the departure side is priced before the margin applies. */
+	function exitWellDepth(sim, x, y) {
+		const mu = GravitySim.MU * sim.gravityScale *
+			(sim.periodic ? GravitySim.PERIODIC_STRENGTH : 1);
+		const halfW = sim.worldW * 0.5;
+		const halfH = sim.worldH * 0.5;
+		let depth = 0;
+		for (let i = 0; i < sim.bodyCount; i++) {
+			const s = sim.strength[i];
+			if (s === 0) continue;
+			let dx = sim.bodyX[i] - x;
+			let dy = sim.bodyY[i] - y;
+			if (sim.periodic) {
+				/* same min-image sum as `fieldAt`; the torus seam never adds depth */
+				if (dx < -halfW) dx += sim.worldW;
+				else if (dx > halfW) dx -= sim.worldW;
+				if (dy < -halfH) dy += sim.worldH;
+				else if (dy > halfH) dy -= sim.worldH;
+			}
+			depth += mu * s / Math.sqrt(dx * dx + dy * dy + GravitySim.SOFT2);
+		}
+		return depth;
+	}
+
+	/* Advisory launch profile (0.8.33): exact rail facts for this mass, charge
+	 * and EMC, plus the conservative gravity/exit component of launching from
+	 * `planet` toward `speed`. `exitBand` compares `speed` with the escape
+	 * speed of the summed softened wells, worst-case over the exit bearings
+	 * on the impact surface (slightly more demanding than the spawn circle):
+	 * 'clear' only above the upper corridor edge, 'captured' only below the
+	 * lower edge, 'boundary' between them must run the exact check. The bands
+	 * price the wells, not reachability: 'clear' claims only that the launch
+	 * is not captured (it never falls back to `planet`), and a 'captured' hop
+	 * below escape speed can still land on a close neighbour — reaching any
+	 * world stays `careerDeparture`'s fact. Periodic and endless fields have
+	 * no calibrated escape model, so every query there is 'boundary'. Never a
+	 * legal launch/exit fact, never a launch-book entry. */
+	function careerLaunchProfile(out, sim, planet, mass, catapult, chargeKwh, forceScale, speed) {
 		const limit = catapult
 			? OrbitTech.speedLimit(chargeKwh, mass, catapult, forceScale) : 0;
 		const energy = catapult
@@ -254,10 +300,31 @@
 		out.energyKwh = energy;
 		out.chargeMarginKwh = chargeKwh - energy;
 		out.launchable = !!catapult && speed > 0 && speed <= limit + 1e-9;
+		let deepest = 0;
+		if (!sim.periodic && !sim.endless) {
+			const radius = sim.planetR[planet];
+			const cx = sim.planetX[planet];
+			const cy = sim.planetY[planet];
+			for (let a = 0; a < CAREER_EXIT_ANGLES; a++) {
+				const angle = (a + 0.5) / CAREER_EXIT_ANGLES * TAU;
+				const depth = exitWellDepth(sim, cx + Math.cos(angle) * radius,
+					cy + Math.sin(angle) * radius);
+				if (depth > deepest) deepest = depth;
+			}
+		}
+		const escape = deepest > 0 ? Math.sqrt(2 * deepest) : 0;
+		out.escapeSpeed = escape;
+		out.exitNeedSpeed = escape * (1 + CAREER_EXIT_UNCERTAINTY);
+		out.exitFloorSpeed = escape * (1 - CAREER_EXIT_UNCERTAINTY);
+		out.exitMargin = speed - out.exitNeedSpeed;
+		out.exitBand = sim.periodic || sim.endless ? 'boundary'
+			: speed > 0 && speed >= out.exitNeedSpeed ? 'clear'
+				: speed <= out.exitFloorSpeed ? 'captured' : 'boundary';
 		return out;
 	}
 
-	GravityBot.careerRailLaunchEstimate = careerRailLaunchEstimate;
+	GravityBot.careerLaunchProfile = careerLaunchProfile;
+	GravityBot.CAREER_EXIT_UNCERTAINTY = CAREER_EXIT_UNCERTAINTY;
 
 	function careerProbeCacheSlot(caps, stamps, base, preferred, capU, stamp) {
 		let reusable = -1;
@@ -479,6 +546,6 @@
 	};
 
 	Object.assign(inner, {
-		careerNextItem, careerPrice, careerRailLaunchEstimate
+		careerNextItem, careerPrice, careerLaunchProfile
 	});
 });
