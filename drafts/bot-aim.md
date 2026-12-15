@@ -1,0 +1,12 @@
+
+create some fast calculator of average launch cost (without multiple gravity checks) and avoid costly planets by:
+some fast one-time launch measure using current ship and few different G stars vs EMC-,
+ then while fly compare target star G/EMC with interpolated results.
+and bot make decision based on can he buy EMC, should bot avoid planet using all fuel or not. because better to land on good planet and refuel then spend last fuel to avoid landing and fall to heavy planet.
+
+in sports it also may be useful:
+sport variations about max trajectory, max distance, visit:
+- land = end competition, so avoid land at any cost.
+- land is not desired because it is waste of time and win is fastest. 
+
+so system should be flexible, simple and fast, and allow bots to make decisions without fan of trajectories when it does not matter. with first more or less good trajectory in desired direction in modes when it is ok or if IMP available to correct after launch). normal long search if result is critical and correction is not available.

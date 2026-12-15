@@ -19,6 +19,7 @@ easy access panel to :
 - allow negative money balance to launch from planets.
 - spawn random commercial: EMC, bat, sol on planets
 
+- big performance impact is calculating launch trajectories from intersecting planets, that is not so useful in free-fly. so may optimize and just avoid heavy/without EMC at any cost of fuel, but it is not worth to spend last fuel to avoid planet from what it is easy to launch, because next planet may be not so easy.
 
 think what is good for it and what should be disable.
 

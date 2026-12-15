@@ -55,8 +55,13 @@ land on antigravity planet - from capital only | from exactly planet that is far
 visit specific planet and return back - from exactly planet that is far from target, only EMC
 
 #### competition variations:
+
 - start from capital only / any
 - allow rocket IMP engines / only EMC
+
+variations for max trajectory, max distance, visit:
+- land = end competition, so avoid land at any cost.
+- land is not desired because it is waste of time and win is fastest. 
 
 #### think about new competitions or variations if found really interesting
 
