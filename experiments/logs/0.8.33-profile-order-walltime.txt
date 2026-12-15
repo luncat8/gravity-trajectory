@@ -1,0 +1,27 @@
+Scheduled ordinary-exploration search wall time · control vs profile ordering
+Run: node experiments/career_profile_order_walltime.js (REPS=3, fresh page per
+repetition, only the synchronous careerPlan call timed; campaign history
+replays identically, so cache/JIT state at the measured search is
+deterministic). Traces/scored/book/exact exits/winner asserted identical
+across repetitions and arms on every row.
+
+snapshot (seed, flights)      traces  exact  control median ms (min–max)   profile median ms (min–max)   delta ms
+normal (2, 3)                   180     40     168.680 (164.458–181.855)    170.271 (160.414–170.472)    +1.591
+normal (9, 3)                   180     83     125.643 (123.651–144.421)    132.601 (130.482–146.499)    +6.958
+normal (42, 3)                  179      0      99.755 ( 99.064–110.386)     97.153 ( 96.789–100.427)    -2.602
+normal (93293, 3)               179     12      95.192 ( 93.859–102.508)    106.652 (105.669–138.602)   +11.460
+normal (2, 7)                   180     17     114.456 (113.043–127.337)    126.809 (125.369–128.541)   +12.353
+normal (42, 7)                  166      0      65.866 ( 62.175– 66.686)     68.987 ( 63.353– 69.958)    +3.121
+normal (93293, 7)               181     48     119.678 (103.521–138.854)    104.093 (102.558–104.633)   -15.585
+natural EMC-2 (1, 35)           160     54     141.161 (138.605–145.234)    126.427 (126.182–136.801)   -14.734
+native boundary (520383, 47)    224     36     130.832 (129.566–134.429)    126.563 (123.879–134.198)    -4.269
+grant EMC-3 (93293, 7)          223     57     142.328 (122.610–143.509)    114.750 (112.279–125.533)   -27.578
+aggregate (sum of medians)      1852   347    1203.591                      1174.306                     -29.285
+
+Per-search median cost is 66–169 ms; the fan (160–224 traces) dominates and
+exact exits add the rest. Ordering deltas run in both directions
+(-27.578 to +12.353 ms) and the aggregate -29.285 ms (-2.4%) is host noise:
+the profile computation itself costs no measurable wall time at this scale,
+and ordering still saves no traces or exact exits. Future search changes
+must beat this baseline (control ~120 ms median per search) with traces and
+exact exits reported alongside, not inferred from wall time alone.
