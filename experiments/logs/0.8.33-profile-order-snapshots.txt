@@ -1,0 +1,28 @@
+scheduled ordinary exploration · purchased-network snapshot matrix
+Six seeds: 1, 2, 3, 9, 42, 93293. Each fresh world compares hard-level 32×5
+control with profile ordering, with ordering active at flight 3. Pads are bought
+through GravityGame.buildGear after funding exactly their purchase budget; the
+ledger is debited at native prices. The recharged case advances native career
+charging for 900 game seconds. This stages legal post-investment states; the
+funding grant and absence of intervening flights mean these are not campaign
+replays or income/arrival-charge snapshots from normal play.
+
+scenario                 traces   scored  exact exits  band totals (clear/captured/boundary/no-rail)
+early-two-rails           1126      444       629       0 / 12 / 0 / 78
+invested-five-rails       1173      449       636       0 / 25 / 5 / 60
+recharged-five-rails      1173      449       636       0 / 25 / 5 / 60
+all 18 control fixtures   3472     1342      1901       0 / 62 / 10 / 198
+
+Every paired fixture: full trace/scored/exact-exit counts, band mix, winner score,
+planet, angle/speed, feasibility and three refinement-score ranks matched.
+Thus ordering still yields no trace or exact-check reduction and no early-stop
+threshold is calibrated. All winners were feasible. Early networks had two
+newly purchased starter rails plus the free HQ (three owned rails total).
+Five-rail cases had five new rails plus HQ; two new rails were upgraded to
+EMC-2/BAT-2. Native 900-second charging filled those upgraded batteries to
+3.0 kWh in most cases while starter batteries remained at 1.5 kWh; seed 3
+retained 2.57 kWh on one upgrade and seed 93293 retained 2.93/2.70 kWh,
+exercising nonuniform charge.
+Timing varied by seed and is intentionally omitted as non-evidence.
+
+Run: node experiments/career_profile_order_snapshots.js

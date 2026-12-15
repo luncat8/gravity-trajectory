@@ -1,0 +1,32 @@
+scheduled ordinary exploration · normal-play campaign snapshots
+
+Four campaigns stopped after flight 3 (seeds 2, 9, 42, 93293); three stopped
+after flight 7 (seeds 2, 42, 93293). Each is run twice from a fresh saved-map
+world with the hard career bot, the normal career player loop, actual launches,
+flight integration, harvest/income, native purchases and pad charging. The
+profile-order switch stays off during the campaign history and is enabled only
+for the measured ordinary-exploration search. The script asserts the paired
+pre-search snapshots are identical, no contract is active, owned-pad purchases
+were paid through play, and every exact departure/winner/refinement result is
+unchanged by the ordering.
+
+stage              comparisons  traces  finite scores  exact exits  bands (clear/captured/boundary/no-rail)
+flight 3                 4         718       86             135       0 / 12 / 0 / 48
+flight 7                 3         527       36              65       0 / 11 / 0 / 34
+total                    7        1245      122             200       0 / 23 / 0 / 82
+
+All seven pairs matched trace, score and exact-exit counts; winner, feasibility,
+three hard-level refinement-score ranks and the full pre-search career snapshot
+also matched. Four of seven searches returned a feasible winner; the other
+three had no payable finite winner. No trace or exact-check reduction was found.
+All sampled owned rails were naturally purchased EMC-1s and profile bands were
+captured; clear/boundary claims were absent in these early-to-mid-game states.
+
+Natural snapshot range: purse 0.07–3.11 credits, 2–6 purchased rails, owned-pad
+charge 0.25–1.50 kWh, ship condition 0.51–1.00, and last-flight visit gain
+−0.61–3.44. Sampled ships had no cargo or fuel; these are ordinary exploration
+turns with no active contract, which is required for this selector to run.
+The campaign history uses the same controller for both arms and is not a
+complete playthrough or a cargo/prototype/late-career matrix. Timing is omitted.
+
+Run: node experiments/career_profile_order_playthroughs.js
