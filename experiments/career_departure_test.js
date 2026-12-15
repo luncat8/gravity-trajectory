@@ -235,6 +235,49 @@ assert.ok(afterBuild.ok && afterBuild.source === 'own' && !afterBuild.builds,
 	console.log('deep-origin offers in seeds 1-40:', deepSeen);
 }
 
+/* Exact cap keys must survive alternating values that collide in the old
+ * capU % 32 slot; otherwise every return to the first tier re-runs a probe fan. */
+{
+	const savedPredict = bot.exitProbe.predictFast;
+	const savedExitCaps = bot.careerExitCacheCap.slice();
+	const savedExitStamps = bot.careerExitCacheStamp.slice();
+	const savedExitSpeeds = bot.careerExitCacheSpeed.slice();
+	const savedReachCaps = bot.careerReachCacheCap.slice();
+	const savedReachStamps = bot.careerReachCacheStamp.slice();
+	const savedReachCounts = bot.careerReachCacheCount.slice();
+	let probes = 0;
+	bot.exitProbe.predictFast = function (planet) {
+		probes += 1;
+		this.predReason = GravitySim.END_IMPACT;
+		this.predBody = (planet + 1) % UNIVERSE;
+	};
+	bot.careerExitCacheCap.fill(-1);
+	bot.careerReachCacheCap.fill(-1);
+	const step = GravityGame.SPEED_STEPS;
+	const capA = 80 / step;
+	const capB = 112 / step;
+	assert.strictEqual(80 % 32, 112 % 32, 'the fixture caps collide in the legacy cache slot');
+	bot.careerExitSpeed(0, capA);
+	bot.careerExitSpeed(0, capB);
+	const exitProbes = probes;
+	bot.careerExitSpeed(0, capA);
+	assert.strictEqual(probes, exitProbes, 'alternating exit caps reuse each exact cache entry');
+	probes = 0;
+	bot.careerReachCacheCap.fill(-1);
+	bot.careerReach(0, capA);
+	bot.careerReach(0, capB);
+	const reachProbes = probes;
+	bot.careerReach(0, capA);
+	assert.strictEqual(probes, reachProbes, 'alternating reach caps reuse each exact cache entry');
+	bot.exitProbe.predictFast = savedPredict;
+	bot.careerExitCacheCap.set(savedExitCaps);
+	bot.careerExitCacheStamp.set(savedExitStamps);
+	bot.careerExitCacheSpeed.set(savedExitSpeeds);
+	bot.careerReachCacheCap.set(savedReachCaps);
+	bot.careerReachCacheStamp.set(savedReachStamps);
+	bot.careerReachCacheCount.set(savedReachCounts);
+}
+
 console.log('career departure calibration:', {
 	universe: UNIVERSE,
 	actors: 3,

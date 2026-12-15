@@ -252,7 +252,7 @@ function updateLiveHud() {
 	const plan = activeRoutePlan();
 	const guidedCareer = careerRule() && sim.predCount >= 2 &&
 		(aiming || armed || burnAiming || burnArmed || sim.status === STATUS_FLYING);
-	const economics = guidedCareer ? predictedCareerEconomics(sim) : null;
+	const economics = guidedCareer && !endlessMode ? predictedCareerEconomics(sim) : null;
 	if (careerRule()) refreshFuelHud();
 	aimGuidance = economics ? economics.state : 0;
 	if (aimEl) {

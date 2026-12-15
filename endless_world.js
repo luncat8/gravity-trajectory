@@ -240,18 +240,121 @@
 	const fieldRootCache = new Map();
 	const centroidCache = new Map();
 
+	const centroidBudgets = new Float64Array(ROOT_NODE_COUNT);
+	const centroidMasses = new Float64Array(ROOT_NODE_COUNT);
+	const centroidX = new Float64Array(ROOT_NODE_COUNT);
+	const centroidY = new Float64Array(ROOT_NODE_COUNT);
+	const splitScratch = new Float64Array(4);
+
+	function splitMassesFoldedInto(seed, foldX, foldY, level, x, y, total, count, out) {
+		const prefix = hashPrefix(seed, foldX, foldY, level, x, y, SALT_SPLIT);
+		let weightTotal = 0;
+		for (let i = 0; i < count; i++) {
+			const weight = 0.5 + unitFromPrefix(prefix, i);
+			out[i] = weight;
+			weightTotal += weight;
+		}
+		let assigned = 0;
+		for (let i = 0; i < count - 1; i++) {
+			out[i] = total * out[i] / weightTotal;
+			assigned += out[i];
+		}
+		out[count - 1] = total - assigned;
+		return out;
+	}
+
+	function buildRootCentroid(seed, rootX, rootY) {
+		const foldX = foldInteger(rootX);
+		const foldY = foldInteger(rootY);
+		centroidBudgets[0] = nominalRootMassFolded(seed, foldX, foldY);
+		for (let level = 0; level < MAX_LEVEL; level++) {
+			const width = 1 << level;
+			const childWidth = width << 1;
+			for (let y = 0; y < width; y++) {
+				for (let x = 0; x < width; x++) {
+					const parent = NODE_OFFSETS[level] + y * width + x;
+					const childMasses = splitMassesFoldedInto(seed, foldX, foldY, level,
+						x, y, centroidBudgets[parent], 4, splitScratch);
+					for (let i = 0; i < 4; i++) {
+						const childX = x * 2 + (i & 1);
+						const childY = y * 2 + (i >> 1);
+						centroidBudgets[NODE_OFFSETS[level + 1] + childY * childWidth + childX] = childMasses[i];
+					}
+				}
+			}
+		}
+		const leafOffset = NODE_OFFSETS[MAX_LEVEL];
+		for (let y = 0; y < CHUNKS_PER_ROOT; y++) {
+			for (let x = 0; x < CHUNKS_PER_ROOT; x++) {
+				const leaf = y * CHUNKS_PER_ROOT + x;
+				const nodeIndex = leafOffset + leaf;
+				const count = 1 + hashFolded(seed, foldX, foldY, MAX_LEVEL,
+					x, y, SALT_COUNT, 0) % 4;
+				const masses = splitMassesFoldedInto(seed, foldX, foldY, MAX_LEVEL,
+					x, y, centroidBudgets[nodeIndex], count, splitScratch);
+				const positionPrefix = hashPrefix(seed, foldX, foldY, MAX_LEVEL,
+					x, y, SALT_POSITION);
+				let mass = 0;
+				let momentX = 0;
+				let momentY = 0;
+				for (let i = 0; i < count; i++) {
+					const localX = CHUNK_SIZE * unitFromPrefix(positionPrefix, i * 2);
+					const localY = CHUNK_SIZE * unitFromPrefix(positionPrefix, i * 2 + 1);
+					const planetMass = masses[i];
+					mass += planetMass;
+					momentX += planetMass * (x * CHUNK_SIZE + localX);
+					momentY += planetMass * (y * CHUNK_SIZE + localY);
+				}
+				centroidMasses[nodeIndex] = mass;
+				centroidX[nodeIndex] = momentX / mass;
+				centroidY[nodeIndex] = momentY / mass;
+			}
+		}
+		for (let level = MAX_LEVEL - 1; level >= 0; level--) {
+			const width = 1 << level;
+			const childWidth = width << 1;
+			for (let y = 0; y < width; y++) {
+				for (let x = 0; x < width; x++) {
+					const parent = NODE_OFFSETS[level] + y * width + x;
+					let mass = 0;
+					let momentX = 0;
+					let momentY = 0;
+					for (let i = 0; i < 4; i++) {
+						const childX = x * 2 + (i & 1);
+						const childY = y * 2 + (i >> 1);
+						const child = NODE_OFFSETS[level + 1] + childY * childWidth + childX;
+						mass += centroidMasses[child];
+						momentX += centroidMasses[child] * centroidX[child];
+						momentY += centroidMasses[child] * centroidY[child];
+					}
+					centroidMasses[parent] = mass;
+					centroidX[parent] = momentX / mass;
+					centroidY[parent] = momentY / mass;
+				}
+			}
+		}
+		return { mass: centroidMasses[0], x: centroidX[0], y: centroidY[0] };
+	}
+
 	function rootCentroid(seed, x, y) {
 		const key = rootCacheKey(seed, x, y);
 		let point = centroidCache.get(key);
 		if (point) return point;
-		const data = fieldRoot(seed, x, y, false);
-		point = { mass: data.masses[0], x: data.centerX[0], y: data.centerY[0] };
+		const detailed = fieldRootCache.get(key);
+		if (detailed) {
+			fieldRootCache.delete(key);
+			fieldRootCache.set(key, detailed);
+			point = { mass: detailed.masses[0], x: detailed.centerX[0], y: detailed.centerY[0] };
+		} else {
+			if (EndlessWorld.__cacheStats) EndlessWorld.__cacheStats.centroidBuilds++;
+			point = buildRootCentroid(seed, x, y);
+		}
 		if (centroidCache.size >= CENTROID_CACHE_MAX) centroidCache.delete(centroidCache.keys().next().value);
 		centroidCache.set(key, point);
 		return point;
 	}
 
-	function fieldRoot(seed, rootX, rootY, cacheResult) {
+	function fieldRoot(seed, rootX, rootY) {
 		const key = rootCacheKey(seed, rootX, rootY);
 		let data = fieldRootCache.get(key);
 		if (data) {
@@ -259,10 +362,7 @@
 			fieldRootCache.set(key, data);
 			return data;
 		}
-		if (EndlessWorld.__cacheStats) {
-			if (cacheResult === false) EndlessWorld.__cacheStats.centroidBuilds++;
-			else EndlessWorld.__cacheStats.detailBuilds++;
-		}
+		if (EndlessWorld.__cacheStats) EndlessWorld.__cacheStats.detailBuilds++;
 		const foldX = foldInteger(rootX);
 		const foldY = foldInteger(rootY);
 		const budgets = new Float64Array(ROOT_NODE_COUNT);
@@ -346,12 +446,8 @@
 		}
 		data = { masses: masses, centerX: centerX, centerY: centerY,
 			planetCounts: planetCounts, planetMasses: planetMasses, planetXs: planetXs, planetYs: planetYs };
-		/* A far centroid needs no hierarchy on later queries; retaining it here
-		 * evicts nearby detailed roots before the next flight refresh. */
-		if (cacheResult !== false) {
-			if (fieldRootCache.size >= FIELD_ROOT_CACHE_MAX) fieldRootCache.delete(fieldRootCache.keys().next().value);
-			fieldRootCache.set(key, data);
-		}
+		if (fieldRootCache.size >= FIELD_ROOT_CACHE_MAX) fieldRootCache.delete(fieldRootCache.keys().next().value);
+		fieldRootCache.set(key, data);
 		return data;
 	}
 

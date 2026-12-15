@@ -243,6 +243,16 @@
 		return out;
 	};
 
+	function careerProbeCacheSlot(caps, stamps, base, preferred, capU, stamp) {
+		let reusable = -1;
+		for (let way = 0; way < CAREER_EXIT_CACHE_WAYS; way++) {
+			const slot = base + way;
+			if (caps[slot] === capU && stamps[slot] === stamp) return slot;
+			if (reusable < 0 && (caps[slot] < 0 || stamps[slot] !== stamp)) reusable = slot;
+		}
+		return reusable >= 0 ? reusable : preferred;
+	}
+
 	/* Sixteen bearings × two tiers (75 % of the cap, then the cap) keep one
 	 * cached exit check cheap; the game's opening probe mirrors this law. */
 	GravityBot.prototype.careerExitSpeed = function (planet, cap) {
@@ -253,7 +263,10 @@
 		if (capU > maxU) capU = maxU;
 		if (capU < minU) return 0;
 		const stamp = this.careerExitFieldStamp();
-		const slot = planet * CAREER_EXIT_CACHE_WAYS + capU % CAREER_EXIT_CACHE_WAYS;
+		const base = planet * CAREER_EXIT_CACHE_WAYS;
+		const preferred = base + capU % CAREER_EXIT_CACHE_WAYS;
+		const slot = careerProbeCacheSlot(this.careerExitCacheCap,
+			this.careerExitCacheStamp, base, preferred, capU, stamp);
 		if (this.careerExitCacheCap[slot] === capU &&
 			this.careerExitCacheStamp[slot] === stamp) return this.careerExitCacheSpeed[slot];
 
@@ -295,7 +308,10 @@
 		if (capU > maxU) capU = maxU;
 		if (capU < minU) return 0;
 		const stamp = this.careerExitFieldStamp();
-		const slot = planet * CAREER_EXIT_CACHE_WAYS + capU % CAREER_EXIT_CACHE_WAYS;
+		const base = planet * CAREER_EXIT_CACHE_WAYS;
+		const preferred = base + capU % CAREER_EXIT_CACHE_WAYS;
+		const slot = careerProbeCacheSlot(this.careerReachCacheCap,
+			this.careerReachCacheStamp, base, preferred, capU, stamp);
 		if (this.careerReachCacheCap[slot] === capU &&
 			this.careerReachCacheStamp[slot] === stamp) return this.careerReachCacheCount[slot];
 		const speed = capU / GravityGame.SPEED_STEPS;

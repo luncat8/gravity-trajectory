@@ -66,6 +66,28 @@ check(Number.isInteger(GravitySim.ENDLESS_SOURCE_BUDGET) &&
 	GravitySim.ENDLESS_SOURCE_BUDGET > 0,
 	'a positive source budget is published for live queries');
 
+EndlessWorld.clearRootCache();
+EndlessWorld.__cacheStats = { detailBuilds: 0, centroidBuilds: 0 };
+const farPoint = EndlessWorld.rootFieldBlended(seed, 300, 0, 0, 0, 8000, 8000,
+	0, 0, 0, {}, {});
+const farStats = { ...EndlessWorld.__cacheStats };
+const detailedPoint = EndlessWorld.rootFieldLevels(seed, 300, 0, 0, 0,
+	8000, 8000, {})[0];
+check(farStats.detailBuilds === 0 && farStats.centroidBuilds === 1 &&
+	farPoint.x === detailedPoint.x && farPoint.y === detailedPoint.y,
+	'a far level-zero source builds only its root centroid and matches the detailed hierarchy');
+EndlessWorld.clearRootCache();
+EndlessWorld.__cacheStats = { detailBuilds: 0, centroidBuilds: 0 };
+EndlessWorld.rootFieldBlended(seed, 301, 0, 0, 0, 8000, 8000,
+	1, 1, 0, {}, {});
+EndlessWorld.rootFieldBlended(seed, 301, 0, 0, 0, 8000, 8000,
+	0, 0, 0, {}, {});
+check(EndlessWorld.__cacheStats.detailBuilds === 1 &&
+	EndlessWorld.__cacheStats.centroidBuilds === 0,
+	'a cached detailed root supplies its centroid without duplicate generation');
+delete EndlessWorld.__cacheStats;
+EndlessWorld.clearRootCache();
+
 const sim = new GravitySim(1600, 1000);
 sim.setEndless(true, seed);
 const budgets = [1, 7, 256, 4096];

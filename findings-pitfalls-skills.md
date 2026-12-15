@@ -1398,3 +1398,12 @@ for arrivals, derive the stable-ID facts, then invalidate cached reports,
 traces and field geometry. For pathological chunk density, shrink the outer
 window ring deterministically before truncating; truncation can silently drop
 the pinned home even when the array cap itself is respected.
+
+## endless far-field hold span needs a full local-roster drift check
+
+Do not increase `ENDLESS_FAR_SPAN_TRACE` from a single centroid/field estimate. The
+archived 0.8.32 probe suggested 384 units, but the current held-correction fixture
+measured ~35 px/s² drift at 95% of that span, while its established 192-unit
+check stays under 2 px/s². Keep the smaller validated span unless the test uses
+the actual loaded roster, checks held-vs-exact field at the proposed boundary,
+and validates trace outcomes as well as raw force error.

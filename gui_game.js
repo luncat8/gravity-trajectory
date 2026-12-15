@@ -892,7 +892,7 @@ function playFairSearchAsIs() {
  * already planning is judged: a saved-map boot or a no-HQ start owns its
  * opening, so the roster is not the deciding factor. */
 function rosterFairnessReport() {
-	if (!careerRule() || careerPlanning || game.rule === RULE_CAREER_ADV ||
+	if (endlessMode || practiceRun() || !careerRule() || careerPlanning || game.rule === RULE_CAREER_ADV ||
 		game.explorerRoster || game.startMode !== GravityGame.START_PLANET ||
 		!tradeSim.world || !planetMask) {
 		return { ok: true, planets: planetCount, players: playerCountShown() };
@@ -1389,7 +1389,7 @@ function refreshPlanetUniverseUi() {
  * and mask; a saved-map boot (fixed seats) or a no-HQ start never highlights,
  * because the roster is not the thing that decides the opening. */
 function syncRosterFairness(shown) {
-	const unfair = careerRule() && !careerPlanning &&
+	const unfair = !endlessMode && !practiceRun() && careerRule() && !careerPlanning &&
 		game.startMode === GravityGame.START_PLANET &&
 		tradeSim.world && planetMask;
 	let ok = true;

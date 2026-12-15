@@ -176,6 +176,7 @@ function predictedCareerEconomics(sim) {
 
 function predProfitText(sim, economics) {
 	if (careerRule()) {
+		if (endlessMode) return signedMoney(predGain) + ' · endless practice';
 		const money = economics || predictedCareerEconomics(sim);
 		if (money.destEmpty) {
 			if (!playerCareer().ship.colonyKit) {
@@ -224,7 +225,7 @@ function refreshAimLabel() {
 		const deg = ((-burnAngle * 180 / Math.PI) % 360 + 360) % 360;
 		const ship = playerCareer().ship;
 		const usedKg = OrbitTech.impulseFuel(burnDv, ship.engine, ship.mass, ship.fuelKg);
-		const economics = sim.predCount >= 2 && careerRule()
+		const economics = sim.predCount >= 2 && careerRule() && !endlessMode
 			? predictedCareerEconomics(sim) : null;
 		if (economics) aimGuidance = economics.state;
 		const visitNote = sim.predCount >= 2
@@ -243,7 +244,7 @@ function refreshAimLabel() {
 	}
 	const deg = ((-aimAngle * 180 / Math.PI) % 360 + 360) % 360;
 	const ceiling = aimBody >= 0 ? speedCeiling(aimBody) : SPEED_MAX;
-	const economics = sim.predCount >= 2 && careerRule()
+	const economics = sim.predCount >= 2 && careerRule() && !endlessMode
 		? predictedCareerEconomics(sim) : null;
 	if (economics) aimGuidance = economics.state;
 	const visitNote = sim.predCount >= 2

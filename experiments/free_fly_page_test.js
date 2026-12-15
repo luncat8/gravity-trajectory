@@ -113,6 +113,24 @@ check('an ff=1 link boots the practice', () => {
 	assert.strictEqual(get(linked, 'document.getElementById("modeFreeFly").checked'), true);
 });
 
+check('endless practice skips roster fairness composition', () => {
+	const endless = loadPage({ search: '?mode=freefly&seed=193847&endless=1' });
+	endless.runFrames(2, 16);
+	get(endless, `globalThis.compositionCalls = 0;
+		GravityGame.startComposition = () => { compositionCalls++; return { ok: false }; };
+		globalThis.rosterReport = rosterFairnessReport(); syncRosterFairness(1);`);
+	assert.strictEqual(get(endless, 'compositionCalls'), 0);
+	assert.strictEqual(get(endless, 'rosterReport.ok'), true);
+	get(endless, `globalThis.departureForecastCalls = 0;
+		const savedDepartureForecast = bot.careerDeparture;
+		bot.careerDeparture = () => { departureForecastCalls++; throw new Error('synchronous exit forecast'); };
+		cargoSim.predCount = 2; cargoSim.predReason = END_IMPACT; cargoSim.predBody = 0;
+		cargoSim.status = STATUS_FLYING; updateLiveHud();
+		bot.careerDeparture = savedDepartureForecast;`);
+	assert.strictEqual(get(endless, 'departureForecastCalls'), 0,
+		'endless HUD updates do not synchronously run a career exit-probe fan');
+});
+
 /* --- 3b. the practice is the remembered mode ---------------------------- */
 
 /* the profile outlives the page: the radio writes `freefly` as the mode, so a
