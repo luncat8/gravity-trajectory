@@ -378,7 +378,19 @@
 			step: -1, tried: 0, impacts: 0, finite: 0, bounce: 0, exit: 0,
 			noImpact: 0, book: 0, busy: 0, burn: 0, rescue: 0
 		};
-		this.careerSearchStats = { candidates: 0, traces: 0, scored: 0, exactExit: 0, book: 0 };
+		this.careerSearchStats = { candidates: 0, traces: 0, scored: 0, exactExit: 0, book: 0, profileOrdered: 0 };
+		this.careerProfileOrdering = true;
+		this.careerAngleOrder = new Int32Array(64);
+		this.careerAngleRank = new Int16Array(64);
+		this.careerPlanetOrder = new Int32Array(PLANETS);
+		this.careerPlanetBand = new Uint8Array(PLANETS);
+		this.careerPlanetMargin = new Float64Array(PLANETS);
+		this.careerPlanetCost = new Float64Array(PLANETS);
+		this.careerSpeedOrder = new Int32Array(5);
+		this.careerSpeedValues = new Int32Array(5);
+		this.careerSpeedRank = new Float64Array(5);
+		this.careerSpeedBand = new Uint8Array(5);
+		this.careerSpeedCost = new Float64Array(5);
 		this.careerRaceSearchStats = { candidates: 0, traces: 0, qualified: 0, exactExit: 0 };
 		this.careerProfileEstimate = {
 			speedLimit: 0, energyKwh: 0, chargeMarginKwh: 0, launchable: false,

@@ -103,7 +103,7 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 | career opening and the seat search | `seat_search_test` (read-only reports, sliced determinism), `career_start_fairness` (independent exit-safe pay band), `career_start_seat_test`, `make_saved_maps.js --check` (stale records) |
 | route visit-log tracking | `route_log_test` (overlap, re-entry, masks, overflow, slice parity), `harvest_ticks_test` (economic parity) |
 | `gravity_bot.js`/`bot_*.js` planning/scoring | the part's row in the `AGENTS.md` pairing table, else `bribe_score_test`, `career_bench`, `career_bot_bench` |
-| resource-aware career search work profile (deterministic seed fixture; timing diagnostic only) and the analytical launch profile vs exact departure | `node experiments/career_search_profile.js`, `node experiments/career_launch_profile_test.js` |
+| resource-aware career search work profile (deterministic seed fixture; timing diagnostic only), staged exploration profile-order vs the 32×5 control, and analytical launch profile vs exact departure | `node experiments/career_search_profile.js`, `node experiments/career_launch_profile_test.js` |
 | a part boundary of `GravityGame`/`GravityBot`/`CommsCopy`: an import line, a publish list, `PARTS`, a new part | `parts_test` (each core's `PARTS` in `index.html` order, every import published earlier, every `inner.name` published, Node and page assembly give the same keys), then the area test |
 | `gravity_gui`/`gui_*.js` page state | the one page test for the area (`politics_gui_test`, `obs_fragile_gui_test`, `career_pause_test`, `profit_monotonic_test`, …); camera follow/zoom: `camera_view_test` |
 | saved maps: `saved_map.js`, `gui_maps.js`, the `?map=` boot, the map picker | `saved_map_test` |

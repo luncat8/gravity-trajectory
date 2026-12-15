@@ -15,10 +15,12 @@ function fixture() {
 	return { context, scene, bot: scene.bot, sim: scene.sim, career: scene.career };
 }
 
-function measure(label, mode, early) {
+function measure(label, mode, early, profileOrdering = true) {
 	const w = fixture();
 	const { context, bot, sim, career } = w;
 	bot.careerEarlySearch = early;
+	bot.careerProfileOrdering = profileOrdering;
+	if (mode === 'explore') career.flights = 3;
 	if (mode === 'contract') {
 		const task = career.tasks[0];
 		task.from = (career.at + 1) % context.GravityGame.PLANETS;
@@ -61,6 +63,21 @@ function measure(label, mode, early) {
 		traces++;
 		return predictFast.apply(this, args);
 	};
+	let firstExactBand = null;
+	const departure = bot.careerDeparture;
+	bot.careerDeparture = function (c, planet, cash, mass, source, ...rest) {
+		if (firstExactBand === null) {
+			const pad = c.pads[planet];
+			if (pad && pad.catapult && pad.battery) {
+				const cap = context.OrbitTech.speedLimit(pad.battery.capacity, mass,
+					pad.catapult, source.forceScale);
+				context.GravityBot.careerLaunchProfile(this.careerProfileEstimate, source, planet,
+					mass, pad.catapult, pad.battery.capacity, source.forceScale, cap);
+				firstExactBand = this.careerProfileEstimate.exitBand;
+			} else firstExactBand = 'boundary';
+		}
+		return departure.call(this, c, planet, cash, mass, source, ...rest);
+	};
 	const started = performance.now();
 	let plan;
 	if (mode === 'race') {
@@ -80,8 +97,9 @@ function measure(label, mode, early) {
 	const score = candidate ? plan.score : null;
 	return {
 		label, candidates: stats.candidates, traces, scored: stats.scored || stats.qualified || 0,
-		exactExit: stats.exactExit, book: stats.book || 0,
+		exactExit: stats.exactExit, book: stats.book || 0, profileOrdered: stats.profileOrdered || 0,
 		elapsedMs: Number(elapsedMs.toFixed(3)), score: Number.isFinite(score) ? Number(score.toFixed(6)) : null,
+		firstExactBand,
 		feasible
 	};
 }
@@ -93,7 +111,20 @@ const rows = [
 	measure('synthetic eligible/early', 'eligible', true),
 	measure('fallback/control', 'fallback', false),
 	measure('contract/control', 'contract', false),
-	measure('race/control', 'race', false)
+	measure('race/control', 'race', false),
+	measure('explore/32x5-control', 'explore', false, false),
+	measure('explore/profile-order', 'explore', false, true)
 ];
+const exploreControl = rows[7];
+const exploreProfile = rows[8];
+assert.strictEqual(exploreProfile.profileOrdered, 1, 'scheduled exploration must use profile ordering');
+assert.strictEqual(exploreProfile.traces, exploreControl.traces,
+	'profile ranking must preserve the full 32 × 5 trace budget before stop calibration');
+assert.strictEqual(exploreProfile.exactExit, exploreControl.exactExit,
+	'profile ranking must preserve exact departure checks on this fixture');
+assert.strictEqual(exploreProfile.firstExactBand, 'boundary',
+	'the first exact departure in the staged fixture must be boundary-classified');
+assert.strictEqual(exploreProfile.score, exploreControl.score,
+	'profile ranking changed the fully searched fixture score');
 console.log('resource-aware aim baseline · seed ' + SEED);
 for (const row of rows) console.log(JSON.stringify(row));

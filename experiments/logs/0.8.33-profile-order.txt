@@ -1,0 +1,22 @@
+0.8.33 staged exploration profile ordering
+
+fixture: seed 93293, ordinary search scheduled at flight 4, 13-planet map,
+normal 32-angle × 5-speed control; profile-order on/off use fresh identical
+career state, no launch-book entries. Exact departures counted separately from
+trajectory traces. Timings are one host run and diagnostic only.
+
+{"label":"explore/32x5-control","candidates":160,"traces":160,"scored":40,"exactExit":62,"profileOrdered":0,"elapsedMs":221.925,"score":3.943942,"firstExactBand":"boundary","feasible":true}
+{"label":"explore/profile-order","candidates":160,"traces":160,"scored":40,"exactExit":62,"profileOrdered":1,"elapsedMs":207.335,"score":3.943942,"firstExactBand":"boundary","feasible":true}
+
+The staged policy ranks destination bearings by advisory exit band (boundary
+first), exit margin, and estimated rail energy; then orders launch speed rungs
+by exit margin and rail cost. It still evaluates the complete fan, keeps all
+exact careerDeparture checks, and matches control traces, exact exits and score
+on this fixture. First scored departure was boundary-classified. No early-stop
+threshold was calibrated or enabled from this one fixture.
+
+Other diagnostic rows on the same seed: normal and early-enabled starting
+state both 160 traces / score 3.943942 / 62 exact exits (the gate did not
+apply); synthetic eligible control 160 traces versus early-stop 35 (both score
+100, fixture-only); fallback 360 traces; required-target control 160; race fan
+160 with one exact final exit check and no qualifying plan.

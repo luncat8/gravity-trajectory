@@ -193,6 +193,129 @@
 		return task && GravityGame.fragileBreaks(task, limit) ? GravityGame.FRAGILE_SPEED : limit;
 	}
 
+	function profileBandRank(band) {
+		return band === 'boundary' ? 0 : band === 'clear' ? 1 : 2;
+	}
+
+	/* Profile ordering only changes which complete fan candidates are visited
+	 * first. It never removes a candidate or weakens careerScoreFacts' exact
+	 * departure gate. Boundary destinations lead so the expensive decisive
+	 * proof is obtained early; then prefer exit margin and cheaper rail energy. */
+	function careerProfileOrder(bot, career, sim, angleCount, extra, targetAngle, speeds, speedCount) {
+		const planetOrder = bot.careerPlanetOrder;
+		const band = bot.careerPlanetBand;
+		const margin = bot.careerPlanetMargin;
+		const cost = bot.careerPlanetCost;
+		let planetCount = 0;
+		for (let p = 0; p < PLANETS; p++) {
+			if (!sim.planetActive(p) || p === career.at) continue;
+			const pad = career.pads[p];
+			const rail = pad && pad.catapult;
+			const battery = pad && pad.battery;
+			let b = 0;
+			let m = -Infinity;
+			let c = Infinity;
+			if (rail && battery) {
+				const mass = bot.careerArrivalMass(career, p);
+				const charge = battery.capacity;
+				const cap = OrbitTech.speedLimit(charge, mass, rail, sim.forceScale);
+				if (cap > 0) {
+					GravityBot.careerLaunchProfile(bot.careerProfileEstimate, sim, p, mass,
+						rail, charge, sim.forceScale, cap);
+					b = profileBandRank(bot.careerProfileEstimate.exitBand);
+					m = bot.careerProfileEstimate.exitMargin;
+					const need = Math.min(cap, Math.max(GravitySim.SPEED_MIN,
+						bot.careerProfileEstimate.exitNeedSpeed));
+					c = OrbitTech.launchEnergy(mass, rail, need);
+				}
+			}
+			band[p] = b;
+			margin[p] = m;
+			cost[p] = c;
+			let slot = planetCount;
+			while (slot > 0) {
+				const q = planetOrder[slot - 1];
+				const before = b < band[q] || (b === band[q] &&
+					(m > margin[q] + 1e-9 || (Math.abs(m - margin[q]) <= 1e-9 && c < cost[q])));
+				if (!before) break;
+				planetOrder[slot] = q;
+				slot--;
+			}
+			planetOrder[slot] = p;
+			planetCount++;
+		}
+
+		/* Assign each coarse bearing to its nearest in-play destination, then
+		 * sort the existing 32 bearings by that destination's advisory rank. */
+		const angleOrder = bot.careerAngleOrder;
+		const angleRank = bot.careerAngleRank;
+		const angleN = Math.min(angleCount + extra, angleOrder.length);
+		for (let a = 0; a < angleN; a++) {
+			const angle = a < angleCount ? (a + 0.5) / angleCount * TAU
+				: targetAngle + (a - angleCount - CAREER_TARGET_OFFSETS) * CAREER_TARGET_STEP;
+			const angleU = GravityGame.angleUnits(angle);
+			let nearestRank = planetCount;
+			let nearestDelta = Infinity;
+			for (let rank = 0; rank < planetCount; rank++) {
+				const p = planetOrder[rank];
+				let dx = sim.planetX[p] - sim.planetX[career.at];
+				let dy = sim.planetY[p] - sim.planetY[career.at];
+				if (sim.periodic) {
+					dx = GravitySim.minImage(dx, sim.worldW);
+					dy = GravitySim.minImage(dy, sim.worldH);
+				}
+				const delta = Math.abs(Math.atan2(Math.sin(angle - Math.atan2(dy, dx)),
+					Math.cos(angle - Math.atan2(dy, dx))));
+				if (delta < nearestDelta) {
+					nearestDelta = delta;
+					nearestRank = rank;
+				}
+			}
+			angleOrder[a] = angleU;
+			angleRank[a] = nearestRank;
+			let slot = a;
+			while (slot > 0 && (angleRank[slot] < angleRank[slot - 1] ||
+				(angleRank[slot] === angleRank[slot - 1] && angleOrder[slot] < angleOrder[slot - 1]))) {
+				const oldAngle = angleOrder[slot - 1];
+				const oldRank = angleRank[slot - 1];
+				angleOrder[slot - 1] = angleOrder[slot];
+				angleRank[slot - 1] = angleRank[slot];
+				angleOrder[slot] = oldAngle;
+				angleRank[slot] = oldRank;
+				slot--;
+			}
+		}
+
+		/* Order speed rungs by the origin's own exit margin, then rail cost.
+		 * This is an effort heuristic; every rung remains in the fan. */
+		const speedOrder = bot.careerSpeedOrder;
+		const speedRank = bot.careerSpeedRank;
+		const speedBand = bot.careerSpeedBand;
+		const speedCost = bot.careerSpeedCost;
+		const originPad = career.pads[career.at];
+		for (let i = 0; i < speedCount; i++) {
+			const speed = speeds[i] / GravityGame.SPEED_STEPS;
+			GravityBot.careerLaunchProfile(bot.careerProfileEstimate, sim, career.at,
+				career.ship.mass, originPad.catapult, originPad.chargeKwh, sim.forceScale, speed);
+			speedOrder[i] = i;
+			speedRank[i] = bot.careerProfileEstimate.exitMargin;
+			speedBand[i] = profileBandRank(bot.careerProfileEstimate.exitBand);
+			speedCost[i] = bot.careerProfileEstimate.energyKwh;
+			let slot = i;
+			while (slot > 0) {
+				const prev = speedOrder[slot - 1];
+				const before = speedBand[i] < speedBand[prev] || (speedBand[i] === speedBand[prev] &&
+					(speedRank[i] > speedRank[prev] + 1e-9 ||
+					(Math.abs(speedRank[i] - speedRank[prev]) <= 1e-9 && speedCost[i] < speedCost[prev])));
+				if (!before) break;
+				speedOrder[slot] = prev;
+				slot--;
+			}
+			speedOrder[slot] = i;
+		}
+		return angleN === angleCount + extra;
+	}
+
 	GravityBot.prototype.careerFanShot = function (career, sim, market, runStep, angleU, speedU, horizon, requiredBody) {
 		const origin = career.at;
 		const scan = this.careerScan;
@@ -264,6 +387,7 @@
 		stats.scored = 0;
 		stats.exactExit = 0;
 		stats.book = 0;
+		stats.profileOrdered = 0;
 		this.careerScanReset(runStep);
 		best.origin = -1;
 		best.score = -Infinity;
@@ -351,17 +475,29 @@
 		const angleCount = fallback ? Math.round(fan * CAREER_FALLBACK_SCALE) : fan;
 		/* every rung, the top of the rail included: a cap only reachable through
 		 * the fallback fan or the book was never planned for */
-		const speedCount = CAREER_SPEED_FRACTIONS.length;
-		for (let s = 0; s < speedCount; s++) {
+		const speedValues = this.careerSpeedValues;
+		let speedCount = 0;
+		for (let s = 0; s < CAREER_SPEED_FRACTIONS.length; s++) {
 			let speedU = Math.round(limit * CAREER_SPEED_FRACTIONS[s] * GravityGame.SPEED_STEPS);
 			if (speedU > capU) speedU = capU;
 			if (speedU < minU) speedU = minU;
 			if (speedU > capU || speedU === previousSpeedU) continue;
 			previousSpeedU = speedU;
+			speedValues[speedCount++] = speedU;
+		}
+		const profileOrdered = this.careerProfileOrdering && explore && !fallback && !relaxed &&
+			career.contract < 0 && !career.ship.colonyKit &&
+			careerProfileOrder(this, career, sim, angleCount, extra, targetAngle, speedValues, speedCount);
+		if (profileOrdered) stats.profileOrdered = 1;
+		const speedOrder = this.careerSpeedOrder;
+		const angleOrder = this.careerAngleOrder;
+		for (let s = 0; s < speedCount; s++) {
+			const speedIndex = profileOrdered ? speedOrder[s] : s;
+			const speedU = speedValues[speedIndex];
 			for (let a = 0; a < angleCount + extra; a++) {
-				const angle = a < angleCount ? (a + 0.5) / angleCount * TAU
-					: targetAngle + (a - angleCount - CAREER_TARGET_OFFSETS) * CAREER_TARGET_STEP;
-				const angleU = GravityGame.angleUnits(angle);
+				const angleU = profileOrdered ? angleOrder[a] : GravityGame.angleUnits(
+					a < angleCount ? (a + 0.5) / angleCount * TAU
+						: targetAngle + (a - angleCount - CAREER_TARGET_OFFSETS) * CAREER_TARGET_STEP);
 				const score = this.careerFanShot(career, sim, market, runStep, angleU, speedU, horizon, requiredBody);
 				if (this.careerEarlySearch && Number.isFinite(score) &&
 					careerEarlyEnough(career, best, fallback, relaxed, explore)) {
