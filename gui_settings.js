@@ -89,6 +89,7 @@ const SETTINGS_DEFS = {
 	mode: enumField('gravity.lastMode', PLAY_LAB, [PLAY_LAB, MODE_FREEFLY, RULE_CAREER, RULE_CAREER_ADV, RULE_TOUR, RULE_ROUTE, RULE_MONEY, RULE_MAXDIST_EMC, RULE_MAXDIST_IMP]),
 	periodic: boolField('gravity.periodic', false),
 	endless: boolField('gravity.endless', false),
+	precalc: boolField('gravity.precalc', false),
 	source: {
 		storageKey: 'gravity.source',
 		def: MODE_PLANETS,
@@ -183,7 +184,7 @@ const SETTINGS_DEFS = {
 };
 
 const GAMEPLAY_KEYS = [
-	'mode', 'periodic', 'endless', 'source', 'universe', 'players', 'startMode',
+	'mode', 'periodic', 'endless', 'precalc', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
@@ -342,7 +343,8 @@ function presetMatchesLive(preset) {
 	if (activeFieldMapName()) return false;
 	const currentMode = game.on ? game.rule : PLAY_LAB;
 	const want = Object.assign(gameplayDefaultsObj(), preset.values);
-	if (currentMode !== want.mode || periodicMode !== want.periodic || endlessMode !== want.endless || mode !== want.source) return false;
+	if (currentMode !== want.mode || periodicMode !== want.periodic || endlessMode !== want.endless ||
+		Boolean(precalcMode) !== Boolean(want.precalc) || mode !== want.source) return false;
 	const rawUniverse = game.on
 		? planetCount
 		: (game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(PLAY_LAB));
@@ -504,6 +506,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('fft');
 	if (endlessMode) params.set('endless', '1');
 	else params.delete('endless');
+	if (precalcMode && !periodicMode && !endlessMode && !maxDistMode) params.set('pg', '1');
+	else params.delete('pg');
 	params.delete('bt');
 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
 	else params.delete('ws');
@@ -665,6 +669,9 @@ function applyGameplaySettings(values, options = {}) {
 		const wantTopology = target.endless ? 'endless'
 			: ((target.periodic || target.mode === RULE_CAREER_ADV) ? 'fft' : 'normal');
 		setTopologyMode(wantTopology, false);
+		const wantPrecalc = Boolean(target.precalc) && wantTopology === 'normal' &&
+			!(RULES[target.mode] && RULES[target.mode].maxDist);
+		setPrecalcMode(wantPrecalc, false);
 		setExperimentScales(
 			target.gravityScale, target.forceScale,
 			GravityGame.ruleIsCareer(target.mode) && Boolean(target.harvestTick),
@@ -795,12 +802,17 @@ function primeStoredGameplay() {
 		stored.periodic = false;
 		stored.endless = false;
 	}
+	if (stored.periodic || stored.endless || (RULES[stored.mode] && RULES[stored.mode].maxDist)) {
+		stored.precalc = false;
+	}
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
 	try {
-		if (stored.periodic !== periodicMode || stored.endless !== endlessMode) {
+		if (stored.periodic !== periodicMode || stored.endless !== endlessMode ||
+			Boolean(stored.precalc) !== precalcMode) {
 			periodicMode = Boolean(stored.periodic);
 			endlessMode = Boolean(stored.endless);
+			precalcMode = Boolean(stored.precalc);
 			syncPeriodicSims();
 		}
 		gravityScale = stored.gravityScale;

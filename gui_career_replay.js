@@ -414,11 +414,13 @@ function validCareerActions(data) {
 }
 
 function startCareerActionsReplay(data) {
-	if (!validCareerActions(data) || data.pg) return false;
+	if (!validCareerActions(data) || (data.endless && data.pg)) return false;
 	const universe = data.mask.split('1').length - 1;
 	const replayPeriodic = data.fft === true;
+	const replayPrecalc = data.pg === true && !replayPeriodic;
 	careerActionReplayReset();
 	setPeriodicMode(replayPeriodic, false);
+	setPrecalcMode(replayPrecalc, false);
 	GravityMaps.applyField(data);
 	activeFieldMap = fieldParamKey(data);
 	const pScale = data.p === undefined ? 1 : data.p;
@@ -426,6 +428,7 @@ function startCareerActionsReplay(data) {
 	const yScale = data.y === undefined ? 1 : data.y;
 	GravityMaps.arm({ seed: data.seed, seats: data.seats, universe: universe,
 		...(replayPeriodic ? { fft: true } : {}),
+		...(replayPrecalc ? { pg: true } : {}),
 		gs: data.g, fs: data.f, ps: pScale, ys: yScale, targetPay: data.targetPay,
 		...(Array.isArray(data.gravity) ? { gravity: data.gravity } : {}),
 		state: { mask: data.mask } });

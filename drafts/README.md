@@ -146,7 +146,7 @@ they were first drafted on.
 | `../archive/0.7.3-plan-hull-strength.md` (done) | `0.7` | `wear-ship-maintenance-cost.md` §hull strength, `observation-device-OBS-1.md` (fragile OBS) |
 | `../archive/0.8.12-plan-settings-presets.md` (done) | `0.8` | `settings-storage-url.md`, `GUI.md` (settings presets, storage vs URL) |
 | `../0.8.9-plan-trade-trajectories.md` | `0.8` FFT+ | `gravity-precalculate-trade-trajectories.md` §trade trajectories (off/port–port line; planned visual-only port–planet~planet–port bent-line and flock modes) |
-| `../0.8.10-plan-precalculated-field.md` | `0.8` FFT+ | `gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, measure-first default) |
+| `../archive/0.8.10-plan-precalculated-field.md` (done) | `0.8` FFT+ | `gravity-precalculate-trade-trajectories.md` §precalculate gravity (classic direct-sum force grid, bilinear sampling, default off) |
 | `../0.8.11-plan-gpu-engine.md` | `0.8` engine | `gravity-precalculate-trade-trajectories.md` §GPU engine (WebGL snapshot build + FFT, field/potential/weather rasters, CPU-only physics tests) |
 | `../0.8.34-plan-magnitude-view-and-far-border.md` | `0.8` engine/UX | `GUI.md` §canvas gravity view modes & §far out of map bodies, `hud-input-and-help.md` §6.6, `gravity-precalculate-trade-trajectories.md` (new `magnitude` backdrop from true `|a|` on a coarse cell grid, view popover, far-gravity border; φ deferred) |
 | `../0.8.19-plan-start-splash.md` | `0.8` after 0.8.10 browser stage | `start-splash.md` (responsive start: storyline splash over the live page while seats and precalc grids prepare in budgeted slices; story text slots empty until written) |

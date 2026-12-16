@@ -1,5 +1,5 @@
-/* Grid-law data contracts; the browser intentionally refuses pg until its
- * budgeted readiness flow is integrated. Run: node experiments/precalc_persistence_test.js */
+/* Grid-law data contracts and browser import integration (0.8.10).
+ * Run: node experiments/precalc_persistence_test.js */
 'use strict';
 
 const assert = require('assert');
@@ -152,28 +152,49 @@ check('recording codec preserves pg and refuses changes of law between frames', 
 	assert(Replay.valid(unchanged), 'ordinary same-law state deltas remain valid');
 });
 
-check('compact opening data carries pg; unsupported browser imports leave the run untouched', () => {
+check('compact opening data carries pg; browser imports adopt pg and isolate laws', () => {
 	const opening = page.context.careerOpening({ ...snapshot, pg: true });
 	assert.strictEqual(opening.pg, true);
 	const actions = { v: page.context.CareerActions.FORMAT, ...opening,
 		steps: 0, watch: 0, actions: [], events: [] };
 	assert(page.context.validCareerActions(actions));
-	const before = JSON.stringify(page.context.careerRecordingSnapshot());
-	assert.strictEqual(page.context.startCareerActionsReplay(actions), false);
-	assert.strictEqual(page.context.startCareerReplay(Replay.create({ ...snapshot, pg: true })), false);
-	assert.strictEqual(page.context.startMapRecord(gridStart), false);
-	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=1'), false);
-	const directMovie = Replay.encode(Replay.create(snapshot));
-	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=1&replay=' + directMovie), false,
-		'a recording payload cannot bypass an unsupported URL law');
-	page.context.location.search = '?rule=career&seed=7&pg=1';
-	assert.strictEqual(page.context.loadSearchParams(), false);
-	assert.strictEqual(JSON.stringify(page.context.careerRecordingSnapshot()), before);
+	/* direct page isolates saved maps and lite openings from grid records */
 	assert.strictEqual(page.context.mapSameStart(directStart, gridStart), false);
 	assert.strictEqual(page.context.recordMatchesTopology(gridStart), false);
 	page.context.SAVED_MAPS.push(gridStart);
 	assert(!page.context.liteRecords(gridStart.universe, gridStart.seats.length)
 		.some(record => record.pg));
+	/* malformed or conflicting law combinations are refused without mutation */
+	const before = JSON.stringify(page.context.careerRecordingSnapshot());
+	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=2'), false);
+	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&fft=1&pg=1'), false);
+	const directMovie = Replay.encode(Replay.create(snapshot));
+	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=1&replay=' + directMovie), false,
+		'a recording payload cannot disagree with an explicit URL law');
+	page.context.location.search = '?rule=career&seed=7&fft=1&pg=1';
+	assert.strictEqual(page.context.loadSearchParams(), false);
+	page.context.location.search = '?rule=careerAdv&seed=7&pg=1';
+	assert.strictEqual(page.context.loadSearchParams(), false, 'careerAdv defaults to periodic FFT');
+	assert.strictEqual(JSON.stringify(page.context.careerRecordingSnapshot()), before);
+	/* valid grid-law imports succeed and restore precalcMode + live grid sims */
+	const fresh = loadPage({ search: '?rule=career&seed=7&pg=1' });
+	fresh.runFrames(2, 16);
+	assert.strictEqual(vm.runInContext('precalcMode', fresh.context), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalc', fresh.context), true);
+	assert.strictEqual(fresh.context.recordMatchesTopology(gridStart), true);
+	assert.strictEqual(fresh.context.recordMatchesTopology(directStart), false);
+	const actionsPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(actionsPage.context.startCareerActionsReplay(actions), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalc', actionsPage.context), true);
+	const moviePage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(moviePage.context.startCareerReplay(Replay.create({ ...snapshot, pg: true })), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalc', moviePage.context), true);
+	const mapPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(mapPage.context.startMapRecord(gridStart), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalc', mapPage.context), true);
+	const linkPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(linkPage.context.loadLink('game=1&seed=7&rate=1&pg=1'), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalc', linkPage.context), true);
 });
 
 console.log('PRECALC PERSISTENCE OK (' + checks + ' checks)');

@@ -191,6 +191,9 @@ const topologyFftLabelEl = $('topologyFftLabel');
 const topologyEndlessLabelEl = $('topologyEndlessLabel');
 const expTopologyEl = $('expTopology');
 const expTopologyDefaultTitle = expTopologyEl ? expTopologyEl.title : '';
+const expPrecalcEl = $('expPrecalc');
+const expPrecalcLabelEl = $('expPrecalcLabel');
+const expPrecalcDefaultTitle = expPrecalcLabelEl ? expPrecalcLabelEl.title : '';
 const expTagEl = $('expTag');
 const giftBlockEl = $('giftBlock');
 const giftAllEl = $('giftAll');
@@ -862,6 +865,7 @@ if (expObsDtEl) expObsDtEl.addEventListener('change', onObsDtToggleChange);
 for (const el of [topologyNormalEl, topologyFftEl, topologyEndlessEl]) {
 	if (el) el.addEventListener('change', onTopologyChange);
 }
+if (expPrecalcEl) expPrecalcEl.addEventListener('change', onPrecalcToggleChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {
 	giftPeekEl.addEventListener('change', () => {
@@ -1334,6 +1338,7 @@ window.addEventListener('keyup', event => {
 	setStartMode,
 	careerPlanning: () => careerPlanning,
 	drainCareerPlanning,
+	precalcGrid: () => cargoSim.precalcGrid(),
 	precalcReady: () => precalcFieldReady,
 	precalcProgress: () => precalcFieldProgress,
 	pumpPrecalc: budgetMs => pumpPrecalc(budgetMs),

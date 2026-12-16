@@ -175,6 +175,10 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 		endlessMode = false;
 		saveSetting('endless', false);
 	}
+	if (precalcMode && (periodicMode || endlessMode || GravityGame.ruleIsMaxDist(game.rule))) {
+		precalcMode = false;
+		saveSetting('precalc', false);
+	}
 	GravityGame.setFreeFly(practice);
 	/* the profile's two economy settings (0.8.22 §2) ride the profile, whichever
 	 * door opened it — the radio, a preset or a link. A plain career keeps the
@@ -588,6 +592,7 @@ function syncFogViewSim() {
 	const cap = tradeSim.planetCount || PLANETS;
 	fogViewSim.setWorldSize(tradeSim.worldW, tradeSim.worldH);
 	fogViewSim.setPeriodic(periodicMode, null);
+	fogViewSim.setPrecalc(cargoSim.precalc, null);
 	fogViewSim.setPlanets(cap, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
 		tradeSim.reportScale2);

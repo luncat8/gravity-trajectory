@@ -223,12 +223,16 @@
 		this.probe.fieldRate = sim.fieldRate;
 		this.probe.setScales(sim.gravityScale, sim.forceScale);
 		this.probe.setPeriodic(sim.periodic, sim);
+		this.probe.setPrecalc(sim.precalc, sim);
 		/* the flying ship's areas: its OBS reach (synced by its own steps) */
 		this.probe.setObsReach(sim.obsReach || 1);
 		if (this.probe.bodyCount !== sim.bodyCount || this.probe.fillField !== sim.fillField ||
 			this.probe.fieldStatic !== sim.fieldStatic || this.probe.strength !== sim.strength) {
 			this.probe.setField(sim.bodyCount, sim.bodyR, sim.strength,
 				sim.fillField, sim.fieldStatic);
+		}
+		if (this.probe.precalc && !this.probe.periodic && !this.probe.endless && this.probe.fieldStatic) {
+			GravitySim.readyPrecalc(this.probe);
 		}
 		this.prepareCareerExitProbe(sim);
 
@@ -366,11 +370,15 @@
 		src.fieldRate = live.fieldRate;
 		src.setScales(live.gravityScale, live.forceScale);
 		src.setPeriodic(live.periodic, live);
+		src.setPrecalc(live.precalc, live);
 		if (src.bodyCount !== live.bodyCount || src.bodyR !== live.bodyR ||
 			src.strength !== live.strength || src.fillField !== live.fillField ||
 			src.fieldStatic !== live.fieldStatic) {
 			src.setField(live.bodyCount, live.bodyR, live.strength,
 				live.fillField, live.fieldStatic);
+		}
+		if (src.precalc && !src.periodic && !src.endless && src.fieldStatic) {
+			GravitySim.readyPrecalc(src);
 		}
 		src.setPlanetMask(live.planetMask);
 		src.setLaunchNetwork(null, r.career.ship);

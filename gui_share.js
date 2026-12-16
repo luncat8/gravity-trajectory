@@ -107,7 +107,7 @@ function botLogHeader(actors) {
 			' · pads ×' + padScale.toFixed(2) + ' · rot ×' + rotScale.toFixed(2) +
 			' · pay ×' + payScale.toFixed(2) : '') +
 		' · ' + (cargoSim.fieldStatic ? 'planets · static · lists on' : 'ports · moving · lists off') +
-		(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : '')) +
+		(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : (cargoSim.precalc ? ' · pg' : ''))) +
 		(careerRule() && careerPaused ? ' · world clock paused' : '') +
 		' · checked bots: ' + (names.length ? names.join(', ') : 'none');
 }
@@ -151,6 +151,7 @@ function careerLogText(actors) {
 			(start.ps ?? 1) + '/' + (start.rs ?? 1) + '/' + (start.ys ?? 1) +
 		(start.ht ? ' · stay-pay' : '') +
 		(start.fft ? ' · fft' : '') +
+		(start.pg ? ' · pg' : '') +
 		(start.state.market.permanentCorruption ? ' · entrenched corruption' : '') +
 		(start.cheat ? ' · ' + start.cheat : ''));
 	for (const slot of slots) {
@@ -181,16 +182,19 @@ function copyBotLog() {
 function loadLink(hash = location.hash) {
 	if (!GravityGame.isGameLink(hash)) return false;
 	const params = new URLSearchParams(String(hash).replace(/^#/, ''));
-	if (params.has('pg') && params.get('pg') !== '0') {
-		linkNote = 'precalc field is not available in the browser yet';
+	const pgParam = params.has('pg') ? params.get('pg') : null;
+	if (pgParam !== null && pgParam !== '0' && pgParam !== '1') {
+		linkNote = 'invalid precalc field flag';
 		refreshGameUi();
 		return false;
 	}
+	const wantPg = pgParam === '1';
 	const movieText = params.get('replay');
 	if (movieText !== null) {
 		const movie = CareerReplay.decode(movieText);
 		loadingUrl = true;
-		const ok = Boolean(movie && startCareerReplay(movie, true));
+		const ok = Boolean(movie && (pgParam === null || Boolean(movie.start.pg) === wantPg) &&
+			startCareerReplay(movie, true));
 		loadingUrl = false;
 		if (!ok) {
 			linkNote = 'invalid career replay';
@@ -203,6 +207,11 @@ function loadLink(hash = location.hash) {
 	}
 	const endlessText = params.get('esave');
 	if (endlessText !== null) {
+		if (wantPg) {
+			linkNote = 'precalc field unavailable with endless map';
+			refreshGameUi();
+			return false;
+		}
 		const record = EndlessSave.decode(endlessText);
 		loadingUrl = true;
 		const ok = Boolean(record && startEndlessRunRecord(record));
@@ -217,7 +226,7 @@ function loadLink(hash = location.hash) {
 		return true;
 	}
 	const link = GravityGame.decodeLink(hash);
-		if (!link) {
+		if (!link || (link.endless && link.precalc)) {
 			linkNote = game.on ? 'invalid game link' : 'invalid link · back to lab';
 			refreshGameUi();
 			refreshPresetUi();
@@ -226,6 +235,7 @@ function loadLink(hash = location.hash) {
 	loadingUrl = true;
 	clearMapField();
 	setTopologyMode(link.endless ? 'endless' : (link.periodic ? 'fft' : 'normal'), false);
+	setPrecalcMode(Boolean(link.precalc), false);
 	game.planetUniverse = 0;
 	game.playerCount = 0;
 	game.startMode = GravityGame.START_PLANET;
@@ -386,9 +396,9 @@ function loadSearchParams() {
 		setViewMode(viewParam);
 		loadingUrl = false;
 	}
-	/* Grid-law imports wait for budgeted browser readiness integration. */
-	if (params.has('pg') && readUrlBool(params, 'pg', false) !== false) {
-		linkNote = 'precalc field is not available in the browser yet';
+	const pgFlag = readUrlBool(params, 'pg', false);
+	if (pgFlag === null) {
+		linkNote = 'invalid precalc field flag';
 		refreshGameUi();
 		return false;
 	}
@@ -569,18 +579,29 @@ function loadSearchParams() {
 	game.chars = charsStr;
 	const prevPeriodic = periodicMode;
 	const prevEndless = endlessMode;
-	loadingUrl = true;
+	const prevPrecalc = precalcMode;
 	const wantPeriodic = !effectiveEndless && (((RULES[ruleStr] && RULES[ruleStr].maxDist) || ruleStr === RULE_CAREER_ADV) &&
 		!params.has('fft') && !params.has('endless') ? true : topoFft);
 	const wantEndless = effectiveEndless;
+	if (pgFlag && (wantPeriodic || wantEndless || (RULES[ruleStr] && RULES[ruleStr].maxDist))) {
+		linkNote = wantEndless ? 'precalc field unavailable with endless map'
+			: (RULES[ruleStr] && RULES[ruleStr].maxDist)
+				? 'precalc field unavailable in max-distance trials'
+				: 'precalc field unavailable with periodic FFT';
+		refreshGameUi();
+		return false;
+	}
+	loadingUrl = true;
 	const isCareerUrl = GravityGame.ruleIsCareer(ruleStr);
 	game.freeFly = isCareerUrl && (ffFlag || freeFlyParam);
 	GravityGame.setFreeFly(game.freeFly);
 	setTopologyMode(wantEndless ? 'endless' : (wantPeriodic ? 'fft' : 'normal'), false);
+	setPrecalcMode(pgFlag, false);
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
 	} else if (!readUniverseParam(params)) {
 		setTopologyMode(prevEndless ? 'endless' : (prevPeriodic ? 'fft' : 'normal'), false);
+		setPrecalcMode(prevPrecalc, false);
 		loadingUrl = false;
 		return false;
 	}
@@ -588,6 +609,7 @@ function loadSearchParams() {
 	game.playerCount = 0;
 	if (!readPlayersParam(params, ruleStr) || !readStartParam(params, ruleStr)) {
 		setTopologyMode(prevEndless ? 'endless' : (prevPeriodic ? 'fft' : 'normal'), false);
+		setPrecalcMode(prevPrecalc, false);
 		loadingUrl = false;
 		return false;
 	}
@@ -660,7 +682,7 @@ function loadSearchParams() {
 	if (shotsParam) {
 		const fakeHash = '#game=1&seed=' + seedNum + '&rate=' + rateNum +
 			'&rule=' + ruleStr + (botStr ? '&bot=' + botStr : '') +
-			(fftFlag ? '&fft=1' : '') +
+			(fftFlag ? '&fft=1' : '') + (pgFlag ? '&pg=1' : '') +
 			'&shots=' + shotsParam + (endParam ? '&end=' + endParam : '') + (lenParam ? '&len=' + lenParam : '');
 		const link = GravityGame.decodeLink(fakeHash);
 		if (link && link.shots.length > 0) startReplay(link.shots, link.end, link.length);

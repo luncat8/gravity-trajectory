@@ -23,7 +23,7 @@ let liteMode = liteParam === null ? readSetting('lite') : liteParam === '1';
 /* saved openings a career on this roster and these scales can be seated from */
 function liteRecords(universe, seats) {
 	return savedMapList().filter(record => record.kind === 'start' &&
-		Boolean(record.fft) === periodicMode && !record.pg &&
+		Boolean(record.fft) === periodicMode && Boolean(record.pg) === effectivePrecalc() &&
 		record.universe === universe && record.seats.length === seats &&
 		!Array.isArray(record.gravity) &&
 		(record.gs ?? 1) === gravityScale && (record.fs ?? 1) === forceScale &&
@@ -47,7 +47,12 @@ function liteBootSeed(params) {
 	const fftParam = params.get('fft');
 	const wantPeriodic = fftParam === null
 		? periodicMode : (fftParam === '1' || fftParam === 'true');
-	if (wantPeriodic !== periodicMode && wantPeriodic) return randomSeed();
+	const pgParam = params.get('pg');
+	const wantPrecalc = pgParam === null
+		? effectivePrecalc() : (pgParam === '1' || pgParam === 'true');
+	if ((wantPeriodic !== periodicMode && wantPeriodic) || wantPrecalc !== effectivePrecalc()) {
+		return randomSeed();
+	}
 	const defaultUniverse = wantPeriodic ? OrbitWorld.PERIODIC_CAREER_PLANETS : PLANET_CAREER_DEFAULT;
 	const universe = Number(params.get('universe')) || defaultUniverse;
 	const players = Number(params.get('players'));

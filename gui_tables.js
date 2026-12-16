@@ -29,6 +29,14 @@ let periodicMode = false;
 /* endless chunked map (0.8.25): unbounded topology, mutually exclusive with
  * periodic FFT and with precalculated gravity fields */
 let endlessMode = false;
+/* classic precalculated force grid (0.8.10): mutually exclusive with periodic
+ * FFT, endless maps and max-distance trials */
+let precalcMode = false;
+function effectivePrecalc() {
+	return !periodicMode && !endlessMode && !maxDistMode &&
+		(typeof maxDistRule !== 'function' || !maxDistRule()) &&
+		(precalcMode || (typeof practiceRun === 'function' && practiceRun() && practicePrecalc));
+}
 /* true while a max-distance time trial is running: the world is the long strip
  * (or torus) and the planet universe is the 78-body roster (0.8.1) */
 let maxDistMode = false;

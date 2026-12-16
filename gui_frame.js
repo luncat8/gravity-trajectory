@@ -74,6 +74,10 @@ function collectPrecalcSims(out) {
 	for (let i = 0; fleet && i < fleet.length; i++) {
 		if (fleet[i] && fleet[i].sim) out.push(fleet[i].sim);
 	}
+	if (typeof fogViewSim !== 'undefined' && fogViewSim && fogViewSim.precalc &&
+		fogViewSim.strength && fogViewCareer()) {
+		out.push(fogViewSim);
+	}
 	return out;
 }
 

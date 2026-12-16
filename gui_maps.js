@@ -98,10 +98,11 @@ function recordByOptionKey(value) {
 }
 
 function recordMatchesTopology(record) {
-	if (!record || record.pg) return false;
+	if (!record) return false;
 	const recEndless = Boolean(record.endless);
 	const recFft = Boolean(record.fft);
-	return recEndless === endlessMode && recFft === periodicMode;
+	const recPg = Boolean(record.pg);
+	return recEndless === endlessMode && recFft === periodicMode && recPg === effectivePrecalc();
 }
 
 function endlessRunRecord(record) {
@@ -151,10 +152,10 @@ function refreshMapPick() {
 	const keep = mapPickEl.value;
 	/* every notice refreshes this panel: rebuild the list only when the registry
 	 * or topology changed, so an open dropdown is not closed under the pointer */
-	const signature = (endlessMode ? 'endless|' : (periodicMode ? 'fft|' : 'std|')) + records.length + '|' +
-		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0)).join('|') + '||' +
+	const signature = (endlessMode ? 'endless|' : (periodicMode ? 'fft|' : (effectivePrecalc() ? 'pg|' : 'std|'))) + records.length + '|' +
+		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0)).join('|') + '||' +
 		fields.length + '|' +
-		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0)).join('|');
+		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0)).join('|');
 	if (signature !== mapPickSignature) {
 		mapPickSignature = signature;
 		while (mapPickEl.firstChild) mapPickEl.removeChild(mapPickEl.firstChild);
@@ -475,6 +476,7 @@ function planFieldOpening(record, wantedSeats, gs, fs, ps, ys) {
 	GravityGame.resetGalaxy(galaxy, record.seed);
 	const probe = new GravitySim(sim.worldW, sim.worldH);
 	probe.setPeriodic(periodic);
+	probe.setPrecalc(record.pg === true && !periodic);
 	probe.setScales(gs, fs);
 	const prevPs = GravityGame.padScaleOf();
 	const prevYs = GravityGame.payScaleOf();
@@ -528,6 +530,7 @@ function validateFairSave(record) {
 	sim.setPlanetLimit(record.universe);
 	const probe = new GravitySim(sim.worldW, sim.worldH);
 	probe.setPeriodic(periodic);
+	probe.setPrecalc(record.pg === true && !periodic);
 	const gs = record.gs === undefined ? 1 : record.gs;
 	const fs = record.fs === undefined ? 1 : record.fs;
 	probe.setScales(gs, fs);
@@ -585,12 +588,17 @@ function startMapRecord(record) {
 		mapNotice('no saved map to load');
 		return false;
 	}
-	if (record.pg !== undefined && record.pg !== false) {
-		mapNotice('precalc field is not available in the browser yet');
+	if (record.pg !== undefined && typeof record.pg !== 'boolean') {
+		mapNotice('invalid saved map precalc flag');
 		return false;
 	}
 	const recordPeriodic = record.fft === true;
 	const recordEndless = record.endless === true;
+	const recordPrecalc = record.pg === true;
+	if (recordPrecalc && (recordPeriodic || recordEndless || (RULES[rule] && RULES[rule].maxDist))) {
+		mapNotice('precalc field is only available on classic open maps');
+		return false;
+	}
 	if (recordPeriodic && rule === RULE_ROUTE) {
 		mapNotice('route length unavailable with periodic FFT');
 		return false;
@@ -670,6 +678,7 @@ function startMapRecord(record) {
 		GravityMaps.arm(record);
 	}
 	setTopologyMode(recordEndless ? 'endless' : (recordPeriodic ? 'fft' : 'normal'), false);
+	setPrecalcMode(recordPrecalc, false);
 	activeFieldMap = fieldParamKey(record);
 	if (record.rate) scene.setSpeed(record.rate);
 	setExperimentScales(gs, fs, ht, ws, ps, rs, ys);
@@ -723,7 +732,7 @@ function loadSavedMap(kind) {
 	const pool = savedMapList().concat(savedFieldList()).filter(r => matchesLoadKind(r, kind));
 	const record = picked || (pool.length ? pool[Math.floor(Math.random() * pool.length)] : null);
 	if (!record) {
-		mapNotice('saved_maps.js has no ' + (periodicMode ? 'periodic ' : '') + kind + ' map');
+		mapNotice('saved_maps.js has no ' + (periodicMode ? 'periodic ' : effectivePrecalc() ? 'precalc ' : '') + kind + ' map');
 		return false;
 	}
 	const loaded = startMapRecord(record);

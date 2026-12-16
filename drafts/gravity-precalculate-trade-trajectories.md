@@ -34,6 +34,6 @@ plan to implement WebGL engine - if available then:
 precalculated field and FFT can do on GPU if these modes selected. and better resolution.
 also view modes and space weather.
 
-→ **open** · `../0.8.10-plan-precalculated-field.md` (classic force-grid checkbox)
-and `../0.8.11-plan-gpu-engine.md` (WebGL snapshot build + view rasters).
+→ **done** · `../archive/0.8.10-plan-precalculated-field.md` (classic force-grid checkbox `#expPrecalc`, `&pg=1`, default off)
+and **open** · `../0.8.11-plan-gpu-engine.md` (WebGL snapshot build + view rasters).
 These field/engine plans are independent of background trade visuals.

@@ -143,6 +143,20 @@ function refreshGameUi() {
 	if (topologyNormalEl) {
 		topologyNormalEl.disabled = experimentLock;
 	}
+	if (expPrecalcEl) {
+		const pgBlocked = periodicMode || endlessMode || maxDist;
+		expPrecalcEl.disabled = experimentLock || pgBlocked;
+		expPrecalcEl.checked = precalcMode && !pgBlocked;
+		const tip = periodicMode
+			? 'Unavailable on periodic FFT: the torus already samples its FFT gravity grid'
+			: endlessMode
+				? 'Unavailable on endless maps: gravity queries the on-demand chunk hierarchy'
+				: maxDist
+					? 'Unavailable in max-distance trials: the long strip uses direct/periodic gravity'
+					: expPrecalcDefaultTitle;
+		expPrecalcEl.title = tip;
+		if (expPrecalcLabelEl) expPrecalcLabelEl.title = tip;
+	}
 	refreshPresetUi();
 	syncFleetCheckbox();
 	for (const el of [giftAllEl, giftBotEl, giftHumanEl, giftPeekEl]) if (el) el.disabled = !career;

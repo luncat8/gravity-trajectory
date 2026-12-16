@@ -121,6 +121,7 @@ function syncPeriodicSims() {
 			}
 		}
 	}
+	syncPrecalcSims();
 	const cameraMode = endlessMode ? 'endless'
 		: (periodicMode && !maxDistMode ? 'fft' : 'fixed');
 	if (scene.setCameraMode) scene.setCameraMode(cameraMode);
@@ -226,14 +227,13 @@ function setTopologyMode(next, rebuild = true) {
 	clearMapField();
 	periodicMode = wantPeriodic;
 	endlessMode = wantEndless;
+	if (periodicMode || endlessMode) {
+		precalcMode = false;
+		if (rebuild) saveSetting('precalc', false);
+	}
 	if (endlessMode && game.freeFly) {
 		practicePrecalc = false;
 		saveSetting('ffPrecalc', false);
-	}
-	/* endless mode excludes precalculated-field / FFT-specific state */
-	if (endlessMode) {
-		cargoSim.setPrecalc(false);
-		helperProbe.setPrecalc(false);
 	}
 	syncPeriodicSims();
 	syncTopologyUi();
@@ -262,6 +262,76 @@ function setTopologyMode(next, rebuild = true) {
 	dirty = true;
 	hudAt = -Infinity;
 	return true;
+}
+
+function syncPrecalcUi() {
+	if (!expPrecalcEl) return;
+	const blocked = periodicMode || endlessMode || maxDistMode || maxDistRule();
+	expPrecalcEl.checked = precalcMode && !blocked;
+}
+
+function syncPrecalcSims(override) {
+	const want = (override === undefined ? effectivePrecalc() : Boolean(override)) &&
+		!periodicMode && !endlessMode && !maxDistMode && !maxDistRule();
+	const changed = cargoSim.precalc !== want;
+	cargoSim.setPrecalc(want);
+	helperProbe.setPrecalc(want, cargoSim);
+	bot.setPrecalc(want, cargoSim);
+	const career = game.career;
+	if (career && career.fleet) {
+		for (let i = 0; i < career.fleet.length; i++) {
+			if (career.fleet[i] && career.fleet[i].sim) {
+				career.fleet[i].sim.setPrecalc(want, cargoSim);
+			}
+		}
+	}
+	if (typeof fogViewSim !== 'undefined' && fogViewSim) fogViewSim.setPrecalc(want, null);
+	syncPrecalcUi();
+	if (changed && fieldRenderer) fieldRenderer.invalidate();
+	return want;
+}
+
+function setPrecalcMode(next, rebuild = true) {
+	const want = Boolean(next);
+	if (want && (periodicMode || endlessMode || maxDistRule())) {
+		syncPrecalcUi();
+		linkNote = endlessMode ? 'precalc field unavailable with endless map'
+			: maxDistRule() ? 'precalc field unavailable in max-distance trials'
+				: 'precalc field unavailable with periodic FFT';
+		refreshGameUi();
+		return false;
+	}
+	const changed = want !== precalcMode;
+	precalcMode = want;
+	if (!changed) {
+		syncPrecalcSims();
+		return true;
+	}
+	cancelHelperForChange('precalc field');
+	cancelCareerPlanning();
+	syncPrecalcSims();
+	if (!rebuild) {
+		refreshPresetUi();
+		return true;
+	}
+	if (game.on) {
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	}
+	refreshGameUi();
+	syncSeedUrl();
+	refreshPresetUi();
+	dirty = true;
+	hudAt = -Infinity;
+	return true;
+}
+
+function onPrecalcToggleChange() {
+	if (careerInputLocked() || replay.on) {
+		syncPrecalcUi();
+		return;
+	}
+	const want = Boolean(expPrecalcEl && expPrecalcEl.checked);
+	if (setPrecalcMode(want, true)) saveSetting('precalc', precalcMode);
 }
 
 function setPeriodicMode(next, rebuild = true) {
@@ -1363,6 +1433,7 @@ function attachWorld() {
 	cargoSim.setGas(gasR);
 	helperProbe.setGas(gasR);
 	bot.attachWorld(tradeSim);
+	bot.setPrecalc(effectivePrecalc(), cargoSim);
 	bot.setAtmosphere(atmosR, gasR);
 	if (scene.setAtmosR) scene.setAtmosR(atmosR);
 	if (scene.setGasR) scene.setGasR(gasR);

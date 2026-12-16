@@ -151,19 +151,16 @@ function applyPracticeScalars() {
 	return ok;
 }
 
-/* The pre-calculated classic field (0.8.22 §4): the practice is the one place
- * the grid is offered interactively. The torus has no grid anywhere, so the row
- * is dim there and the flag is dropped. Installing it drains the build once,
- * like a headless setup, so the next frame is not gated. */
+/* The pre-calculated classic field (0.8.22 §4): the practice switch shares
+ * the page's budgeted frame pump (`pumpPrecalc`) and propagates to probes,
+ * bots and fleet sims without blocking the input path. */
 function applyPracticePrecalc() {
-	const want = practiceRun() && practicePrecalc && !cargoSim.periodic && !cargoSim.endless;
+	const want = effectivePrecalc();
 	if (ffPrecalcEl) {
 		ffPrecalcEl.checked = practicePrecalc;
 		ffPrecalcEl.disabled = !practiceRun() || cargoSim.periodic || endlessMode;
 	}
-	if (cargoSim.precalc !== want) cargoSim.setPrecalc(want);
-	/* one draining build on the switch, so the next frame is not gated */
-	if (want) GravitySim.readyPrecalc(cargoSim);
+	syncPrecalcSims(want);
 	return want;
 }
 
