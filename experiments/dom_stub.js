@@ -274,6 +274,7 @@ function loadPage(options = {}) {
 			(windowListeners[type] || (windowListeners[type] = [])).push(fn);
 		},
 		document: {
+			body: { classList: makeClassList(), appendChild() {}, removeChild() {} },
 			getElementById(id) { return elements.get(id) || null; },
 			createElement(tag) {
 				return {

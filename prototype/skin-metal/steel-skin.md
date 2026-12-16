@@ -128,8 +128,10 @@ defines the material (grain, light, seams) is frozen at bake time.
 3. `backdrop-filter` only on the glass family; solid fill stays cheap (it is
    the majority surface). The factory never runs per frame — at most once at
    boot if the live stage is kept.
-4. Optional later: a `skin` setting under `gui_settings.js` (live / baked /
-   plain) if the human wants the switch in-game.
+4. The main game now exposes a local `Textured HUD skin` switch under
+   Appearance settings, between the shipped material mapping and the classic
+   glass-only treatment. This prototype's live/baked/plain bake-mode selector
+   remains a lab-only design idea.
 
 ## 6. open questions
 

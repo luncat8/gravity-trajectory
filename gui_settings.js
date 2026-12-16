@@ -16,6 +16,7 @@ const presetLinkEl = $('presetLink');
 const permanentCorruptionEl = $('permanentCorruption');
 const soundSettingsEl = $('soundSettings');
 const backgroundSettingsEl = $('backgroundSettings');
+const texturedHudEl = $('texturedHud');
 
 const PRESET_RESET = 'reset';
 const PRESET_CUSTOM = 'custom';
@@ -145,6 +146,7 @@ const SETTINGS_DEFS = {
 	tradeSpeed: numField('gravity.speed', 0.125, 0.125, 12),
 
 	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
+	texturedHud: boolField('gravity.texturedHud', true),
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
 	viewToneBase: numField('gravity.viewToneBase', 3, 1.5, 200),
 	farBorder: boolField('gravity.farBorder', true),
@@ -270,6 +272,15 @@ function saveSetting(id, value, force = false) {
 	if (!def) return;
 	storageWrite(def.storageKey, def.serialize(value));
 	if (!applyingSettings && GAMEPLAY_KEYS.includes(id)) refreshPresetUi();
+}
+
+function setTexturedHud(enabled, persist = true) {
+	const textured = Boolean(enabled);
+	if (texturedHudEl) texturedHudEl.checked = textured;
+	if (document.body && document.body.classList) {
+		document.body.classList.toggle('classicHud', !textured);
+	}
+	if (persist) saveSetting('texturedHud', textured);
 }
 
 /* Details toggle events are queued, so programmatic restore/reset may fire after
@@ -888,6 +899,7 @@ function applyStoredLocalSettings() {
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
 	try {
+		setTexturedHud(readSetting('texturedHud'), false);
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
 		setViewMagnitudePrefs(readSetting('viewToneBase'), readSetting('farBorder'), false);
@@ -939,6 +951,7 @@ function resetAllSettings() {
 	applyingSettings = true;
 	try {
 		resetLiteToDefault();
+		setTexturedHud(settingDefault('texturedHud'), false);
 		cameraFollowOn = settingDefault('cameraFollow');
 		cameraZoom = settingDefault('cameraZoom');
 		if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
@@ -1011,4 +1024,7 @@ if (presetPickEl) {
 }
 if (settingsCopyBtn) {
 	settingsCopyBtn.addEventListener('click', copyCurrentSettingsUrl);
+}
+if (texturedHudEl) {
+	texturedHudEl.addEventListener('change', () => setTexturedHud(texturedHudEl.checked));
 }

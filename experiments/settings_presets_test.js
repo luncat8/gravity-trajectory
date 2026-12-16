@@ -38,6 +38,9 @@ function pickPreset(page, value) {
 	assert.strictEqual(scene.playMode(), 'lab', 'plain boot defaults to lab');
 	assert.strictEqual(scene.activePreset(), 'lab', 'plain boot matches lab preset');
 	assert.strictEqual(page.elements.get('presetPick').value, 'lab');
+	assert.strictEqual(page.elements.get('texturedHud').checked, true, 'textured HUD is the default appearance');
+	assert.strictEqual(page.context.document.body.classList.contains('classicHud'), false,
+		'default appearance uses the textured HUD');
 	assert.deepStrictEqual(storage, {}, 'plain boot writes zero keys to localStorage');
 	assert.strictEqual(page.context.OrbitScene.fastForwards(), 1, 'plain boot settles once');
 	const pickHtml = page.elements.get('presetPick').innerHTML;
@@ -71,6 +74,7 @@ console.log('1. factory boot & markup invariants ok');
 
 	/* Change local-only view, comfort, background, sound & fold settings */
 	p1.choose('viewPotential');
+	p1.toggle('texturedHud');
 	p1.setValue('viewToneBase', 470);
 	p1.toggle('viewFarBorder');
 	p1.toggle('viewFull');
@@ -101,6 +105,7 @@ console.log('1. factory boot & markup invariants ok');
 
 	const savedSnapshot = Object.assign({}, storage);
 	assert.strictEqual(savedSnapshot['gravity.lastMode'], 'career');
+	assert.strictEqual(savedSnapshot['gravity.texturedHud'], '0');
 	assert.strictEqual(savedSnapshot['gravity.source'], 'ports');
 	assert.strictEqual(savedSnapshot['gravity.bot'], 'hard');
 	assert.strictEqual(savedSnapshot['gravity.startMode'], 'space');
@@ -142,6 +147,9 @@ console.log('1. factory boot & markup invariants ok');
 	assert.strictEqual(s2.viewMode(), 'potential');
 	assert.strictEqual(p2.elements.get('viewToneBaseLabel').textContent, 'b 15');
 	assert.strictEqual(p2.elements.get('viewFarBorder').checked, false);
+	assert.strictEqual(p2.elements.get('texturedHud').checked, false);
+	assert.strictEqual(p2.context.document.body.classList.contains('classicHud'), true,
+		'classic HUD preference restores on plain open');
 	assert.strictEqual(s2.frame(), 'full');
 	assert.strictEqual(s2.cleanCareerView(), false);
 	assert.strictEqual(s2.trailRivals(), false);
@@ -176,6 +184,7 @@ console.log('2. universal localStorage persistence & plain-open restore ok');
 {
 	const stored = {
 		'gravity.lastMode': 'career',
+		'gravity.texturedHud': '0',
 		'gravity.periodic': '1',
 		'gravity.bot': 'hard',
 		'gravity.gs': '2',
@@ -197,6 +206,8 @@ console.log('2. universal localStorage persistence & plain-open restore ok');
 	assert.strictEqual(us.sourceMode(), 'ports', 'URL src=ports applied');
 	assert.strictEqual(urlPage.context.OrbitScene.trade.speed, 2, 'URL speed=2 applied');
 	/* Local-only settings still come from localStorage */
+	assert.strictEqual(urlPage.context.document.body.classList.contains('classicHud'), true,
+		'local HUD appearance still applies on URL boot');
 	assert.strictEqual(us.viewMode(), 'field', 'local view preference still applies on URL boot');
 	assert.strictEqual(us.sim.horizon, 25, 'local horizon preference still applies on URL boot');
 	assert.strictEqual(urlPage.elements.get('cargoHud').classList.contains('folded'), true,
@@ -206,6 +217,7 @@ console.log('2. universal localStorage persistence & plain-open restore ok');
 	const shareParams = new URL(us.shareUrl()).searchParams;
 	assert.strictEqual(shareParams.has('horizon'), false, 'local horizon stays out of URL');
 	assert.strictEqual(shareParams.has('view'), false, 'local view stays out of clean URL');
+	assert.strictEqual(shareParams.has('texturedHud'), false, 'local HUD appearance stays out of URL');
 
 	const careerUrlPage = loadPage({
 		search: '?seed=12&mode=career&start=space&bot=hard&pc=1&af=0&cheat=communism&ws=1.5&ga=10'
@@ -295,7 +307,7 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 
 /* 5. Top-of-dropdown reset clears storage, strips URL query/hash, and reverts all state */
 {
-	const storage = { 'gravity.view': 'potential' };
+	const storage = { 'gravity.view': 'potential', 'gravity.texturedHud': '0' };
 	const page = loadPage({
 		search: '?mode=tour&seed=19&bot=off&view=field&viewToneBase=80&zoneScale=2&farBorder=0&lite=1&other=kept',
 		hash: '#notes',
@@ -303,6 +315,8 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 		random: () => 0.25
 	});
 	const scene = page.context.GravityScene;
+	assert.strictEqual(page.elements.get('texturedHud').checked, false);
+	assert.strictEqual(page.context.document.body.classList.contains('classicHud'), true);
 	page.setValue('expGravity', 2);
 	page.setValue('horizon', 20);
 	page.toggle('showOrbits');
@@ -313,6 +327,9 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 
 	pickPreset(page, 'reset');
 	assert.deepStrictEqual(storage, {}, 'reset clears every stored setting from localStorage');
+	assert.strictEqual(page.elements.get('texturedHud').checked, true, 'reset restores textured HUD default');
+	assert.strictEqual(page.context.document.body.classList.contains('classicHud'), false,
+		'reset restores textured HUD styling');
 	assert.strictEqual(scene.playMode(), 'lab', 'reset returns to factory lab mode');
 	assert.strictEqual(scene.activePreset(), 'lab');
 	assert.strictEqual(page.elements.get('presetPick').value, 'lab');
