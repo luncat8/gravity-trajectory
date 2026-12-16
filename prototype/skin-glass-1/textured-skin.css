@@ -18,10 +18,10 @@
 	--warn: #ff9478;
 	--bevel-hi: rgba(255, 255, 255, 0.07);
 	--bevel-lo: rgba(0, 0, 0, 0.5);
-	--texel-metal: url("textures/panel-metal.webp");
-	--texel-steel: url("textures/panel-steel.webp");
-	--texel-glass: url("textures/panel-glass.webp");
-	--texel-hazard: url("textures/panel-hazard.webp");
+	--texel-metal: url("../../assets/ui/panel-metal.webp");
+	--texel-steel: url("../../assets/ui/panel-steel.webp");
+	--texel-glass: url("../../assets/ui/panel-glass.webp");
+	--texel-hazard: url("../../assets/ui/panel-hazard.webp");
 }
 
 * {
@@ -53,56 +53,76 @@ body {
 /* ── panels ─────────────────────────────────────────────────────────── */
 
 .panel {
+	--surface-texture: var(--texel-metal);
+	--surface-texture-opacity: 0.2;
+	--surface-texture-blend: soft-light;
 	position: fixed;
 	z-index: 4;
 	padding: 12px 15px 11px;
+	border: 1px solid var(--line);
 	border-radius: 10px;
+	background-color: var(--panel);
 	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+	isolation: isolate;
+}
+
+.panel::before,
+.btn::before,
+.btnPrimary::before {
+	content: "";
+	position: absolute;
+	inset: 1px;
+	z-index: -1;
+	border-radius: inherit;
+	background-image: var(--surface-texture);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
+	opacity: var(--surface-texture-opacity);
+	mix-blend-mode: var(--surface-texture-blend);
+	pointer-events: none;
 }
 
 /* ── solid fill: flat base colour + metal texture, beveled ─────────── */
 
 .panel-solid {
+	--surface-texture: var(--texel-metal);
+	--surface-texture-opacity: 0.2;
+	--surface-texture-blend: soft-light;
 	background-color: var(--panel);
-	/* bevel gradient on top; metal texture blended soft-light under it */
-	background-image: linear-gradient(180deg, var(--bevel-hi) 0%, transparent 14%, transparent 86%, var(--bevel-lo) 100%),
-		var(--texel-metal);
-	background-blend-mode: normal, soft-light;
-	background-size: 100% 100%, 340px 340px;
-	background-position: center, 0 0;
-	border: 1px solid var(--line);
+	border-color: var(--line);
 	box-shadow: inset 0 1px 0 var(--bevel-hi),
-		inset 0 0 22px rgba(0, 0, 0, 0.4),
+		inset 0 -1px 0 var(--bevel-lo),
+		inset 0 0 22px rgba(0, 0, 0, 0.35),
 		0 12px 30px rgba(0, 0, 0, 0.55);
 }
 
-/* lighter brushed-steel solid fill for contrast panels */
+/* Brushed steel is reserved for compact controls and light hardware. */
 .panel-steel {
+	--surface-texture: var(--texel-steel);
+	--surface-texture-opacity: 0.14;
+	--surface-texture-blend: soft-light;
 	background-color: var(--panel-steel);
-	background-image: linear-gradient(180deg, var(--bevel-hi) 0%, transparent 14%, transparent 86%, var(--bevel-lo) 100%),
-		var(--texel-steel);
-	background-blend-mode: normal, soft-light;
-	background-size: 100% 100%, 340px 340px;
-	background-position: center, 0 0;
-	border: 1px solid rgba(150, 180, 210, 0.2);
+	border-color: rgba(150, 180, 210, 0.2);
 	box-shadow: inset 0 1px 0 var(--bevel-hi),
-		inset 0 0 22px rgba(0, 0, 0, 0.35),
+		inset 0 -1px 0 var(--bevel-lo),
+		inset 0 0 22px rgba(0, 0, 0, 0.32),
 		0 12px 30px rgba(0, 0, 0, 0.5);
 }
 
 /* ── glass: translucent fill + frosted texture + cyan rim ──────────── */
 
 .panel-glass {
-	background-color: rgba(7, 14, 24, 0.55);
-	background-image: var(--texel-glass);
-	background-blend-mode: overlay;
-	background-size: 340px 340px;
-	background-position: 0 0;
+	--surface-texture: var(--texel-glass);
+	--surface-texture-opacity: 0.28;
+	--surface-texture-blend: overlay;
+	background-color: rgba(7, 14, 24, 0.74);
 	backdrop-filter: blur(10px) saturate(1.15);
-	border: 1px solid var(--line-glass);
+	-webkit-backdrop-filter: blur(10px) saturate(1.15);
+	border-color: var(--line-glass);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
-		inset 0 0 26px rgba(103, 224, 255, 0.1),
-		0 0 0 1px rgba(103, 224, 255, 0.18),
+		inset 0 0 26px rgba(103, 224, 255, 0.08),
+		0 0 0 1px rgba(103, 224, 255, 0.12),
 		0 14px 34px rgba(0, 0, 0, 0.5);
 }
 
@@ -147,12 +167,18 @@ body {
 }
 
 .topbar .hazard {
-	width: 5px;
-	align-self: stretch;
-	border-radius: 3px;
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 4px;
+	border-radius: inherit;
 	background-image: var(--texel-hazard);
-	background-size: 50% 100%;
-	box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: 100% auto;
+	opacity: 0.72;
+	pointer-events: none;
 }
 
 .clock {
@@ -513,14 +539,15 @@ body {
 /* ── buttons ────────────────────────────────────────────────────────── */
 
 .btn {
+	--surface-texture: var(--texel-steel);
+	--surface-texture-opacity: 0.12;
+	--surface-texture-blend: soft-light;
+	position: relative;
+	isolation: isolate;
 	padding: 5px 12px;
 	border-radius: 6px;
 	border: 1px solid rgba(126, 180, 230, 0.28);
 	background-color: #0d1622;
-	background-image: linear-gradient(180deg, var(--bevel-hi), transparent 30%),
-		var(--texel-steel);
-	background-blend-mode: normal, soft-light;
-	background-size: 100% 100%, 200px 200px;
 	color: var(--text);
 	font-size: 12px;
 	letter-spacing: 0.03em;
@@ -533,11 +560,10 @@ body {
 }
 
 .btnPrimary {
+	--surface-texture: var(--texel-metal);
+	--surface-texture-opacity: 0.1;
 	border-color: rgba(255, 207, 110, 0.55);
 	background-color: #2a1f0c;
-	background-image: linear-gradient(180deg, rgba(255, 220, 150, 0.12), transparent 40%),
-		var(--texel-metal);
-	background-blend-mode: normal, soft-light;
 	color: var(--accent);
 	box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.15),
 		0 0 16px rgba(255, 207, 110, 0.22);
@@ -575,27 +601,35 @@ body {
 }
 
 .tile.metal {
-	background-image: var(--texel-metal);
-	background-size: 160px 160px;
 	background-color: #0b1420;
+	background-image: var(--texel-metal);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
 }
 
 .tile.steel {
-	background-image: var(--texel-steel);
-	background-size: 160px 160px;
 	background-color: #141c24;
+	background-image: var(--texel-steel);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
 }
 
 .tile.glass {
-	background-image: var(--texel-glass);
-	background-size: 160px 160px;
 	background-color: rgba(7, 14, 24, 0.7);
+	background-image: var(--texel-glass);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
 }
 
 .tile.hazard {
-	background-image: var(--texel-hazard);
-	background-size: 160px 160px;
 	background-color: #0b0a07;
+	background-image: var(--texel-hazard);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
 }
 
 .legend .note {

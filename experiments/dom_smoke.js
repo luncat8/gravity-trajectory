@@ -3059,20 +3059,20 @@ function protoOf(career, family, id) {
 	const fs = require('fs');
 	const path = require('path');
 	const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-	const footMatch = /<aside id="flightHud" class="panel"[^>]*>([\s\S]*?)<\/aside>/.exec(html);
-	check(footMatch !== null &&
-		footMatch[1].includes('id="helperGroup"') &&
-		footMatch[1].includes('id="launch"') &&
-		footMatch[1].includes('id="planetActions"') &&
-		footMatch[1].includes('id="launchBuild"') &&
-		footMatch[1].includes('id="launchCommercial"') &&
-		footMatch[1].includes('id="launchEvac"') &&
-		footMatch[1].includes('id="careerAutoRepair"') &&
-		footMatch[1].includes('id="flightSpeed"') &&
-		footMatch[1].includes('id="flightFuel"') &&
-		footMatch[1].includes('id="flightRefuel"') &&
-		footMatch[1].includes('id="flightQuests"') &&
-		!footMatch[1].includes('id="flightPauseBtn"'),
+	const footMatch = /<aside id="flightHud" class="([^"]*)"[^>]*>([\s\S]*?)<\/aside>/.exec(html);
+	check(footMatch !== null && footMatch[1].split(/\s+/).includes('panel') &&
+		footMatch[2].includes('id="helperGroup"') &&
+		footMatch[2].includes('id="launch"') &&
+		footMatch[2].includes('id="planetActions"') &&
+		footMatch[2].includes('id="launchBuild"') &&
+		footMatch[2].includes('id="launchCommercial"') &&
+		footMatch[2].includes('id="launchEvac"') &&
+		footMatch[2].includes('id="careerAutoRepair"') &&
+		footMatch[2].includes('id="flightSpeed"') &&
+		footMatch[2].includes('id="flightFuel"') &&
+		footMatch[2].includes('id="flightRefuel"') &&
+		footMatch[2].includes('id="flightQuests"') &&
+		!footMatch[2].includes('id="flightPauseBtn"'),
 		'the flight hud must own the ship facts, the fuel row, the work rows and the action row');
 
 	const cEnv = loadPage({ search: '?rule=career&seed=42&rate=1', clipboard: false });

@@ -12,3 +12,5 @@ design with more filled, or ornamental look, like some space-opera but without m
 
 light source for metal shine is partially linked to cursor, or slowly change.
 alternate way - bake 3 and blend
+
+→ Implemented as HUD-only material overlays in `style.css` and `assets/ui/`; the gravity/trajectory canvas stays live. The fixed solid/glass mapping ships in `index.html`, with the family switch kept in `prototype/skin-glass-1/`. Cursor-linked metal lighting and multi-image blending remain deferred. Spec: `../archive/0.8.20-plan-textured-skin.md`.

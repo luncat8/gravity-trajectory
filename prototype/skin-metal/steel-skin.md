@@ -1,6 +1,6 @@
 # Steel skin — brushed-steel cutwork console (prototype)
 
-> Prototype for the textured-skin stage (`0.8.20-plan-textured-skin.md`): the same
+> Alternate prototype for the textured-skin stage (`../../archive/0.8.20-plan-textured-skin.md`): the same
 > two panel families (solid fill + glass) and the same game palette, but the metal
 > is the procedural recipe from `draw-steel-cutwork.html` — anisotropic brushed
 > grain, seam grooves, cutwork heightfield, polish rings on chamfers, key-light

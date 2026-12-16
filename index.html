@@ -11,7 +11,8 @@
 <canvas id="c"></canvas>
 <canvas id="g"></canvas>
 
-<div id="viewBar" class="viewBar" role="group" aria-label="canvas view">
+<div id="viewBar" class="viewBar panel-solid" role="group" aria-label="canvas view">
+	<span class="panel-hazard hudHazard" aria-hidden="true"></span>
 	<div class="radioRow" role="radiogroup" aria-label="view mode">
 		<label title="starfield and gravity well rings (f)"><input id="viewSpace" type="radio" name="viewMode" value="space" checked> space</label>
 		<label title="hue = pull direction · lightness = potential gradient (f)"><input id="viewField" type="radio" name="viewMode" value="field"> gravity field</label>
@@ -71,7 +72,7 @@
 </div>
 
 <div id="leftHud" class="hudStack">
-	<aside id="scoreHud" class="panel scoreHud" hidden aria-label="game scoreboard">
+	<aside id="scoreHud" class="panel panel-solid scoreHud" hidden aria-label="game scoreboard">
 		<div class="scoreHead">
 			<div>
 				<div class="kicker">game scoreboard</div>
@@ -130,7 +131,7 @@
 			<div id="statsPlots" class="statsPlots"></div>
 		</details>
 </aside>
-	<aside id="freeflyPanel" class="panel freeflyPanel" hidden aria-label="free fly practice">
+	<aside id="freeflyPanel" class="panel panel-solid freeflyPanel" hidden aria-label="free fly practice">
 		<div class="caption freeflyCaption"><span>free fly lab</span><span id="ffPanelTag">atmosphere · field</span>
 			<button id="freeflyFold" class="miniBtn" data-fold="freeflyPanel" title="minimize panel" aria-expanded="true">−</button>
 		</div>
@@ -168,7 +169,7 @@
 		</div>
 </aside>
 
-<aside id="careerHud" class="panel" hidden aria-label="career drawer">
+<aside id="careerHud" class="panel panel-solid" hidden aria-label="career drawer">
 	<div class="panelHead">
 		<div>
 			<div class="kicker">career</div>
@@ -207,7 +208,7 @@
 		<div id="careerMsg" class="careerMsg" hidden></div>
 	</div>
 </aside>
-<header id="gameHud" class="panel" hidden aria-label="game clock">
+<header id="gameHud" class="panel panel-solid" hidden aria-label="game clock">
 		<div class="panelHead">
 			<div>
 				<div class="kicker">game time · career</div>
@@ -225,7 +226,7 @@
 			</div>
 		</div>
 	</header>
-	<header id="tradeHud" class="panel">
+	<header id="tradeHud" class="panel panel-solid">
 		<div class="panelHead">
 			<div>
 				<div class="kicker">orbital trade · background</div>
@@ -252,7 +253,7 @@
 	</header>
 </div>
 
-<aside id="cargoHud" class="panel">
+<aside id="cargoHud" class="panel panel-glass">
 	<div class="panelHead">
 		<div>
 			<div class="kicker">gravity cargo</div>
@@ -524,7 +525,7 @@
 	</div>
 </aside>
 
-<aside id="flightHud" class="panel" tabindex="0" aria-label="flight hud">
+<aside id="flightHud" class="panel panel-glass" tabindex="0" aria-label="flight hud">
 	<div class="panelHead">
 		<div>
 			<div class="kicker">flight hud</div>
@@ -593,7 +594,7 @@
 	</div>
 </aside>
 
-<aside id="cheatPanel" class="panel cheatPanel" aria-label="cheat panel">
+<aside id="cheatPanel" class="panel panel-steel cheatPanel" aria-label="cheat panel">
 	<button id="cheatCr" class="miniBtn" title="add 10 credits to the purse">+10cr</button>
 	<label class="cheatCb" title="communism mode: every price is free — builds, parts, prototypes, research, fuel and launch fees cost nothing (career)">
 		<input id="cheatCommunism" type="checkbox"> communism</label>
@@ -601,7 +602,8 @@
 		<input id="cheatTest" type="checkbox"> test</label>
 </aside>
 
-<div id="commsCall" class="panel commsCall" role="status" aria-live="polite" hidden>
+<div id="commsCall" class="panel panel-glass commsCall" role="status" aria-live="polite" hidden>
+	<div class="panel-hazard hazardStrip" aria-hidden="true"></div>
 	<div><b>Assistant H is calling</b><div id="commsCallReason"></div></div>
 	<div class="actions">
 		<button id="commsAnswerCall" class="miniBtn" type="button">answer</button>
@@ -609,7 +611,7 @@
 	</div>
 </div>
 
-<aside id="commsCard" class="panel commsCard" aria-label="H communications" hidden>
+<aside id="commsCard" class="panel panel-glass commsCard" aria-label="H communications" hidden>
 	<div class="panelHead">
 		<div>
 			<div class="kicker">H · base radio</div>
@@ -635,7 +637,7 @@
 	</div>
 </aside>
 
-<aside id="helpDrawer" class="panel drawer" aria-label="game help">
+<aside id="helpDrawer" class="panel panel-glass drawer" aria-label="game help">
 	<div class="panelHead">
 		<div>
 			<div class="kicker">help</div>
@@ -740,7 +742,7 @@
 	</div>
 </aside>
 
-<footer id="gameControls" aria-label="game controls">
+<footer id="gameControls" class="panel-solid" aria-label="game controls">
 	<button id="careerWait" class="miniBtn" title="fast-forward the clock 60 s so every pad charges: 2 s of real time" hidden>wait · 60 s</button>
 	<button id="careerClock" class="miniBtn" title="career world clock: click to pause or resume time (pads charge, rivals fly, visit profits grow while it runs)" hidden>❚❚ time</button>
 	<label id="careerPauseLandLabel" class="careerPauseLand" title="pause the career world clock when your flight ends, so you can aim in peace; launching or the time button resumes it" hidden><input id="careerPauseLand" type="checkbox" checked> pause on landing</label>

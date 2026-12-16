@@ -11,6 +11,7 @@
 	function initStars() {
 		const w = bg.width = window.innerWidth;
 		const h = bg.height = window.innerHeight;
+		stars.length = 0;
 		for (let i = 0; i < STAR_COUNT; i++) {
 			stars.push({
 				x: Math.random() * w,
@@ -41,7 +42,7 @@
 	/* switch the interchangeable panels between the two skin families */
 	const switchBtn = $("switchBtn");
 	const panels = document.querySelectorAll("[data-skin]");
-	let skin = "glass";
+	let skin = "mixed";
 
 	function applySkin(next) {
 		skin = next;
