@@ -37,7 +37,7 @@ function check(ok, message) {
 	failures.push(message);
 }
 
-/* rects + the invariant: foot row above the game footer, nothing outside the viewport */
+/* Side rails may extend beside the footer, never through it. */
 async function measure(page) {
 	return page.evaluate(() => {
 		const rect = id => document.getElementById(id).getBoundingClientRect();
@@ -58,6 +58,9 @@ async function measure(page) {
 		return {
 			footBottom: foot.bottom, footTop: foot.top,
 			gameBarTop: gameBar.top, viewport: innerHeight,
+			rightLimit: gameBar.right > foot.left ? gameBar.top : innerHeight,
+			leftLimit: gameBar.left < rect('leftHud').right ? gameBar.top : innerHeight,
+			cargoOverflow: body.scrollWidth - body.clientWidth,
 			launch: [launch.top, launch.height],
 			best: [best.top, best.width, document.getElementById('routeBest').hidden,
 				best.bottom, best.height, bestHit ? bestHit.id : ''],
@@ -174,10 +177,11 @@ async function scoreboardStable(page) {
 
 			const layout = await measure(page);
 			const label = width + 'x' + height;
-			check(layout.footBottom <= layout.gameBarTop,
-				label + ': action row overlaps the game footer (' + Math.round(layout.footBottom) + ' > ' + Math.round(layout.gameBarTop) + ')');
-			check(layout.hudBottom <= layout.footTop + 1,
-				label + ': cargoHud overlaps flightHud (' + Math.round(layout.hudBottom) + ' > ' + Math.round(layout.footTop) + ')');
+			check(layout.footBottom <= layout.rightLimit,
+				label + ': action row overlaps the game footer (' + Math.round(layout.footBottom) + ' > ' + Math.round(layout.rightLimit) + ')');
+			if (width >= 1100) check(layout.cargoOverflow <= 1, label + ': horizontal cargo scroll');
+			check(Math.abs(layout.hudBottom - layout.footTop) <= 1,
+				label + ': cargo and flight seam misaligned (' + Math.round(layout.hudBottom) + ' > ' + Math.round(layout.footTop) + ')');
 			check(layout.best[3] <= layout.viewport && layout.best[0] >= 0 && !layout.best[2],
 				label + ': use best is out of view (' + Math.round(layout.best[0]) + '..' + Math.round(layout.best[3]) + ' vs ' + layout.viewport + ')');
 			check(layout.best[3] <= layout.footBottom + 1,
@@ -464,9 +468,10 @@ async function scoreboardStable(page) {
 			check(menuLayout.open && menuLayout.repair && menuLayout.launch,
 				label + ': repair menu clipped or blocked ' + JSON.stringify(menuLayout));
 			check(errors.length === 0, label + ': page error ' + errors.join(' / '));
-			check(layout.footBottom <= layout.gameBarTop, label + ': foot row overlaps the game footer');
-			check(layout.hudBottom <= layout.footTop + 1,
-				label + ': cargoHud overlaps flightHud (' + Math.round(layout.hudBottom) + ' > ' + Math.round(layout.footTop) + ')');
+			check(layout.footBottom <= layout.rightLimit, label + ': foot row overlaps the game footer');
+			if (width >= 1100) check(layout.cargoOverflow <= 1, label + ': horizontal cargo scroll');
+			check(Math.abs(layout.hudBottom - layout.footTop) <= 1,
+				label + ': cargo and flight seam misaligned (' + Math.round(layout.hudBottom) + ' > ' + Math.round(layout.footTop) + ')');
 			check(strandedLayout.helperInFoot, label + ': helper controls do not fit in the flight panel');
 			check(strandedLayout.launchShown &&
 				strandedLayout.actionsShown && strandedLayout.buildW >= 60 &&
@@ -475,7 +480,7 @@ async function scoreboardStable(page) {
 				strandedLayout.insideFoot && strandedLayout.lostBuildHidden &&
 				strandedLayout.lostEvacReachable && strandedLayout.restoredLaunch,
 				label + ': stranded flightHud layout invalid ' + JSON.stringify(strandedLayout));
-			check(drawer.leftBottom <= layout.gameBarTop + 1, label + ': leftHud overlaps the game footer');
+			check(drawer.leftBottom <= layout.leftLimit + 1, label + ': leftHud overlaps the game footer');
 			check(drawer.visible && drawer.run && drawer.rivals, label + ': boxes ' + JSON.stringify(drawer));
 			check(drawer.buttons >= 7 && drawer.pad && drawer.fuel, label + ': shop ' + drawer.buttons + ' buttons / fuel controls');
 			if (width >= 1280) check(drawer.leftWidth >= (width >= 1440 ? 330 : 300),

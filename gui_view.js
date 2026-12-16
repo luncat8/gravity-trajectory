@@ -300,45 +300,20 @@ function rectUnderHud(x, y, width, height) {
 	return false;
 }
 
-/* the wrapped game footer grows; both HUD columns stop above it, and the
- * right cargo HUD also stops above the separate bottom launch/helpers panel */
+/* A centered footer costs no column height unless it crosses a rail. */
 function reserveGameFooter() {
-	if (!cargoHudEl) return;
-	const vv = root.visualViewport;
-	const vh = vv && vv.height > 0 ? vv.height : window.innerHeight;
-	if (!(vh > 0)) return;
-	const hudRect = cargoHudEl.getBoundingClientRect();
-	const hudTop = hudRect.top > 0 && hudRect.top < vh * 0.5 ? hudRect.top : 14;
-	const footerEl = $('gameControls');
-	const rect = footerEl ? footerEl.getBoundingClientRect() : null;
-	let bottomY = vh - 10;
-	if (rect && rect.height > 0 && rect.height < vh * 0.5) {
-		bottomY = Math.min(bottomY, rect.top - 10);
-	}
-	const leftMaxH = Math.max(180, Math.floor(bottomY - hudTop)) + 'px';
-	const reserve = Math.ceil(vh - bottomY) + 'px';
-	cargoHudEl.style.setProperty('--footReserve', reserve);
-	if (flightHudEl && flightHudEl.style) {
-		flightHudEl.style.setProperty('--footReserve', reserve);
-		/* the cheat strip docks under the flight hud: the hud stops above it */
-		const cheatH = cheatPanelEl.getBoundingClientRect().height;
-		flightHudEl.style.setProperty('--cheatReserve',
-			cheatH > 0 ? Math.ceil(cheatH) + 6 + 'px' : '0px');
-	}
-	if (leftHudEl && leftHudEl.style) {
-		leftHudEl.style.setProperty('--footReserve', reserve);
-		leftHudEl.style.setProperty('--hudMaxH', leftMaxH);
-	}
-	/* the postcard and #flightHud sit just above the bar, taller in career (wait line) */
-	const rootEl = root.document && root.document.documentElement;
-	if (rootEl && rootEl.style) rootEl.style.setProperty('--footReserve', reserve);
-	let cargoBottomY = bottomY;
-	const footRect = flightHudEl ? flightHudEl.getBoundingClientRect() : null;
-	if (footRect && footRect.height > 0) {
-		cargoBottomY = Math.min(cargoBottomY, footRect.top - 8);
-	}
-	const cargoMaxH = Math.max(140, Math.floor(cargoBottomY - hudTop)) + 'px';
-	cargoHudEl.style.setProperty('--hudMaxH', cargoMaxH);
+	if (!cargoHudEl || !root.document.documentElement) return;
+	const vh = root.visualViewport?.height || window.innerHeight;
+	const footer = $('gameControls').getBoundingClientRect();
+	const left = leftHudEl.getBoundingClientRect();
+	const right = cargoHudEl.getBoundingClientRect();
+	const style = root.document.documentElement.style;
+	const reserve = footer.height ? Math.ceil(vh - footer.top + 8) : 8;
+	style.setProperty('--footReserve', reserve + 'px');
+	const overlaps = footer.height && (footer.left < left.right + 6 || footer.right > right.left - 6);
+	const view = $('viewBar').getBoundingClientRect();
+	const bottom = view.top > vh / 2 ? vh - view.top + 6 : 0;
+	style.setProperty('--rail-bottom', Math.ceil(Math.max(bottom, overlaps ? reserve : right.top)) + 'px');
 }
 
 function worldX(clientX) {
