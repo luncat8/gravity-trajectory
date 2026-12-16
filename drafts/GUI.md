@@ -48,6 +48,8 @@ gpu acceleration in corresponding plan, fallback to CPU
 draw far gravity field as compressed border around map that represent distant gravity. use 5% min (canvas w h) border of canvas to draw distant gravity as compressed distance scale.
 The far-gravity border's palette potential view show Absolute value as map - same colors.
 
+→ **planned** · `../0.8.34-plan-magnitude-view-and-far-border.md`: a new `magnitude` backdrop beside an unchanged `potential` (pull magnitude `|a|` at a log tone, base 1.5–200 default 3, in a view popover; signed zone alpha with adaptive radius R0 × zone scale ×0.5–×2 default ×1.25; coarse cell grid 1/8 bounded and periodic, 1/16 endless, precalc/FFT snapshot `|a|`, GPU in `0.8.11`) and the far-gravity border in both `magnitude` and `potential` (5 % strips, 128 px stations, endless via a sliced converged `createFieldQuery` at tolerance ×16). True φ is deferred in `deferred/potential-phi-view.md` (Plummer with fixed zero/scale, torus mean-zero FFT, endless open).
+
 ## save
 
 save canvas image in browser should save what i see. add context menu on canvas with composition image
