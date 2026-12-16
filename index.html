@@ -274,7 +274,7 @@
 		<div class="headBtns">
 			<button id="soundToggle" class="miniBtn" type="button" aria-pressed="true" title="mute or unmute launch sounds">sound on</button>
 			<button id="helpBtn" class="miniBtn" title="mission & controls (?)">? help</button>
-			<button id="commsButton" class="miniBtn commsButton" type="button" title="open the H radio assistant" aria-label="open H radio assistant" aria-pressed="false">☏ H assistant <span id="commsBadge" class="commsBadge" hidden>!</span><span id="commsTag" class="commsTag" hidden></span></button>
+			<button id="commsButton" class="miniBtn commsButton" type="button" title="open the H radio assistant" aria-label="open H radio assistant" aria-pressed="false">☏ H <span class="assistantLabel">assistant</span> <span id="commsBadge" class="commsBadge" hidden>!</span><span id="commsTag" class="commsTag" hidden></span></button>
 			<button id="foldBtn" class="miniBtn" data-fold="cargoHud" title="minimize panel" aria-expanded="true">−</button>
 		</div>
 	</div>
@@ -286,6 +286,7 @@
 	<div id="appearanceSettings" class="appearanceSettings">
 		<span class="settingsTag">appearance</span>
 		<label title="Use the textured metal-and-glass HUD, or turn it off to restore the classic glass-only panels."><input id="texturedHud" type="checkbox" checked> textured HUD skin</label>
+		<label><input id="largeText" type="checkbox" checked> large text</label>
 	</div>
 	<input id="presetLink" class="replayText" type="text" readonly hidden spellcheck="false" aria-label="Copy link manually: clipboard not available">
 	<div class="clock" id="expClock">exp + 00:00.0</div>

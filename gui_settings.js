@@ -16,6 +16,7 @@ const presetLinkEl = $('presetLink');
 const permanentCorruptionEl = $('permanentCorruption');
 const soundSettingsEl = $('soundSettings');
 const backgroundSettingsEl = $('backgroundSettings');
+const largeTextEl = $('largeText');
 const texturedHudEl = $('texturedHud');
 
 const PRESET_RESET = 'reset';
@@ -146,6 +147,7 @@ const SETTINGS_DEFS = {
 	tradeSpeed: numField('gravity.speed', 0.125, 0.125, 12),
 
 	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
+	largeText: boolField('gravity.largeText', true),
 	texturedHud: boolField('gravity.texturedHud', true),
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
 	viewToneBase: numField('gravity.viewToneBase', 3, 1.5, 200),
@@ -272,6 +274,11 @@ function saveSetting(id, value, force = false) {
 	if (!def) return;
 	storageWrite(def.storageKey, def.serialize(value));
 	if (!applyingSettings && GAMEPLAY_KEYS.includes(id)) refreshPresetUi();
+}
+
+function setLargeText(enabled) {
+	largeTextEl.checked = enabled;
+	document.body.classList.toggle('compactText', !enabled);
 }
 
 function setTexturedHud(enabled, persist = true) {
@@ -899,6 +906,7 @@ function applyStoredLocalSettings() {
 	const prevApplying = applyingSettings;
 	applyingSettings = true;
 	try {
+		setLargeText(readSetting('largeText'));
 		setTexturedHud(readSetting('texturedHud'), false);
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
@@ -951,6 +959,7 @@ function resetAllSettings() {
 	applyingSettings = true;
 	try {
 		resetLiteToDefault();
+		setLargeText(settingDefault('largeText'));
 		setTexturedHud(settingDefault('texturedHud'), false);
 		cameraFollowOn = settingDefault('cameraFollow');
 		cameraZoom = settingDefault('cameraZoom');
@@ -1025,6 +1034,13 @@ if (presetPickEl) {
 if (settingsCopyBtn) {
 	settingsCopyBtn.addEventListener('click', copyCurrentSettingsUrl);
 }
+largeTextEl.addEventListener('change', () => {
+	setLargeText(largeTextEl.checked);
+	saveSetting('largeText', largeTextEl.checked);
+	reserveGameFooter();
+	measureHudRects();
+});
+
 if (texturedHudEl) {
 	texturedHudEl.addEventListener('change', () => setTexturedHud(texturedHudEl.checked));
 }
