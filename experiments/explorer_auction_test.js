@@ -173,6 +173,85 @@ function buildExplorerWorld(seed, universe = 32) {
 	const afterChange = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
 		mask: w1.mask, sim: w1.sim, strengths: w1.strengths });
 	assert.notStrictEqual(afterChange, frozen, 'time and role changes invalidate the cached scan');
+
+	/* Atmosphere config participates in cache key and survives probe handoffs */
+	const atmosR = new Float64Array(OrbitWorld.PLANETS);
+	const gasR = new Float64Array(OrbitWorld.PLANETS);
+	atmosR[w1.trade.world.capitalPlanet] = 120;
+	gasR[w1.trade.world.capitalPlanet] = 100;
+	const atmosSim = new GravitySim(w1.sim.worldW, w1.sim.worldH);
+	atmosSim.setPeriodic(true);
+	atmosSim.setAtmosphere(atmosR);
+	atmosSim.setGas(gasR);
+	atmosSim.setCollector(true, 2.5, GravitySim.ATMOS_PROFILE_SQUARED, 1.4);
+	const noAtmosScan = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: w1.sim, strengths: w1.strengths, fresh: true });
+	const atmosScan = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: atmosSim, strengths: w1.strengths });
+	assert.notStrictEqual(atmosScan, noAtmosScan, 'atmosphere radii/settings invalidate the scan cache');
+	assert.strictEqual(atmosScan.sim.collector, false, 'starter EMC-1 scan never flies with a fuel collector');
+	assert.strictEqual(atmosScan.sim.atmosDrag, 2.5);
+	assert.strictEqual(atmosScan.sim.atmosDensity, 1.4);
+	assert.strictEqual(atmosScan.sim.atmosProfile, GravitySim.ATMOS_PROFILE_SQUARED);
+	assert.strictEqual(atmosScan.sim.atmosR[w1.trade.world.capitalPlanet], 120);
+	assert.strictEqual(atmosScan.sim.gasR[w1.trade.world.capitalPlanet], 100);
+	/* Hand probe ownership to the no-atmosphere scan, then back */
+	noAtmosScan.step(0);
+	assert.strictEqual(noAtmosScan.sim.atmosR, null);
+	atmosScan.step(0);
+	assert.strictEqual(atmosScan.sim.atmosR[w1.trade.world.capitalPlanet], 120,
+		'probe handoff preserves atmosphere radii on the owning scan');
+	assert.strictEqual(atmosScan.sim.gasR[w1.trade.world.capitalPlanet], 100,
+		'probe handoff preserves gas radii on the owning scan');
+	assert.strictEqual(atmosScan.sim.atmosDrag, 2.5);
+	assert.strictEqual(atmosScan.sim.atmosDensity, 1.4);
+	assert.strictEqual(atmosScan.sim.atmosProfile, GravitySim.ATMOS_PROFILE_SQUARED);
+	assert.strictEqual(atmosScan.sim.collector, false);
+	/* Changing drag alone also produces a distinct cache key */
+	const atmosDragSim = new GravitySim(w1.sim.worldW, w1.sim.worldH);
+	atmosDragSim.setPeriodic(true);
+	atmosDragSim.setAtmosphere(atmosR);
+	atmosDragSim.setGas(gasR);
+	atmosDragSim.setCollector(false, 1.0, GravitySim.ATMOS_PROFILE_SQUARED, 1.4);
+	const atmosDragScan = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: atmosDragSim, strengths: w1.strengths });
+	assert.notStrictEqual(atmosDragScan, atmosScan, 'atmosphere drag change invalidates the scan cache');
+	/* Verify cached hit when identical atmosphere settings are supplied */
+	const atmosScanSame = ExplorerScan.create({ trade: w1.trade, world: w1.trade.world, market: w1.market,
+		mask: w1.mask, sim: atmosSim, strengths: w1.strengths });
+	assert.strictEqual(atmosScanSame, atmosScan, 'identical atmosphere settings reuse the cached scan');
+	/* Also test a fog-swapped ensureExplorerScan call stays on the true world */
+	{
+		const fogPage = loadPage({ search: '?mode=careerAdv&seed=42&fg=1' });
+		const fCtx = fogPage.context;
+		assert.strictEqual(vm.runInContext('fogPreviewActive()', fCtx), true, 'parked careerAdv under fog swaps cargoSim');
+		const trueAtmosCount = vm.runInContext('worldAtmosphereRadii().filter(v => v > 0).length', fCtx);
+		const scanOnFog = vm.runInContext('ensureExplorerScan(true)', fCtx);
+		const scanAtmosCount = Array.from(scanOnFog.sim.atmosR || []).filter(v => v > 0).length;
+		assert.strictEqual(scanAtmosCount, trueAtmosCount,
+			'ensureExplorerScan ignores fog swap and retains true world atmospheres');
+		assert.strictEqual(vm.runInContext('fogPreviewActive()', fCtx), true,
+			'ensureExplorerScan restores the fog preview swap afterwards');
+		assert.strictEqual(vm.runInContext('scanOnMaskCount = ensureExplorerScan(false).sim.planetMask.filter(Boolean).length', fCtx),
+			vm.runInContext('planetMask.filter(Boolean).length', fCtx),
+			'ensureExplorerScan uses the full active planetMask, not the fog mask');
+	}
+	/* Prefetch prioritizes auction.queue[auction.cursor] after open lots */
+	{
+		const pfPage = loadPage({ search: '?mode=careerAdv&seed=42&fg=0' });
+		const pCtx = pfPage.context;
+		vm.runInContext('careerAct({ act: "auctionClose" })', pCtx);
+		const nextLot = vm.runInContext('game.galaxy.auction.queue[game.galaxy.auction.cursor]', pCtx);
+		assert.ok(nextLot >= 0);
+		vm.runInContext('explorerScanState = ExplorerScan.create({ trade: tradeSim, world: tradeSim.world, market: game.market, mask: planetMask, sim: cargoSim, strengths: mode === MODE_PORTS ? portPlanetStrength : planetStrength, fresh: true })', pCtx);
+		/* Move nextLot behind cursor=0 in the scan queue by bumping queue cursor to an unscanned candidate */
+		const lastCand = vm.runInContext('explorerScanState.candidates[explorerScanState.candidates.length - 1].planet', pCtx);
+		vm.runInContext('game.galaxy.auction.lots.length = 0; game.galaxy.auction.queue = [' + lastCand + ']; game.galaxy.auction.cursor = 0;', pCtx);
+		assert.strictEqual(vm.runInContext('explorerScanState.entryFor(' + lastCand + ').rayCursor', pCtx), 0);
+		vm.runInContext('stepExplorerScan()', pCtx);
+		const progressed = vm.runInContext('explorerScanState.complete(' + lastCand + ') || explorerScanState.entryFor(' + lastCand + ').rayCursor > 0', pCtx);
+		assert.strictEqual(progressed, true, 'stepExplorerScan prefetches the next queued lot before unrelated candidates');
+	}
 }
 
 /* 2. Buy-Now curve & Auction core mechanics (`N`-then-`1`, multi-planet EMC-1, timers) */

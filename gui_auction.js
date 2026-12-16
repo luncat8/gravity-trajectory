@@ -89,7 +89,8 @@ function logAuctionBoard() {
 function ensureExplorerScan(fresh) {
 	if (!careerRule() || !tradeSim || !tradeSim.world) return null;
 	if (!fresh && explorerScanState) return explorerScanState;
-	explorerScanState = ExplorerScan.create({
+	/* Never let a fog-swapped parked cargoSim mask the shared auction scan. */
+	explorerScanState = withTrueWorld(cargoSim, () => ExplorerScan.create({
 		trade: tradeSim,
 		world: tradeSim.world,
 		market: game.market,
@@ -97,7 +98,7 @@ function ensureExplorerScan(fresh) {
 		sim: cargoSim,
 		strengths: mode === MODE_PORTS ? portPlanetStrength : planetStrength,
 		fresh: Boolean(fresh)
-	});
+	}));
 	return explorerScanState;
 }
 
@@ -146,7 +147,7 @@ function openLotsScanned() {
 	return true;
 }
 
-/* one budgeted scan slice, open lots first; true when an open lot completed */
+/* one budgeted scan slice, open lots then next queued lot; true when an open lot completed */
 function stepExplorerScan() {
 	const scan = explorerScanState;
 	if (!scan || scan.done) return false;
@@ -158,6 +159,15 @@ function stepExplorerScan() {
 		if (scan.complete(planet)) continue;
 		if (scan.stepPlanet(planet, deadline - performance.now())) completed = true;
 		if (performance.now() >= deadline) return completed;
+	}
+	/* Prefetch the next queued lot before general background work so a
+	 * requeued or restored running-career lot is ready when its timer opens. */
+	if (auction && auction.active && auction.cursor < auction.queue.length) {
+		const nextPlanet = auction.queue[auction.cursor];
+		if (!scan.complete(nextPlanet)) {
+			scan.stepPlanet(nextPlanet, deadline - performance.now());
+			if (performance.now() >= deadline) return completed;
+		}
 	}
 	const rest = deadline - performance.now();
 	if (rest > 0) scan.step(rest);

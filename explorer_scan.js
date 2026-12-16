@@ -47,6 +47,17 @@
 		}
 	}
 
+	function atmosphereConfigOf(sourceSim) {
+		return {
+			atmosR: sourceSim && sourceSim.atmosR ? sourceSim.atmosR.slice() : null,
+			gasR: sourceSim && sourceSim.gasR ? sourceSim.gasR.slice() : null,
+			atmosDrag: sourceSim && Number.isFinite(sourceSim.atmosDrag) ? sourceSim.atmosDrag : 1,
+			atmosDensity: sourceSim && Number.isFinite(sourceSim.atmosDensity) ? sourceSim.atmosDensity : 1,
+			atmosProfile: sourceSim && sourceSim.atmosProfile === GravitySim.ATMOS_PROFILE_SQUARED
+				? GravitySim.ATMOS_PROFILE_SQUARED : GravitySim.ATMOS_PROFILE_LINEAR
+		};
+	}
+
 	function ensureProbe(trade, sourceSim, strengths, mask) {
 		const w = sourceSim && sourceSim.worldW ? sourceSim.worldW : OrbitWorld.PERIODIC_WORLD_W;
 		const h = sourceSim && sourceSim.worldH ? sourceSim.worldH : OrbitWorld.PERIODIC_WORLD_H;
@@ -67,6 +78,13 @@
 		probeSim.setPlanetMask(mask || null);
 		probeSim.setAtmosphere(sourceSim ? sourceSim.atmosR : null);
 		probeSim.setGas(sourceSim ? sourceSim.gasR : null);
+		/* Starter EMC-1 + BAT-1 scan flies without a fuel collector, while
+		 * drag/density/profile must match the world's atmosphere settings. */
+		const drag = sourceSim && Number.isFinite(sourceSim.atmosDrag) ? sourceSim.atmosDrag : 1;
+		const density = sourceSim && Number.isFinite(sourceSim.atmosDensity) ? sourceSim.atmosDensity : 1;
+		const profile = sourceSim && sourceSim.atmosProfile === GravitySim.ATMOS_PROFILE_SQUARED
+			? GravitySim.ATMOS_PROFILE_SQUARED : GravitySim.ATMOS_PROFILE_LINEAR;
+		probeSim.setCollector(false, drag, profile, density);
 		probeStrengths.fill(0);
 		if (strengths) {
 			const lim = Math.min(strengths.length, probeStrengths.length);
@@ -100,7 +118,15 @@
 			h = Math.imul(h ^ Math.round(sourceSim.worldW), 0x01000193) >>> 0;
 			h = Math.imul(h ^ Math.round(sourceSim.worldH), 0x01000193) >>> 0;
 			h = Math.imul(h ^ (sourceSim.precalc ? 1 : 0), 0x01000193) >>> 0;
+			const drag = Number.isFinite(sourceSim.atmosDrag) ? sourceSim.atmosDrag : 1;
+			const density = Number.isFinite(sourceSim.atmosDensity) ? sourceSim.atmosDensity : 1;
+			const profile = sourceSim.atmosProfile === GravitySim.ATMOS_PROFILE_SQUARED ? 1 : 0;
+			h = Math.imul(h ^ (Math.round(drag * 1000) * 4 + profile), 0x01000193) >>> 0;
+			h = Math.imul(h ^ Math.round(density * 1000), 0x85ebca6b) >>> 0;
+			h = Math.imul(h ^ (sourceSim.atmosR ? 1 : 0) ^ (sourceSim.gasR ? 2 : 0), 0x01000193) >>> 0;
 		}
+		const atmosR = sourceSim ? sourceSim.atmosR : null;
+		const gasR = sourceSim ? sourceSim.gasR : null;
 		const capPlanet = market ? market.capitalPlanet : -1;
 		const arfPlanet = market ? market.arfPlanet : -1;
 		h = Math.imul(h ^ (((capPlanet + 2) << 8) ^ (arfPlanet + 2)), 0x85ebca6b) >>> 0;
@@ -110,6 +136,12 @@
 			const g = strengths ? Math.round(strengths[p] * 10000) | 0 : 10000;
 			const role = market ? ((market.star[p] ? 1 : 0) | (market.empty[p] ? 2 : 0)) : 0;
 			h = Math.imul(h ^ ((p + 1) * 257 + g * 4 + role), 0x01000193) >>> 0;
+			if (atmosR && p < atmosR.length && atmosR[p] > 0) {
+				h = Math.imul(h ^ ((p + 1) * 131 + Math.round(atmosR[p] * 100)), 0x01000193) >>> 0;
+			}
+			if (gasR && p < gasR.length && gasR[p] > 0) {
+				h = Math.imul(h ^ ((p + 1) * 193 + Math.round(gasR[p] * 100)), 0x85ebca6b) >>> 0;
+			}
 		}
 		return seed + ':' + (periodic ? 'p' : 'c') + ':' + (h >>> 0);
 	}
@@ -353,9 +385,13 @@
 		});
 
 		const queue = capitalEntry ? [capitalEntry, ...candidates] : candidates.slice();
+		const atmosCfg = atmosphereConfigOf(sourceSim);
 		const probeConfig = {
 			worldW: sim.worldW, worldH: sim.worldH, periodic: sim.periodic,
-			precalc: sim.precalc, gravityScale: gs, forceScale: fs
+			precalc: sim.precalc, gravityScale: gs, forceScale: fs,
+			atmosR: atmosCfg.atmosR, gasR: atmosCfg.gasR,
+			atmosDrag: atmosCfg.atmosDrag, atmosDensity: atmosCfg.atmosDensity,
+			atmosProfile: atmosCfg.atmosProfile
 		};
 		function activateProbe() {
 			if (probeOwner === state) return;
