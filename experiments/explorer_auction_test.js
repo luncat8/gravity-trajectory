@@ -433,6 +433,13 @@ function buildExplorerWorld(seed, universe = 32) {
 	ctx.eval('ExplorerScan.clearCache(); ensureExplorerScan(true); { let fake = 0; performance.now = () => (fake += 0.25); }');
 	const scanned = () => ctx.eval('openLotsScanned()');
 	assert.strictEqual(scanned(), false, 'the fresh scan has not reached the open lots');
+	const planet = ctx.eval('game.galaxy.auction.lots[0].planet');
+	const cursor = ctx.eval(`explorerScanState.entryFor(${planet}).rayCursor`);
+	assert.match(ctx.eval('auctionBlockHtml(game.career)'), /data-act="auctionPreview"[^>]* disabled>/,
+		'preview is disabled while its lot is scanning');
+	assert.strictEqual(ctx.eval(`previewAuctionPlanet(${planet})`), false);
+	assert.strictEqual(ctx.eval(`explorerScanState.entryFor(${planet}).rayCursor`), cursor,
+		'preview does not synchronously complete the scan');
 	let frames = 0;
 	for (; frames < 3000 && !scanned(); frames++) {
 		page.runFrames(1, 50);
@@ -441,6 +448,8 @@ function buildExplorerWorld(seed, universe = 32) {
 		}
 	}
 	assert.ok(scanned() && frames > 1, 'the open lots complete over several frames: ' + frames);
+	assert.doesNotMatch(ctx.eval('auctionBlockHtml(game.career)'), /data-act="auctionPreview"[^>]* disabled>/,
+		'preview becomes available when the open lots finish scanning');
 	assert.ok(ctx.eval('explorerScanState.candidates.some(c => !explorerScanState.complete(c.planet))'),
 		'the open lots ran ahead of the rest of the scan');
 	page.runFrames(1, 50);

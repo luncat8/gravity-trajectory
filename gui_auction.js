@@ -281,7 +281,8 @@ function auctionBlockHtml(career) {
 			'<button class="miniBtn" data-act="auctionBuy" data-planet="' + lot.planet + '"' +
 			(canBuy ? '' : ' disabled') + '>buy ' + lot.buyNowPrice.toFixed(2) + '</button>' +
 			'<button class="miniBtn" data-act="auctionPreview" data-planet="' + lot.planet +
-				'" title="preview best starter EMC-1 shot from ' + planetName(lot.planet) + '">preview</button>' +
+				'" title="preview best starter EMC-1 shot from ' + planetName(lot.planet) + '"' +
+				(scan && !scan.complete(lot.planet) ? ' disabled' : '') + '>preview</button>' +
 			'</div></div>';
 	}
 
@@ -307,8 +308,11 @@ function auctionBlockHtml(career) {
 function previewAuctionPlanet(planet) {
 	const scan = ensureExplorerScan(false);
 	if (!scan) return false;
-	const entry = typeof scan.ensurePlanet === 'function'
-		? scan.ensurePlanet(planet) : scan.entryFor(planet);
+	if (!scan.complete(planet)) {
+		careerNotice('scanning starter trajectories for ' + planetName(planet));
+		return false;
+	}
+	const entry = scan.entryFor(planet);
 	if (!entry || !entry.bestShot) {
 		careerNotice('no landed starter shot found from ' + planetName(planet));
 		return false;
