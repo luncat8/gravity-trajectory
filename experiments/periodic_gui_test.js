@@ -59,7 +59,10 @@ function check(cond, msg) {
 			new Uint8ClampedArray(rw * rh * 4), rw, rh, s, view, rw, rh, m);
 		const fieldPixels = renderBuf('field', sim);
 		const potPixels = renderBuf('potential', sim);
-		assert.strictEqual(solves, 1, 'static field + potential renderBuffer reuse cargoSim grid with 0 extra FFT solves');
+		const magnitudeView = { scale: 0.4, offX: 0, offY: 0, dpr: 1, cameraMode: 'fft' };
+		const magnitudePixels = GravityField.renderBuffer(
+			new Uint8ClampedArray(320 * 200 * 4), 320, 200, sim, magnitudeView, 1280, 800, 'magnitude');
+		assert.strictEqual(solves, 1, 'static field + potential + magnitude renderBuffer reuse cargoSim grid with 0 extra FFT solves');
 
 		/* Changing gravityScale recolours without re-solving FFT */
 		sim.setScales(2.0, 1.0);
@@ -103,6 +106,12 @@ function check(cond, msg) {
 		check(potPixels[repIdx + 3] > 40 && potPixels[repIdx + 2] > potPixels[repIdx],
 			'repelling well in periodic potential is blue: ' +
 			Array.from(potPixels.slice(repIdx, repIdx + 4)));
+		const magAttIdx = (50 * 320 + 0) * 4;
+		const magRepIdx = (50 * 320 + 80) * 4;
+		check(magnitudePixels[magAttIdx + 3] > 60 && magnitudePixels[magAttIdx + 1] > magnitudePixels[magAttIdx + 2],
+			'attracting periodic well uses the warm magnitude ramp');
+		check(magnitudePixels[magRepIdx + 3] > 40 && magnitudePixels[magRepIdx + 2] > magnitudePixels[magRepIdx],
+			'repelling periodic well remains blue in magnitude view');
 
 		/* Moving-port periodic view (`fieldStatic = false`): zero FFT solves, >48 bodies active */
 		const mView = { scale: 0.25, offX: 0, offY: 0, dpr: 1 };
@@ -118,7 +127,9 @@ function check(cond, msg) {
 			new Uint8ClampedArray(mw * mh * 4), mw, mh, movingSim, mView, mw, mh, 'field');
 		const movPot = GravityField.renderBuffer(
 			new Uint8ClampedArray(mw * mh * 4), mw, mh, movingSim, mView, mw, mh, 'potential');
-		assert.strictEqual(solves, solvesBeforeMoving, 'moving periodic field/potential never calls GravityFFT.solve');
+		const movMagnitude = GravityField.renderBuffer(
+			new Uint8ClampedArray(mw * mh * 4), mw, mh, movingSim, mView, mw, mh, 'magnitude');
+		assert.strictEqual(solves, solvesBeforeMoving, 'moving periodic field/potential/magnitude never calls GravityFFT.solve');
 		/* Pixel across seam at x = mw - 1 (world x = 1598, 10 px from port 150 at x = 8) feels strong pull */
 		const seamMovIdx = (125 * mw + (mw - 1)) * 4;
 		const farMovIdx = (125 * mw + 200) * 4;
@@ -128,6 +139,8 @@ function check(cond, msg) {
 			'moving port #150 (>48) pulls strongly across seam: seamLum=' + seamLum + ' farLum=' + farLum);
 		check(movPot[seamMovIdx + 3] > movPot[farMovIdx + 3] + 40,
 			'moving port #150 (>48) potential well crosses seam');
+		check(movMagnitude[seamMovIdx + 3] > 0,
+			'moving periodic magnitude samples a pull field across the seam');
 	} finally {
 		GravityFFT.solve = origSolve;
 	}
@@ -135,7 +148,7 @@ function check(cond, msg) {
 
 /* Mock WebGL periodic texture-blit test: verifies gl.REPEAT + half-texel UV + aPos restore */
 {
-	const glCalls = { texImage2D: 0, drawArrays: 0, repeatS: 0, repeatT: 0, halfTexel: null, world: null };
+	const glCalls = { texImage2D: 0, texSubImage2D: 0, drawArrays: 0, repeatS: 0, repeatT: 0, halfTexel: null, world: null };
 	const uniforms = new Map();
 	let activeProg = null;
 	const mockGl = {
@@ -174,6 +187,7 @@ function check(cond, msg) {
 			if (pname === 14 && param === 16) glCalls.repeatT++;
 		},
 		texImage2D: () => { glCalls.texImage2D++; },
+		texSubImage2D: () => { glCalls.texSubImage2D++; },
 		viewport: () => {},
 		clearColor: () => {},
 		clear: () => {},
@@ -232,6 +246,23 @@ function check(cond, msg) {
 		view.offX = 12;
 		renderer.render(pSim, view, 320, 200, true);
 		assert.strictEqual(glCalls.texImage2D, 1, 'panning blits cached periodic texture without re-upload');
+
+		renderer.setMode('magnitude');
+		renderer.render(pSim, view, 320, 200, true);
+		assert.strictEqual(glCalls.texSubImage2D, 1,
+			'static periodic magnitude colours and uploads the snapshot texture once');
+		view.offX = 24;
+		renderer.render(pSim, view, 320, 200, true);
+		assert.strictEqual(glCalls.texSubImage2D, 1,
+			'static periodic magnitude pan reuses the cached colour texture');
+		renderer.setMagnitudeOptions(15, 1.5, true);
+		renderer.render(pSim, view, 320, 200, true);
+		assert.strictEqual(glCalls.texSubImage2D, 2,
+			'tone-base and zone-radius changes recolour the periodic texture');
+		pSim.setScales(1.5, 1);
+		renderer.render(pSim, view, 320, 200, true);
+		assert.strictEqual(glCalls.texSubImage2D, 3,
+			'gravity-scale changes recolour the periodic texture');
 
 		/* Switching back to classic sim draws cleanly via classic WebGL program */
 		pSim.setPeriodic(false);
@@ -300,6 +331,9 @@ console.log('step 4 field/potential CPU + WebGL seam/scale/moving checks ok');
 	assert.strictEqual(ui.get('viewTag').textContent, 'hue · grad · FFT');
 	gs.setViewMode('potential');
 	assert.strictEqual(ui.get('viewTag').textContent, 'periodic φ · FFT');
+	gs.setViewMode('magnitude');
+	assert.strictEqual(ui.get('viewTag').textContent, 'magnitude · FFT');
+	gs.setViewMode('potential');
 
 	/* Trigger a field sample so periodicGrid() is populated, check revision stability on gs change */
 	gs.sim.ensurePeriodicGrid();
@@ -318,6 +352,8 @@ console.log('step 4 field/potential CPU + WebGL seam/scale/moving checks ok');
 	page.fireElement(ui.get('srcPorts'), 'change', {});
 	assert.strictEqual(gs.periodicGrid(), null, 'moving ports periodicGrid() is null');
 	assert.strictEqual(ui.get('viewTag').textContent, 'periodic φ · 1/4');
+	gs.setViewMode('magnitude');
+	assert.strictEqual(ui.get('viewTag').textContent, 'magnitude · 1/4');
 	ui.get('srcPlanets').checked = true;
 	ui.get('srcPorts').checked = false;
 	page.fireElement(ui.get('srcPlanets'), 'change', {});

@@ -2005,6 +2005,10 @@ console.log('career:', 'HQ P' + career.hq, '· limit', limit.toFixed(0), 'px/s �
 	const viewBarHtml = /<div id="viewBar"[^>]*>([\s\S]*?)<\/div>\s*<div id="leftHud"/.exec(viewHtml);
 	check(viewBarHtml !== null && viewBarHtml[1].includes('id="viewSpace"') &&
 		viewBarHtml[1].includes('id="viewField"') && viewBarHtml[1].includes('id="viewPotential"') &&
+		viewBarHtml[1].includes('id="viewMagnitude"') &&
+		viewHtml.includes('id="viewRadiusBtn"') && viewHtml.includes('id="viewRadiusMenu"') &&
+		viewHtml.includes('id="viewToneBase"') && viewHtml.includes('id="viewZoneScale"') &&
+		viewHtml.includes('id="viewFarBorder"') &&
 		viewBarHtml[1].includes('id="viewFull"') && viewBarHtml[1].includes('id="careerClean"') &&
 		viewBarHtml[1].includes('id="viewTag"') &&
 		!/name="viewZoom"/.test(viewHtml) && !/<div id="viewGroup"/.test(viewHtml),
@@ -2044,8 +2048,12 @@ console.log('career:', 'HQ P' + career.hq, '· limit', limit.toFixed(0), 'px/s �
 	check(fScene.viewMode() === 'potential' && !fui.get('f').hidden && !oScene.backdropVisible(),
 		'KeyF cycles field to potential');
 	fEnv.fireWindow('keydown', { code: 'KeyF', key: 'f', target: { tagName: 'BODY' } });
+	check(fScene.viewMode() === 'magnitude' && fScene.fieldRenderer().mode() === 'magnitude' &&
+		fui.get('viewTag').textContent === 'magnitude · 1/4 grid · 1/8',
+		'KeyF cycles potential to magnitude and selects the CPU cell grid');
+	fEnv.fireWindow('keydown', { code: 'KeyF', key: 'f', target: { tagName: 'BODY' } });
 	check(fScene.viewMode() === 'space' && fui.get('f').hidden && oScene.backdropVisible(),
-		'KeyF cycles potential back to space view');
+		'KeyF cycles magnitude back to space view');
 	fEnv.choose('viewField');
 	check(fScene.viewMode() === 'field' && !fui.get('f').hidden && !oScene.backdropVisible(),
 		'viewField radio switches to gravity field');

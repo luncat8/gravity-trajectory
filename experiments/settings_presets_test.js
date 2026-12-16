@@ -71,6 +71,9 @@ console.log('1. factory boot & markup invariants ok');
 
 	/* Change local-only view, comfort, background, sound & fold settings */
 	p1.choose('viewPotential');
+	p1.setValue('viewToneBase', 470);
+	p1.setValue('viewZoneScale', 1.75);
+	p1.toggle('viewFarBorder');
 	p1.toggle('viewFull');
 	p1.toggle('careerClean');
 	p1.toggle('trailView');
@@ -108,6 +111,9 @@ console.log('1. factory boot & markup invariants ok');
 	assert.strictEqual(savedSnapshot['gravity.pauseOnLanding'], '0');
 	assert.strictEqual(savedSnapshot['gravity.autoRepair'], '0');
 	assert.strictEqual(savedSnapshot['gravity.horizon'], '35');
+	assert.strictEqual(savedSnapshot['gravity.viewToneBase'], '14.95');
+	assert.strictEqual(savedSnapshot['gravity.zoneScale'], '1.75');
+	assert.strictEqual(savedSnapshot['gravity.farBorder'], '0');
 	assert.strictEqual(savedSnapshot['gravity.showOrbits'], '0');
 	assert.strictEqual(savedSnapshot['gravity.showMoons'], '0');
 	assert.strictEqual(savedSnapshot['gravity.fold.cargoHud'], '1');
@@ -136,6 +142,9 @@ console.log('1. factory boot & markup invariants ok');
 	assert.strictEqual(s2.startGifts().bot, 4);
 	assert.strictEqual(s2.startGifts().human, 8);
 	assert.strictEqual(s2.viewMode(), 'potential');
+	assert.strictEqual(p2.elements.get('viewToneBaseLabel').textContent, 'b 15');
+	assert.strictEqual(p2.elements.get('viewZoneScaleLabel').textContent, 'R ×1.75');
+	assert.strictEqual(p2.elements.get('viewFarBorder').checked, false);
 	assert.strictEqual(s2.frame(), 'full');
 	assert.strictEqual(s2.cleanCareerView(), false);
 	assert.strictEqual(s2.trailRivals(), false);
@@ -291,7 +300,7 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 {
 	const storage = { 'gravity.view': 'potential' };
 	const page = loadPage({
-		search: '?mode=tour&seed=19&bot=off&view=field&lite=1&other=kept',
+		search: '?mode=tour&seed=19&bot=off&view=field&viewToneBase=80&zoneScale=2&farBorder=0&lite=1&other=kept',
 		hash: '#notes',
 		storage,
 		random: () => 0.25
@@ -326,6 +335,12 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 	assert.strictEqual(resetUrl.searchParams.has('other'), false, 'reset strips extra query params');
 	assert.strictEqual(resetUrl.searchParams.has('lite'), false, 'reset strips lite query param');
 	assert.strictEqual(resetUrl.searchParams.has('view'), false, 'reset strips view query param');
+	assert.strictEqual(resetUrl.searchParams.has('viewToneBase'), false, 'reset strips tone base query param');
+	assert.strictEqual(resetUrl.searchParams.has('zoneScale'), false, 'reset strips zone scale query param');
+	assert.strictEqual(resetUrl.searchParams.has('farBorder'), false, 'reset strips far border query param');
+	assert.strictEqual(page.elements.get('viewToneBase').value, '142', 'reset restores tone base slider default');
+	assert.strictEqual(page.elements.get('viewZoneScale').value, '1.25', 'reset restores zone scale default');
+	assert.strictEqual(page.elements.get('viewFarBorder').checked, true, 'reset restores far border default');
 }
 console.log('5. top-of-dropdown factory reset ok');
 

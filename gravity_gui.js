@@ -131,6 +131,14 @@ const viewTagEl = $('viewTag');
 const viewSpaceEl = $('viewSpace');
 const viewFieldEl = $('viewField');
 const viewPotentialEl = $('viewPotential');
+const viewMagnitudeEl = $('viewMagnitude');
+const viewRadiusBtnEl = $('viewRadiusBtn');
+const viewRadiusMenuEl = $('viewRadiusMenu');
+const viewToneBaseEl = $('viewToneBase');
+const viewToneBaseLabelEl = $('viewToneBaseLabel');
+const viewZoneScaleEl = $('viewZoneScale');
+const viewZoneScaleLabelEl = $('viewZoneScaleLabel');
+const viewFarBorderEl = $('viewFarBorder');
 const viewFullEl = $('viewFull');
 const viewFullLabelEl = $('viewFullLabel');
 const cameraControlsEl = $('cameraControls');
@@ -388,6 +396,10 @@ let aimCeiling = SPEED_MAX;
 let mode = MODE_PLANETS;
 let viewMode = VIEW_SPACE;
 let viewDesired = VIEW_SPACE;
+let viewToneBase = readSetting('viewToneBase');
+let viewZoneScale = readSetting('zoneScale');
+let viewFarBorder = readSetting('farBorder');
+let viewRadiusMenuOpen = false;
 let cameraFollowOn = readSetting('cameraFollow');
 let cameraZoom = readSetting('cameraZoom');
 /* career clean canvas: hides the own past-flight trail + thick orbit visit
@@ -665,6 +677,36 @@ if (viewPotentialEl) {
 		if (viewPotentialEl.checked) setViewMode(VIEW_POTENTIAL);
 	});
 }
+if (viewMagnitudeEl) {
+	viewMagnitudeEl.addEventListener('change', () => {
+		if (viewMagnitudeEl.checked) setViewMode(VIEW_MAGNITUDE);
+	});
+}
+if (viewRadiusBtnEl) {
+	viewRadiusBtnEl.addEventListener('click', () => setViewRadiusMenu(!viewRadiusMenuOpen));
+}
+if (viewToneBaseEl) {
+	viewToneBaseEl.addEventListener('input', () => {
+		const base = Math.round(GravityField.toneBaseAt(Number(viewToneBaseEl.value)) * 20) / 20;
+		setViewMagnitudePrefs(base, viewZoneScale, viewFarBorder, true);
+	});
+}
+if (viewZoneScaleEl) {
+	viewZoneScaleEl.addEventListener('input', () => {
+		setViewMagnitudePrefs(viewToneBase, Number(viewZoneScaleEl.value), viewFarBorder, true);
+	});
+}
+if (viewFarBorderEl) {
+	viewFarBorderEl.addEventListener('change', () => {
+		setViewMagnitudePrefs(viewToneBase, viewZoneScale, viewFarBorderEl.checked, true);
+	});
+}
+window.addEventListener('pointerdown', event => {
+	if (!viewRadiusMenuOpen) return;
+	let target = event.target;
+	while (target && target.id !== 'viewRadiusHost') target = target.parentElement;
+	if (!target) setViewRadiusMenu(false);
+});
 if (viewFullEl) {
 	viewFullEl.addEventListener('change', () => {
 		setViewFrame(viewFullEl.checked ? FRAME_FULL : FRAME_MAIN);
@@ -1244,6 +1286,11 @@ window.addEventListener('keydown', event => {
 		return;
 	}
 	if (event.code === 'Escape') {
+		if (viewRadiusMenuOpen) {
+			setViewRadiusMenu(false);
+			if (viewRadiusBtnEl) viewRadiusBtnEl.focus();
+			return;
+		}
 		if (commsEscape()) return;
 		if (helpOpen) setHelpOpen(false);
 		else if (!launchMenuEl.hidden) {

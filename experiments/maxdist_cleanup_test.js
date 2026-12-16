@@ -93,7 +93,7 @@ for (const periodic of [false, true]) {
 	const sim = { bodyCount: 78, bodyX: new Float64Array(78), bodyY: new Float64Array(78),
 		strength: new Float64Array(78), gravityScale: 1 };
 	const view = { scale: 1, offX: 0, offY: 0 };
-	for (const mode of ['field', 'potential']) {
+	for (const mode of ['field', 'potential', 'magnitude']) {
 		const blank = Field.renderBuffer(new Uint8ClampedArray(4 * 4 * 4), 4, 4, sim, view, 4, 4, mode);
 		sim.strength[77] = 2;
 		const lit = Field.renderBuffer(new Uint8ClampedArray(4 * 4 * 4), 4, 4, sim, view, 4, 4, mode);

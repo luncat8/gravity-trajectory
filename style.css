@@ -1459,6 +1459,56 @@ body.periodicWorld #viewFullLabel {
 	gap: 4px 10px;
 }
 
+.viewRadiusHost {
+	position: relative;
+	flex: none;
+}
+
+.viewRadiusHost > button {
+	white-space: nowrap;
+}
+
+.viewRadiusMenu {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 220px;
+	margin-top: 5px;
+	padding: 9px 10px;
+	border: 1px solid rgba(126, 180, 230, 0.3);
+	border-radius: 9px;
+	background: #060d19;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+	font: 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.viewRadiusRow {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	color: var(--dim);
+}
+
+.viewRadiusRow output {
+	color: var(--text);
+}
+
+.viewRadiusMenu input[type="range"] {
+	width: 100%;
+	margin: 0 0 4px;
+}
+
+.viewRadiusCheck {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--dim);
+}
+
 .viewBarTag {
 	color: var(--dim);
 	font: 10px ui-monospace, SFMono-Regular, Menlo, monospace;

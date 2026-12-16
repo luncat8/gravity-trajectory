@@ -169,6 +169,10 @@ function draw(now) {
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.clearRect(0, 0, canvas.width, canvas.height);
 	ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+	if (fieldRenderer) {
+		fieldRenderer.stepFarBorder(fogFieldSim(), view, window.innerWidth, window.innerHeight, 6, fogViewCareer());
+		fieldRenderer.drawFarBorder(ctx, window.innerWidth, window.innerHeight);
+	}
 	ctx.save();
 	ctx.translate(view.offX, view.offY);
 	ctx.scale(view.scale, view.scale);

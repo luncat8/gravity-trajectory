@@ -27,6 +27,30 @@ sim.setScales(2, 1);
 assert.ok(Math.abs(GravityField.zoneAt(sim, 300, 300) - 2 * pull) < 1e-9, 'the world multiplier scales every zone');
 sim.setScales(1, 1);
 
+/* Magnitude tone is normalized at A_REF and keeps the reference point fixed for every base. */
+const anchors = [
+	{ base: 3, accelerations: [3.1, 17.6, 40.7, 111.1, 810.5] },
+	{ base: 200, accelerations: [0.2, 1.5, 7.3, 111.1, 315848] }
+];
+for (const pin of anchors) {
+	for (let i = 0; i < GravityField.MAG_TICKS.length; i++) {
+		const z = GravityField.MAG_TICKS[i];
+		const m = (Math.pow(pin.base, z / 2) - 1) / (pin.base - 1);
+		assert.ok(Math.abs(GravityField.toneMagnitude(m, pin.base) - z) < 1e-10,
+			'tone anchor b ' + pin.base + ' z ' + z);
+	}
+	assert.ok(Math.abs(GravityField.toneMagnitude(1, pin.base) - 2) < 1e-12,
+		'A_REF remains z=2 at base ' + pin.base);
+	for (let i = 0; i < pin.accelerations.length; i++) {
+		const z = GravityField.toneMagnitude(pin.accelerations[i] / GravityField.A_REF, pin.base);
+		assert.ok(Math.abs(z - GravityField.MAG_TICKS[i]) < 0.04,
+			'published acceleration anchor b ' + pin.base + ' z ' + z);
+	}
+}
+assert.strictEqual(Math.round(GravityField.tonePosition(3)), 142, 'log slider maps base 3 to position 142');
+assert.strictEqual(GravityField.MAG_DIV, 8);
+assert.strictEqual(GravityField.zoneRadius(1280, 800, 1, 16, 1.25), 112.5);
+
 /* Palette: negative blue, near zero clear, positive green, heavy red; alpha = |Z|. */
 const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 const zone = z => GravityField.sampleZone(z, colour);
@@ -89,6 +113,92 @@ sim.setScales(1, 1);
 GravityField.renderBuffer(pixels, w, hgt, sim, view, 640, 400, 'field');
 assert.ok(pixels.every((v, i) => i % 4 !== 3 || v === 255), 'the direction field stays opaque');
 
+/* The magnitude grid gathers a smooth signed zone and uses direct |a| as its reference. */
+const magSim = new GravitySim(800, 500);
+const magStrength = new Float64Array([0.25, -0.25]);
+magSim.setField(2, radius, magStrength, (_t, x, y) => {
+	x[0] = 200; y[0] = 250; x[1] = 600; y[1] = 250;
+}, true);
+const magW = 160, magH = 100, magCssW = 640, magCssH = 400;
+const magView = { scale: 1, offX: 0, offY: 0 };
+const magPixels = new Uint8ClampedArray(magW * magH * 4);
+GravityField.renderBuffer(magPixels, magW, magH, magSim, magView, magCssW, magCssH, 'magnitude', { zoneScale: 1.57 });
+const magZoneR = GravityField.zoneRadius(magCssW, magCssH, 1, 2, 1.57);
+const magColour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
+let magMaxDiff = 0, magDiffSum = 0;
+for (let y = 0; y < magH; y++) {
+	for (let x = 0; x < magW; x++) {
+		const wx = (x + 0.5) * magCssW / magW;
+		const wy = (y + 0.5) * magCssH / magH;
+		let zoneValue = 0, ax = 0, ay = 0;
+		for (let i = 0; i < 2; i++) {
+			const dx = magSim.bodyX[i] - wx, dy = magSim.bodyY[i] - wy;
+			const d2 = dx * dx + dy * dy;
+			const bump = 1 / (1 + d2 / (magZoneR * magZoneR));
+			zoneValue += magStrength[i] * bump * bump;
+			const r2 = d2 + 3600;
+			const factor = 400000 * magStrength[i] / (r2 * Math.sqrt(r2));
+			ax += dx * factor; ay += dy * factor;
+		}
+		const displayZone = zoneValue < 0 ? zoneValue
+			: GravityField.toneMagnitude(Math.hypot(ax, ay) / GravityField.A_REF, 3);
+		GravityField.sampleZone(displayZone, magColour);
+		magColour.alpha = Math.min(Math.abs(zoneValue), 1);
+		magColour.a = Math.round(magColour.alpha * 255);
+		const p = (y * magW + x) * 4, alpha = magPixels[p + 3] / 255;
+		const diff = Math.max(
+			Math.abs(magPixels[p] * alpha - magColour.r * magColour.alpha),
+			Math.abs(magPixels[p + 1] * alpha - magColour.g * magColour.alpha),
+			Math.abs(magPixels[p + 2] * alpha - magColour.b * magColour.alpha),
+			Math.abs(magPixels[p + 3] - magColour.a));
+		magMaxDiff = Math.max(magMaxDiff, diff);
+		magDiffSum += diff;
+	}
+}
+assert.ok(magMaxDiff <= 2 && magDiffSum / (magW * magH) < 0.5,
+	'magnitude cell gather tracks direct output (max ' + magMaxDiff.toFixed(2) +
+	', mean ' + (magDiffSum / (magW * magH)).toFixed(2) + ')');
+const negativePixel = (62 * magW + 149) * 4;
+assert.ok(magPixels[negativePixel + 2] > magPixels[negativePixel] + 40,
+	'a negative-strength body paints blue at its centre');
+magSim.setScales(0, 1);
+GravityField.renderBuffer(magPixels, magW, magH, magSim, magView, magCssW, magCssH, 'magnitude');
+assert.ok(magPixels.every((v, i) => i % 4 !== 3 || v === 0), 'zero-gravity magnitude alpha is clear');
+
+/* The border samples beyond the view, paints a warm strip for repelling sources,
+ * and does no source work while hidden or disabled. */
+const borderRenderer = GravityField.create({ getContext: () => null });
+borderRenderer.setMode('magnitude');
+borderRenderer.setMagnitudeOptions(3, 1.25, true);
+const borderSim = {
+	bodyCount: 1,
+	bodyX: new Float64Array([320]),
+	bodyY: new Float64Array([200]),
+	strength: new Float64Array([-2000]),
+	gravityScale: 1,
+	periodic: false
+};
+const borderView = { scale: 1, offX: 0, offY: 0 };
+assert.strictEqual(borderRenderer.stepFarBorder(borderSim, borderView, 640, 400, 6, false), true,
+	'bounded border stations finish in one pass');
+const borderRects = [];
+const borderCtx = {
+	globalAlpha: 1,
+	save() {},
+	restore() {},
+	fillRect(x, y, w, h) { borderRects.push({ color: this.fillStyle, x, y, w, h }); }
+};
+assert.ok(borderRenderer.drawFarBorder(borderCtx, 640, 400));
+assert.ok(borderRects.length > 0 && borderRects.every(rect => rect.color.startsWith('rgba(') &&
+	!rect.color.startsWith('rgba(42,116,255')), 'far border is warm, never the negative-blue swatch');
+assert.ok(borderRects.every(rect => rect.w === 20 || rect.h === 20), 'far border strip is five percent');
+borderRenderer.invalidate();
+assert.strictEqual(borderRenderer.stepFarBorder(new Proxy({}, { get() { throw new Error('fog read a hidden field'); } }),
+	borderView, 640, 400, 6, true), false, 'fog suppresses border sampling');
+borderRenderer.setMagnitudeOptions(3, 1.25, false);
+assert.strictEqual(borderRenderer.stepFarBorder(new Proxy({}, { get() { throw new Error('disabled border sampled'); } }),
+	borderView, 640, 400, 6, false), false, 'disabled border does no sampling');
+
 /* GUI: URL, radio, legend, f cycle, and renderer mode stay in sync. */
 const env = loadPage({ search: mapSearch(42) + '&rate=0.5&view=potential' });
 env.runFrames(2, 16);
@@ -103,6 +213,12 @@ assert.strictEqual(scene.fieldRenderer().mode(), 'potential');
 assert.match(ui.get('viewTag').textContent, /^potential · /);
 assert.ok(ui.get('zoneBar').style.backgroundImage.startsWith('linear-gradient(90deg, rgba(42, 116, 255'),
 	'legend bar is painted from the zone palette');
+env.fireWindow('keydown', { code: 'KeyF', key: 'f', target: { tagName: 'BODY' } });
+assert.strictEqual(scene.viewMode(), 'magnitude');
+assert.ok(ui.get('viewMagnitude').checked);
+assert.match(ui.get('viewTag').textContent, /^magnitude · /);
+assert.ok(!ui.get('potentialLegend').hidden);
+assert.ok(ui.get('zoneMagnitudeTicks'));
 env.fireWindow('keydown', { code: 'KeyF', key: 'f', target: { tagName: 'BODY' } });
 assert.strictEqual(scene.viewMode(), 'space');
 assert.ok(ui.get('potentialLegend').hidden);
@@ -140,6 +256,21 @@ assert.ok(seen.blue > 50 && seen.green > 2000 && seen.red > 300,
 	'blue, green and red zones all show: ' + JSON.stringify(seen));
 assert.ok(seen.red < zoneTotal / 4, 'red marks heavy planets, it does not wash the screen: ' + seen.red);
 assert.ok(seen.clear > zoneTotal / 3, 'most of the map stays clear: ' + seen.clear);
+const magnitudeEnv = loadPage({ search: '?mode=career&seed=61&view=magnitude' });
+magnitudeEnv.runFrames(3, 16);
+const magnitudePixels = magnitudeEnv.context.GravityScene.fieldRenderer().pixels();
+const magnitudeSeen = { blue: 0, green: 0, amber: 0, red: 0, clear: 0 };
+for (let i = 0; i < magnitudePixels.length; i += 4) {
+	const r = magnitudePixels[i], g = magnitudePixels[i + 1], b = magnitudePixels[i + 2], a = magnitudePixels[i + 3];
+	if (a < 26) magnitudeSeen.clear++;
+	if (a < 128) continue;
+	if (b > r + 40 && b > g) magnitudeSeen.blue++;
+	else if (r > 220 && g > 150 && b < 140) magnitudeSeen.amber++;
+	else if (r > g + 60 && r > b + 60) magnitudeSeen.red++;
+	else if (g > r + 40 && g > b + 40) magnitudeSeen.green++;
+}
+assert.ok(magnitudeSeen.blue > 50 && magnitudeSeen.green > 2000 && magnitudeSeen.red > 300 &&
+	magnitudeSeen.clear > 5000, 'seed-61 magnitude zones: ' + JSON.stringify(magnitudeSeen));
 
 /* the zoom switch: main frames the planet field, full the whole flight area */
 const OrbitSim = require('../orbit_sim.js');

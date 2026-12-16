@@ -173,7 +173,8 @@ const WAIT_FRAME_MS = 20;
 const VIEW_SPACE = 'space';
 const VIEW_FIELD = 'field';
 const VIEW_POTENTIAL = 'potential';
-const VIEW_MODES = [VIEW_SPACE, VIEW_FIELD, VIEW_POTENTIAL];
+const VIEW_MAGNITUDE = 'magnitude';
+const VIEW_MODES = [VIEW_SPACE, VIEW_FIELD, VIEW_POTENTIAL, VIEW_MAGNITUDE];
 /* career natural-weather preview layer (0.8.8 slice B), independent of the backdrop */
 const WEATHER_OFF = 'off';
 const WEATHER_WEAR = 'wear';

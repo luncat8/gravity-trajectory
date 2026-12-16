@@ -344,6 +344,32 @@ function rasterDiff(g, pixels, w, h, view, cssW, cssH) {
 	return { maxDiff, meanDiff: sumDiff / (w * h) };
 }
 
+function rasterMedian(sim, mode) {
+	const ctx = {
+		createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+		putImageData() {}
+	};
+	const canvas = {
+		width: 0,
+		height: 0,
+		getContext(type) { return type === '2d' ? ctx : null; },
+		addEventListener() {}
+	};
+	const renderer = GravityField.create(canvas);
+	renderer.setMode(mode);
+	renderer.setMagnitudeOptions(3, 1.25, false);
+	const view = { dpr: 1, scale: 0.8, offX: 0, offY: 0 };
+	const durations = [];
+	for (let i = 0; i < 15; i++) {
+		renderer.invalidate();
+		const start = process.hrtime.bigint();
+		renderer.render(sim, view, 1280, 800, false);
+		durations.push(Number(process.hrtime.bigint() - start) / 1e6);
+	}
+	durations.sort((a, b) => a - b);
+	return durations[durations.length >> 1];
+}
+
 function fieldBench(world) {
 	const g = world.gravity;
 	usePlanets(world);
@@ -414,6 +440,7 @@ function fieldBench(world) {
 		GravityField.renderBuffer(pixels, w, h, g, view, 1280, 800, 'potential');
 	}
 	const zoneAvgMs = Number(process.hrtime.bigint() - zt0) / 1e6 / runs;
+	const magnitudeMedianMs = rasterMedian(g, 'magnitude');
 
 	/* WebGL backend + adaptive 1/4 resolution drop + context loss / restore */
 	const glState = { draws: 0, origin: null, step: null, lostFn: null, restoredFn: null, lost: false };
@@ -501,7 +528,7 @@ function fieldBench(world) {
 		throw new Error('no-WebGL canvas did not use the 1/4 2D raster');
 	}
 
-	return { w, h, maxDiff: diff.maxDiff, meanDiff: diff.meanDiff, avgMs, zoneAvgMs };
+	return { w, h, maxDiff: diff.maxDiff, meanDiff: diff.meanDiff, avgMs, zoneAvgMs, magnitudeMedianMs };
 }
 
 const started = process.hrtime.bigint();
@@ -560,6 +587,8 @@ console.log('field raster 1/4 (' + field.w + 'x' + field.h + '): avg ' +
 	', mean ' + field.meanDiff.toFixed(3));
 console.log('zone raster 1/4 (' + field.w + 'x' + field.h + '): avg ' +
 	field.zoneAvgMs.toFixed(2) + ' ms (potential view)');
+console.log('magnitude raster 1/4 (reused CPU buffers): median ' +
+	field.magnitudeMedianMs.toFixed(2) + ' ms');
 console.log('budget: ' + GravitySim.BUDGET_MS + ' ms cap, worst ' +
 	sweep.worst.toFixed(3) + ' ms (' +
 	(sweep.worst <= GravitySim.BUDGET_MS ? 'within budget' : 'OVER BUDGET') + ')');
@@ -582,5 +611,9 @@ if (field.avgMs > 16) {
 if (field.zoneAvgMs > 16) {
 	throw new Error('zone 1/4-res 2D raster exceeded 16 ms budget: ' +
 		field.zoneAvgMs.toFixed(2));
+}
+if (field.magnitudeMedianMs > 16) {
+	throw new Error('magnitude 1/4-res 2D raster exceeded 16 ms median budget: ' +
+		field.magnitudeMedianMs.toFixed(2));
 }
 console.log('BENCH OK');

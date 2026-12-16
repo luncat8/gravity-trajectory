@@ -145,6 +145,9 @@ const SETTINGS_DEFS = {
 
 	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
+	viewToneBase: numField('gravity.viewToneBase', 3, 1.5, 200),
+	zoneScale: numField('gravity.zoneScale', 1.25, 0.5, 2),
+	farBorder: boolField('gravity.farBorder', true),
 	viewFull: boolField('gravity.viewFull', false),
 	cameraFollow: boolField('gravity.cameraFollow', true),
 	cameraZoom: numField('gravity.cameraZoom', 1, 0.5, 4),
@@ -483,7 +486,12 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('chars');
 	if (!cleanParams && liteParam !== null) params.set('lite', liteParam);
 	else params.delete('lite');
-	if (cleanParams) params.delete('view');
+	if (cleanParams) {
+		params.delete('view');
+		params.delete('viewToneBase');
+		params.delete('zoneScale');
+		params.delete('farBorder');
+	}
 	const soloRule = Boolean(game.on && RULES[game.rule] && RULES[game.rule].solo);
 	if (game.on && !soloRule && game.playerCount > 0) params.set('players', String(game.playerCount));
 	else params.delete('players');
@@ -871,6 +879,7 @@ function applyStoredLocalSettings() {
 	try {
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
+		setViewMagnitudePrefs(readSetting('viewToneBase'), readSetting('zoneScale'), readSetting('farBorder'), false);
 		cameraFollowOn = readSetting('cameraFollow');
 		cameraZoom = readSetting('cameraZoom');
 		if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
@@ -931,6 +940,7 @@ function resetAllSettings() {
 		predRivalsOn = settingDefault('predicted');
 		if (predViewEl) predViewEl.checked = predRivalsOn;
 		setViewMode(settingDefault('view'));
+		setViewMagnitudePrefs(settingDefault('viewToneBase'), settingDefault('zoneScale'), settingDefault('farBorder'), false);
 		setWeatherView(settingDefault('weatherView'));
 		setViewFrame(FRAME_MAIN);
 		pauseOnLanding = settingDefault('pauseOnLanding');

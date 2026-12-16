@@ -17,6 +17,12 @@
 	const GravityFFT = typeof module !== 'undefined' && module.exports
 		? require('./gravity_fft.js')
 		: root.GravityFFT;
+	const EndlessWorld = typeof module !== 'undefined' && module.exports
+		? require('./endless_world.js')
+		: root.EndlessWorld;
+	const GravitySimRef = typeof module !== 'undefined' && module.exports
+		? require('./gravity_sim.js')
+		: root.GravitySim;
 
 	const MU = 400000;
 	const SOFT = 60;
@@ -51,6 +57,16 @@
 	const ZONE_HEAVY = [255, 72, 56];
 	const ZONE_HOT = [255, 128, 108];
 	const MODE_POTENTIAL = 'potential';
+	const MODE_MAGNITUDE = 'magnitude';
+	const A_REF = MU / SOFT2;
+	const TONE_BASE_DEF = 3;
+	const ZONE_SCALE_DEF = 1.25;
+	const MAG_DIV = 8;
+	const ENDLESS_MAG_DIV = 16;
+	const MAG_TICKS = [0.1, 0.5, 1, 2, 5];
+	const BORDER_CSS = 0.05;
+	const STATION_CSS = 128;
+	const BORDER_ROWS = [0.25, 0.75];
 	const BASE_R = 2;
 	const BASE_G = 6;
 	const BASE_B = 12;
@@ -89,7 +105,9 @@
 		'uniform vec2 uOrigin;',
 		'uniform vec2 uStep;',
 		'uniform int uCount;',
-		'uniform int uPotential;',
+		'uniform int uMode;',
+		'uniform float uZoneInvR2;',
+		'uniform float uToneBase;',
 		'uniform vec3 uBodies[' + MAX_BODIES + '];',
 		'const float SOFT2 = 3600.0;',
 		'const float INV_TAU = 0.15915494309189535;',
@@ -100,6 +118,7 @@
 		/* the weights are MU * g, the zone map wants g */
 		'const float INV_MU = ' + glslFloat(1 / MU) + ';',
 		'const float ZONE_INV_R2 = ' + glslFloat(ZONE_INV_R2) + ';',
+		'const float A_REF = ' + glslFloat(A_REF) + ';',
 		'const float ZONE_GREEN_END = ' + glslFloat(ZONE_GREEN_END) + ';',
 		'const float ZONE_HOT_END = ' + glslFloat(ZONE_HOT_END) + ';',
 		'const float HEAVY_G = ' + glslFloat(HEAVY_G) + ';',
@@ -122,21 +141,23 @@
 		'}',
 		'void main() {',
 		'	vec2 w = uOrigin + gl_FragCoord.xy * uStep;',
-		'	if (uPotential == 1) {',
-		'		float zone = 0.0;',
+		'\tfloat zone = 0.0;',
+		'	if (uMode == 1 || uMode == 2) {',
 		'		for (int i = 0; i < ' + MAX_BODIES + '; i++) {',
 		'			if (i >= uCount) break;',
 		'			vec3 b = uBodies[i];',
 		'			vec2 d = b.xy - w;',
-		'			float t = 1.0 / (1.0 + dot(d, d) * ZONE_INV_R2);',
+		'			float t = 1.0 / (1.0 + dot(d, d) * (uMode == 2 ? uZoneInvR2 : ZONE_INV_R2));',
 		'			zone += b.z * t * t;',
 		'		}',
 		'		zone *= INV_MU;',
 		/* the canvas is premultiplied: colour scaled by its own alpha */
+		'\t\tif (uMode == 1) {',
 		'		float alpha = min(abs(zone), 1.0);',
 		'		gl_FragColor = vec4(zoneColour(zone) * alpha, alpha);',
 		'		return;',
 		'	}',
+		'\t}',
 		'	vec2 acc = vec2(0.0);',
 		'	for (int i = 0; i < ' + MAX_BODIES + '; i++) {',
 		'		if (i >= uCount) break;',
@@ -147,6 +168,14 @@
 		'		acc += d * (b.z * inv * inv * inv);',
 		'	}',
 		'	float g2 = dot(acc, acc);',
+		'\tif (uMode == 2) {',
+		'\t\tfloat magnitude = sqrt(g2);',
+		'\t\tfloat tone = 2.0 * log(1.0 + (uToneBase - 1.0) * magnitude / A_REF) / log(uToneBase);',
+		'\t\tfloat colourTone = zone < 0.0 ? -1.0 : tone;',
+		'\t\tfloat alpha = min(abs(zone), 1.0);',
+		'\t\tgl_FragColor = vec4(zoneColour(colourTone) * alpha, alpha);',
+		'\t\treturn;',
+		'\t}',
 		'	if (g2 <= 1e-12) {',
 		'		gl_FragColor = vec4(BASE, 1.0);',
 		'		return;',
@@ -376,9 +405,207 @@
 		}
 	}
 
+
+	function toneMagnitude(m, base) {
+		const b = base > 1 ? base : TONE_BASE_DEF;
+		return 2 * Math.log1p((b - 1) * Math.max(0, m)) / Math.log(b);
+	}
+
+	function toneBaseAt(position) {
+		const t = Math.max(0, Math.min(1, position / 1000));
+		return Math.exp(Math.log(1.5) + t * Math.log(200 / 1.5));
+	}
+
+	function tonePosition(base) {
+		return 1000 * Math.log(Math.max(1.5, Math.min(200, base)) / 1.5) / Math.log(200 / 1.5);
+	}
+
+	function zoneRadius(cssW, cssH, viewScale, vis, zoneScale) {
+		const area = (cssW / viewScale) * (cssH / viewScale);
+		const perBody = area / Math.max(1, vis);
+		const root = 90 * Math.max(1, Math.min(3.3, Math.sqrt(perBody / 1e5)));
+		return root * (zoneScale || ZONE_SCALE_DEF);
+	}
+
+	function visibleBodyCount(sim, view, cssW, cssH) {
+		const cap = sim.periodic ? PERIODIC_BODIES : MAX_BODIES;
+		const count = sim.bodyCount < cap ? sim.bodyCount : cap;
+		let visible = 0;
+		for (let i = 0; i < count; i++) {
+			if (sim.strength[i] === 0) continue;
+			let x = sim.bodyX[i] * view.scale + view.offX;
+			let y = sim.bodyY[i] * view.scale + view.offY;
+			if (sim.periodic && GravityFFT) {
+				const periodW = (sim.worldW || 1600) * view.scale;
+				const periodH = (sim.worldH || 1000) * view.scale;
+				x += Math.round((cssW * 0.5 - x) / periodW) * periodW;
+				y += Math.round((cssH * 0.5 - y) / periodH) * periodH;
+			}
+			if (x >= -60 && x <= cssW + 60 && y >= -60 && y <= cssH + 60) visible++;
+		}
+		return visible;
+	}
+
+	function ensureMagnitudeScratch(scratch, gw, gh, bodyCap) {
+		if (gw > scratch.cap || bodyCap > scratch.bodies) {
+			scratch = makeScratch(Math.max(gw, scratch.cap), Math.max(bodyCap, scratch.bodies));
+		}
+		if (scratch.magW !== gw || scratch.magH !== gh) {
+			scratch.magW = gw;
+			scratch.magH = gh;
+			scratch.magZ = new Float64Array(gw * gh);
+			scratch.magAx = new Float64Array(gw * gh);
+			scratch.magAy = new Float64Array(gw * gh);
+			scratch.magDxTab = new Float64Array(scratch.bodies * gw);
+			scratch.magDx2Tab = new Float64Array(scratch.bodies * gw);
+		}
+		return scratch;
+	}
+
+	function rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, toneBase, zoneScale, premultiply) {
+		const div = sim.endless ? ENDLESS_MAG_DIV : MAG_DIV;
+		const gw = Math.ceil(cssW / div) + 1;
+		const gh = Math.ceil(cssH / div) + 1;
+		const cap = sim.periodic ? PERIODIC_BODIES : MAX_BODIES;
+		const count = sim.bodyCount < cap ? sim.bodyCount : cap;
+		scratch = ensureMagnitudeScratch(scratch, gw, gh, cap);
+		const nodes = gw * gh;
+		const z = scratch.magZ;
+		const ax = scratch.magAx;
+		const ay = scratch.magAy;
+		const dxTab = scratch.magDxTab;
+		const dx2Tab = scratch.magDx2Tab;
+		const worldW = sim.worldW || 1600;
+		const worldH = sim.worldH || 1000;
+		const periodic = Boolean(sim.periodic && GravityFFT);
+		const zoneR = zoneRadius(cssW, cssH, view.scale,
+			visibleBodyCount(sim, view, cssW, cssH), zoneScale);
+		const invZoneR2 = 1 / (zoneR * zoneR);
+		const magMu = MU * sim.gravityScale * (periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
+		const bx = sim.bodyX;
+		const by = sim.bodyY;
+		const strengths = sim.strength;
+		const kernel = ensureTables().kern;
+		const toneB = toneBase > 1 ? toneBase : TONE_BASE_DEF;
+		const toneLogBase = Math.log(toneB);
+		let precalc = null;
+		let fft = null;
+		if (!periodic && !sim.endless && typeof sim.precalcGrid === 'function') precalc = sim.precalcGrid();
+		if (periodic && sim.fieldStatic && typeof sim.ensurePeriodicGrid === 'function') fft = sim.ensurePeriodicGrid();
+		const accSample = scratch.accSample || (scratch.accSample = { ax: 0, ay: 0 });
+
+		for (let i = 0; i < count; i++) {
+			const body = i * gw;
+			for (let gx = 0; gx < gw; gx++) {
+				const sx = gx * div;
+				let dx = (bx[i] - (sx - view.offX) / view.scale);
+				if (periodic) dx = GravityFFT.minImage(dx, worldW);
+				if (periodic && Math.abs(dx) === worldW * 0.5) dx = 0;
+				dxTab[body + gx] = dx;
+				dx2Tab[body + gx] = dx * dx;
+			}
+		}
+		z.fill(0, 0, nodes);
+		ax.fill(0, 0, nodes);
+		ay.fill(0, 0, nodes);
+		const useSnapshot = Boolean(precalc || fft);
+		for (let i = 0; i < count; i++) {
+			const strength = strengths[i];
+			if (strength === 0) continue;
+			const zoneWeight = sim.gravityScale * strength;
+			const forceWeight = magMu * strength;
+			const body = i * gw;
+			for (let gy = 0; gy < gh; gy++) {
+				const sy = gy * div;
+				let dy = by[i] - (sy - view.offY) / view.scale;
+				if (periodic) dy = GravityFFT.minImage(dy, worldH);
+				if (periodic && Math.abs(dy) === worldH * 0.5) dy = 0;
+				const dy2 = dy * dy;
+				const row = gy * gw;
+				for (let gx = 0; gx < gw; gx++) {
+					const n = row + gx;
+					const dx = dxTab[body + gx];
+					const r2 = dx2Tab[body + gx] + dy2;
+					const bump = 1 / (1 + r2 * invZoneR2);
+					z[n] += zoneWeight * bump * bump;
+					if (useSnapshot) continue;
+					const inv3 = r2 < KERN_N * KERN_STEP
+						? kernel[r2 >> KERN_SHIFT] : 1 / ((r2 + SOFT2) * Math.sqrt(r2 + SOFT2));
+					ax[n] += dx * forceWeight * inv3;
+					ay[n] += dy * forceWeight * inv3;
+				}
+			}
+		}
+		const sx = cssW / w;
+		const sy = cssH / h;
+		const col = scratch.zoneColour;
+		let p = 0;
+		for (let py = 0; py < h; py++) {
+			const screenY = (py + 0.5) * sy;
+			const fy0 = screenY / div;
+			const iy = Math.max(0, Math.min(gh - 2, Math.floor(fy0)));
+			const fy = Math.max(0, Math.min(1, fy0 - iy));
+			for (let px = 0; px < w; px++) {
+				const screenX = (px + 0.5) * sx;
+				const wx = (screenX - view.offX) / view.scale;
+				const wy = (screenY - view.offY) / view.scale;
+				if (periodic && view.cameraMode !== 'fft' &&
+					(wx < 0 || wx >= worldW || wy < 0 || wy >= worldH)) {
+					pixels[p] = 0; pixels[p + 1] = 0; pixels[p + 2] = 0; pixels[p + 3] = 0;
+					p += 4;
+					continue;
+				}
+				const fx0 = screenX / div;
+				const ix = Math.max(0, Math.min(gw - 2, Math.floor(fx0)));
+				const fx = Math.max(0, Math.min(1, fx0 - ix));
+				const a = iy * gw + ix;
+				const b = a + 1;
+				const c = a + gw;
+				const d = c + 1;
+				const topZ = z[a] + (z[b] - z[a]) * fx;
+				const zone = topZ + ((z[c] + (z[d] - z[c]) * fx) - topZ) * fy;
+				if (zone < 0) {
+					sampleZone(zone, col);
+				} else {
+					if (fft) fft.sample(wx, wy, sim.gravityScale, accSample);
+					else if (precalc) precalc.sample(wx, wy, sim.gravityScale, accSample);
+					else {
+						const fxCell = fx0;
+						const topX = ax[a] + (ax[b] - ax[a]) * (fxCell - ix);
+						const botX = ax[c] + (ax[d] - ax[c]) * (fxCell - ix);
+						const topY = ay[a] + (ay[b] - ay[a]) * (fxCell - ix);
+						const botY = ay[c] + (ay[d] - ay[c]) * (fxCell - ix);
+						accSample.ax = topX + (botX - topX) * fy;
+						accSample.ay = topY + (botY - topY) * fy;
+					}
+					const magnitude = Math.sqrt(accSample.ax * accSample.ax + accSample.ay * accSample.ay) / A_REF;
+					const tone = 2 * Math.log1p((toneB - 1) * magnitude) / toneLogBase;
+					sampleZone(tone, col);
+					col.alpha = Math.min(zone, 1);
+					col.a = clampByte(col.alpha * 255);
+				}
+				if (premultiply) {
+					pixels[p] = clampByte(col.r * col.alpha);
+					pixels[p + 1] = clampByte(col.g * col.alpha);
+					pixels[p + 2] = clampByte(col.b * col.alpha);
+				} else {
+					pixels[p] = col.r; pixels[p + 1] = col.g; pixels[p + 2] = col.b;
+				}
+				pixels[p + 3] = col.a;
+				p += 4;
+			}
+		}
+		return scratch;
+	}
+
 	/* fills a straight-alpha RGBA Uint8ClampedArray (w x h) for tests and the 1/4-res 2D
 	 * fallback; the field is opaque, the zone map transparent where Z is near 0 */
-	function rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode) {
+	function rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase, zoneScale) {
+		if (mode === MODE_MAGNITUDE) {
+			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch,
+				toneBase || TONE_BASE_DEF, zoneScale || ZONE_SCALE_DEF, false);
+			return;
+		}
 		const lut = ensureTables();
 		const kern = lut.kern;
 		const hueR = lut.hueR;
@@ -519,8 +746,47 @@
 	}
 
 	/* recolours a solved FFT snapshot in place without running another FFT */
-	function recolourPeriodicGrid(snap, gravityScale, mode, pixels, premultiply) {
+	function recolourPeriodicGrid(snap, gravityScale, mode, pixels, premultiply, sim, toneBase, zoneR) {
 		const n = snap.gridX * snap.gridY;
+		if (mode === MODE_MAGNITUDE) {
+			const count = sim.bodyCount < PERIODIC_BODIES ? sim.bodyCount : PERIODIC_BODIES;
+			const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
+			const acc = { ax: 0, ay: 0 };
+			const invR2 = 1 / (zoneR * zoneR);
+			const cellW = snap.worldW / snap.gridX;
+			const cellH = snap.worldH / snap.gridY;
+			const minImage = GravityFFT.minImage;
+			const bodyX = sim.bodyX;
+			const bodyY = sim.bodyY;
+			const strength = sim.strength;
+			for (let y = 0; y < snap.gridY; y++) {
+				const wy = y * cellH;
+				for (let x = 0; x < snap.gridX; x++) {
+					const wx = x * cellW;
+					let zone = 0;
+					for (let b = 0; b < count; b++) {
+						const dx = minImage(bodyX[b] - wx, snap.worldW);
+						const dy = minImage(bodyY[b] - wy, snap.worldH);
+						const bump = 1 / (1 + (dx * dx + dy * dy) * invR2);
+						zone += strength[b] * bump * bump;
+					}
+					zone *= gravityScale;
+					snap.sample(wx, wy, gravityScale, acc);
+					const tone = toneMagnitude(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay) / A_REF, toneBase);
+					sampleZone(zone < 0 ? zone : tone, colour);
+					if (zone >= 0) {
+						colour.alpha = Math.min(zone, 1);
+						colour.a = clampByte(colour.alpha * 255);
+					}
+					const p = (y * snap.gridX + x) << 2;
+					pixels[p] = premultiply ? clampByte(colour.r * colour.alpha) : colour.r;
+					pixels[p + 1] = premultiply ? clampByte(colour.g * colour.alpha) : colour.g;
+					pixels[p + 2] = premultiply ? clampByte(colour.b * colour.alpha) : colour.b;
+					pixels[p + 3] = colour.a;
+				}
+			}
+			return;
+		}
 		if (mode === MODE_POTENTIAL) {
 			const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 			const scale = -(SOFT / GravityFFT.PERIODIC_STRENGTH) * gravityScale;
@@ -541,7 +807,12 @@
 
 	/* periodic CPU rasterizer: samples the shared FFT snapshot for static sources
 	 * or evaluates minimum-image acceleration / mean-referenced potential for moving ports */
-	function rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, premultiply) {
+	function rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, premultiply, toneBase, zoneScale) {
+		if (mode === MODE_MAGNITUDE) {
+			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch,
+				toneBase || TONE_BASE_DEF, zoneScale || ZONE_SCALE_DEF, premultiply);
+			return;
+		}
 		const worldW = sim.worldW || 1600;
 		const worldH = sim.worldH || 1000;
 		const sx = (cssW / w) / view.scale;
@@ -553,7 +824,7 @@
 		const lut = isPot ? null : ensureTables();
 		const colour = scratch.zoneColour;
 
-		if (sim.fieldStatic && typeof sim.ensurePeriodicGrid === 'function') {
+		if (sim.fieldStatic && mode !== MODE_MAGNITUDE && typeof sim.ensurePeriodicGrid === 'function') {
 			const snap = sim.ensurePeriodicGrid();
 			const acc = { ax: 0, ay: 0 };
 			const zScale = -(SOFT / (MU * GravityFFT.PERIODIC_STRENGTH));
@@ -703,7 +974,7 @@
 		'uniform vec2 uHalfTexel;',
 		'uniform int uRepeat;',
 		'uniform int uScreenTex;',
-		'uniform int uPotential;',
+		'uniform int uMode;',
 		'const vec3 BASE = vec3(2.0 / 255.0, 6.0 / 255.0, 12.0 / 255.0);',
 		'void main() {',
 		'	if (uScreenTex == 1) {',
@@ -712,7 +983,7 @@
 		'	}',
 		'	vec2 w = uOrigin + gl_FragCoord.xy * uStep;',
 		'	if (uRepeat == 0 && (w.x < 0.0 || w.x >= uWorld.x || w.y < 0.0 || w.y >= uWorld.y)) {',
-		'		gl_FragColor = uPotential == 1 ? vec4(0.0) : vec4(BASE, 1.0);',
+		'		gl_FragColor = uMode != 0 ? vec4(0.0) : vec4(BASE, 1.0);',
 		'		return;',
 		'	}',
 		'	gl_FragColor = texture2D(uTex, w / uWorld + uHalfTexel);',
@@ -774,7 +1045,9 @@
 			uOrigin: gl.getUniformLocation(prog, 'uOrigin'),
 			uStep: gl.getUniformLocation(prog, 'uStep'),
 			uCount: gl.getUniformLocation(prog, 'uCount'),
-			uPotential: gl.getUniformLocation(prog, 'uPotential'),
+			uMode: gl.getUniformLocation(prog, 'uMode'),
+			uZoneInvR2: gl.getUniformLocation(prog, 'uZoneInvR2'),
+			uToneBase: gl.getUniformLocation(prog, 'uToneBase'),
 			uBodies: gl.getUniformLocation(prog, 'uBodies[0]'),
 			uniforms: new Float32Array(MAX_BODIES * 3)
 		};
@@ -807,7 +1080,7 @@
 			uHalfTexel: gl.getUniformLocation(prog, 'uHalfTexel'),
 			uRepeat: gl.getUniformLocation(prog, 'uRepeat'),
 			uScreenTex: gl.getUniformLocation(prog, 'uScreenTex'),
-			uPotential: gl.getUniformLocation(prog, 'uPotential'),
+			uMode: gl.getUniformLocation(prog, 'uMode'),
 			texW: 0,
 			texH: 0,
 			repeat: false
@@ -833,6 +1106,26 @@
 		let glPeriodic = null;
 		let ctx2d = glState === null ? canvas.getContext('2d') : null;
 		let mode = 'field';
+		let toneBase = TONE_BASE_DEF;
+		let zoneScale = ZONE_SCALE_DEF;
+		let farBorder = true;
+		let borderReady = false;
+		let borderQuery = null;
+		let borderStation = 0;
+		let borderRow = 0;
+		let borderCount = 0;
+		let borderCssW = 0;
+		let borderCssH = 0;
+		let borderScreenX = null;
+		let borderScreenY = null;
+		let borderNormalX = null;
+		let borderNormalY = null;
+		let borderTone = null;
+		let borderColor = null;
+		let borderSide = null;
+		let borderOffset = null;
+		const borderPoint = { x: 0, y: 0 };
+		const borderColour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 		let glDiv = 1;
 		let slowStreak = 0;
 		let fbW = 0;
@@ -848,6 +1141,9 @@
 		let lastPeriodic = false;
 		let lastFieldStatic = true;
 		let lastRevision = -1;
+		let lastMode = '';
+		let lastToneBase = TONE_BASE_DEF;
+		let lastZoneScale = ZONE_SCALE_DEF;
 		let draws = 0;
 		const lastBodies = new Float64Array(PERIODIC_BODIES * 3);
 		const gridCache = {
@@ -863,9 +1159,12 @@
 			offImg: null,
 			glUploadedRev: -1,
 			glUploadedMode: '',
-			glUploadedG: -1
+			glUploadedG: -1,
+			toneBase: -1,
+			zoneR: -1
 		};
 		let glMovingBuf = null;
+		let currentSim = null;
 
 		if (canvas && typeof canvas.addEventListener === 'function') {
 			/* a canvas keeps the first context type it was given, so a lost WebGL
@@ -896,15 +1195,200 @@
 			return glState !== null ? glDiv : LOW_DIV;
 		}
 
+		function clearBorder() {
+			borderReady = false;
+			borderQuery = null;
+			borderStation = 0;
+			borderRow = 0;
+			if (borderTone) borderTone.fill(0, 0, borderCount);
+		}
+
+		function prepareBorder(cssW, cssH) {
+			const nx = Math.max(1, Math.ceil(cssW / STATION_CSS));
+			const ny = Math.max(1, Math.ceil(cssH / STATION_CSS));
+			const count = nx * 2 + ny * 2;
+			if (cssW !== borderCssW || cssH !== borderCssH || count !== borderCount) {
+				borderCssW = cssW;
+				borderCssH = cssH;
+				borderCount = count;
+				borderScreenX = new Float64Array(count);
+				borderScreenY = new Float64Array(count);
+				borderNormalX = new Float64Array(count);
+				borderNormalY = new Float64Array(count);
+				borderTone = new Float64Array(count);
+				borderColor = new Array(count);
+				borderSide = new Uint8Array(count);
+				borderOffset = new Float64Array(count);
+			}
+			let at = 0;
+			for (let i = 0; i < nx; i++, at++) {
+				const x = (i + 0.5) * cssW / nx;
+				borderScreenX[at] = x; borderScreenY[at] = 0;
+				borderNormalX[at] = 0; borderNormalY[at] = -1;
+				borderSide[at] = 0; borderOffset[at] = x;
+			}
+			for (let i = 0; i < ny; i++, at++) {
+				const y = (i + 0.5) * cssH / ny;
+				borderScreenX[at] = cssW; borderScreenY[at] = y;
+				borderNormalX[at] = 1; borderNormalY[at] = 0;
+				borderSide[at] = 1; borderOffset[at] = y;
+			}
+			for (let i = 0; i < nx; i++, at++) {
+				const x = cssW - (i + 0.5) * cssW / nx;
+				borderScreenX[at] = x; borderScreenY[at] = cssH;
+				borderNormalX[at] = 0; borderNormalY[at] = 1;
+				borderSide[at] = 2; borderOffset[at] = x;
+			}
+			for (let i = 0; i < ny; i++, at++) {
+				const y = cssH - (i + 0.5) * cssH / ny;
+				borderScreenX[at] = 0; borderScreenY[at] = y;
+				borderNormalX[at] = -1; borderNormalY[at] = 0;
+				borderSide[at] = 3; borderOffset[at] = y;
+			}
+			clearBorder();
+		}
+
+		function borderDirect(sim, x, y) {
+			const periodic = Boolean(sim.periodic && GravityFFT);
+			const count = sim.bodyCount < (periodic ? PERIODIC_BODIES : MAX_BODIES)
+				? sim.bodyCount : (periodic ? PERIODIC_BODIES : MAX_BODIES);
+			const mu = MU * sim.gravityScale * (periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
+			let ax = 0;
+			let ay = 0;
+			for (let i = 0; i < count; i++) {
+				let dx = sim.bodyX[i] - x;
+				let dy = sim.bodyY[i] - y;
+				if (periodic) {
+					dx = GravityFFT.minImage(dx, sim.worldW || 1600);
+					dy = GravityFFT.minImage(dy, sim.worldH || 1000);
+					if (Math.abs(dx) === (sim.worldW || 1600) * 0.5) dx = 0;
+					if (Math.abs(dy) === (sim.worldH || 1000) * 0.5) dy = 0;
+				}
+				const r2 = dx * dx + dy * dy + SOFT2;
+				const inv3 = 1 / (r2 * Math.sqrt(r2));
+				const strength = mu * sim.strength[i] * inv3;
+				ax += dx * strength;
+				ay += dy * strength;
+			}
+			return Math.sqrt(ax * ax + ay * ay);
+		}
+
+		function borderWorldPoint(sim, view, station, distance, out) {
+			let x = (borderScreenX[station] - view.offX) / view.scale + borderNormalX[station] * distance;
+			let y = (borderScreenY[station] - view.offY) / view.scale + borderNormalY[station] * distance;
+			if (sim.periodic && GravityFFT) {
+				x -= (sim.worldW || 1600) * Math.floor(x / (sim.worldW || 1600));
+				y -= (sim.worldH || 1000) * Math.floor(y / (sim.worldH || 1000));
+			}
+			out.x = x;
+			out.y = y;
+			return out;
+		}
+
+		function stepFarBorder(sim, view, cssW, cssH, budgetMs, hidden) {
+			if (!farBorder || (mode !== MODE_POTENTIAL && mode !== MODE_MAGNITUDE) || hidden || !sim) {
+				clearBorder();
+				return false;
+			}
+			if (borderCssW !== cssW || borderCssH !== cssH || borderCount === 0) prepareBorder(cssW, cssH);
+			if (borderReady) return true;
+			const start = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+			const budget = Math.max(1, budgetMs || 6);
+			while (borderStation < borderCount) {
+				const t = BORDER_ROWS[borderRow];
+				const distance = 1024 * Math.pow(32, t);
+				const point = borderWorldPoint(sim, view, borderStation, distance, borderPoint);
+				let magnitude;
+				if (sim.endless && EndlessWorld && typeof EndlessWorld.createFieldQuery === 'function') {
+					if (!borderQuery) {
+						const rootSize = EndlessWorld.ROOT_SIZE;
+						const rootX = Math.floor(point.x / rootSize);
+						const rootY = Math.floor(point.y / rootSize);
+						const worldScale = sim.gravityScale * GravitySimRef.ENDLESS_GRAVITY_SCALE;
+						borderQuery = EndlessWorld.createFieldQuery(sim.endlessSeed, rootX, rootY,
+							point.x - rootX * rootSize, point.y - rootY * rootSize, {
+								gravityScale: worldScale,
+								softening: sim.endlessFieldOptions.softening,
+								tolerance: EndlessWorld.DEFAULT_TAIL_TOLERANCE * worldScale * 16
+							});
+					}
+					borderQuery.step(256);
+					if (!borderQuery.done) {
+						const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+						if (now - start >= budget) break;
+						continue;
+					}
+					magnitude = Math.sqrt(borderQuery.fieldX * borderQuery.fieldX + borderQuery.fieldY * borderQuery.fieldY);
+				} else {
+					magnitude = borderDirect(sim, point.x, point.y);
+				}
+				borderQuery = null;
+				const tone = toneMagnitude(magnitude / A_REF, toneBase);
+				if (tone > borderTone[borderStation]) borderTone[borderStation] = tone;
+				borderRow++;
+				if (borderRow === BORDER_ROWS.length) {
+					borderRow = 0;
+					borderStation++;
+				}
+				const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+				if (now - start >= budget) break;
+			}
+			if (borderStation >= borderCount) {
+				const colour = borderColour;
+				for (let i = 0; i < borderCount; i++) {
+					if (borderTone[i] < 0.1) {
+						borderColor[i] = null;
+						continue;
+					}
+					sampleZone(borderTone[i], colour);
+					borderColor[i] = 'rgba(' + colour.r + ',' + colour.g + ',' + colour.b + ',' + colour.alpha + ')';
+				}
+				borderReady = true;
+			}
+			return borderReady;
+		}
+
+		function drawFarBorder(ctx, cssW, cssH) {
+			if (!borderReady || !ctx || typeof ctx.fillRect !== 'function') return false;
+			const strip = Math.min(cssW, cssH) * BORDER_CSS;
+			const nx = Math.max(1, Math.ceil(cssW / STATION_CSS));
+			const ny = Math.max(1, Math.ceil(cssH / STATION_CSS));
+			const stepX = cssW / nx;
+			const stepY = cssH / ny;
+			if (ctx.save) ctx.save();
+			ctx.globalAlpha = 1;
+			for (let i = 0; i < borderCount; i++) {
+				if (borderColor[i] === null) continue;
+				ctx.fillStyle = borderColor[i];
+				const side = borderSide[i];
+				const offset = borderOffset[i];
+				if (side === 0) ctx.fillRect(offset - stepX * 0.5, 0, stepX + 1, strip);
+				else if (side === 1) ctx.fillRect(cssW - strip, offset - stepY * 0.5, strip, stepY + 1);
+				else if (side === 2) ctx.fillRect(offset - stepX * 0.5, cssH - strip, stepX + 1, strip);
+				else ctx.fillRect(0, offset - stepY * 0.5, strip, stepY + 1);
+			}
+			if (ctx.restore) ctx.restore();
+			return true;
+		}
+
 		function invalidate() {
 			dirty = true;
+			clearBorder();
 		}
 
 		function setMode(next) {
-			const normalized = next === MODE_POTENTIAL ? MODE_POTENTIAL : 'field';
+			const normalized = next === MODE_POTENTIAL || next === MODE_MAGNITUDE ? next : 'field';
 			if (normalized === mode) return;
 			mode = normalized;
 			dirty = true;
+		}
+
+		function setMagnitudeOptions(nextToneBase, nextZoneScale, nextFarBorder) {
+			toneBase = Math.max(1.5, Math.min(200, nextToneBase || TONE_BASE_DEF));
+			zoneScale = Math.max(0.5, Math.min(2, nextZoneScale || ZONE_SCALE_DEF));
+			farBorder = nextFarBorder !== false;
+			dirty = true;
+			clearBorder();
 		}
 
 		function targetSize(sim, view, cssW, cssH, out) {
@@ -923,7 +1407,8 @@
 		const sizeOut = { w: 1, h: 1 };
 
 		function stateChanged(sim, view, w, h) {
-			if (dirty || w !== fbW || h !== fbH) return true;
+			if (dirty || w !== fbW || h !== fbH || mode !== lastMode ||
+				toneBase !== lastToneBase || zoneScale !== lastZoneScale) return true;
 			if (view.scale !== lastScale || view.offX !== lastOffX || view.offY !== lastOffY) return true;
 			const periodic = Boolean(sim && sim.periodic);
 			const fieldStatic = sim.fieldStatic !== false;
@@ -947,6 +1432,9 @@
 
 		function rememberState(sim, view, w, h) {
 			dirty = false;
+			lastMode = mode;
+			lastToneBase = toneBase;
+			lastZoneScale = zoneScale;
 			fbW = w;
 			fbH = h;
 			lastScale = view.scale;
@@ -970,9 +1458,12 @@
 			}
 		}
 
-		function ensurePeriodicCache(snap, gravityScale, premul) {
+		function ensurePeriodicCache(snap, gravityScale, premul, sim, view, cssW, cssH) {
 			const w = snap.gridX;
 			const h = snap.gridY;
+			const radius = mode === MODE_MAGNITUDE
+				? zoneRadius(cssW, cssH, view.scale, visibleBodyCount(sim, view, cssW, cssH), zoneScale)
+				: 0;
 			if (!gridCache.pixels || gridCache.w !== w || gridCache.h !== h) {
 				gridCache.w = w;
 				gridCache.h = h;
@@ -983,12 +1474,17 @@
 			if (gridCache.revision !== snap.revision ||
 				gridCache.mode !== mode ||
 				gridCache.g !== gravityScale ||
-				gridCache.premul !== premul) {
-				recolourPeriodicGrid(snap, gravityScale, mode, gridCache.pixels, premul);
+				gridCache.premul !== premul ||
+				gridCache.toneBase !== toneBase ||
+				gridCache.zoneR !== radius) {
+				recolourPeriodicGrid(snap, gravityScale, mode, gridCache.pixels, premul,
+					sim, toneBase, radius);
 				gridCache.revision = snap.revision;
 				gridCache.mode = mode;
 				gridCache.g = gravityScale;
 				gridCache.premul = premul;
+				gridCache.toneBase = toneBase;
+				gridCache.zoneR = radius;
 				return true;
 			}
 			return false;
@@ -1028,11 +1524,12 @@
 			gl.enableVertexAttribArray(glPeriodic.aPos);
 			gl.vertexAttribPointer(glPeriodic.aPos, 2, gl.FLOAT, false, 0, 0);
 			gl.uniform1i(glPeriodic.uTex, 0);
-			gl.uniform1i(glPeriodic.uPotential, mode === MODE_POTENTIAL ? 1 : 0);
+			gl.uniform1i(glPeriodic.uMode, mode === MODE_POTENTIAL ? 1 : mode === MODE_MAGNITUDE ? 2 : 0);
 
 			if (sim.fieldStatic && typeof sim.ensurePeriodicGrid === 'function') {
 				const snap = sim.ensurePeriodicGrid();
-				const recoloured = ensurePeriodicCache(snap, sim.gravityScale, true);
+				const recoloured = ensurePeriodicCache(snap, sim.gravityScale, true,
+					sim, view, cssW, cssH);
 				const repeat = GravityFFT.isPow2(snap.gridX) && GravityFFT.isPow2(snap.gridY);
 				if (recoloured ||
 					gridCache.glUploadedRev !== snap.revision ||
@@ -1063,7 +1560,7 @@
 			if (!glMovingBuf || glMovingBuf.length !== w * h * 4) {
 				glMovingBuf = new Uint8Array(w * h * 4);
 			}
-			rasterizePeriodic(glMovingBuf, w, h, sim, view, cssW, cssH, scratch, mode, true);
+			rasterizePeriodic(glMovingBuf, w, h, sim, view, cssW, cssH, scratch, mode, true, toneBase, zoneScale);
 			gridCache.glUploadedRev = -1;
 			uploadGlTex(gl, glPeriodic, w, h, glMovingBuf, false);
 			gl.uniform1i(glPeriodic.uScreenTex, 1);
@@ -1101,14 +1598,21 @@
 			gl.uniform2f(glState.uOrigin, -view.offX / view.scale, (cssH - view.offY) / view.scale);
 			gl.uniform2f(glState.uStep, (cssW / w) / view.scale, -(cssH / h) / view.scale);
 			gl.uniform1i(glState.uCount, count);
-			gl.uniform1i(glState.uPotential, mode === MODE_POTENTIAL ? 1 : 0);
+			gl.uniform1i(glState.uMode, mode === MODE_POTENTIAL ? 1 : mode === MODE_MAGNITUDE ? 2 : 0);
+			if (mode === MODE_MAGNITUDE) {
+				const radius = zoneRadius(cssW, cssH, view.scale,
+					visibleBodyCount(sim, view, cssW, cssH), zoneScale);
+				gl.uniform1f(glState.uZoneInvR2, 1 / (radius * radius));
+				gl.uniform1f(glState.uToneBase, toneBase);
+			}
 			if (count > 0) gl.uniform3fv(glState.uBodies, u);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
 
 		function drawPeriodicOffscreen2D(sim, view, cssW, cssH, w, h) {
 			const snap = sim.ensurePeriodicGrid();
-			const recoloured = ensurePeriodicCache(snap, sim.gravityScale, false);
+			const recoloured = ensurePeriodicCache(snap, sim.gravityScale, false,
+				sim, view, cssW, cssH);
 			if (!gridCache.offCanvas && typeof document !== 'undefined' &&
 				typeof document.createElement === 'function') {
 				const oc = document.createElement('canvas');
@@ -1168,7 +1672,7 @@
 			if (typeof ctx2d.getImageData === 'function') {
 				imgData = ctx2d.getImageData(0, 0, w, h);
 			} else {
-				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false);
+				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase, zoneScale);
 			}
 			return true;
 		}
@@ -1180,7 +1684,7 @@
 			if (w > scratch.cap || scratch.bodies < needB) {
 				scratch = makeScratch(Math.max(w, scratch.cap), needB);
 			}
-			if (periodic && sim.fieldStatic && typeof sim.ensurePeriodicGrid === 'function' &&
+			if (periodic && mode !== MODE_MAGNITUDE && sim.fieldStatic && typeof sim.ensurePeriodicGrid === 'function' &&
 				drawPeriodicOffscreen2D(sim, view, cssW, cssH, w, h)) {
 				return;
 			}
@@ -1190,14 +1694,15 @@
 				imgData = ctx2d.createImageData(w, h);
 			}
 			if (periodic) {
-				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false);
+				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase, zoneScale);
 			} else {
-				rasterize2D(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode);
+				rasterize2D(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, toneBase, zoneScale);
 			}
 			ctx2d.putImageData(imgData, 0, 0);
 		}
 
 		function render(sim, view, cssW, cssH, slow) {
+			currentSim = sim;
 			if (cssW <= 0 || cssH <= 0 || view.scale <= 0) return false;
 			if (glState === null && ctx2d === null) return false;
 			if (glState !== null && glDiv === 1 && !(sim && sim.periodic && !sim.fieldStatic)) {
@@ -1211,6 +1716,7 @@
 			const w = sizeOut.w;
 			const h = sizeOut.h;
 			if (!stateChanged(sim, view, w, h)) return false;
+			clearBorder();
 			if (glState !== null) drawWebGL(sim, view, cssW, cssH, w, h);
 			else draw2D(sim, view, cssW, cssH, w, h);
 			rememberState(sim, view, w, h);
@@ -1222,6 +1728,13 @@
 			backend: () => (glState !== null ? 'webgl' : ctx2d !== null ? '2d' : 'lost'),
 			mode: () => mode,
 			setMode,
+			setMagnitudeOptions,
+			cellDiv: () => currentSim && currentSim.endless ? ENDLESS_MAG_DIV : MAG_DIV,
+			stepFarBorder,
+			drawFarBorder,
+			farBorderReady: () => borderReady,
+			toneBase: () => toneBase,
+			zoneScale: () => zoneScale,
 			scaleDiv,
 			draws: () => draws,
 			pixels: () => (imgData ? imgData.data : null),
@@ -1230,16 +1743,27 @@
 		};
 	}
 
-	function renderBuffer(pixels, w, h, sim, view, cssW, cssH, mode) {
+	function renderBuffer(pixels, w, h, sim, view, cssW, cssH, mode, opts) {
 		const periodic = Boolean(sim && sim.periodic && GravityFFT);
 		const scratch = makeScratch(w, periodic ? PERIODIC_BODIES : MAX_BODIES);
-		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false);
-		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode);
+		const toneBase = opts && opts.toneBase || TONE_BASE_DEF;
+		const zoneScale = opts && opts.zoneScale || ZONE_SCALE_DEF;
+		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase, zoneScale);
+		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase, zoneScale);
 		return pixels;
 	}
 
 	const GravityField = {
 		LOW_DIV,
+		A_REF,
+		TONE_BASE_DEF,
+		ZONE_SCALE_DEF,
+		MAG_DIV,
+		MAG_TICKS,
+		toneMagnitude,
+		toneBaseAt,
+		tonePosition,
+		zoneRadius,
 		L_MAX,
 		G_REF,
 		HEAVY_G,

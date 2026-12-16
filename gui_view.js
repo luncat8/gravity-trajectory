@@ -35,7 +35,12 @@ function refreshViewUi() {
 	if (viewSpaceEl) viewSpaceEl.checked = viewMode === VIEW_SPACE;
 	if (viewFieldEl) viewFieldEl.checked = viewMode === VIEW_FIELD;
 	if (viewPotentialEl) viewPotentialEl.checked = viewMode === VIEW_POTENTIAL;
-	if (potentialLegendEl) potentialLegendEl.hidden = viewMode !== VIEW_POTENTIAL;
+	if (viewMagnitudeEl) viewMagnitudeEl.checked = viewMode === VIEW_MAGNITUDE;
+	if (potentialLegendEl) potentialLegendEl.hidden = viewMode !== VIEW_POTENTIAL && viewMode !== VIEW_MAGNITUDE;
+	const radiusVisible = viewMode === VIEW_POTENTIAL || viewMode === VIEW_MAGNITUDE;
+	if (viewRadiusBtnEl) viewRadiusBtnEl.hidden = !radiusVisible;
+	if (!radiusVisible && viewRadiusMenuOpen) setViewRadiusMenu(false);
+	if (viewToneBaseEl) viewToneBaseEl.disabled = viewMode !== VIEW_MAGNITUDE;
 	if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
 	syncTrajectoryUi(careerRule() ? activeCareer() : null);
 	if (!viewTagEl) return;
@@ -58,6 +63,11 @@ function refreshViewUi() {
 			viewTagEl.title = 'mean-zero periodic Plummer potential: blue repels (φ > 0), clear near mean, green pulls (φ < 0), red deep well · ' + how;
 			return;
 		}
+		if (viewMode === VIEW_MAGNITUDE) {
+			viewTagEl.textContent = 'magnitude · ' + backend;
+			viewTagEl.title = 'log-compressed periodic pull magnitude |a|, blue repels · b ' + viewToneBase.toFixed(1) + ' · ' + how;
+			return;
+		}
 		viewTagEl.textContent = 'hue · grad · ' + backend;
 		viewTagEl.title = 'hue = periodic pull direction · lightness = potential gradient · ' + how;
 		return;
@@ -66,6 +76,12 @@ function refreshViewUi() {
 	const div = fieldRenderer.scaleDiv();
 	const backend = gl ? 'WebGL' + (div > 1 ? ' 1/' + div : '') : '1/' + div;
 	const how = gl ? 'WebGL shader' : '1/' + div + ' 2D raster';
+	if (viewMode === VIEW_MAGNITUDE) {
+		const cellDiv = fieldRenderer.cellDiv ? fieldRenderer.cellDiv() : GravityField.MAG_DIV;
+		viewTagEl.textContent = 'magnitude · ' + (gl ? 'WebGL' + (div > 1 ? ' 1/' + div : '') : '1/' + div + ' grid · 1/' + cellDiv);
+		viewTagEl.title = 'log-compressed pull magnitude |a|: green light, amber strong, red at A_REF (111 px/s²), blue repels · b ' + viewToneBase.toFixed(1) + ' · ' + how;
+		return;
+	}
 	if (viewMode === VIEW_POTENTIAL) {
 		viewTagEl.textContent = 'potential · ' + backend;
 		viewTagEl.title = 'gravity zones, no direction: blue repels (g < 0), clear near 0, green pulls, red heavy (g ≥ +2) · ' + how;
@@ -75,15 +91,54 @@ function refreshViewUi() {
 	viewTagEl.title = 'hue = pull direction · lightness = potential gradient · ' + how;
 }
 
-/* the legend bar is the zone palette itself over the seeded planet gravity range and
- * its ticks position from the same range, so the key cannot drift from the map */
+/* Both legends share the palette; only the scale and tick labels differ. */
 function paintZoneLegend() {
 	if (!zoneBarEl || !potentialLegendEl || !root.GravityField) return;
-	const lo = GravityGame.PLANET_GRAVITY_MIN;
-	const hi = GravityGame.PLANET_GRAVITY_MAX;
+	const magnitude = viewMode === VIEW_MAGNITUDE;
+	const lo = magnitude ? 0 : GravityGame.PLANET_GRAVITY_MIN;
+	const hi = 5;
 	zoneBarEl.style.backgroundImage = GravityField.legendGradient(lo, hi);
 	potentialLegendEl.style.setProperty('--lo', lo);
 	potentialLegendEl.style.setProperty('--hi', hi);
+	const potentialTicks = $('zonePotentialTicks');
+	const magnitudeTicks = $('zoneMagnitudeTicks');
+	const potentialWords = $('zonePotentialWords');
+	const magnitudeWords = $('zoneMagnitudeWords');
+	if (potentialTicks) potentialTicks.hidden = magnitude;
+	if (magnitudeTicks) magnitudeTicks.hidden = !magnitude;
+	if (potentialWords) potentialWords.hidden = magnitude;
+	if (magnitudeWords) magnitudeWords.hidden = !magnitude;
+	potentialLegendEl.title = magnitude
+		? 'log-compressed pull magnitude |a| · b ' + viewToneBase.toFixed(1) + ' · blue is repulsion'
+		: 'each planet spreads its g around it and nearby planets add up · clear is about 0, solid from 1 up';
+}
+
+function setViewMagnitudePrefs(base, radiusScale, farBorder, persist) {
+	viewToneBase = Math.max(1.5, Math.min(200, Number(base) || 3));
+	viewZoneScale = Math.max(0.5, Math.min(2, Number(radiusScale) || 1.25));
+	viewFarBorder = Boolean(farBorder);
+	if (viewToneBaseEl) viewToneBaseEl.value = String(Math.round(GravityField.tonePosition(viewToneBase)));
+	if (viewToneBaseLabelEl) viewToneBaseLabelEl.textContent = 'b ' + viewToneBase.toFixed(viewToneBase < 10 ? 1 : 0);
+	if (viewZoneScaleEl) viewZoneScaleEl.value = String(viewZoneScale);
+	if (viewZoneScaleLabelEl) viewZoneScaleLabelEl.textContent = 'R ×' + viewZoneScale.toFixed(2);
+	if (viewFarBorderEl) viewFarBorderEl.checked = viewFarBorder;
+	if (fieldRenderer && fieldRenderer.setMagnitudeOptions) {
+		fieldRenderer.setMagnitudeOptions(viewToneBase, viewZoneScale, viewFarBorder);
+		fieldRenderer.invalidate();
+	}
+	if (persist) {
+		saveSetting('viewToneBase', viewToneBase);
+		saveSetting('zoneScale', viewZoneScale);
+		saveSetting('farBorder', viewFarBorder);
+	}
+	paintZoneLegend();
+	refreshViewUi();
+}
+
+function setViewRadiusMenu(open) {
+	viewRadiusMenuOpen = Boolean(open);
+	if (viewRadiusMenuEl) viewRadiusMenuEl.hidden = !viewRadiusMenuOpen;
+	if (viewRadiusBtnEl) viewRadiusBtnEl.setAttribute('aria-expanded', viewRadiusMenuOpen ? 'true' : 'false');
 }
 
 /* a lost WebGL context falls back to the starfield until `webglcontextrestored`
@@ -95,11 +150,17 @@ function activeFieldView() {
 
 function syncViewState() {
 	viewMode = activeFieldView() ? viewDesired : VIEW_SPACE;
-	if (fieldRenderer) fieldRenderer.setMode(viewMode);
+	if (fieldRenderer) {
+		fieldRenderer.setMode(viewMode);
+		if (fieldRenderer.setMagnitudeOptions) {
+			fieldRenderer.setMagnitudeOptions(viewToneBase, viewZoneScale, viewFarBorder);
+		}
+	}
 	if (fieldCanvas) fieldCanvas.hidden = viewMode === VIEW_SPACE;
 	if (scene.setBackdrop) scene.setBackdrop(viewMode === VIEW_SPACE);
 	if (viewMode !== VIEW_SPACE && fieldRenderer) fieldRenderer.invalidate();
 	refreshViewUi();
+	paintZoneLegend();
 	hudAt = -Infinity;
 }
 

@@ -39,7 +39,7 @@ function page(storage = {}) {
 		return GravityField.renderBuffer(new Uint8ClampedArray(5 * 3 * 4),
 			5, 3, sim, view, 5, 3, mode);
 	};
-	for (const mode of ['field', 'potential']) {
+	for (const mode of ['field', 'potential', 'magnitude']) {
 		for (const fieldStatic of [true, false]) {
 			for (const zoom of [1, 0.5, 4]) {
 				const canonical = render(fieldStatic, zoom, 0, 0, mode);

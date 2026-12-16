@@ -157,7 +157,7 @@ you can draw in low resolution if this is heavy to calculate all pixels
 near zero, green where it pulls, red around a heavy planet (`g ≥ +2`); a WebGL
 shader with a ¼-resolution 2D fallback. The legend sits by the view radios.
 
-→ **planned** · `../0.8.34-plan-magnitude-view-and-far-border.md`: the
+→ **implemented** · `../0.8.34-plan-magnitude-view-and-far-border.md`: the
 `magnitude` backdrop (`?view=magnitude`, after `potential` in the `f` cycle)
 colours each pixel from the log-compressed true acceleration `|a|` (green light
 pull, amber strong, red from `|a| = 111 px/s²` — a `g = 1` body's centre pull;
