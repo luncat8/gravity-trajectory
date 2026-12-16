@@ -563,7 +563,9 @@ body:not(.classicHud) .hudStack > .panel::after {
 }
 
 #cargoHud.folded #cargoBody,
-#scoreHud.folded .scoreRows,
+#scoreHud.folded :is(#playerCountRow, #planetRow, #rivalRow, #scoreFleetRows, .scoreHead > div:first-child),
+#scoreHud.folded .scoreEntry:not(.isActive),
+#scoreHud.folded .scoreMeta,
 #scoreHud.folded .statsStrip,
 #careerHud.folded #careerBox,
 #tradeHud.folded #tradeBody,
@@ -590,6 +592,27 @@ body:not(.classicHud) .hudStack > .panel::after {
 #scoreHud {
 	padding: 10px 13px;
 }
+
+/* Keep the actual active row and its bot input, not a second controller. */
+#scoreHud.folded {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+#scoreHud.folded .scoreHead { order: 1; }
+#scoreHud.folded .scoreRows { flex: 1; min-width: 0; margin: 0; }
+#scoreHud.folded .scoreEntry {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	padding: 2px 4px;
+}
+#scoreHud.folded .scoreActorName { display: contents; }
+#scoreHud.folded .scoreActorName > span { overflow-wrap: anywhere; }
+#scoreHud.folded .scoreValue { font-size: 11px; white-space: normal; }
+#scoreHud.folded .scoreBotToggle { order: 1; margin-left: auto; }
 
 .scoreHead {
 	display: flex;
@@ -2889,41 +2912,33 @@ polyline.sciKnownHull {
 	}
 }
 
-/* postcard popup: bottom-left, above the game footer, aspect kept */
+/* Planet photography is an instrument in the left rail. */
 .photoCard {
-	position: fixed;
-	left: 14px;
-	bottom: var(--footReserve, 64px);
-	z-index: 5;
-	width: min(340px, calc(100vw - 28px));
-	max-height: min(52vh, 430px);
-	overflow: hidden;
-	border: 1px solid rgba(126, 180, 230, 0.24);
-	border-radius: 12px;
-	background: rgba(5, 12, 23, 0.94);
-	box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+	padding: 10px 12px;
 }
 
 .photoCard img {
 	display: block;
-	width: auto;
-	height: auto;
-	max-width: 100%;
-	max-height: min(34vh, 300px);
-	margin: 0 auto;
+	width: 100%;
+	max-height: min(26dvh, 240px);
+	object-fit: contain;
 	background: #030a14;
 }
 
-.photoCard.compact {
-	width: 256px;
-	z-index: 9;
+.photoCard :is(img, .photoArt) {
+	border-radius: 4px 4px 0 0;
+	box-shadow: 0 -1px #000, 0 0 0 1px #a59979;
 }
+
+.photoCard.compact :is(img, .photoArt) { max-height: 18dvh; }
 
 .photoCard.compact .photoCaption {
 	display: none;
 }
 
 .photoBody {
+	box-shadow: var(--socket);
+	border-radius: 0 0 4px 4px;
 	padding: 7px 11px 9px;
 	background: linear-gradient(180deg, rgba(6, 13, 25, 0.5), rgba(6, 13, 25, 0.94));
 }
@@ -3081,13 +3096,6 @@ polyline.sciKnownHull {
 
 .photoArt.rock::before {
 	background: radial-gradient(circle at 34% 30%, #b9b0a4, #6d655b 52%, #26221d 100%);
-}
-
-@media (max-width: 820px) {
-	.photoCard {
-		left: 8px;
-		bottom: var(--footReserve, 60px);
-	}
 }
 
 /* landed variants: the world's colour decides the ground */

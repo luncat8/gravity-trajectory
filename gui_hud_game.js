@@ -226,6 +226,10 @@ function scoreValue(summary) {
 	if (maxDistRule()) {
 		return summary.done && summary.dnf ? 'DNF' : Math.round(summary.score) + ' px';
 	}
+	if (careerRule() && scoreHudEl.classList.contains('folded')) {
+		return Number(summary.purse.toFixed(2)) + ' cr · ' + summary.visited +
+			(summary.visited === 1 ? ' pad' : ' pads');
+	}
 	if (moneyRule() || careerRule()) return summary.purse.toFixed(2) + ' purse';
 	return summary.visited + ' / ' + planetCount + (summary.done ? ' ✓' : '');
 }
