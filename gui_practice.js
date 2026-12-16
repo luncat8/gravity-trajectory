@@ -514,17 +514,18 @@ function worldAtmosphereRadii() {
 	if (practiceAllAtmosOn()) {
 		return GravityGame.worldAtmosphereRadii(game.market, tradeSim, null, scale, endlessMode ? endlessGasKeys : null);
 	}
+	if (careerAdvRule()) return GravityGame.explorerAtmosphereRadii(game.market, tradeSim, null, scale);
 	return GravityGame.atmosphereRadii(game.market, tradeSim, null, scale, endlessMode ? endlessGasKeys : null);
 }
 
 /* the scoop set under those same discs: the fuel gas worlds alone, so the
  * wider sky brakes everywhere and still fills the tank only at a gas giant.
  * `null` when the discs themselves are the fuel gas set — the sims' fast path
- * then costs nothing, which is every run outside the practice's ticked box */
+ * then costs nothing, except in Explorer career and the practice's ticked box */
 function worldGasRadii() {
-	if (!practiceAllAtmosOn()) return null;
+	if (!practiceAllAtmosOn() && !careerAdvRule()) return null;
 	const fuel = GravityGame.atmosphereRadii(game.market, tradeSim, null,
-		practiceAtmosRadius, endlessMode ? endlessGasKeys : null);
+		practiceRun() ? practiceAtmosRadius : 1, endlessMode ? endlessGasKeys : null);
 	if (fuel !== null) return fuel;
 	/* no fuel world has air, but the wide sky is up: the scoop set is an
 	 * explicit all-zero array, not `null` — `null` means "the two sets agree",

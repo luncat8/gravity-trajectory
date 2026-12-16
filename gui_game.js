@@ -598,6 +598,7 @@ function syncFogViewSim() {
 		tradeSim.reportScale2);
 	fogViewSim.setPlanetMask(fogPredMask);
 	fogViewSim.setAtmosphere(fogAtmosphereR);
+	fogViewSim.setGas(worldGasRadii());
 	setFogPredictionField(fogViewSim);
 	fogViewSim.setScales(cargoSim.gravityScale, cargoSim.forceScale);
 	fogViewSim.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile,

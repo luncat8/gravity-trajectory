@@ -369,11 +369,16 @@
 	 * scoop set, so the drawn sky and the brake widen while the tank fills
 	 * where it filled before. Hidden worlds and unworldly cores carry none,
 	 * so the fog boundary and the drawn set never disagree. */
+	/* Explorer special worlds use the thin braking-only atmosphere. */
+	function explorerAtmosphereRadii(market, trade, out, radiusMul) {
+		return deriveAtmosRadii(market, trade, out, radiusMul, false, null, true);
+	}
+
 	function worldAtmosphereRadii(market, trade, out, radiusMul, keys) {
 		return deriveAtmosRadii(market, trade, out, radiusMul, true, keys);
 	}
 
-	function deriveAtmosRadii(market, trade, out, radiusMul, everyWorld, keys) {
+	function deriveAtmosRadii(market, trade, out, radiusMul, everyWorld, keys, specialWorlds) {
 		const radii = out || new Float64Array(OrbitWorld.PLANETS);
 		radii.fill(0);
 		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
@@ -387,7 +392,9 @@
 			let r = 0;
 			if (market.gas[p] === 1 && (!market.star || market.star[p] !== 1)) {
 				r = gasAtmosphereRadius(trade, seed, p, null, scale, keys ? keys[p] : p);
-			} else if (everyWorld && planetAiry(market, trade, p)) {
+			} else if ((everyWorld || (specialWorlds && trade.world &&
+				(p === trade.world.capitalPlanet || p === trade.world.arfPlanet))) &&
+				planetAiry(market, trade, p)) {
 				r = everydayAtmosphereRadius(trade, seed, p, scale, keys ? keys[p] : p);
 			}
 			if (r > 0) { radii[p] = r; any++; }
@@ -1051,7 +1058,7 @@
 		estimateProfit, estimateProfitLog, setCareerUniverse, applyMarketUniverse, planetInPlay,
 		colonyInPlay, emptyCountFor, deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii, worldAtmosphereRadii,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii, explorerAtmosphereRadii, worldAtmosphereRadii,
 		gasAtmosphereRadius, derivePracticeGas, setAtmosphereRadiusScale,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});
@@ -1061,7 +1068,7 @@
 		walkProfitLog, estimateProfitLog, applyMarketUniverse, planetInPlay, colonyInPlay,
 		deriveEmptyWorlds, deriveExplorerWorlds, syncNonTradeMask,
 		emptyWorld, starWorld, gasWorld, emptyInPlay, careerGravity,
-		setAtmosphereRule, atmosphereOn, atmosphereRadii, worldAtmosphereRadii,
+		setAtmosphereRule, atmosphereOn, atmosphereRadii, explorerAtmosphereRadii, worldAtmosphereRadii,
 		gasAtmosphereRadius, derivePracticeGas, setAtmosphereRadiusScale,
 		setObsDtRule, obsDtRule, dwellRate, dwellReports, dwellStep, OBS_DT_SHARE, OBS_DT_DRAIN
 	});

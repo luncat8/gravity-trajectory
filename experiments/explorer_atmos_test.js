@@ -65,6 +65,20 @@ function world(opts = {}) {
 	return { sim, x, y, radius, atmosR };
 }
 
+/* A non-fuel atmosphere brakes without supplying a collector. */
+{
+	const w = world({ collector: true });
+	w.sim.setGas(new Float64Array(World.PLANETS));
+	assert.ok(w.sim.atmosphereDensity(w.x[0] + 100, w.y[0], -10, 0, false) > 0);
+	assert.strictEqual(w.sim.atmosphereDensity(w.x[0] + 100, w.y[0], -10, 0, true), 0);
+	const moving = { x: w.x[0] + 100, y: w.y[0], vx: -100, vy: 0 };
+	const bare = world({ noAtmos: true });
+	const noAir = { ...moving };
+	w.sim.advance(moving, DT);
+	bare.sim.advance(noAir, DT);
+	assert.ok(moving.vx > noAir.vx, 'non-fuel air brakes a descent');
+}
+
 /* ── 1. the density profile and the disc edge ──────────────────────────── */
 
 for (const periodic of [false, true]) {
@@ -444,7 +458,13 @@ function flyThrough(withCollector, tankCap, fuelKg, opts = {}) {
 	assert.strictEqual(ctx.eval('game.atmos'), true, 'careerAdv defaults atmos on');
 	assert.strictEqual(ctx.eval('GravityGame.atmosphereOn()'), true, 'the rule flag is on');
 	const read = (expr) => Array.from(ctx.eval(expr));
-	const fullAtmos = read('Array.from(GravityGame.atmosphereRadii(game.market, tradeSim))');
+	const fullAtmos = read('Array.from(worldAtmosphereRadii())');
+	const fuelAtmos = read('Array.from(worldGasRadii())');
+	for (const p of [ctx.eval('tradeSim.world.capitalPlanet'), ctx.eval('tradeSim.world.arfPlanet')]) {
+		assert.ok(fullAtmos[p] > 0, 'special world has atmosphere');
+		assert.strictEqual(fuelAtmos[p], 0, 'special world atmosphere supplies no fuel');
+	}
+	assert.deepStrictEqual(read('Array.from(fogViewSim.gasR)'), fuelAtmos, 'fog preview uses the fuel subset');
 	const fogAtmos = read('Array.from(fogAtmosphereR)');
 	assert.deepStrictEqual(read('Array.from(cargoSim.atmosR)'), fogAtmos,
 		'parked cargo prediction carries only revealed atmosphere radii');
