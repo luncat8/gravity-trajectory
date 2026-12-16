@@ -12,7 +12,7 @@
 	'use strict';
 	const {
 		GravitySim, GravityGame, OrbitTech, PLANETS, PLAYER_INDEX, END_IMPACT, END_TIME, TAU,
-		CAREER_REFINE_SEEDS, CAREER_PURSE_RESERVE
+		CAREER_REFINE_SEEDS, CAREER_PURSE_RESERVE, careerWellEscape, fillLaunchProfile
 	} = inner;
 
 	/* Career is a solo economic controller, not another shared-market rival. */
@@ -197,6 +197,22 @@
 		return band === 'boundary' ? 0 : band === 'clear' ? 1 : 2;
 	}
 
+	function configureCareerIntent(intent, career, target, requiredBody, fallback, relaxed) {
+		const ship = career.ship;
+		intent.objective = requiredBody >= 0 ? 'target' : 'value';
+		intent.landingPolicy = requiredBody >= 0 ? 'required' : 'acceptable';
+		intent.requiredBody = requiredBody;
+		intent.allowCorrection = !fallback && !relaxed && requiredBody < 0 &&
+			Boolean(ship.engine && ship.tank && ship.tank.fuelCap > 0 &&
+				ship.fuelKg >= ship.tank.fuelCap * 0.5);
+		intent.singleAttempt = false;
+		intent.minValue = CAREER_BOOK_ENOUGH;
+		intent.requireExit = true;
+		intent.minReserve = CAREER_BOOK_MIN_NET;
+		intent.minFuelFrac = 0.5;
+		return intent;
+	}
+
 	/* Profile ordering only changes which complete fan candidates are visited
 	 * first. It never removes a candidate or weakens careerScoreFacts' exact
 	 * departure gate. Boundary destinations lead so the expensive decisive
@@ -206,6 +222,10 @@
 		const band = bot.careerPlanetBand;
 		const margin = bot.careerPlanetMargin;
 		const cost = bot.careerPlanetCost;
+		const dirX = bot.careerPlanetDirX;
+		const dirY = bot.careerPlanetDirY;
+		const ox = sim.planetX[career.at];
+		const oy = sim.planetY[career.at];
 		let planetCount = 0;
 		for (let p = 0; p < PLANETS; p++) {
 			if (!sim.planetActive(p) || p === career.at) continue;
@@ -229,6 +249,15 @@
 					c = OrbitTech.launchEnergy(mass, rail, need);
 				}
 			}
+			let dx = sim.planetX[p] - ox;
+			let dy = sim.planetY[p] - oy;
+			if (sim.periodic) {
+				dx = GravitySim.minImage(dx, sim.worldW);
+				dy = GravitySim.minImage(dy, sim.worldH);
+			}
+			const len = Math.sqrt(dx * dx + dy * dy);
+			dirX[p] = len > 0 ? dx / len : 1;
+			dirY[p] = len > 0 ? dy / len : 0;
 			band[p] = b;
 			margin[p] = m;
 			cost[p] = c;
@@ -245,8 +274,8 @@
 			planetCount++;
 		}
 
-		/* Assign each coarse bearing to its nearest in-play destination, then
-		 * sort the existing 32 bearings by that destination's advisory rank. */
+		/* Assign each coarse bearing to its nearest in-play destination via unit
+		 * dot product (no per-pair trig), then sort by advisory rank. */
 		const angleOrder = bot.careerAngleOrder;
 		const angleRank = bot.careerAngleRank;
 		const angleN = Math.min(angleCount + extra, angleOrder.length);
@@ -254,20 +283,15 @@
 			const angle = a < angleCount ? (a + 0.5) / angleCount * TAU
 				: targetAngle + (a - angleCount - CAREER_TARGET_OFFSETS) * CAREER_TARGET_STEP;
 			const angleU = GravityGame.angleUnits(angle);
+			const cosA = Math.cos(angle);
+			const sinA = Math.sin(angle);
 			let nearestRank = planetCount;
-			let nearestDelta = Infinity;
+			let bestDot = -Infinity;
 			for (let rank = 0; rank < planetCount; rank++) {
 				const p = planetOrder[rank];
-				let dx = sim.planetX[p] - sim.planetX[career.at];
-				let dy = sim.planetY[p] - sim.planetY[career.at];
-				if (sim.periodic) {
-					dx = GravitySim.minImage(dx, sim.worldW);
-					dy = GravitySim.minImage(dy, sim.worldH);
-				}
-				const delta = Math.abs(Math.atan2(Math.sin(angle - Math.atan2(dy, dx)),
-					Math.cos(angle - Math.atan2(dy, dx))));
-				if (delta < nearestDelta) {
-					nearestDelta = delta;
+				const dot = cosA * dirX[p] + sinA * dirY[p];
+				if (dot > bestDot) {
+					bestDot = dot;
 					nearestRank = rank;
 				}
 			}
@@ -286,16 +310,17 @@
 			}
 		}
 
-		/* Order speed rungs by the origin's own exit margin, then rail cost.
-		 * This is an effort heuristic; every rung remains in the fan. */
+		/* Order speed rungs by the origin's own exit margin, then rail cost;
+		 * compute the origin's well escape once across all speed rungs. */
 		const speedOrder = bot.careerSpeedOrder;
 		const speedRank = bot.careerSpeedRank;
 		const speedBand = bot.careerSpeedBand;
 		const speedCost = bot.careerSpeedCost;
 		const originPad = career.pads[career.at];
+		const originEscape = careerWellEscape(sim, career.at);
 		for (let i = 0; i < speedCount; i++) {
 			const speed = speeds[i] / GravityGame.SPEED_STEPS;
-			GravityBot.careerLaunchProfile(bot.careerProfileEstimate, sim, career.at,
+			fillLaunchProfile(bot.careerProfileEstimate, originEscape, sim,
 				career.ship.mass, originPad.catapult, originPad.chargeKwh, sim.forceScale, speed);
 			speedOrder[i] = i;
 			speedRank[i] = bot.careerProfileEstimate.exitMargin;
@@ -386,8 +411,15 @@
 		stats.traces = 0;
 		stats.scored = 0;
 		stats.exactExit = 0;
+		stats.exitCacheHits = 0;
+		stats.exitCacheMisses = 0;
+		stats.exitBarrierPrunes = 0;
+		stats.exitTraces = 0;
+		stats.exitSteps = 0;
+		stats.reachTraces = 0;
 		stats.book = 0;
 		stats.profileOrdered = 0;
+		this.careerActiveExitStats = stats;
 		this.careerScanReset(runStep);
 		best.origin = -1;
 		best.score = -Infinity;
@@ -417,6 +449,8 @@
 		this.careerPlans += 1;
 		const target = this.careerTarget(career);
 		const requiredBody = career.contract >= 0 && !relaxed ? target : -1;
+		const intent = configureCareerIntent(this.careerIntent, career, target,
+			requiredBody, fallback, relaxed);
 		let targetAngle = 0;
 		if (target >= 0) {
 			let dx = sim.planetX[target] - sim.planetX[origin];
@@ -443,7 +477,7 @@
 				const entry = book.entries[i];
 				if (entry.origin !== origin || entry.speedU > capU || entry.speedU < minU) continue;
 				if (entry.reach !== this.probe.obsReach) continue;
-				if (requiredBody >= 0 && entry.body !== requiredBody) continue;
+				if (intent.requiredBody >= 0 && entry.body !== intent.requiredBody) continue;
 				if (this.careerShotBusy(career, origin, entry.angleU, entry.speedU)) {
 					scan.busy += 1;
 					continue;
@@ -451,7 +485,7 @@
 				scan.book += 1;
 				this.careerSearchStats.book += 1;
 				const score = this.careerScoreStored(career, sim, market, runStep, entry);
-				if (requiredBody >= 0 && !advancesCareerLeg(this.careerEval.leg)) continue;
+				if (intent.requiredBody >= 0 && !advancesCareerLeg(this.careerEval.leg)) continue;
 				this.careerBurnOffer(score, entry.angleU, entry.speedU, true);
 				if (!(score > best.score + 1e-12)) continue;
 				this.careerTakeBest(entry.origin, entry.angleU, entry.speedU, score,
@@ -498,7 +532,7 @@
 				const angleU = profileOrdered ? angleOrder[a] : GravityGame.angleUnits(
 					a < angleCount ? (a + 0.5) / angleCount * TAU
 						: targetAngle + (a - angleCount - CAREER_TARGET_OFFSETS) * CAREER_TARGET_STEP);
-				const score = this.careerFanShot(career, sim, market, runStep, angleU, speedU, horizon, requiredBody);
+				const score = this.careerFanShot(career, sim, market, runStep, angleU, speedU, horizon, intent.requiredBody);
 				if (this.careerEarlySearch && Number.isFinite(score) &&
 					careerEarlyEnough(career, best, fallback, relaxed, explore)) {
 					this.careerSaveBest(career, tag);
@@ -531,7 +565,7 @@
 		/* Don't trade a funded first claim for a speculative harvest. */
 		if (top.count && (career.flights > 0 || !best.builds)) {
 			const reach = fallback || refines === CAREER_REFINE_SEEDS ? GravityGame.CAP_SECONDS : CAREER_REFINE_HORIZON;
-			this.careerRefineFan(career, sim, market, runStep, reach, angleCount, capU, minU, requiredBody, !fallback);
+			this.careerRefineFan(career, sim, market, runStep, reach, angleCount, capU, minU, intent.requiredBody, !fallback);
 		}
 		if (best.origin >= 0) this.careerSaveBest(career, tag);
 		return best.origin >= 0 ? best : null;

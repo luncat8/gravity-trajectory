@@ -48,6 +48,7 @@ function measure(label, mode, early, profileOrdering = true) {
 		sport.enteredMask = 0;
 	}
 	let traces = 0;
+	let exitTraces = 0;
 	const fanShot = bot.careerFanShot;
 	if (mode === 'eligible') {
 		bot.careerFanShot = function (...args) {
@@ -78,6 +79,12 @@ function measure(label, mode, early, profileOrdering = true) {
 		}
 		return departure.call(this, c, planet, cash, mass, source, ...rest);
 	};
+	bot.prepareCareerExitProbe(sim);
+	const exitPredictFast = bot.exitProbe.predictFast;
+	bot.exitProbe.predictFast = function (...args) {
+		exitTraces++;
+		return exitPredictFast.apply(this, args);
+	};
 	const started = performance.now();
 	let plan;
 	if (mode === 'race') {
@@ -90,6 +97,7 @@ function measure(label, mode, early, profileOrdering = true) {
 	const elapsedMs = performance.now() - started;
 	const stats = mode === 'race' ? bot.careerRaceSearchStats : bot.careerSearchStats;
 	assert.strictEqual(stats.traces, traces, label + ' trace counter drift');
+	assert.strictEqual(stats.exitTraces + stats.reachTraces, exitTraces, label + ' exit probe trace counter drift');
 	const candidate = mode === 'race' ? plan.qualifies : plan && plan.origin >= 0;
 	const feasible = mode === 'race'
 		? !!plan.qualifies && Number.isFinite(plan.exitCost)
@@ -97,7 +105,11 @@ function measure(label, mode, early, profileOrdering = true) {
 	const score = candidate ? plan.score : null;
 	return {
 		label, candidates: stats.candidates, traces, scored: stats.scored || stats.qualified || 0,
-		exactExit: stats.exactExit, book: stats.book || 0, profileOrdered: stats.profileOrdered || 0,
+		exactExit: stats.exactExit,
+		exitCacheHits: stats.exitCacheHits, exitCacheMisses: stats.exitCacheMisses,
+		exitBarrierPrunes: stats.exitBarrierPrunes, exitTraces: stats.exitTraces,
+		exitSteps: stats.exitSteps, reachTraces: stats.reachTraces,
+		book: stats.book || 0, profileOrdered: stats.profileOrdered || 0,
 		elapsedMs: Number(elapsedMs.toFixed(3)), score: Number.isFinite(score) ? Number(score.toFixed(6)) : null,
 		firstExactBand,
 		feasible

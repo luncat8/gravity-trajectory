@@ -379,8 +379,8 @@
 		if (!atmosOn || !market || !market.gas || !trade || !trade.orbitRX) return null;
 		const count = Math.min(OrbitWorld.PLANETS, trade.planetCount || OrbitWorld.PLANETS);
 		const scale = setAtmosphereRadiusScale(radiusMul);
-		/* the run's seed keys the gas amount; a market without one keeps the
-		 * old mean-orbit edge so older saved runs are not re-shaped */
+		/* the run's seed keys the gas amount; absent politicsSeed falls back to
+		 * the deterministic unsigned seed `-1 >>> 0` */
 		const seed = Number.isFinite(market.politicsSeed) ? market.politicsSeed : -1;
 		let any = 0;
 		for (let p = 0; p < count; p++) {

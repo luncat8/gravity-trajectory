@@ -84,12 +84,26 @@
 		return true;
 	};
 
+	function configureSportIntent(intent, policy) {
+		intent.objective = policy.objective;
+		intent.landingPolicy = policy.landingPolicy;
+		intent.requiredBody = policy.requiredBody;
+		intent.allowCorrection = policy.allowCorrection;
+		intent.singleAttempt = policy.singleAttempt;
+		intent.minValue = policy.minValue;
+		intent.requireExit = true;
+		intent.minReserve = 0;
+		intent.minFuelFrac = 0;
+		return intent;
+	}
+
 	/*
 	 * Score one race-fan candidate, or -Infinity when it is not an attempt:
 	 */
 	GravityBot.prototype.careerRaceAttempt = function (career, sim, market, runStep,
 		sport, angleU, speedU, horizon, share, condition) {
 		const race = this.careerRace;
+		const intent = this.careerIntent;
 		const origin = career.at;
 		const stats = this.careerRaceSearchStats;
 		stats.candidates += 1;
@@ -101,6 +115,7 @@
 		stats.traces += 1;
 		probe.predictFast(origin, GravityGame.angleOf(angleU), speed, horizon);
 		if (probe.predReason !== END_IMPACT || probe.predBody < 0) return -Infinity;
+		if (intent.requiredBody >= 0 && probe.predBody !== intent.requiredBody) return -Infinity;
 		if (!GravityGame.sportFlightMeets(sport, origin, probe.predBody,
 			probe.predLength, probe.predFarthest, false)) return -Infinity;
 		/* the queue holds an entered company to the gun, so the attempt fires
@@ -144,6 +159,8 @@
 		const origin = career.at;
 		race.origin = origin;
 		if (!sim.canLaunchFrom(origin)) return;
+		const policy = GravityGame.sportPolicy(this.careerSportPolicy, sport);
+		configureSportIntent(this.careerIntent, policy);
 		const limit = careerCargoSpeed(career, sim.speedLimit(origin));
 		const capU = Math.floor(limit * GravityGame.SPEED_STEPS + 1e-9);
 		const minU = GravityGame.speedUnits(GravitySim.SPEED_MIN);
@@ -192,9 +209,16 @@
 		/* the winner must not strand the company on its landing: the shared
 		 * exit floor applies to an attempt like to any plan */
 		this.careerRaceSearchStats.exactExit += 1;
-		const exit = this.careerDeparture(career, race.body,
-			career.ledger.purse - race.fee - GravityGame.COMPETE_ENTRY, career.ship.mass,
-			sim, career.ship.condition, true, true, GravitySim.gameSeconds(race.steps));
+		let exit;
+		const prevExitStats = this.careerActiveExitStats;
+		this.careerActiveExitStats = this.careerRaceSearchStats;
+		try {
+			exit = this.careerDeparture(career, race.body,
+				career.ledger.purse - race.fee - GravityGame.COMPETE_ENTRY, career.ship.mass,
+				sim, career.ship.condition, true, true, GravitySim.gameSeconds(race.steps));
+		} finally {
+			this.careerActiveExitStats = prevExitStats;
+		}
 		race.exitCost = exit.ok ? exit.cost : Infinity;
 		race.exitSource = exit.source;
 		if (!exit.ok) race.qualifies = false;

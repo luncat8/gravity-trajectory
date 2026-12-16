@@ -1493,12 +1493,11 @@
 	 * their densities) — a full-density pass brakes `ATMOS_DRAG` px/s per
 	 * second, a rim graze almost nothing, so the number in settings is the
 	 * one strong brake and the profile supplies the gradient the old constant
-	 * lacked. A fitted `FC-1` collector scooping inside the same gas brakes
-	 * either `ATMOS_SCOOP_DRAG_MUL` times harder (it is a ram scoop: the mouth
-	 * catches the air the pump weighs) or, while the ship descends with the
-	 * collector working, nothing extra at all — the two live in one law:
+	 * lacked. A fitted `FC-1` collector brakes `ATMOS_SCOOP_DRAG_MUL` times
+	 * harder while it actually scoops (a ram scoop: the mouth catches the air
+	 * the pump weighs), and nothing extra while ascending or when idle:
 	 *
-	 *	brake = ATMOS_DRAG · Σd · (collector ? (descending ? 1 : K) : 1)
+	 *	brake = ATMOS_DRAG · Σd · (collector && descending ? K : 1)
 	 *
 	 * `atmosDensity` scales every `d` before either reader sees it, so the
 	 * practice's density knob thickens the gas itself: braking and the scoop
@@ -2525,6 +2524,7 @@
 	GravitySim.SOFT = SOFT;
 	GravitySim.SOFT2 = SOFT2;
 	GravitySim.CARGO_R = CARGO_R;
+	GravitySim.SPAWN_GAP = SPAWN_GAP;
 	GravitySim.SPEED_MIN = SPEED_MIN;
 	GravitySim.SPEED_MAX = SPEED_MAX;
 	GravitySim.GRIP_MAX = GRIP_MAX;

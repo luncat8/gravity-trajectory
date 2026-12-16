@@ -248,6 +248,20 @@
 		return sport.variant !== 'emc-return' || (body === sport.planet && !burned);
 	}
 
+	/* Explicit intent policy for the offer (0.8.33 §5): lets search reuse
+	 * one descriptor instead of branching on discipline/variant names. */
+	function sportPolicy(out, sport) {
+		const isMaxDist = sport.discipline === SPORT_MAXDIST;
+		const isReturn = isMaxDist && sport.variant === 'emc-return';
+		out.objective = isMaxDist ? 'farthest' : 'length';
+		out.landingPolicy = isReturn ? 'required' : 'acceptable';
+		out.requiredBody = isReturn ? sport.planet : -1;
+		out.allowCorrection = !isReturn;
+		out.singleAttempt = isMaxDist;
+		out.minValue = isMaxDist ? sport.minFarthest : sport.minLength;
+		return out;
+	}
+
 	function sportGoalText(sport) {
 		if (sport.discipline !== SPORT_MAXDIST) return 'land ≥ ' + sport.minLength + ' px';
 		return 'farthest ≥ ' + sport.minFarthest + ' px · ' +
@@ -276,7 +290,7 @@
 
 	Object.assign(GravityGame, {
 		ANNOUNCE_SEC, sportStateOf, sportHoldStep, sportAttemptLive, sportGunStep,
-		sportMirrorStale, sportFlightMeets, sportGoalText
+		sportMirrorStale, sportFlightMeets, sportPolicy, sportGoalText
 	});
 	Object.assign(inner, {
 		sportStateOf, syncSportSlot, syncSportMirrors, announceSport, expireSport, settleSport,

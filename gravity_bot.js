@@ -378,7 +378,13 @@
 			step: -1, tried: 0, impacts: 0, finite: 0, bounce: 0, exit: 0,
 			noImpact: 0, book: 0, busy: 0, burn: 0, rescue: 0
 		};
-		this.careerSearchStats = { candidates: 0, traces: 0, scored: 0, exactExit: 0, book: 0, profileOrdered: 0 };
+		this.careerSearchStats = {
+			candidates: 0, traces: 0, scored: 0, exactExit: 0,
+			exitCacheHits: 0, exitCacheMisses: 0, exitBarrierPrunes: 0,
+			exitTraces: 0, exitSteps: 0, reachTraces: 0,
+			book: 0, profileOrdered: 0
+		};
+		this.careerActiveExitStats = this.careerSearchStats;
 		this.careerProfileOrdering = true;
 		this.careerAngleOrder = new Int32Array(64);
 		this.careerAngleRank = new Int16Array(64);
@@ -386,12 +392,30 @@
 		this.careerPlanetBand = new Uint8Array(PLANETS);
 		this.careerPlanetMargin = new Float64Array(PLANETS);
 		this.careerPlanetCost = new Float64Array(PLANETS);
+		this.careerPlanetDirX = new Float64Array(PLANETS);
+		this.careerPlanetDirY = new Float64Array(PLANETS);
+		this.careerBarrierValid = new Uint8Array(PLANETS);
+		this.careerBarrierStamp = new Uint32Array(PLANETS);
+		this.careerBarrierSpeed = new Float64Array(PLANETS);
 		this.careerSpeedOrder = new Int32Array(5);
 		this.careerSpeedValues = new Int32Array(5);
 		this.careerSpeedRank = new Float64Array(5);
 		this.careerSpeedBand = new Uint8Array(5);
 		this.careerSpeedCost = new Float64Array(5);
-		this.careerRaceSearchStats = { candidates: 0, traces: 0, qualified: 0, exactExit: 0 };
+		this.careerRaceSearchStats = {
+			candidates: 0, traces: 0, qualified: 0, exactExit: 0,
+			exitCacheHits: 0, exitCacheMisses: 0, exitBarrierPrunes: 0,
+			exitTraces: 0, exitSteps: 0, reachTraces: 0
+		};
+		this.careerSportPolicy = {
+			objective: 'length', landingPolicy: 'acceptable', requiredBody: -1,
+			allowCorrection: true, singleAttempt: false, minValue: 0
+		};
+		this.careerIntent = {
+			objective: 'value', landingPolicy: 'acceptable', requiredBody: -1,
+			allowCorrection: false, singleAttempt: false, minValue: 0,
+			requireExit: true, minReserve: CAREER_PURSE_RESERVE, minFuelFrac: 0.5
+		};
 		this.careerProfileEstimate = {
 			speedLimit: 0, energyKwh: 0, chargeMarginKwh: 0, launchable: false,
 			escapeSpeed: 0, exitNeedSpeed: 0, exitFloorSpeed: 0, exitMargin: 0, exitBand: 'boundary'

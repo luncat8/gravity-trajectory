@@ -17,6 +17,11 @@
 
 	const CAREER_EXIT_ANGLES = 16;
 	const CAREER_EXIT_SPEED_FRACTIONS = [0.75, 1];
+	const CAREER_EXIT_BARRIER_ANGLES = 32;
+	const CAREER_EXIT_BARRIER_FRACS = [0.25, 0.5, 0.75, 0.9, 0.97];
+	/* Conservative factor for discrete Euler DT and finite circle sampling on
+	 * the static potential-barrier lower bound (0.8.33). */
+	const CAREER_EXIT_BARRIER_SAFE = 0.95;
 	const CAREER_NETWORK_PAD_VALUE = 4;
 	/* A well that needs a stronger first rail is a more expensive claim. */
 	const CAREER_STEEP_PAD_VALUE = 2;
@@ -278,6 +283,40 @@
 		return depth;
 	}
 
+	function careerWellEscape(sim, planet) {
+		if (sim.periodic || sim.endless) return 0;
+		const radius = sim.planetR[planet];
+		const cx = sim.planetX[planet];
+		const cy = sim.planetY[planet];
+		let deepest = 0;
+		for (let a = 0; a < CAREER_EXIT_ANGLES; a++) {
+			const angle = (a + 0.5) / CAREER_EXIT_ANGLES * TAU;
+			const depth = exitWellDepth(sim, cx + Math.cos(angle) * radius,
+				cy + Math.sin(angle) * radius);
+			if (depth > deepest) deepest = depth;
+		}
+		return deepest > 0 ? Math.sqrt(2 * deepest) : 0;
+	}
+
+	function fillLaunchProfile(out, escape, sim, mass, catapult, chargeKwh, forceScale, speed) {
+		const limit = catapult
+			? OrbitTech.speedLimit(chargeKwh, mass, catapult, forceScale) : 0;
+		const energy = catapult
+			? OrbitTech.launchEnergy(mass, catapult, speed) : Infinity;
+		out.speedLimit = limit;
+		out.energyKwh = energy;
+		out.chargeMarginKwh = chargeKwh - energy;
+		out.launchable = !!catapult && speed > 0 && speed <= limit + 1e-9;
+		out.escapeSpeed = escape;
+		out.exitNeedSpeed = escape * (1 + CAREER_EXIT_UNCERTAINTY);
+		out.exitFloorSpeed = escape * (1 - CAREER_EXIT_UNCERTAINTY);
+		out.exitMargin = speed - out.exitNeedSpeed;
+		out.exitBand = sim.periodic || sim.endless ? 'boundary'
+			: speed > 0 && speed >= out.exitNeedSpeed ? 'clear'
+				: speed <= out.exitFloorSpeed ? 'captured' : 'boundary';
+		return out;
+	}
+
 	/* Advisory launch profile (0.8.33): exact rail facts for this mass, charge
 	 * and EMC, plus the conservative gravity/exit component of launching from
 	 * `planet` toward `speed`. `exitBand` compares `speed` with the escape
@@ -292,39 +331,87 @@
 	 * no calibrated escape model, so every query there is 'boundary'. Never a
 	 * legal launch/exit fact, never a launch-book entry. */
 	function careerLaunchProfile(out, sim, planet, mass, catapult, chargeKwh, forceScale, speed) {
-		const limit = catapult
-			? OrbitTech.speedLimit(chargeKwh, mass, catapult, forceScale) : 0;
-		const energy = catapult
-			? OrbitTech.launchEnergy(mass, catapult, speed) : Infinity;
-		out.speedLimit = limit;
-		out.energyKwh = energy;
-		out.chargeMarginKwh = chargeKwh - energy;
-		out.launchable = !!catapult && speed > 0 && speed <= limit + 1e-9;
-		let deepest = 0;
-		if (!sim.periodic && !sim.endless) {
-			const radius = sim.planetR[planet];
-			const cx = sim.planetX[planet];
-			const cy = sim.planetY[planet];
-			for (let a = 0; a < CAREER_EXIT_ANGLES; a++) {
-				const angle = (a + 0.5) / CAREER_EXIT_ANGLES * TAU;
-				const depth = exitWellDepth(sim, cx + Math.cos(angle) * radius,
-					cy + Math.sin(angle) * radius);
-				if (depth > deepest) deepest = depth;
-			}
-		}
-		const escape = deepest > 0 ? Math.sqrt(2 * deepest) : 0;
-		out.escapeSpeed = escape;
-		out.exitNeedSpeed = escape * (1 + CAREER_EXIT_UNCERTAINTY);
-		out.exitFloorSpeed = escape * (1 - CAREER_EXIT_UNCERTAINTY);
-		out.exitMargin = speed - out.exitNeedSpeed;
-		out.exitBand = sim.periodic || sim.endless ? 'boundary'
-			: speed > 0 && speed >= out.exitNeedSpeed ? 'clear'
-				: speed <= out.exitFloorSpeed ? 'captured' : 'boundary';
-		return out;
+		return fillLaunchProfile(out, careerWellEscape(sim, planet), sim, mass,
+			catapult, chargeKwh, forceScale, speed);
 	}
 
 	GravityBot.careerLaunchProfile = careerLaunchProfile;
 	GravityBot.CAREER_EXIT_UNCERTAINTY = CAREER_EXIT_UNCERTAINTY;
+	GravityBot.CAREER_EXIT_BARRIER_SAFE = CAREER_EXIT_BARRIER_SAFE;
+
+	/* Exact potential-barrier lower bound on the speed needed to cross a circle
+	 * separating `planet` from every other active planet's impact disc on a
+	 * static bounded field. Drag only removes energy, so any launch below
+	 * `barrier * CAREER_EXIT_BARRIER_SAFE` cannot reach another planet and
+	 * skips the 32-ray exit fan without approximation loss. */
+	GravityBot.prototype.careerExitBarrier = function (planet, stamp) {
+		const probe = this.exitProbe;
+		if (!probe || !probe.fieldStatic || probe.periodic || probe.endless ||
+			probe.precalc || !probe.planetActive(planet)) return 0;
+		const key = stamp === undefined ? this.careerExitFieldStamp() : stamp;
+		if (this.careerBarrierValid[planet] && this.careerBarrierStamp[planet] === key) {
+			return this.careerBarrierSpeed[planet];
+		}
+		const cx = probe.planetX[planet];
+		const cy = probe.planetY[planet];
+		const rSpawn = probe.planetR[planet] + GravitySim.SPAWN_GAP;
+		let minDist = Infinity;
+		for (let q = 0; q < probe.planetCount; q++) {
+			if (q === planet || !probe.planetActive(q)) continue;
+			const dx = probe.planetX[q] - cx;
+			const dy = probe.planetY[q] - cy;
+			const d = Math.sqrt(dx * dx + dy * dy) - probe.planetR[q];
+			if (d < minDist) minDist = d;
+		}
+		let bestV = 0;
+		if (minDist > rSpawn && Number.isFinite(minDist)) {
+			let startMin = Infinity;
+			for (let a = 0; a < CAREER_EXIT_BARRIER_ANGLES; a++) {
+				const angle = a / CAREER_EXIT_BARRIER_ANGLES * TAU;
+				const d = exitWellDepth(probe, cx + Math.cos(angle) * rSpawn,
+					cy + Math.sin(angle) * rSpawn);
+				if (d < startMin) startMin = d;
+			}
+			for (let i = 0; i < probe.bodyCount; i++) {
+				if (i === planet || probe.strength[i] === 0) continue;
+				const dx = probe.bodyX[i] - cx;
+				const dy = probe.bodyY[i] - cy;
+				const len = Math.sqrt(dx * dx + dy * dy);
+				if (len <= 0) continue;
+				const d = exitWellDepth(probe, cx + dx / len * rSpawn, cy + dy / len * rSpawn);
+				if (d < startMin) startMin = d;
+			}
+			const gap = minDist - rSpawn;
+			for (let f = 0; f < CAREER_EXIT_BARRIER_FRACS.length; f++) {
+				const rb = rSpawn + gap * CAREER_EXIT_BARRIER_FRACS[f];
+				let barMax = -Infinity;
+				for (let a = 0; a < CAREER_EXIT_BARRIER_ANGLES; a++) {
+					const angle = a / CAREER_EXIT_BARRIER_ANGLES * TAU;
+					const d = exitWellDepth(probe, cx + Math.cos(angle) * rb,
+						cy + Math.sin(angle) * rb);
+					if (d > barMax) barMax = d;
+				}
+				for (let i = 0; i < probe.bodyCount; i++) {
+					if (i === planet || probe.strength[i] <= 0) continue;
+					const dx = probe.bodyX[i] - cx;
+					const dy = probe.bodyY[i] - cy;
+					const len = Math.sqrt(dx * dx + dy * dy);
+					if (len <= 0) continue;
+					const d = exitWellDepth(probe, cx + dx / len * rb, cy + dy / len * rb);
+					if (d > barMax) barMax = d;
+				}
+				const diff = startMin - barMax;
+				if (diff > 0) {
+					const v = Math.sqrt(2 * diff);
+					if (v > bestV) bestV = v;
+				}
+			}
+		}
+		this.careerBarrierValid[planet] = 1;
+		this.careerBarrierStamp[planet] = key;
+		this.careerBarrierSpeed[planet] = bestV;
+		return bestV;
+	};
 
 	function careerProbeCacheSlot(caps, stamps, base, preferred, capU, stamp) {
 		let reusable = -1;
@@ -346,12 +433,25 @@
 		if (capU > maxU) capU = maxU;
 		if (capU < minU) return 0;
 		const stamp = this.careerExitFieldStamp();
+		const exitStats = this.careerActiveExitStats;
 		const base = planet * CAREER_EXIT_CACHE_WAYS;
 		const preferred = base + capU % CAREER_EXIT_CACHE_WAYS;
 		const slot = careerProbeCacheSlot(this.careerExitCacheCap,
 			this.careerExitCacheStamp, base, preferred, capU, stamp);
 		if (this.careerExitCacheCap[slot] === capU &&
-			this.careerExitCacheStamp[slot] === stamp) return this.careerExitCacheSpeed[slot];
+			this.careerExitCacheStamp[slot] === stamp) {
+			if (exitStats) exitStats.exitCacheHits += 1;
+			return this.careerExitCacheSpeed[slot];
+		}
+		const barrier = this.careerExitBarrier(planet, stamp);
+		if (barrier > 0 && capU / GravityGame.SPEED_STEPS < barrier * CAREER_EXIT_BARRIER_SAFE) {
+			this.careerExitCacheCap[slot] = capU;
+			this.careerExitCacheStamp[slot] = stamp;
+			this.careerExitCacheSpeed[slot] = 0;
+			if (exitStats) exitStats.exitBarrierPrunes += 1;
+			return 0;
+		}
+		if (exitStats) exitStats.exitCacheMisses += 1;
 
 		let found = 0;
 		let previous = -1;
@@ -366,6 +466,10 @@
 			for (let a = 0; a < CAREER_EXIT_ANGLES; a++) {
 				const angle = (a + 0.5) / CAREER_EXIT_ANGLES * TAU;
 				this.exitProbe.predictFast(planet, angle, speed, GravityGame.CAP_SECONDS);
+				if (exitStats) {
+					exitStats.exitTraces += 1;
+					exitStats.exitSteps += this.exitProbe.predSteps;
+				}
 				if (this.exitProbe.predReason !== END_IMPACT ||
 					this.exitProbe.predBody < 0 || this.exitProbe.predBody === planet) continue;
 				found = speed;
@@ -400,10 +504,12 @@
 		const speed = capU / GravityGame.SPEED_STEPS;
 		const mark = this.careerReachMark;
 		mark.fill(0);
+		const exitStats = this.careerActiveExitStats;
 		let count = 0;
 		for (let a = 0; a < CAREER_EXIT_ANGLES; a++) {
 			const angle = (a + 0.5) / CAREER_EXIT_ANGLES * TAU;
 			this.exitProbe.predictFast(planet, angle, speed, GravityGame.CAP_SECONDS);
+			if (exitStats) exitStats.reachTraces += 1;
 			if (this.exitProbe.predReason !== END_IMPACT) continue;
 			const body = this.exitProbe.predBody;
 			if (body < 0 || body === planet || mark[body]) continue;
@@ -546,6 +652,6 @@
 	};
 
 	Object.assign(inner, {
-		careerNextItem, careerPrice, careerLaunchProfile
+		careerNextItem, careerPrice, careerWellEscape, fillLaunchProfile, careerLaunchProfile
 	});
 });

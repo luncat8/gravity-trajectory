@@ -25,3 +25,12 @@ the profile computation itself costs no measurable wall time at this scale,
 and ordering still saves no traces or exact exits. Future search changes
 must beat this baseline (control ~120 ms median per search) with traces and
 exact exits reported alongside, not inferred from wall time alone.
+
+---
+Post-barrier update (2026-12-16, exact static potential-barrier lower bound in
+careerExitSpeed, CAREER_EXIT_BARRIER_SAFE = 0.95; zero work change to winners,
+traces, scored, book, or exactExit counts):
+natural EMC-2 (1, 35)           160     54     64.232 ( 63.217– 64.702)     57.452 ( 56.958– 61.854)     -6.780
+  exit stats on natural EMC-2 (1, 35): 51 cache misses / 1632 exitTraces / 235979 exitSteps -> 0 misses / 51 barrierPrunes / 0 exitTraces / 0 exitSteps (single-run: 151.84 -> 35.08 ms)
+  aggregate across all 10 snapshots (higher ambient CPU load on other 9 rows): 1249.538 control vs 1245.981 ordered (-3.557 ms)
+  all 10 snapshots, 3 reps, both arms: exact parity asserted and passed.

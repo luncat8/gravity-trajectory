@@ -303,4 +303,116 @@ assert.ok(tally.marginClearMissedMargin <= tally.marginClear * 0.3,
 	'margin-tier clear misses beyond the documented envelope: ' + tally.marginClearMissedMargin + '/' + tally.marginClear);
 assert.ok(tally.starterClearMissed <= Math.max(1, tally.starterRows * 0.02),
 	'starter clear misses beyond the documented envelope: ' + tally.starterClearMissed + '/' + tally.starterRows);
+
+/* --- exact potential-barrier lower bound: safety and field guards ---- */
+
+{
+	const policyOut = {};
+	const lengthOffer = {
+		discipline: GravityGame.SPORT_LENGTH, variant: '', planet: 4,
+		minLength: 1800, minFarthest: 0
+	};
+	assert.strictEqual(GravityGame.sportPolicy(policyOut, lengthOffer), policyOut);
+	assert.deepStrictEqual(policyOut, {
+		objective: 'length', landingPolicy: 'acceptable', requiredBody: -1,
+		allowCorrection: true, singleAttempt: false, minValue: 1800
+	});
+	GravityGame.sportPolicy(policyOut, {
+		discipline: GravityGame.SPORT_MAXDIST, variant: 'emc-return', planet: 7,
+		minLength: 0, minFarthest: 650
+	});
+	assert.deepStrictEqual(policyOut, {
+		objective: 'farthest', landingPolicy: 'required', requiredBody: 7,
+		allowCorrection: false, singleAttempt: true, minValue: 650
+	});
+	GravityGame.sportPolicy(policyOut, {
+		discipline: GravityGame.SPORT_MAXDIST, variant: 'imp-landfar', planet: 9,
+		minLength: 0, minFarthest: 700
+	});
+	assert.deepStrictEqual(policyOut, {
+		objective: 'farthest', landingPolicy: 'acceptable', requiredBody: -1,
+		allowCorrection: true, singleAttempt: true, minValue: 700
+	});
+
+	/* static bounded fields: zero exits at barrier * SAFE across extreme scales
+	 * and a g=5 star neighbour; non-static/periodic/endless/precalc return 0 */
+	const safe = GravityBot.CAREER_EXIT_BARRIER_SAFE;
+	let barrierChecked = 0;
+	let barrierPruned = 0;
+	for (const gs of [0.5, 1, 2, 4]) {
+		for (const seed of [1, 2, 3, 42, 93293]) {
+			const trade = new OrbitSim(seed);
+			trade.advanceTo(420);
+			const strength = new Float64Array(PLANETS);
+			for (let p = 0; p < UNIVERSE; p++) {
+				strength[p] = p === 3 ? 5 : GravityGame.planetGravity(seed, p);
+			}
+			const sim = new GravitySim(OrbitWorld.WORLD_W, OrbitWorld.WORLD_H);
+			sim.setPlanets(PLANETS, trade.planetX, trade.planetY, trade.planetR,
+				trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
+			sim.setPlanetMask(mask);
+			sim.setField(PLANETS, trade.planetR, strength, (t, outX, outY, count) => {
+				for (let i = 0; i < count; i++) {
+					outX[i] = trade.planetX[i];
+					outY[i] = trade.planetY[i];
+				}
+			}, true);
+			sim.setScales(gs, 1);
+			bot.attachWorld(trade);
+			bot.setPlanetMask(mask, UNIVERSE);
+			bot.setScales(gs, 1);
+			bot.strength.set(strength);
+			bot.probe.fieldT = trade.t;
+			bot.probe.fieldRate = 1;
+			bot.prepareCareerExitProbe(sim);
+			for (let p = 0; p < UNIVERSE; p++) {
+				const vb = bot.careerExitBarrier(p);
+				if (!(vb > GravitySim.SPEED_MIN)) continue;
+				barrierChecked++;
+				const testSpeed = Math.min(GravitySim.SPEED_MAX, vb * safe - 1e-3);
+				if (testSpeed < GravitySim.SPEED_MIN) continue;
+				/* verify against an unpruned exact 16x2 exit fan */
+				let exactHit = false;
+				for (const frac of [0.75, 1]) {
+					const spd = Math.max(GravitySim.SPEED_MIN, testSpeed * frac);
+					for (let a = 0; a < 16; a++) {
+						const ang = (a + 0.5) / 16 * Math.PI * 2;
+						bot.exitProbe.predictFast(p, ang, spd, GravityGame.CAP_SECONDS);
+						if (bot.exitProbe.predReason === GravitySim.END_IMPACT &&
+							bot.exitProbe.predBody >= 0 && bot.exitProbe.predBody !== p) {
+							exactHit = true;
+							break;
+						}
+					}
+					if (exactHit) break;
+				}
+				assert.strictEqual(exactHit, false,
+					'barrier false-prune gs=' + gs + ' s=' + seed + ' P' + p + ' vb=' + vb.toFixed(2));
+				const before = bot.careerActiveExitStats.exitBarrierPrunes;
+				const beforeTraces = bot.careerActiveExitStats.exitTraces;
+				assert.strictEqual(bot.careerExitSpeed(p, testSpeed), 0);
+				if (bot.careerActiveExitStats.exitBarrierPrunes > before) {
+					barrierPruned++;
+					assert.strictEqual(bot.careerActiveExitStats.exitTraces, beforeTraces,
+						'barrier prune must not run exit traces');
+				}
+			}
+		}
+	}
+	assert.ok(barrierChecked > 50, 'expected substantial barrier coverage, got ' + barrierChecked);
+	assert.ok(barrierPruned > 0, 'expected barrier pruning to fire on seeded high-G planets');
+	bot.exitProbe.fieldStatic = false;
+	assert.strictEqual(bot.careerExitBarrier(0), 0, 'moving fields skip the static barrier');
+	bot.exitProbe.fieldStatic = true;
+	bot.exitProbe.periodic = true;
+	assert.strictEqual(bot.careerExitBarrier(0), 0, 'periodic fields skip the static barrier');
+	bot.exitProbe.periodic = false;
+	bot.exitProbe.endless = true;
+	assert.strictEqual(bot.careerExitBarrier(0), 0, 'endless fields skip the static barrier');
+	bot.exitProbe.endless = false;
+	bot.exitProbe.precalc = true;
+	assert.strictEqual(bot.careerExitBarrier(0), 0, 'precalc fields skip the static barrier');
+	bot.exitProbe.precalc = false;
+	console.log('  barrier checked=' + barrierChecked + ' pruned=' + barrierPruned);
+}
 console.log('career launch profile: ok');

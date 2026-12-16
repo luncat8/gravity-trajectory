@@ -156,6 +156,12 @@
 		stats.traces = 0;
 		stats.qualified = 0;
 		stats.exactExit = 0;
+		stats.exitCacheHits = 0;
+		stats.exitCacheMisses = 0;
+		stats.exitBarrierPrunes = 0;
+		stats.exitTraces = 0;
+		stats.exitSteps = 0;
+		stats.reachTraces = 0;
 		race.qualifies = false;
 		race.landAt = Infinity;
 		race.score = -Infinity;
