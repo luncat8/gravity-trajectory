@@ -160,11 +160,16 @@ shader with a ¼-resolution 2D fallback. The legend sits by the view radios.
 → **implemented** · `../0.8.34-plan-magnitude-view-and-far-border.md`: the
 `magnitude` backdrop (`?view=magnitude`, after `potential` in the `f` cycle)
 colours each pixel from the log-compressed true acceleration `|a|` (green light
-pull, amber strong, red from `|a| = 111 px/s²` — a `g = 1` body's centre pull;
-base 1.5–200, default 3) with alpha from the signed zone sum (blue only where
-the bodies repel), a legend ticking 0.1 / 0.5 / 1 / 2 / 5, a `view ⚙` popover
-(tone base, zone radius ×0.5–×2 default ×1.25, far border on) and a 5 %
-screen-edge far-gravity border in both `magnitude` and `potential`. `potential`
+pull, amber strong, red from the run's own fitted pull — the red anchor is the
+p90 of the on-screen `|a|`, re-fitted only on a run start or a settings change,
+never from the camera, so the colours hold still in flight; legend ticks read
+real px/s² at tone 1 / 2 / 5) with alpha from the signed zone sum (blue only
+where the bodies repel), a `view ⚙` popover (log parameter 1.5–200 default 3 —
+the exponent of the compression, not a threshold — and far border on) and a 5 %
+screen-edge far-gravity border of four stacked log-scaled levels (each outer
+band represents 4× more space, L2..L5; a band re-samples only after the view
+crosses its own chunk, swapping colours atomically so nothing ever blanks) in
+both `magnitude` and `potential`. `potential`
 keeps its law, palette, legend and `periodic φ` tags unchanged; a true φ map is
 deferred (`deferred/potential-phi-view.md`).
 

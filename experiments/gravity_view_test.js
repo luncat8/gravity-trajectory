@@ -49,7 +49,9 @@ for (const pin of anchors) {
 }
 assert.strictEqual(Math.round(GravityField.tonePosition(3)), 142, 'log slider maps base 3 to position 142');
 assert.strictEqual(GravityField.MAG_DIV, 8);
-assert.strictEqual(GravityField.zoneRadius(1280, 800, 1, 16, 1.25), 112.5);
+/* the legend ticks read real values off the fitted law: 1, 2 and 5 of the tone ramp */
+assert.deepStrictEqual(GravityField.MAG_LEGEND_TICKS, [1, 2, 5]);
+assert.strictEqual(Math.round(GravityField.A_REF), 111, 'A_REF stays as the fallback anchor');
 
 /* Palette: negative blue, near zero clear, positive green, heavy red; alpha = |Z|. */
 const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
@@ -122,8 +124,12 @@ magSim.setField(2, radius, magStrength, (_t, x, y) => {
 const magW = 160, magH = 100, magCssW = 640, magCssH = 400;
 const magView = { scale: 1, offX: 0, offY: 0 };
 const magPixels = new Uint8ClampedArray(magW * magH * 4);
-GravityField.renderBuffer(magPixels, magW, magH, magSim, magView, magCssW, magCssH, 'magnitude', { zoneScale: 1.57 });
-const magZoneR = GravityField.zoneRadius(magCssW, magCssH, 1, 2, 1.57);
+GravityField.renderBuffer(magPixels, magW, magH, magSim, magView, magCssW, magCssH, 'magnitude');
+/* the zone radius is the fixed spread law; the tone reference is whatever the
+ * one-shot auto-fit produced — the comparison below reads both back */
+const magZoneR = GravityField.ZONE_R;
+const magRef = GravityField.toneRefValue();
+assert.ok(magRef > 0 && isFinite(magRef), 'auto-fit produced a positive tone reference');
 const magColour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 let magMaxDiff = 0, magDiffSum = 0;
 for (let y = 0; y < magH; y++) {
@@ -141,7 +147,7 @@ for (let y = 0; y < magH; y++) {
 			ax += dx * factor; ay += dy * factor;
 		}
 		const displayZone = zoneValue < 0 ? zoneValue
-			: GravityField.toneMagnitude(Math.hypot(ax, ay) / GravityField.A_REF, 3);
+			: GravityField.toneMagnitude(Math.hypot(ax, ay) / magRef, 3);
 		GravityField.sampleZone(displayZone, magColour);
 		magColour.alpha = Math.min(Math.abs(zoneValue), 1);
 		magColour.a = Math.round(magColour.alpha * 255);
@@ -169,7 +175,7 @@ assert.ok(magPixels.every((v, i) => i % 4 !== 3 || v === 0), 'zero-gravity magni
  * and does no source work while hidden or disabled. */
 const borderRenderer = GravityField.create({ getContext: () => null });
 borderRenderer.setMode('magnitude');
-borderRenderer.setMagnitudeOptions(3, 1.25, true);
+borderRenderer.setMagnitudeOptions(3, true);
 const borderSim = {
 	bodyCount: 1,
 	bodyX: new Float64Array([320]),
@@ -189,15 +195,48 @@ const borderCtx = {
 	fillRect(x, y, w, h) { borderRects.push({ color: this.fillStyle, x, y, w, h }); }
 };
 assert.ok(borderRenderer.drawFarBorder(borderCtx, 640, 400));
-assert.ok(borderRects.length > 0 && borderRects.every(rect => rect.color.startsWith('rgba(') &&
-	!rect.color.startsWith('rgba(42,116,255')), 'far border is warm, never the negative-blue swatch');
-assert.ok(borderRects.every(rect => rect.w === 20 || rect.h === 20), 'far border strip is five percent');
+/* four stacked levels (L2..L5): every station span paints its own quarter-band
+ * of the 5%-of-min-edge strip; bands whose tone stays under the floor draw
+ * nothing (this seed's far levels fall below it — that is the LOD floor) */
+const borderBand = Math.min(640, 400) * 0.05 / GravityField.BORDER_LEVELS;
+assert.strictEqual(GravityField.BORDER_LEVELS, 4, 'four stacked far levels');
+assert.ok(borderRects.length >= 18, 'the nearest band draws every station span: ' + borderRects.length);
+assert.ok(borderRects.every(rect => rect.color.startsWith('rgba(')), 'every band span carries an rgba fill');
+assert.ok(borderRects.every(rect => rect.w === borderBand + 1 || rect.h === borderBand + 1),
+	'each span is one quarter-strip band deep (band ' + borderBand + ')');
 borderRenderer.invalidate();
 assert.strictEqual(borderRenderer.stepFarBorder(new Proxy({}, { get() { throw new Error('fog read a hidden field'); } }),
 	borderView, 640, 400, 6, true), false, 'fog suppresses border sampling');
-borderRenderer.setMagnitudeOptions(3, 1.25, false);
+borderRenderer.setMagnitudeOptions(3, false);
 assert.strictEqual(borderRenderer.stepFarBorder(new Proxy({}, { get() { throw new Error('disabled border sampled'); } }),
 	borderView, 640, 400, 6, false), false, 'disabled border does no sampling');
+
+/* the lazy per-level cadence: once every band is done, a pan inside the
+ * nearest level's chunk (2048 × 0.1 world px) must not re-sample anything,
+ * while a chunk crossing re-samples the near band only */
+borderRenderer.setMagnitudeOptions(3, true);
+{
+	let passes = 0;
+	while (!borderRenderer.stepFarBorder(borderSim, borderView, 640, 400, 6, false)) {
+		assert.ok(++passes < 50, 'the border finishes in a bounded number of passes');
+	}
+}
+assert.strictEqual(borderRenderer.farBorderReady(), true, 'all four bands finish');
+const samplesReady = borderRenderer.borderSamples();
+const nearView = { scale: 1, offX: borderView.offX - 100, offY: borderView.offY };
+assert.strictEqual(borderRenderer.stepFarBorder(borderSim, nearView, 640, 400, 6, false), true,
+	'a pan inside the chunk leaves the bands done');
+assert.strictEqual(borderRenderer.borderSamples(), samplesReady,
+	'a small pan does not re-sample a finished band (no per-frame border work)');
+const chunkView = { scale: 1, offX: borderView.offX - 400, offY: borderView.offY };
+{
+	let passes = 0;
+	while (!borderRenderer.stepFarBorder(borderSim, chunkView, 640, 400, 6, false)) {
+		assert.ok(++passes < 50, 'the border finishes after a chunk crossing');
+	}
+}
+assert.ok(borderRenderer.borderSamples() > samplesReady,
+	'a chunk crossing re-samples the near band: ' + samplesReady + ' -> ' + borderRenderer.borderSamples());
 
 /* GUI: URL, radio, legend, f cycle, and renderer mode stay in sync. */
 const env = loadPage({ search: mapSearch(42) + '&rate=0.5&view=potential' });
@@ -269,8 +308,13 @@ for (let i = 0; i < magnitudePixels.length; i += 4) {
 	else if (r > g + 60 && r > b + 60) magnitudeSeen.red++;
 	else if (g > r + 40 && g > b + 40) magnitudeSeen.green++;
 }
-assert.ok(magnitudeSeen.blue > 50 && magnitudeSeen.green > 2000 && magnitudeSeen.red > 300 &&
+/* under the auto-fit the red band is the top decile of the on-screen pull
+ * (p90 fit — about 11% of the map here, vs the flat A_REF calibration that
+ * used to leave ~480 red pixels); every zone colour must still show */
+assert.ok(magnitudeSeen.blue > 50 && magnitudeSeen.green > 1000 && magnitudeSeen.red > 300 &&
 	magnitudeSeen.clear > 5000, 'seed-61 magnitude zones: ' + JSON.stringify(magnitudeSeen));
+assert.ok(magnitudeSeen.red < magnitudeSeen.clear, 'red marks the strong pulls, it does not wash the map: ' +
+	JSON.stringify(magnitudeSeen));
 
 /* the zoom switch: main frames the planet field, full the whole flight area */
 const OrbitSim = require('../orbit_sim.js');
@@ -293,6 +337,35 @@ env.fireWindow('keydown', { code: 'KeyZ', key: 'z', target: { tagName: 'BODY' } 
 assert.strictEqual(scene.frame(), 'main');
 assert.ok(Math.abs(sceneView.scale - mainScale) < 1e-9, 'z toggles back to main');
 env.choose('viewFull');
+
+/* the auto-fit moves only on a run start or a settings change — a camera
+ * change must never re-fit (that was the in-flight flicker) — and the legend
+ * ticks read the fitted ref back as real px/s² values */
+env.choose('viewMagnitude');
+const fitRevBefore = env.context.GravityField.fitRevision();
+const fittedRef = env.context.GravityField.toneRefValue();
+vm.runInContext('changeCameraZoom(1.2, 640, 400)', env.context);
+env.runFrames(2, 16);
+assert.strictEqual(env.context.GravityField.fitRevision(), fitRevBefore,
+	'a zoom never re-fits the tone range');
+assert.strictEqual(env.context.GravityField.toneRefValue(), fittedRef,
+	'the fitted ref holds across a camera change');
+const tick1 = Number(ui.get('zoneMagTick1').textContent);
+assert.ok(Math.abs(tick1 - fittedRef) <= Math.max(0.5, fittedRef * 0.02),
+	'legend tone-2 tick reads the fitted ref: ' + ui.get('zoneMagTick1').textContent +
+	' vs ' + fittedRef.toFixed(2));
+assert.match(ui.get('zoneMagHeavy').textContent, /^red at /, 'the legend names the real red anchor');
+assert.ok(ui.get('zoneMagTick0').textContent !== '—' && ui.get('zoneMagTick2').textContent !== '—',
+	'all three legend ticks carry values: ' + [0, 1, 2].map(i => ui.get('zoneMagTick' + i).textContent).join(' '));
+/* the popover slider sets the log parameter, and that settings change re-fits */
+ui.get('viewToneBase').value = String(Math.round(env.context.GravityField.tonePosition(50)));
+env.fireElement(ui.get('viewToneBase'), 'input');
+env.runFrames(2, 16);
+/* the 0..1000 log slider's own granularity near b=50 is ~0.27 per step */
+assert.ok(Math.abs(scene.fieldRenderer().toneBase() - 50) < 0.5,
+	'the slider sets the log parameter: b ' + scene.fieldRenderer().toneBase());
+assert.ok(env.context.GravityField.fitRevision() > fitRevBefore,
+	'a settings change re-fits the range');
 
 /* Planet cards print profit then gravity; EMC claims colour the border. */
 env.calls.texts.length = 0;

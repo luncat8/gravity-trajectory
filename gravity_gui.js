@@ -136,8 +136,6 @@ const viewRadiusBtnEl = $('viewRadiusBtn');
 const viewRadiusMenuEl = $('viewRadiusMenu');
 const viewToneBaseEl = $('viewToneBase');
 const viewToneBaseLabelEl = $('viewToneBaseLabel');
-const viewZoneScaleEl = $('viewZoneScale');
-const viewZoneScaleLabelEl = $('viewZoneScaleLabel');
 const viewFarBorderEl = $('viewFarBorder');
 const viewFullEl = $('viewFull');
 const viewFullLabelEl = $('viewFullLabel');
@@ -397,7 +395,6 @@ let mode = MODE_PLANETS;
 let viewMode = VIEW_SPACE;
 let viewDesired = VIEW_SPACE;
 let viewToneBase = readSetting('viewToneBase');
-let viewZoneScale = readSetting('zoneScale');
 let viewFarBorder = readSetting('farBorder');
 let viewRadiusMenuOpen = false;
 let cameraFollowOn = readSetting('cameraFollow');
@@ -688,17 +685,12 @@ if (viewRadiusBtnEl) {
 if (viewToneBaseEl) {
 	viewToneBaseEl.addEventListener('input', () => {
 		const base = Math.round(GravityField.toneBaseAt(Number(viewToneBaseEl.value)) * 20) / 20;
-		setViewMagnitudePrefs(base, viewZoneScale, viewFarBorder, true);
-	});
-}
-if (viewZoneScaleEl) {
-	viewZoneScaleEl.addEventListener('input', () => {
-		setViewMagnitudePrefs(viewToneBase, Number(viewZoneScaleEl.value), viewFarBorder, true);
+		setViewMagnitudePrefs(base, viewFarBorder, true);
 	});
 }
 if (viewFarBorderEl) {
 	viewFarBorderEl.addEventListener('change', () => {
-		setViewMagnitudePrefs(viewToneBase, viewZoneScale, viewFarBorderEl.checked, true);
+		setViewMagnitudePrefs(viewToneBase, viewFarBorderEl.checked, true);
 	});
 }
 window.addEventListener('pointerdown', event => {

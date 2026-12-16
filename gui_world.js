@@ -129,6 +129,10 @@ function syncPeriodicSims() {
 	if ((topologyChanged || sizeChanged) && scene.syncTopology) scene.syncTopology();
 	if (topologyChanged || sizeChanged) resizeOverlay();
 	if (fieldRenderer) fieldRenderer.invalidate();
+	if (topologyChanged || sizeChanged) {
+		/* a new topology/world is a run-level change: re-fit the range */
+		if (typeof GravityField !== 'undefined' && GravityField.markToneFit) GravityField.markToneFit();
+	}
 	syncTopologyUi();
 	refreshViewUi();
 }

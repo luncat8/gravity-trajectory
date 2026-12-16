@@ -357,7 +357,7 @@ function rasterMedian(sim, mode) {
 	};
 	const renderer = GravityField.create(canvas);
 	renderer.setMode(mode);
-	renderer.setMagnitudeOptions(3, 1.25, false);
+	renderer.setMagnitudeOptions(3, false);
 	const view = { dpr: 1, scale: 0.8, offX: 0, offY: 0 };
 	const durations = [];
 	for (let i = 0; i < 15; i++) {

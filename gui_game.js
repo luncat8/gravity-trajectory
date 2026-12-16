@@ -156,6 +156,10 @@ function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	game.on = true;
 	game.seed = seed;
 	game.fixedRate = fixedRate;
+	/* a run start is one of the two events allowed to re-fit the magnitude
+	 * tone range (and re-sample the far border) — never the camera */
+	if (typeof GravityField !== 'undefined' && GravityField.markToneFit) GravityField.markToneFit();
+	if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
 	if (rule) game.rule = rule;
 	game.cheat = GravityGame.ruleIsCareer(game.rule) && GravityGame.CHEATS[cheat] ? cheat : null;
 	/* the practice profile (0.8.22 §3): one company, a random field, no
@@ -1511,6 +1515,10 @@ function stopGame() {
 	clearBurnAim();
 	linkNote = '';
 	game.on = false;
+	/* back to the lab roster: re-fit the magnitude range and re-sample the
+	 * far border for it (atomic per level — nothing blanks) */
+	if (typeof GravityField !== 'undefined' && GravityField.markToneFit) GravityField.markToneFit();
+	if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
 	/* leaving a max-distance run: drop the long-strip stamp from every sim and
 	 * the mode ships, and return the world to the topology's own dimensions, so
 	 * a later lab/tour run does not inherit the 4800 × 1000 strip, its

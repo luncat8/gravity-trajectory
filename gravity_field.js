@@ -1,4 +1,4 @@
-/* Gravity backdrops: two smooth per-pixel maps of the same bodies.
+/* Gravity backdrops: three smooth per-pixel maps of the same bodies.
  *
  * field: pull direction -> hue, pull magnitude -> lightness.
  *
@@ -10,7 +10,17 @@
  * negative blue (repels), near zero transparent with alpha = |Z| up to 1,
  * positive green (pulls), amber, then red from HEAVY_G 2 (a heavy planet),
  * lightening toward the heaviest. The sign is the sign of gravity, not of the
- * potential energy, so an attracting planet is green and a repelling one blue. */
+ * potential energy, so an attracting planet is green and a repelling one blue.
+ *
+ * magnitude: colour from the log-compressed true pull |a|, alpha (and the blue
+ * branch) from the same signed zone law as `potential` at its fixed ZONE_R.
+ *   tone = 2*ln(1 + (b - 1)*|a|/toneRef)/ln b
+ * with b the user's log parameter and toneRef auto-fitted to the screen (p90
+ * of the on-screen |a|) on a run start or a settings change only — never from
+ * the camera — so red lands on real values of this run and cannot flicker in
+ * flight. The far border draws four stacked log bands (L2..L5) of outward
+ * samples; each band re-samples only after the view centre crosses its own
+ * chunk, so distant mass holds still while you fly. */
 (function (root) {
 	'use strict';
 
@@ -60,13 +70,44 @@
 	const MODE_MAGNITUDE = 'magnitude';
 	const A_REF = MU / SOFT2;
 	const TONE_BASE_DEF = 3;
-	const ZONE_SCALE_DEF = 1.25;
 	const MAG_DIV = 8;
 	const ENDLESS_MAG_DIV = 16;
 	const MAG_TICKS = [0.1, 0.5, 1, 2, 5];
+	const MAG_LEGEND_TICKS = [1, 2, 5];
 	const BORDER_CSS = 0.05;
 	const STATION_CSS = 128;
-	const BORDER_ROWS = [0.25, 0.75];
+	/* four stacked far-border bands L2..L5 (L1 is the map itself): band k
+	 * samples BORDER_D0 * BORDER_DG^k world px outward from the screen edge,
+	 * so one outer band represents BORDER_DG times more space than the band
+	 * inside it — a log-scaled distance scale. Endless queries load coarser
+	 * with the band (BORDER_TOL), so the outer bands read the hierarchy's
+	 * aggregated single objects (its real load levels), and a band only
+	 * re-samples after the view centre crosses BORDER_CHUNK of its distance:
+	 * outer bands essentially never update while flying. */
+	const BORDER_LEVELS = 4;
+	const BORDER_D0 = 2048;
+	const BORDER_DG = 4;
+	const BORDER_TOL = [16, 64, 256, 1024];
+	const BORDER_CHUNK = 0.1;
+	const BORDER_MIN_TONE = 0.1;
+	/* auto-fit: red (tone z 2) lands on the screen's p90 |a|, recomputed only
+	 * on a run start or a settings change — never from the camera — so the
+	 * magnitude colours cannot flicker in flight */
+	const FIT_LOG_LO = -6;
+	const FIT_BIN_N = 120;
+	const FIT_PERCENTILE = 0.9;
+
+	/* the fitted red anchor and its pending flag; every magnitude tone divides
+	 * |a| by this instead of a fixed reference, so the ramp fits the gravity
+	 * actually present (the legend reads it back for its real-value ticks) */
+	let toneRef = A_REF;
+	let toneFitDirty = true;
+	let fitRev = 0;
+	let fitZ = null;
+	let fitAx = null;
+	let fitAy = null;
+	let fitCap = 0;
+	const fitBins = new Float64Array(FIT_BIN_N);
 	const BASE_R = 2;
 	const BASE_G = 6;
 	const BASE_B = 12;
@@ -106,7 +147,7 @@
 		'uniform vec2 uStep;',
 		'uniform int uCount;',
 		'uniform int uMode;',
-		'uniform float uZoneInvR2;',
+		'uniform float uToneRef;',
 		'uniform float uToneBase;',
 		'uniform vec3 uBodies[' + MAX_BODIES + '];',
 		'const float SOFT2 = 3600.0;',
@@ -118,7 +159,6 @@
 		/* the weights are MU * g, the zone map wants g */
 		'const float INV_MU = ' + glslFloat(1 / MU) + ';',
 		'const float ZONE_INV_R2 = ' + glslFloat(ZONE_INV_R2) + ';',
-		'const float A_REF = ' + glslFloat(A_REF) + ';',
 		'const float ZONE_GREEN_END = ' + glslFloat(ZONE_GREEN_END) + ';',
 		'const float ZONE_HOT_END = ' + glslFloat(ZONE_HOT_END) + ';',
 		'const float HEAVY_G = ' + glslFloat(HEAVY_G) + ';',
@@ -147,7 +187,7 @@
 		'			if (i >= uCount) break;',
 		'			vec3 b = uBodies[i];',
 		'			vec2 d = b.xy - w;',
-		'			float t = 1.0 / (1.0 + dot(d, d) * (uMode == 2 ? uZoneInvR2 : ZONE_INV_R2));',
+		'			float t = 1.0 / (1.0 + dot(d, d) * ZONE_INV_R2);',
 		'			zone += b.z * t * t;',
 		'		}',
 		'		zone *= INV_MU;',
@@ -170,7 +210,7 @@
 		'	float g2 = dot(acc, acc);',
 		'\tif (uMode == 2) {',
 		'\t\tfloat magnitude = sqrt(g2);',
-		'\t\tfloat tone = 2.0 * log(1.0 + (uToneBase - 1.0) * magnitude / A_REF) / log(uToneBase);',
+		'\t\tfloat tone = 2.0 * log(1.0 + (uToneBase - 1.0) * magnitude / uToneRef) / log(uToneBase);',
 		'\t\tfloat colourTone = zone < 0.0 ? -1.0 : tone;',
 		'\t\tfloat alpha = min(abs(zone), 1.0);',
 		'\t\tgl_FragColor = vec4(zoneColour(colourTone) * alpha, alpha);',
@@ -420,30 +460,112 @@
 		return 1000 * Math.log(Math.max(1.5, Math.min(200, base)) / 1.5) / Math.log(200 / 1.5);
 	}
 
-	function zoneRadius(cssW, cssH, viewScale, vis, zoneScale) {
-		const area = (cssW / viewScale) * (cssH / viewScale);
-		const perBody = area / Math.max(1, vis);
-		const root = 90 * Math.max(1, Math.min(3.3, Math.sqrt(perBody / 1e5)));
-		return root * (zoneScale || ZONE_SCALE_DEF);
+	function toneRefValue() {
+		return toneRef;
 	}
 
-	function visibleBodyCount(sim, view, cssW, cssH) {
+	function markToneFit() {
+		toneFitDirty = true;
+	}
+
+	/* Fit red (tone z 2) to the screen: p90 of |a| over the cell nodes whose
+	 * zone sum is non-negative, so the ramp's anchors become real values of
+	 * this run's gravity instead of a fixed reference. A direct body sum,
+	 * run only at a run start or a settings change (toneFitDirty), never per
+	 * frame — camera motion cannot shift it, so the view cannot flicker. */
+	function fitToneRef(sim, view, cssW, cssH) {
+		if (!toneFitDirty) return toneRef;
+		toneFitDirty = false;
+		if (!sim || !view || !(view.scale > 0) || cssW <= 0 || cssH <= 0) return toneRef;
+		const div = sim.endless ? ENDLESS_MAG_DIV : MAG_DIV;
+		const gw = Math.ceil(cssW / div) + 1;
+		const gh = Math.ceil(cssH / div) + 1;
+		const nodes = gw * gh;
+		if (nodes > fitCap) {
+			fitCap = nodes;
+			fitZ = new Float64Array(nodes);
+			fitAx = new Float64Array(nodes);
+			fitAy = new Float64Array(nodes);
+		}
+		const z = fitZ;
+		const ax = fitAx;
+		const ay = fitAy;
+		z.fill(0, 0, nodes);
+		ax.fill(0, 0, nodes);
+		ay.fill(0, 0, nodes);
+		const periodic = Boolean(sim.periodic && GravityFFT);
 		const cap = sim.periodic ? PERIODIC_BODIES : MAX_BODIES;
 		const count = sim.bodyCount < cap ? sim.bodyCount : cap;
-		let visible = 0;
+		const worldW = sim.worldW || 1600;
+		const worldH = sim.worldH || 1000;
+		const magMu = MU * sim.gravityScale * (periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
+		const kernel = ensureTables().kern;
+		const bx = sim.bodyX;
+		const by = sim.bodyY;
+		const strengths = sim.strength;
+		const offX = view.offX;
+		const offY = view.offY;
+		const scale = view.scale;
 		for (let i = 0; i < count; i++) {
-			if (sim.strength[i] === 0) continue;
-			let x = sim.bodyX[i] * view.scale + view.offX;
-			let y = sim.bodyY[i] * view.scale + view.offY;
-			if (sim.periodic && GravityFFT) {
-				const periodW = (sim.worldW || 1600) * view.scale;
-				const periodH = (sim.worldH || 1000) * view.scale;
-				x += Math.round((cssW * 0.5 - x) / periodW) * periodW;
-				y += Math.round((cssH * 0.5 - y) / periodH) * periodH;
+			const strength = strengths[i];
+			if (strength === 0) continue;
+			const zoneWeight = sim.gravityScale * strength;
+			const forceWeight = magMu * strength;
+			for (let gy = 0; gy < gh; gy++) {
+				let dy = by[i] - (gy * div - offY) / scale;
+				if (periodic) dy = GravityFFT.minImage(dy, worldH);
+				if (periodic && Math.abs(dy) === worldH * 0.5) dy = 0;
+				const dy2 = dy * dy;
+				const row = gy * gw;
+				for (let gx = 0; gx < gw; gx++) {
+					let dx = bx[i] - (gx * div - offX) / scale;
+					if (periodic) dx = GravityFFT.minImage(dx, worldW);
+					if (periodic && Math.abs(dx) === worldW * 0.5) dx = 0;
+					const r2 = dx * dx + dy2;
+					const bump = 1 / (1 + r2 * ZONE_INV_R2);
+					const n = row + gx;
+					z[n] += zoneWeight * bump * bump;
+					const inv3 = r2 < KERN_N * KERN_STEP
+						? kernel[r2 >> KERN_SHIFT] : 1 / ((r2 + SOFT2) * Math.sqrt(r2 + SOFT2));
+					ax[n] += dx * forceWeight * inv3;
+					ay[n] += dy * forceWeight * inv3;
+				}
 			}
-			if (x >= -60 && x <= cssW + 60 && y >= -60 && y <= cssH + 60) visible++;
 		}
-		return visible;
+		fitBins.fill(0);
+		let total = 0;
+		const tiled = view.cameraMode === 'fft';
+		for (let n = 0; n < nodes; n++) {
+			if (z[n] < 0) continue;
+			if (periodic && !tiled) {
+				const gx = n % gw;
+				const gy = (n / gw) | 0;
+				const wx = (gx * div - offX) / scale;
+				const wy = (gy * div - offY) / scale;
+				if (wx < 0 || wx >= worldW || wy < 0 || wy >= worldH) continue;
+			}
+			const m = Math.sqrt(ax[n] * ax[n] + ay[n] * ay[n]);
+			if (!(m > 0)) continue;
+			let bin = Math.floor((Math.log10(m) - FIT_LOG_LO) * 10);
+			if (bin < 0) bin = 0;
+			else if (bin >= FIT_BIN_N) bin = FIT_BIN_N - 1;
+			fitBins[bin]++;
+			total++;
+		}
+		if (total > 0) {
+			const target = total * FIT_PERCENTILE;
+			let cum = 0;
+			for (let b = 0; b < FIT_BIN_N; b++) {
+				cum += fitBins[b];
+				if (cum >= target) {
+					const fitted = Math.pow(10, FIT_LOG_LO + (b + 0.5) * 0.1);
+					if (fitted > 0 && isFinite(fitted)) toneRef = fitted;
+					break;
+				}
+			}
+		}
+		fitRev++;
+		return toneRef;
 	}
 
 	function ensureMagnitudeScratch(scratch, gw, gh, bodyCap) {
@@ -462,7 +584,7 @@
 		return scratch;
 	}
 
-	function rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, toneBase, zoneScale, premultiply) {
+	function rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, toneBase, premultiply) {
 		const div = sim.endless ? ENDLESS_MAG_DIV : MAG_DIV;
 		const gw = Math.ceil(cssW / div) + 1;
 		const gh = Math.ceil(cssH / div) + 1;
@@ -478,9 +600,10 @@
 		const worldW = sim.worldW || 1600;
 		const worldH = sim.worldH || 1000;
 		const periodic = Boolean(sim.periodic && GravityFFT);
-		const zoneR = zoneRadius(cssW, cssH, view.scale,
-			visibleBodyCount(sim, view, cssW, cssH), zoneScale);
-		const invZoneR2 = 1 / (zoneR * zoneR);
+		/* the signed zone keeps the shared fixed spread (ZONE_R): the adaptive
+		 * radius was the in-flight flicker source and is gone by design */
+		const invZoneR2 = ZONE_INV_R2;
+		const ref = toneRef;
 		const magMu = MU * sim.gravityScale * (periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
 		const bx = sim.bodyX;
 		const by = sim.bodyY;
@@ -578,7 +701,7 @@
 						accSample.ax = topX + (botX - topX) * fy;
 						accSample.ay = topY + (botY - topY) * fy;
 					}
-					const magnitude = Math.sqrt(accSample.ax * accSample.ax + accSample.ay * accSample.ay) / A_REF;
+					const magnitude = Math.sqrt(accSample.ax * accSample.ax + accSample.ay * accSample.ay) / ref;
 					const tone = 2 * Math.log1p((toneB - 1) * magnitude) / toneLogBase;
 					sampleZone(tone, col);
 					col.alpha = Math.min(zone, 1);
@@ -600,10 +723,10 @@
 
 	/* fills a straight-alpha RGBA Uint8ClampedArray (w x h) for tests and the 1/4-res 2D
 	 * fallback; the field is opaque, the zone map transparent where Z is near 0 */
-	function rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase, zoneScale) {
+	function rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase) {
 		if (mode === MODE_MAGNITUDE) {
 			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch,
-				toneBase || TONE_BASE_DEF, zoneScale || ZONE_SCALE_DEF, false);
+				toneBase || TONE_BASE_DEF, false);
 			return;
 		}
 		const lut = ensureTables();
@@ -746,13 +869,14 @@
 	}
 
 	/* recolours a solved FFT snapshot in place without running another FFT */
-	function recolourPeriodicGrid(snap, gravityScale, mode, pixels, premultiply, sim, toneBase, zoneR) {
+	function recolourPeriodicGrid(snap, gravityScale, mode, pixels, premultiply, sim, toneBase) {
 		const n = snap.gridX * snap.gridY;
 		if (mode === MODE_MAGNITUDE) {
 			const count = sim.bodyCount < PERIODIC_BODIES ? sim.bodyCount : PERIODIC_BODIES;
 			const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 			const acc = { ax: 0, ay: 0 };
-			const invR2 = 1 / (zoneR * zoneR);
+			const invR2 = ZONE_INV_R2;
+			const ref = toneRef;
 			const cellW = snap.worldW / snap.gridX;
 			const cellH = snap.worldH / snap.gridY;
 			const minImage = GravityFFT.minImage;
@@ -772,7 +896,7 @@
 					}
 					zone *= gravityScale;
 					snap.sample(wx, wy, gravityScale, acc);
-					const tone = toneMagnitude(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay) / A_REF, toneBase);
+					const tone = toneMagnitude(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay) / ref, toneBase);
 					sampleZone(zone < 0 ? zone : tone, colour);
 					if (zone >= 0) {
 						colour.alpha = Math.min(zone, 1);
@@ -807,10 +931,10 @@
 
 	/* periodic CPU rasterizer: samples the shared FFT snapshot for static sources
 	 * or evaluates minimum-image acceleration / mean-referenced potential for moving ports */
-	function rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, premultiply, toneBase, zoneScale) {
+	function rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, premultiply, toneBase) {
 		if (mode === MODE_MAGNITUDE) {
 			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch,
-				toneBase || TONE_BASE_DEF, zoneScale || ZONE_SCALE_DEF, premultiply);
+				toneBase || TONE_BASE_DEF, premultiply);
 			return;
 		}
 		const worldW = sim.worldW || 1600;
@@ -1046,7 +1170,7 @@
 			uStep: gl.getUniformLocation(prog, 'uStep'),
 			uCount: gl.getUniformLocation(prog, 'uCount'),
 			uMode: gl.getUniformLocation(prog, 'uMode'),
-			uZoneInvR2: gl.getUniformLocation(prog, 'uZoneInvR2'),
+			uToneRef: gl.getUniformLocation(prog, 'uToneRef'),
 			uToneBase: gl.getUniformLocation(prog, 'uToneBase'),
 			uBodies: gl.getUniformLocation(prog, 'uBodies[0]'),
 			uniforms: new Float32Array(MAX_BODIES * 3)
@@ -1107,12 +1231,8 @@
 		let ctx2d = glState === null ? canvas.getContext('2d') : null;
 		let mode = 'field';
 		let toneBase = TONE_BASE_DEF;
-		let zoneScale = ZONE_SCALE_DEF;
 		let farBorder = true;
-		let borderReady = false;
 		let borderQuery = null;
-		let borderStation = 0;
-		let borderRow = 0;
 		let borderCount = 0;
 		let borderCssW = 0;
 		let borderCssH = 0;
@@ -1120,8 +1240,20 @@
 		let borderScreenY = null;
 		let borderNormalX = null;
 		let borderNormalY = null;
-		let borderTone = null;
-		let borderColor = null;
+		/* per band L2..L5 (BORDER_LEVELS): flat tone/colour slots for every
+		 * station, borderDone = no pending sampling, borderHas = colours exist
+		 * to draw (kept across re-samples so the border never blanks), and the
+		 * view anchor the band's samples were taken at */
+		let borderDone = null;
+		let borderHas = null;
+		let borderToneLv = null;
+		let borderColorLv = null;
+		let borderAnchorX = null;
+		let borderAnchorY = null;
+		let borderAnchorScale = null;
+		let borderLevelCursor = 0;
+		let borderStationCursor = 0;
+		let borderSampleCount = 0;
 		let borderSide = null;
 		let borderOffset = null;
 		const borderPoint = { x: 0, y: 0 };
@@ -1143,7 +1275,6 @@
 		let lastRevision = -1;
 		let lastMode = '';
 		let lastToneBase = TONE_BASE_DEF;
-		let lastZoneScale = ZONE_SCALE_DEF;
 		let draws = 0;
 		const lastBodies = new Float64Array(PERIODIC_BODIES * 3);
 		const gridCache = {
@@ -1161,7 +1292,7 @@
 			glUploadedMode: '',
 			glUploadedG: -1,
 			toneBase: -1,
-			zoneR: -1
+			toneRef: -1
 		};
 		let glMovingBuf = null;
 		let currentSim = null;
@@ -1196,11 +1327,21 @@
 		}
 
 		function clearBorder() {
-			borderReady = false;
 			borderQuery = null;
-			borderStation = 0;
-			borderRow = 0;
-			if (borderTone) borderTone.fill(0, 0, borderCount);
+			borderLevelCursor = 0;
+			borderStationCursor = 0;
+			if (borderDone) borderDone.fill(0);
+			if (borderHas) borderHas.fill(0);
+		}
+
+		/* pending work only — the drawn colours stay while a band re-samples,
+		 * so a camera move, a roster slide or a settings change can never make
+		 * the border blink (the old per-frame clear did, on endless) */
+		function markBorderDirty() {
+			borderQuery = null;
+			borderLevelCursor = 0;
+			borderStationCursor = 0;
+			if (borderDone) borderDone.fill(0);
 		}
 
 		function prepareBorder(cssW, cssH) {
@@ -1215,8 +1356,13 @@
 				borderScreenY = new Float64Array(count);
 				borderNormalX = new Float64Array(count);
 				borderNormalY = new Float64Array(count);
-				borderTone = new Float64Array(count);
-				borderColor = new Array(count);
+				borderDone = new Uint8Array(BORDER_LEVELS);
+				borderHas = new Uint8Array(BORDER_LEVELS);
+				borderToneLv = new Float64Array(BORDER_LEVELS * count);
+				borderColorLv = new Array(BORDER_LEVELS * count);
+				borderAnchorX = new Float64Array(BORDER_LEVELS);
+				borderAnchorY = new Float64Array(BORDER_LEVELS);
+				borderAnchorScale = new Float64Array(BORDER_LEVELS);
 				borderSide = new Uint8Array(count);
 				borderOffset = new Float64Array(count);
 			}
@@ -1285,95 +1431,152 @@
 			return out;
 		}
 
+		/* A band re-samples only after the view centre crosses BORDER_CHUNK of
+		 * its distance (or a quarter zoom): near bands refresh as you fly,
+		 * outer ones essentially never — distant mass stays put until you
+		 * travel very far, the per-level load cadence. */
+		function chunkBorder(view, cssW, cssH) {
+			if (!borderDone) return;
+			const cx = (cssW * 0.5 - view.offX) / view.scale;
+			const cy = (cssH * 0.5 - view.offY) / view.scale;
+			for (let k = 0; k < BORDER_LEVELS; k++) {
+				if (!borderDone[k] || !borderHas[k]) continue;
+				const span = BORDER_D0 * Math.pow(BORDER_DG, k) * BORDER_CHUNK;
+				if (Math.abs(cx - borderAnchorX[k]) >= span ||
+					Math.abs(cy - borderAnchorY[k]) >= span ||
+					view.scale < borderAnchorScale[k] * 0.8 ||
+					view.scale > borderAnchorScale[k] * 1.25) {
+					borderDone[k] = 0;
+				}
+			}
+		}
+
 		function stepFarBorder(sim, view, cssW, cssH, budgetMs, hidden) {
 			if (!farBorder || (mode !== MODE_POTENTIAL && mode !== MODE_MAGNITUDE) || hidden || !sim) {
 				clearBorder();
 				return false;
 			}
 			if (borderCssW !== cssW || borderCssH !== cssH || borderCount === 0) prepareBorder(cssW, cssH);
-			if (borderReady) return true;
+			chunkBorder(view, cssW, cssH);
 			const start = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
 			const budget = Math.max(1, budgetMs || 6);
-			while (borderStation < borderCount) {
-				const t = BORDER_ROWS[borderRow];
-				const distance = 1024 * Math.pow(32, t);
-				const point = borderWorldPoint(sim, view, borderStation, distance, borderPoint);
-				let magnitude;
-				if (sim.endless && EndlessWorld && typeof EndlessWorld.createFieldQuery === 'function') {
-					if (!borderQuery) {
-						const rootSize = EndlessWorld.ROOT_SIZE;
-						const rootX = Math.floor(point.x / rootSize);
-						const rootY = Math.floor(point.y / rootSize);
-						const worldScale = sim.gravityScale * GravitySimRef.ENDLESS_GRAVITY_SCALE;
-						borderQuery = EndlessWorld.createFieldQuery(sim.endlessSeed, rootX, rootY,
-							point.x - rootX * rootSize, point.y - rootY * rootSize, {
-								gravityScale: worldScale,
-								softening: sim.endlessFieldOptions.softening,
-								tolerance: EndlessWorld.DEFAULT_TAIL_TOLERANCE * worldScale * 16
-							});
+			for (;;) {
+				let level = 0;
+				while (level < BORDER_LEVELS && borderDone[level]) level++;
+				if (level >= BORDER_LEVELS) return true;
+				if (borderLevelCursor !== level) {
+					borderLevelCursor = level;
+					borderStationCursor = 0;
+					borderQuery = null;
+				}
+				const distance = BORDER_D0 * Math.pow(BORDER_DG, level);
+				const slots = level * borderCount;
+				while (borderStationCursor < borderCount) {
+					const point = borderWorldPoint(sim, view, borderStationCursor, distance, borderPoint);
+					let magnitude;
+					if (sim.endless && EndlessWorld && typeof EndlessWorld.createFieldQuery === 'function') {
+						if (!borderQuery) {
+							const rootSize = EndlessWorld.ROOT_SIZE;
+							const rootX = Math.floor(point.x / rootSize);
+							const rootY = Math.floor(point.y / rootSize);
+							const worldScale = sim.gravityScale * GravitySimRef.ENDLESS_GRAVITY_SCALE;
+							/* coarser tolerance per band: the outer bands load
+							 * the hierarchy's aggregated objects (its real
+							 * load levels), which is what makes them cheap */
+							borderQuery = EndlessWorld.createFieldQuery(sim.endlessSeed, rootX, rootY,
+								point.x - rootX * rootSize, point.y - rootY * rootSize, {
+									gravityScale: worldScale,
+									softening: sim.endlessFieldOptions.softening,
+									tolerance: EndlessWorld.DEFAULT_TAIL_TOLERANCE * worldScale * BORDER_TOL[level]
+								});
+						}
+						borderQuery.step(256);
+						if (!borderQuery.done) {
+							const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+							if (now - start >= budget) break;
+							continue;
+						}
+						magnitude = Math.sqrt(borderQuery.fieldX * borderQuery.fieldX + borderQuery.fieldY * borderQuery.fieldY);
+					} else {
+						magnitude = borderDirect(sim, point.x, point.y);
 					}
-					borderQuery.step(256);
-					if (!borderQuery.done) {
-						const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
-						if (now - start >= budget) break;
+				borderQuery = null;
+				borderToneLv[slots + borderStationCursor] = toneMagnitude(magnitude / toneRef, toneBase);
+				borderSampleCount++;
+				borderStationCursor++;
+					const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+					if (now - start >= budget) break;
+				}
+				if (borderStationCursor < borderCount) break;
+				/* band complete: build its colours once, anchor it, move on —
+				 * a partial run keeps drawing the previous band colours */
+				const colour = borderColour;
+				for (let i = 0; i < borderCount; i++) {
+					const tone = borderToneLv[slots + i];
+					if (tone < BORDER_MIN_TONE) {
+						borderColorLv[slots + i] = null;
 						continue;
 					}
-					magnitude = Math.sqrt(borderQuery.fieldX * borderQuery.fieldX + borderQuery.fieldY * borderQuery.fieldY);
-				} else {
-					magnitude = borderDirect(sim, point.x, point.y);
+					sampleZone(tone, colour);
+					borderColorLv[slots + i] = 'rgba(' + colour.r + ',' + colour.g + ',' + colour.b + ',' + colour.alpha + ')';
 				}
-				borderQuery = null;
-				const tone = toneMagnitude(magnitude / A_REF, toneBase);
-				if (tone > borderTone[borderStation]) borderTone[borderStation] = tone;
-				borderRow++;
-				if (borderRow === BORDER_ROWS.length) {
-					borderRow = 0;
-					borderStation++;
-				}
+				borderDone[level] = 1;
+				borderHas[level] = 1;
+				borderAnchorX[level] = (cssW * 0.5 - view.offX) / view.scale;
+				borderAnchorY[level] = (cssH * 0.5 - view.offY) / view.scale;
+				borderAnchorScale[level] = view.scale;
+				borderLevelCursor = level + 1;
+				borderStationCursor = 0;
 				const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
 				if (now - start >= budget) break;
 			}
-			if (borderStation >= borderCount) {
-				const colour = borderColour;
-				for (let i = 0; i < borderCount; i++) {
-					if (borderTone[i] < 0.1) {
-						borderColor[i] = null;
-						continue;
-					}
-					sampleZone(borderTone[i], colour);
-					borderColor[i] = 'rgba(' + colour.r + ',' + colour.g + ',' + colour.b + ',' + colour.alpha + ')';
-				}
-				borderReady = true;
-			}
-			return borderReady;
+			let k = 0;
+			while (k < BORDER_LEVELS && borderDone[k]) k++;
+			return k >= BORDER_LEVELS;
 		}
 
 		function drawFarBorder(ctx, cssW, cssH) {
-			if (!borderReady || !ctx || typeof ctx.fillRect !== 'function') return false;
+			if (!borderHas || !ctx || typeof ctx.fillRect !== 'function') return false;
 			const strip = Math.min(cssW, cssH) * BORDER_CSS;
+			const band = strip / BORDER_LEVELS;
 			const nx = Math.max(1, Math.ceil(cssW / STATION_CSS));
 			const ny = Math.max(1, Math.ceil(cssH / STATION_CSS));
 			const stepX = cssW / nx;
 			const stepY = cssH / ny;
 			if (ctx.save) ctx.save();
 			ctx.globalAlpha = 1;
-			for (let i = 0; i < borderCount; i++) {
-				if (borderColor[i] === null) continue;
-				ctx.fillStyle = borderColor[i];
-				const side = borderSide[i];
-				const offset = borderOffset[i];
-				if (side === 0) ctx.fillRect(offset - stepX * 0.5, 0, stepX + 1, strip);
-				else if (side === 1) ctx.fillRect(cssW - strip, offset - stepY * 0.5, strip, stepY + 1);
-				else if (side === 2) ctx.fillRect(offset - stepX * 0.5, cssH - strip, stepX + 1, strip);
-				else ctx.fillRect(0, offset - stepY * 0.5, strip, stepY + 1);
+			let drew = false;
+			/* outer band first: each band's +1 depth overlap leans toward the
+			 * map, so the nearer band drawn later always covers it. Band k
+			 * measures from the map side — the strip's inner edge holds the
+			 * nearest level (L2), the canvas edge the farthest (L5). */
+			for (let k = BORDER_LEVELS - 1; k >= 0; k--) {
+				if (!borderHas[k]) continue;
+				const slots = k * borderCount;
+				const inset = (BORDER_LEVELS - 1 - k) * band;
+				for (let i = 0; i < borderCount; i++) {
+					const style = borderColorLv[slots + i];
+					if (style == null) continue;
+					ctx.fillStyle = style;
+					const side = borderSide[i];
+					const offset = borderOffset[i];
+					if (side === 0) ctx.fillRect(offset - stepX * 0.5, inset, stepX + 1, band + 1);
+					else if (side === 1) ctx.fillRect(cssW - inset - band - 1, offset - stepY * 0.5, band + 1, stepY + 1);
+					else if (side === 2) ctx.fillRect(offset - stepX * 0.5, cssH - inset - band - 1, stepX + 1, band + 1);
+					else ctx.fillRect(inset, offset - stepY * 0.5, band + 1, stepY + 1);
+					drew = true;
+				}
 			}
 			if (ctx.restore) ctx.restore();
-			return true;
+			return drew;
 		}
 
 		function invalidate() {
 			dirty = true;
-			clearBorder();
+			/* re-sample the bands, but keep their colours on screen while the
+			 * sliced job runs — camera pans, roster slides and fog syncs must
+			 * not blank or blink the border */
+			markBorderDirty();
 		}
 
 		function setMode(next) {
@@ -1383,12 +1586,19 @@
 			dirty = true;
 		}
 
-		function setMagnitudeOptions(nextToneBase, nextZoneScale, nextFarBorder) {
-			toneBase = Math.max(1.5, Math.min(200, nextToneBase || TONE_BASE_DEF));
-			zoneScale = Math.max(0.5, Math.min(2, nextZoneScale || ZONE_SCALE_DEF));
-			farBorder = nextFarBorder !== false;
+		function setMagnitudeOptions(nextToneBase, nextFarBorder) {
+			const next = Math.max(1.5, Math.min(200, nextToneBase || TONE_BASE_DEF));
+			const nextBorder = nextFarBorder !== false;
+			const changed = next !== toneBase || nextBorder !== farBorder;
+			toneBase = next;
+			farBorder = nextBorder;
 			dirty = true;
-			clearBorder();
+			if (changed) {
+				/* a settings change is one of the two events allowed to re-fit
+				 * the tone range and re-sample the border bands */
+				markToneFit();
+				markBorderDirty();
+			}
 		}
 
 		function targetSize(sim, view, cssW, cssH, out) {
@@ -1408,7 +1618,7 @@
 
 		function stateChanged(sim, view, w, h) {
 			if (dirty || w !== fbW || h !== fbH || mode !== lastMode ||
-				toneBase !== lastToneBase || zoneScale !== lastZoneScale) return true;
+				toneBase !== lastToneBase) return true;
 			if (view.scale !== lastScale || view.offX !== lastOffX || view.offY !== lastOffY) return true;
 			const periodic = Boolean(sim && sim.periodic);
 			const fieldStatic = sim.fieldStatic !== false;
@@ -1434,7 +1644,6 @@
 			dirty = false;
 			lastMode = mode;
 			lastToneBase = toneBase;
-			lastZoneScale = zoneScale;
 			fbW = w;
 			fbH = h;
 			lastScale = view.scale;
@@ -1461,9 +1670,6 @@
 		function ensurePeriodicCache(snap, gravityScale, premul, sim, view, cssW, cssH) {
 			const w = snap.gridX;
 			const h = snap.gridY;
-			const radius = mode === MODE_MAGNITUDE
-				? zoneRadius(cssW, cssH, view.scale, visibleBodyCount(sim, view, cssW, cssH), zoneScale)
-				: 0;
 			if (!gridCache.pixels || gridCache.w !== w || gridCache.h !== h) {
 				gridCache.w = w;
 				gridCache.h = h;
@@ -1476,15 +1682,15 @@
 				gridCache.g !== gravityScale ||
 				gridCache.premul !== premul ||
 				gridCache.toneBase !== toneBase ||
-				gridCache.zoneR !== radius) {
+				gridCache.toneRef !== toneRef) {
 				recolourPeriodicGrid(snap, gravityScale, mode, gridCache.pixels, premul,
-					sim, toneBase, radius);
+					sim, toneBase);
 				gridCache.revision = snap.revision;
 				gridCache.mode = mode;
 				gridCache.g = gravityScale;
 				gridCache.premul = premul;
 				gridCache.toneBase = toneBase;
-				gridCache.zoneR = radius;
+				gridCache.toneRef = toneRef;
 				return true;
 			}
 			return false;
@@ -1560,7 +1766,7 @@
 			if (!glMovingBuf || glMovingBuf.length !== w * h * 4) {
 				glMovingBuf = new Uint8Array(w * h * 4);
 			}
-			rasterizePeriodic(glMovingBuf, w, h, sim, view, cssW, cssH, scratch, mode, true, toneBase, zoneScale);
+			rasterizePeriodic(glMovingBuf, w, h, sim, view, cssW, cssH, scratch, mode, true, toneBase);
 			gridCache.glUploadedRev = -1;
 			uploadGlTex(gl, glPeriodic, w, h, glMovingBuf, false);
 			gl.uniform1i(glPeriodic.uScreenTex, 1);
@@ -1600,9 +1806,7 @@
 			gl.uniform1i(glState.uCount, count);
 			gl.uniform1i(glState.uMode, mode === MODE_POTENTIAL ? 1 : mode === MODE_MAGNITUDE ? 2 : 0);
 			if (mode === MODE_MAGNITUDE) {
-				const radius = zoneRadius(cssW, cssH, view.scale,
-					visibleBodyCount(sim, view, cssW, cssH), zoneScale);
-				gl.uniform1f(glState.uZoneInvR2, 1 / (radius * radius));
+				gl.uniform1f(glState.uToneRef, toneRef);
 				gl.uniform1f(glState.uToneBase, toneBase);
 			}
 			if (count > 0) gl.uniform3fv(glState.uBodies, u);
@@ -1672,7 +1876,7 @@
 			if (typeof ctx2d.getImageData === 'function') {
 				imgData = ctx2d.getImageData(0, 0, w, h);
 			} else {
-				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase, zoneScale);
+				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase);
 			}
 			return true;
 		}
@@ -1694,9 +1898,9 @@
 				imgData = ctx2d.createImageData(w, h);
 			}
 			if (periodic) {
-				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase, zoneScale);
+				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase);
 			} else {
-				rasterize2D(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, toneBase, zoneScale);
+				rasterize2D(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, toneBase);
 			}
 			ctx2d.putImageData(imgData, 0, 0);
 		}
@@ -1705,6 +1909,10 @@
 			currentSim = sim;
 			if (cssW <= 0 || cssH <= 0 || view.scale <= 0) return false;
 			if (glState === null && ctx2d === null) return false;
+			/* the tone range fits only on a run start or a settings change
+			 * (toneFitDirty) — a pan never re-fits, so the colours hold still */
+			const toneRefBefore = toneRef;
+			if (toneFitDirty) fitToneRef(sim, view, cssW, cssH);
 			if (glState !== null && glDiv === 1 && !(sim && sim.periodic && !sim.fieldStatic)) {
 				slowStreak = slow ? slowStreak + 1 : 0;
 				if (slowStreak >= SLOW_LIMIT) {
@@ -1715,8 +1923,9 @@
 			targetSize(sim, view, cssW, cssH, sizeOut);
 			const w = sizeOut.w;
 			const h = sizeOut.h;
-			if (!stateChanged(sim, view, w, h)) return false;
-			clearBorder();
+			/* a refit repaints even when nothing else changed: the new anchor
+			 * has to reach the picture on the frame it lands */
+			if (toneRefBefore === toneRef && !stateChanged(sim, view, w, h)) return false;
 			if (glState !== null) drawWebGL(sim, view, cssW, cssH, w, h);
 			else draw2D(sim, view, cssW, cssH, w, h);
 			rememberState(sim, view, w, h);
@@ -1732,9 +1941,16 @@
 			cellDiv: () => currentSim && currentSim.endless ? ENDLESS_MAG_DIV : MAG_DIV,
 			stepFarBorder,
 			drawFarBorder,
-			farBorderReady: () => borderReady,
+			farBorderReady: () => {
+				let k = 0;
+				while (k < BORDER_LEVELS && borderHas && borderHas[k]) k++;
+				return k >= BORDER_LEVELS;
+			},
 			toneBase: () => toneBase,
-			zoneScale: () => zoneScale,
+			markToneFit,
+			/* monotonic station-sample counter: the lazy cadence is observable
+			 * (a small pan must not move it once a band is done) */
+			borderSamples: () => borderSampleCount,
 			scaleDiv,
 			draws: () => draws,
 			pixels: () => (imgData ? imgData.data : null),
@@ -1747,9 +1963,16 @@
 		const periodic = Boolean(sim && sim.periodic && GravityFFT);
 		const scratch = makeScratch(w, periodic ? PERIODIC_BODIES : MAX_BODIES);
 		const toneBase = opts && opts.toneBase || TONE_BASE_DEF;
-		const zoneScale = opts && opts.zoneScale || ZONE_SCALE_DEF;
-		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase, zoneScale);
-		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase, zoneScale);
+		/* a pinned ref keeps tests and benches deterministic; otherwise the
+		 * range auto-fits once (run start / settings change) like the page */
+		if (opts && opts.toneRef > 0) {
+			toneRef = opts.toneRef;
+			toneFitDirty = false;
+		} else if (toneFitDirty) {
+			fitToneRef(sim, view, cssW, cssH);
+		}
+		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase);
+		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase);
 		return pixels;
 	}
 
@@ -1757,13 +1980,19 @@
 		LOW_DIV,
 		A_REF,
 		TONE_BASE_DEF,
-		ZONE_SCALE_DEF,
 		MAG_DIV,
 		MAG_TICKS,
+		MAG_LEGEND_TICKS,
 		toneMagnitude,
 		toneBaseAt,
 		tonePosition,
-		zoneRadius,
+		toneRefValue,
+		markToneFit,
+		fitToneRef,
+		fitRevision: () => fitRev,
+		BORDER_LEVELS,
+		BORDER_D0,
+		BORDER_DG,
 		L_MAX,
 		G_REF,
 		HEAVY_G,

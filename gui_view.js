@@ -79,7 +79,9 @@ function refreshViewUi() {
 	if (viewMode === VIEW_MAGNITUDE) {
 		const cellDiv = fieldRenderer.cellDiv ? fieldRenderer.cellDiv() : GravityField.MAG_DIV;
 		viewTagEl.textContent = 'magnitude · ' + (gl ? 'WebGL' + (div > 1 ? ' 1/' + div : '') : '1/' + div + ' grid · 1/' + cellDiv);
-		viewTagEl.title = 'log-compressed pull magnitude |a|: green light, amber strong, red at A_REF (111 px/s²), blue repels · b ' + viewToneBase.toFixed(1) + ' · ' + how;
+		viewTagEl.title = 'log-compressed pull magnitude |a|: green light, amber strong, red from ' +
+			magnitudeTickLabel(GravityField.toneRefValue()) + ' px/s², blue repels · b ' +
+			viewToneBase.toFixed(1) + ' · ' + how;
 		return;
 	}
 	if (viewMode === VIEW_POTENTIAL) {
@@ -89,6 +91,21 @@ function refreshViewUi() {
 	}
 	viewTagEl.textContent = 'hue · grad · ' + backend;
 	viewTagEl.title = 'hue = pull direction · lightness = potential gradient · ' + how;
+}
+
+/* real |a| value for a magnitude legend tick: the fitted tone law read back
+ * at tone z — these labels are the point of the auto-fit (the ramp's anchors
+ * are real px/s² values of this run, not an abstract scale) */
+function magnitudeTickLabel(v) {
+	if (!(v > 0)) return '0';
+	if (v >= 10) return String(Math.round(v));
+	if (v >= 1) return String(Math.round(v * 10) / 10);
+	if (v >= 0.01) return String(Math.round(v * 100) / 100);
+	return v.toExponential(0);
+}
+
+function magnitudeToneAt(z, base, ref) {
+	return ref * (Math.pow(base, z / 2) - 1) / (base - 1);
 }
 
 /* Both legends share the palette; only the scale and tick labels differ. */
@@ -108,27 +125,34 @@ function paintZoneLegend() {
 	if (magnitudeTicks) magnitudeTicks.hidden = !magnitude;
 	if (potentialWords) potentialWords.hidden = magnitude;
 	if (magnitudeWords) magnitudeWords.hidden = !magnitude;
+	if (magnitude) {
+		const ref = GravityField.toneRefValue();
+		const ticks = GravityField.MAG_LEGEND_TICKS;
+		for (let i = 0; i < ticks.length; i++) {
+			const el = $('zoneMagTick' + i);
+			if (el) el.textContent = magnitudeTickLabel(magnitudeToneAt(ticks[i], viewToneBase, ref));
+		}
+		const heavy = $('zoneMagHeavy');
+		if (heavy) heavy.textContent = 'red at ' + magnitudeTickLabel(ref);
+	}
 	potentialLegendEl.title = magnitude
-		? 'log-compressed pull magnitude |a| · b ' + viewToneBase.toFixed(1) + ' · blue is repulsion'
+		? 'log-compressed pull magnitude |a|, red from ' + magnitudeTickLabel(GravityField.toneRefValue()) +
+			' px/s² · b ' + viewToneBase.toFixed(1) + ' · blue is repulsion'
 		: 'each planet spreads its g around it and nearby planets add up · clear is about 0, solid from 1 up';
 }
 
-function setViewMagnitudePrefs(base, radiusScale, farBorder, persist) {
+function setViewMagnitudePrefs(base, farBorder, persist) {
 	viewToneBase = Math.max(1.5, Math.min(200, Number(base) || 3));
-	viewZoneScale = Math.max(0.5, Math.min(2, Number(radiusScale) || 1.25));
 	viewFarBorder = Boolean(farBorder);
 	if (viewToneBaseEl) viewToneBaseEl.value = String(Math.round(GravityField.tonePosition(viewToneBase)));
 	if (viewToneBaseLabelEl) viewToneBaseLabelEl.textContent = 'b ' + viewToneBase.toFixed(viewToneBase < 10 ? 1 : 0);
-	if (viewZoneScaleEl) viewZoneScaleEl.value = String(viewZoneScale);
-	if (viewZoneScaleLabelEl) viewZoneScaleLabelEl.textContent = 'R ×' + viewZoneScale.toFixed(2);
 	if (viewFarBorderEl) viewFarBorderEl.checked = viewFarBorder;
 	if (fieldRenderer && fieldRenderer.setMagnitudeOptions) {
-		fieldRenderer.setMagnitudeOptions(viewToneBase, viewZoneScale, viewFarBorder);
+		fieldRenderer.setMagnitudeOptions(viewToneBase, viewFarBorder);
 		fieldRenderer.invalidate();
 	}
 	if (persist) {
 		saveSetting('viewToneBase', viewToneBase);
-		saveSetting('zoneScale', viewZoneScale);
 		saveSetting('farBorder', viewFarBorder);
 	}
 	paintZoneLegend();
@@ -153,7 +177,7 @@ function syncViewState() {
 	if (fieldRenderer) {
 		fieldRenderer.setMode(viewMode);
 		if (fieldRenderer.setMagnitudeOptions) {
-			fieldRenderer.setMagnitudeOptions(viewToneBase, viewZoneScale, viewFarBorder);
+			fieldRenderer.setMagnitudeOptions(viewToneBase, viewFarBorder);
 		}
 	}
 	if (fieldCanvas) fieldCanvas.hidden = viewMode === VIEW_SPACE;
@@ -729,10 +753,14 @@ function applyMode() {
 		sourceTagEl.textContent = 'planets';
 		sourceTagEl.title = planetCount + ' planets';
 	}
-	syncUserRivalFields();
-	syncPlanetGravity();
-	syncStillBackdrop();
-}
+		syncUserRivalFields();
+		syncPlanetGravity();
+		syncStillBackdrop();
+		/* the roster itself switched (planets <-> ports): re-fit the range
+		 * and re-sample the far border for the new sources */
+		if (typeof GravityField !== 'undefined' && GravityField.markToneFit) GravityField.markToneFit();
+		if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
+	}
 
 function setBodyStrength(body, value) {
 	if (careerInputLocked()) return false;
@@ -754,6 +782,9 @@ function setBodyStrength(body, value) {
 	}
 	helperProbe.invalidateField();
 	syncPlanetGravity();
+	/* a discrete strength edit re-samples the far border for the new pull —
+	 * the per-level swap keeps the old colours up until each band lands */
+	if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
 	return true;
 }
 
