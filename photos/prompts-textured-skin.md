@@ -1,80 +1,66 @@
-# photo prompts — textured skin (space-sim console)
+# texture prompts — imperial steel HUD skin
 
-Four generated material swatches for the solid-fill + glass HUD skin:
-`panel-metal`, `panel-steel`, `panel-glass` and `panel-hazard`. The captions are
-finished-image descriptions for MOSS-Image and also work with SDXL, Flux and
-Krea 2.
+Three local surface swatches support the steel-console HUD: `panel-metal`,
+`panel-steel`, and `panel-glass`. Their role is material only. CSS draws the
+bevel, inner frame, cutwork-like header line and warning lamp independently, so
+those details can change without regenerating texture art.
 
-The current, compact WebP set lives in `assets/ui/`: metal, glass and hazard
-are 1024 × 559 px; steel is 1024 × 1024 px; together they are about 327 KiB.
-The images are not relied on as seamless tiles. CSS shows each swatch once per
-surface (`cover`, no repeat) and composites it at low opacity, so imperfect
-generated edges cannot form visible seams. Future renders can still be square
-and tileable for more flexible reuse.
+The current production swatches live in `assets/ui/`. They are used once per
+surface as low-opacity underlays; they are not repeated tiles. Metal and steel
+are matte, low-contrast and subordinate to small labels. Glass is composited
+above a translucent base, never used as an opaque panel background. The old
+`panel-hazard.webp` is retained only for the earlier `skin-glass-1` study; the
+production HUD uses no hazard-stripe texture.
 
-## settings — MOSS-Image
+## settings — image generation
 
 | | |
 |---|---|
-| Prompt | Use one full paragraph below, verbatim. Turn the prompt upsampler off to keep wording exact. |
-| Size | 1024 × 1024 square (512 × 512 is sufficient for a prototype; do not upscale for the game HUD). |
-| Sampler | `Euler` · `steps ≥ 50` · `CFG 3.0` (raise toward 6 for short prompts) · `shift 5.0` |
-| SLG | skip layer `22` if available |
-| Negative | `nsfw, worst quality, bad anatomy, watermark, jpeg artifact, text, logo, lettering, border, frame, vignette` |
-| Text in image | none — the skin draws text on top |
-| Output | Export the selected four images as WebP to `assets/ui/panel-<name>.webp`. Keep source renders outside the shipped set. |
+| Size | 1024 × 1024 square; 512 × 512 is enough for a prototype. |
+| Negative | `nsfw, worst quality, watermark, jpeg artifact, text, logo, lettering, border, frame, vignette` |
+| Text in image | none — the GUI draws all labels and trim |
+| Output | Export selected textures as WebP to `assets/ui/panel-<name>.webp`; keep source renders outside the shipped set. |
 
-## rules that hold the set together
+## shared rules
 
-1. **Low-contrast material, not a scene.** Texture stays subordinate to text
-   and panel anatomy at 256 px HUD size; use `soft-light` for metal and
-   `overlay` for glass.
-2. **No text, logo, or lettering.** The GUI draws all copy; a letter in the
-   texture is a defect.
-3. **One material, one job.** Metal is metal, glass is glass, hazard is hazard.
-   No holograms, glowing runes, or scene elements.
-4. **Even, flat lighting.** No sun, lamp, or dramatic gradient; a texture is
-   lit by the panel itself. Material sheen may remain subtle.
-5. **Muted palette.** Charcoal/steel bases; amber only in the hazard swatch.
-   The game's amber, ice, mint and text colours stay in CSS.
-6. **Survives small panels.** Brushing and seams should read softly at 256 px;
-   no essential detail depends on a tiny pixel or rivet.
-7. **No borders or frames.** The material fills the swatch; CSS draws the panel
-   bevel and rim. Seamless edges are useful but not required by the current
-   no-repeat rendering.
+1. **Material, not a scene.** No panels, switches, instruments, symbols,
+   lettering, or scene elements in the image.
+2. **Quiet at HUD scale.** Brushing, noise and sheen remain low-contrast at
+   256 px; no essential detail depends on tiny marks.
+3. **Even lighting.** Use subtle material sheen only. CSS supplies the bevel
+   and fixed key-light impression.
+4. **Muted livery.** Blue-charcoal steel and cold dark glass; no bright amber
+   in the materials. Warm brass is CSS trim and warning light.
+5. **Edges are expendable.** The production renders are non-repeating
+   `cover` underlays. Seamless square outputs remain useful for future reuse,
+   but are not a runtime requirement.
 
-## the set
+## swatches
 
-Each entry: **asset · role** — file name, then the caption.
+### 1 · panel-metal · structural solid fill → `assets/ui/panel-metal.webp`
 
-### 1 · panel-metal · solid-fill structural panels → `assets/ui/panel-metal.webp`
+> Dark blue-charcoal brushed gunmetal for a spacecraft bridge console, fine
+> vertical machining grain, subtle low-contrast micro-noise, matte finish with
+> a restrained cool sheen, uniform flat lighting, dark overall, no text, no
+> objects, no logo, no border or frame.
 
-> Seamless tileable texture of a dark gunmetal spacecraft console surface: fine vertical brushed-metal grain in charcoal grey, subtle low-contrast noise throughout, very faint panel seams and a few tiny rivet marks, matte non-reflective metal finish, dark industrial science-fiction material, perfectly even flat lighting, no text, no watermark, no logo, no border.
+### 2 · panel-steel · compact raised controls → `assets/ui/panel-steel.webp`
 
-### 2 · panel-steel · compact controls and light hardware → `assets/ui/panel-steel.webp`
+> Darkened brushed steel for compact spacecraft console hardware, fine
+> horizontal aluminum grain, cool graphite-grey tone, subtle machining lines
+> and soft restrained sheen, uniform flat lighting, no text, no objects, no
+> logo, no border or frame.
 
-> Seamless tileable texture of darkened brushed steel for a spacecraft console control: fine horizontal brushed-aluminum grain in cool graphite grey, subtle noise, faint machining lines, matte metallic surface with a soft restrained sheen, industrial science-fiction material, neutral even flat lighting, no text, no watermark, no logo, no border.
+### 3 · panel-glass · readout underlay → `assets/ui/panel-glass.webp`
 
-### 3 · panel-glass · translucent readout panels → `assets/ui/panel-glass.webp`
-
-> Seamless tileable texture of dark translucent frosted glass for a spacecraft console: deep charcoal-blue glass with soft horizontal ripple distortions, faint cyan highlights, restrained scan-line texture, fine micro-noise, glossy surface with gentle soft reflections, atmospheric but nearly black overall, even flat lighting, no text, no watermark, no logo, no border.
-
-### 4 · panel-hazard · critical and warning strips → `assets/ui/panel-hazard.webp`
-
-> Seamless tileable texture of amber hazard warning stripes painted on dark charcoal metal: diagonal amber and deep charcoal stripes of equal width, lightly weathered painted surface with subtle noise and tiny paint chips, industrial safety markings, perfectly even flat lighting, no text, no watermark, no logo, no border.
-
-## how to run them
-
-The captions are ready to paste into the gravity-trajectory MOSS generator or a
-local SDXL/Flux/Krea workflow. The photo queue does not currently register these
-as photo-deck slugs: paste one paragraph into the workflow's `##prompt` field
-(`18:17`), set a square size, then export the selected render to the matching
-`assets/ui/panel-<name>.webp` path. Keep the four production files small; the
-runtime uses relative paths and works from `file://`.
+> Deep charcoal-blue frosted glass for a spacecraft readout, very subtle
+> horizontal ripple and fine micro-noise, faint cool-cyan reflections, soft
+> translucent appearance, uniform flat lighting, nearly black overall, no
+> text, no objects, no logo, no border or frame.
 
 ## references
 
-- MOSS-Image user guide: <https://github.com/OpenMOSS/MOSS-Image/blob/main/USERGUIDE.md>
-- Photo prompt set: `photos/prompts.md`
-- Prototype: `prototype/skin-glass-1/textured-skin.html`
-- Plan: `archive/0.8.20-plan-textured-skin.md`
+- Human design notes: `../drafts/skin.md`
+- Steel material and bake study: `../prototype/skin-metal/steel-skin.html`
+- Earlier solid/glass prototype: `../prototype/skin-glass-1/textured-skin.html`
+- Plan: `../archive/0.8.20-plan-textured-skin.md`

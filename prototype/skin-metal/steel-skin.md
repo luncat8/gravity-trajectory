@@ -133,12 +133,10 @@ defines the material (grain, light, seams) is frozen at bake time.
    glass-only treatment. This prototype's live/baked/plain bake-mode selector
    remains a lab-only design idea.
 
-## 6. open questions
+## 6. design decisions for the live HUD
 
-1. **Livery:** imperial blue (default), graphite, or patina green as the ship
-   default? The lab switches live.
-2. **Frieze density:** cutwork under every header (now), only on structural
-   panels, or only on the top bar?
-3. **Warning idiom:** restrained amber lamp + tint shift (no hazard stripes),
-   or keep one chevron strip for critical bars?
-4. **Bake size:** 512 px tiles for ship, or 1024 px for large drawers?
+The live HUD uses the imperial blue-steel direction, with CSS-drawn corner
+rules and a restrained header frieze. Warning cues are a warm lamp line and
+state tint, never hazard stripes. The production skin does not load this
+prototype's canvas factory: the factory remains a bake and art-direction lab.
+The live specification is `../../archive/0.8.20-plan-textured-skin.md`.

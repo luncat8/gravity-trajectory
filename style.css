@@ -1,29 +1,29 @@
 :root {
 	color-scheme: dark;
 	--panel: rgba(6, 13, 25, 0.84);
-	--panel-solid-bg: #0b1420;
-	--panel-steel-bg: #141c24;
-	--panel-glass-bg: rgba(7, 14, 24, 0.74);
-	--panel-radius: 10px;
-	--panel-solid-line: rgba(126, 180, 230, 0.23);
+	--panel-solid-bg: #0d1722;
+	--panel-steel-bg: #26313d;
+	--panel-glass-bg: rgba(7, 14, 24, 0.76);
+	--panel-radius: 6px;
+	--panel-ornament: rgba(201, 168, 106, 0.38);
+	--panel-solid-line: rgba(201, 168, 106, 0.38);
 	--panel-glass-line: rgba(103, 224, 255, 0.34);
 	--panel-solid-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.08),
-		inset 0 -1px 0 rgba(0, 0, 0, 0.48),
-		inset 0 0 18px rgba(0, 0, 0, 0.22),
-		0 10px 26px rgba(0, 0, 0, 0.42);
+		inset 0 1px 0 rgba(255, 239, 198, 0.16),
+		inset 0 0 0 1px rgba(0, 0, 0, 0.62),
+		inset 0 0 20px rgba(0, 0, 0, 0.34),
+		0 10px 26px rgba(0, 0, 0, 0.48);
 	--panel-glass-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.08),
-		inset 0 0 22px rgba(103, 224, 255, 0.07),
-		0 0 0 1px rgba(103, 224, 255, 0.08),
-		0 10px 28px rgba(0, 0, 0, 0.42);
-	--button-radius: 5px;
-	--button-bg: rgba(8, 17, 29, 0.62);
-	--button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.44);
+		inset 0 1px 0 rgba(255, 255, 255, 0.1),
+		inset 0 0 22px rgba(103, 224, 255, 0.08),
+		0 0 0 1px rgba(103, 224, 255, 0.1),
+		0 10px 28px rgba(0, 0, 0, 0.48);
+	--button-radius: 4px;
+	--button-bg: linear-gradient(180deg, rgba(52, 64, 76, 0.86), rgba(17, 27, 38, 0.94));
+	--button-shadow: inset 0 1px 0 rgba(255, 239, 198, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.36);
 	--texel-metal: url("assets/ui/panel-metal.webp");
 	--texel-steel: url("assets/ui/panel-steel.webp");
 	--texel-glass: url("assets/ui/panel-glass.webp");
-	--texel-hazard: url("assets/ui/panel-hazard.webp");
 	--line: rgba(126, 180, 230, 0.16);
 	--text: #d6e7f5;
 	--dim: #728ca6;
@@ -85,8 +85,9 @@ body {
 .panel {
 	--surface-bg: var(--panel-solid-bg);
 	--surface-texture: var(--texel-metal);
-	--surface-texture-opacity: 0.2;
+	--surface-texture-opacity: 0.22;
 	--surface-texture-blend: soft-light;
+	--panel-ornament: rgba(201, 168, 106, 0.38);
 	position: fixed;
 	z-index: 4;
 	padding: 12px 15px 11px;
@@ -106,13 +107,40 @@ button.primary::before {
 	inset: 1px;
 	z-index: -1;
 	border-radius: inherit;
-	background-image: var(--surface-texture);
-	background-position: center;
-	background-repeat: no-repeat;
-	background-size: cover;
+	background-image:
+		repeating-linear-gradient(0deg, transparent 0 2px, rgba(226, 211, 180, 0.12) 2.5px, transparent 3px 5px),
+		var(--surface-texture);
+	background-position: center, center;
+	background-repeat: repeat, no-repeat;
+	background-size: 100% 5px, cover;
 	opacity: var(--surface-texture-opacity, 0.16);
 	mix-blend-mode: var(--surface-texture-blend, soft-light);
 	pointer-events: none;
+}
+
+.panel::after,
+.panel-solid:not(.panel)::after {
+	content: "";
+	position: absolute;
+	inset: 4px;
+	z-index: -1;
+	border: 1px solid var(--panel-ornament, rgba(201, 168, 106, 0.38));
+	border-radius: max(1px, calc(var(--panel-radius, 6px) - 4px));
+	background:
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) left top / 12px 1px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) left top / 1px 12px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) right top / 12px 1px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) right top / 1px 12px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) left bottom / 12px 1px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) left bottom / 1px 12px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) right bottom / 12px 1px no-repeat,
+		linear-gradient(var(--panel-ornament, rgba(201, 168, 106, 0.38)), var(--panel-ornament, rgba(201, 168, 106, 0.38))) right bottom / 1px 12px no-repeat;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.56);
+	pointer-events: none;
+}
+
+.panel.panel-glass::after {
+	--panel-ornament: rgba(103, 224, 255, 0.3);
 }
 
 .panel.panel-solid,
@@ -121,6 +149,7 @@ button.primary::before {
 	--surface-texture: var(--texel-metal);
 	--surface-texture-opacity: 0.2;
 	--surface-texture-blend: soft-light;
+	background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 28%, rgba(0, 0, 0, 0.14));
 	background-color: var(--surface-bg);
 	border-color: var(--panel-solid-line);
 	box-shadow: var(--panel-solid-shadow);
@@ -130,10 +159,12 @@ button.primary::before {
 .panel.panel-steel {
 	--surface-bg: var(--panel-steel-bg);
 	--surface-texture: var(--texel-steel);
-	--surface-texture-opacity: 0.13;
+	--surface-texture-opacity: 0.18;
 	--surface-texture-blend: soft-light;
+	--panel-ornament: rgba(201, 168, 106, 0.46);
+	background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.055), transparent 24%, rgba(0, 0, 0, 0.2));
 	background-color: var(--surface-bg);
-	border-color: rgba(150, 180, 210, 0.22);
+	border-color: rgba(201, 168, 106, 0.4);
 	box-shadow: var(--panel-solid-shadow);
 }
 
@@ -142,6 +173,7 @@ button.primary::before {
 	--surface-texture: var(--texel-glass);
 	--surface-texture-opacity: 0.28;
 	--surface-texture-blend: overlay;
+	--panel-ornament: rgba(103, 224, 255, 0.3);
 	background-color: var(--surface-bg);
 	border-color: var(--panel-glass-line);
 	box-shadow: var(--panel-glass-shadow);
@@ -158,19 +190,38 @@ button.primary::before {
 }
 
 .panel-hazard {
-	background-image: var(--texel-hazard);
-	background-position: center;
-	background-repeat: no-repeat;
-	background-size: 100% auto;
+	background: linear-gradient(90deg, transparent, rgba(255, 207, 110, 0.22) 10%, rgba(255, 207, 110, 0.88) 50%, rgba(255, 207, 110, 0.22) 90%, transparent);
+	box-shadow: 0 0 7px rgba(255, 207, 110, 0.28);
 	pointer-events: none;
 }
 
 .panelHead {
+	position: relative;
 	display: flex;
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 8px;
 	flex: none;
+}
+
+.panelHead::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -5px;
+	height: 3px;
+	background:
+		repeating-linear-gradient(90deg, transparent 0 4px, rgba(201, 168, 106, 0.5) 4px 5px, transparent 5px 8px),
+		linear-gradient(90deg, transparent, rgba(201, 168, 106, 0.26) 12%, rgba(201, 168, 106, 0.26) 88%, transparent);
+	opacity: 0.62;
+	pointer-events: none;
+}
+
+.panel-glass .panelHead::after {
+	background:
+		repeating-linear-gradient(90deg, transparent 0 4px, rgba(103, 224, 255, 0.42) 4px 5px, transparent 5px 8px),
+		linear-gradient(90deg, transparent, rgba(103, 224, 255, 0.22) 12%, rgba(103, 224, 255, 0.22) 88%, transparent);
 }
 
 .headBtns {
@@ -1502,6 +1553,7 @@ body.periodicWorld #viewFullLabel {
  * the clean render toggle, so the picture is switched over the picture; the
  * legend hangs under it only while potential is the visible backdrop */
 .viewBar {
+	--panel-radius: 8px;
 	position: fixed;
 	top: 10px;
 	left: 50%;
@@ -1828,7 +1880,7 @@ body.periodicWorld #viewFullLabel {
 
 button {
 	padding: 5px 13px;
-	border: 1px solid var(--line);
+	border: 1px solid rgba(201, 168, 106, 0.28);
 	border-radius: var(--button-radius);
 	background: var(--button-bg);
 	box-shadow: var(--button-shadow);
@@ -1854,9 +1906,10 @@ select.miniSelect {
 	min-width: 0;
 	max-width: 100%;
 	padding: 2px 6px;
-	border: 1px solid var(--line);
-	border-radius: 999px;
-	background: rgba(2, 8, 16, 0.7);
+	border: 1px solid rgba(201, 168, 106, 0.28);
+	border-radius: 4px;
+	background: linear-gradient(180deg, rgba(33, 43, 53, 0.92), rgba(5, 12, 20, 0.96));
+	box-shadow: inset 0 1px 0 rgba(255, 239, 198, 0.08);
 	color: var(--dim);
 	font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
 	cursor: pointer;
@@ -1911,13 +1964,14 @@ select.miniSelect:disabled {
 }
 
 button:hover:not(:disabled) {
-	border-color: rgba(126, 180, 230, 0.42);
+	border-color: rgba(240, 220, 168, 0.62);
 	color: var(--text);
 }
 
 button.on {
-	border-color: rgba(255, 207, 110, 0.45);
-	background: rgba(255, 207, 110, 0.14);
+	border-color: rgba(255, 207, 110, 0.68);
+	background: linear-gradient(180deg, rgba(201, 168, 106, 0.24), rgba(91, 63, 26, 0.24));
+	box-shadow: inset 0 1px 0 rgba(255, 239, 198, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.54), 0 0 8px rgba(255, 207, 110, 0.08);
 	color: var(--accent);
 }
 
@@ -1933,13 +1987,14 @@ button.primary {
 }
 
 button.primary.exitWarning {
-	--surface-texture: var(--texel-hazard);
-	--surface-texture-opacity: 0.28;
+	--surface-texture: var(--texel-steel);
+	--surface-texture-opacity: 0.12;
 	--surface-texture-blend: soft-light;
 	overflow: hidden;
-	border-color: rgba(255, 112, 102, 0.65);
-	background: rgba(255, 92, 82, 0.2);
-	color: #ff9b91;
+	border-color: rgba(255, 148, 120, 0.72);
+	background: linear-gradient(180deg, rgba(122, 51, 39, 0.62), rgba(50, 22, 23, 0.92));
+	box-shadow: inset 0 1px 0 rgba(255, 221, 198, 0.2), inset 0 -2px 0 rgba(0, 0, 0, 0.58), 0 0 8px rgba(255, 112, 102, 0.12);
+	color: #ffb0a3;
 }
 
 button.primary.exitWarning:hover:not(:disabled) {
@@ -2477,6 +2532,7 @@ polyline.sciKnownHull {
 }
 
 #gameControls {
+	--panel-radius: 8px;
 	position: fixed;
 	right: auto;
 	bottom: 14px;
@@ -3181,13 +3237,35 @@ body.classicHud {
 	--button-shadow: none;
 }
 
+body.classicHud button {
+	border-color: var(--line);
+}
+
+body.classicHud button.on {
+	border-color: rgba(255, 207, 110, 0.45);
+	background: rgba(255, 207, 110, 0.14);
+	box-shadow: none;
+}
+
+body.classicHud select.miniSelect {
+	border-color: var(--line);
+	border-radius: 999px;
+	background: rgba(2, 8, 16, 0.7);
+	box-shadow: none;
+}
+
 body.classicHud .panel {
 	border: 1px solid var(--line);
 	border-radius: 14px;
+	background-image: none;
 	background-color: var(--panel);
 	box-shadow: none;
 	backdrop-filter: blur(10px);
 	-webkit-backdrop-filter: blur(10px);
+}
+
+body.classicHud .panelHead::after {
+	display: none;
 }
 
 body.classicHud .panel.commsCall {
@@ -3215,7 +3293,9 @@ body.classicHud #gameControls {
 }
 
 body.classicHud .panel::before,
+body.classicHud .panel::after,
 body.classicHud .panel-solid::before,
+body.classicHud .panel-solid:not(.panel)::after,
 body.classicHud button.miniBtn::before,
 body.classicHud button.primary::before,
 body.classicHud .panel-hazard {
