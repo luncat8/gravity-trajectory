@@ -405,7 +405,8 @@ assert.ok(tally.starterClearMissed <= Math.max(1, tally.starterRows * 0.02),
 	assert.strictEqual(bot.careerExitBarrier(0), 0, 'moving fields skip the static barrier');
 	bot.exitProbe.fieldStatic = true;
 	bot.exitProbe.periodic = true;
-	assert.strictEqual(bot.careerExitBarrier(0), 0, 'periodic fields skip the static barrier');
+	bot.exitProbe.periodicGrid_ = null;
+	assert.strictEqual(bot.careerExitBarrier(0, 0xdeadbeef), 0, 'periodic fields without a solved grid skip the barrier');
 	bot.exitProbe.periodic = false;
 	bot.exitProbe.endless = true;
 	assert.strictEqual(bot.careerExitBarrier(0), 0, 'endless fields skip the static barrier');
@@ -413,6 +414,76 @@ assert.ok(tally.starterClearMissed <= Math.max(1, tally.starterRows * 0.02),
 	bot.exitProbe.precalc = true;
 	assert.strictEqual(bot.careerExitBarrier(0), 0, 'precalc fields skip the static barrier');
 	bot.exitProbe.precalc = false;
-	console.log('  barrier checked=' + barrierChecked + ' pruned=' + barrierPruned);
+
+	/* periodic FFT fields: zero false-prunes across extreme scales and a g=5
+	 * star neighbour, using samplePhi and minImage embedded circles */
+	let pChecked = 0;
+	let pPruned = 0;
+	const pMask = new Uint8Array(PLANETS);
+	pMask.fill(1, 0, 32);
+	for (const gs of [0.5, 1, 2, 4]) {
+		for (const seed of [1, 42]) {
+			const trade = new OrbitSim(seed, { periodic: true });
+			trade.advanceTo(420);
+			const strength = new Float64Array(PLANETS);
+			for (let p = 0; p < 32; p++) {
+				strength[p] = p === 3 ? 5 : GravityGame.planetGravity(seed, p);
+			}
+			const sim = new GravitySim(trade.worldW, trade.worldH);
+			sim.setPeriodic(true);
+			sim.setPlanets(PLANETS, trade.planetX, trade.planetY, trade.planetR,
+				trade.orbitRX, trade.orbitRY, trade.orbitTiltCos, trade.orbitTiltSin);
+			sim.setPlanetMask(pMask);
+			sim.setField(PLANETS, trade.planetR, strength, (t, outX, outY, count) => {
+				for (let i = 0; i < count; i++) {
+					outX[i] = trade.planetX[i];
+					outY[i] = trade.planetY[i];
+				}
+			}, true);
+			sim.setScales(gs, 1);
+			bot.attachWorld(trade);
+			bot.setPlanetMask(pMask, 32);
+			bot.setScales(gs, 1);
+			bot.strength.set(strength);
+			bot.probe.fieldT = trade.t;
+			bot.probe.fieldRate = 1;
+			bot.prepareCareerExitProbe(sim);
+			for (let p = 0; p < 32; p++) {
+				const vb = bot.careerExitBarrier(p);
+				if (!(vb > GravitySim.SPEED_MIN)) continue;
+				pChecked++;
+				const testSpeed = Math.min(GravitySim.SPEED_MAX, vb * safe - 1e-3);
+				if (testSpeed < GravitySim.SPEED_MIN) continue;
+				let exactHit = false;
+				for (const frac of [0.75, 1]) {
+					const spd = Math.max(GravitySim.SPEED_MIN, testSpeed * frac);
+					for (let a = 0; a < 16; a++) {
+						const ang = (a + 0.5) / 16 * Math.PI * 2;
+						bot.exitProbe.predictFast(p, ang, spd, GravityGame.CAP_SECONDS);
+						if (bot.exitProbe.predReason === GravitySim.END_IMPACT &&
+							bot.exitProbe.predBody >= 0 && bot.exitProbe.predBody !== p) {
+							exactHit = true;
+							break;
+						}
+					}
+					if (exactHit) break;
+				}
+				assert.strictEqual(exactHit, false,
+					'periodic barrier false-prune gs=' + gs + ' s=' + seed + ' P' + p + ' vb=' + vb.toFixed(2));
+				const before = bot.careerActiveExitStats.exitBarrierPrunes;
+				const beforeTraces = bot.careerActiveExitStats.exitTraces;
+				assert.strictEqual(bot.careerExitSpeed(p, testSpeed), 0);
+				if (bot.careerActiveExitStats.exitBarrierPrunes > before) {
+					pPruned++;
+					assert.strictEqual(bot.careerActiveExitStats.exitTraces, beforeTraces,
+						'periodic barrier prune must not run exit traces');
+				}
+			}
+		}
+	}
+	assert.ok(pChecked > 40, 'expected substantial periodic barrier coverage, got ' + pChecked);
+	assert.ok(pPruned > 0, 'expected periodic barrier pruning to fire on seeded high-G planets');
+	console.log('  barrier checked=' + barrierChecked + ' pruned=' + barrierPruned +
+		' periodicChecked=' + pChecked + ' periodicPruned=' + pPruned);
 }
 console.log('career launch profile: ok');
