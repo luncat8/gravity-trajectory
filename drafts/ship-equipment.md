@@ -4,5 +4,5 @@
 → **implemented** · RD-1/2/3 repair at 2/4/4 hull-strength points per flight
 second and spend fuel only for repair applied; RD-3 uses half the fuel per point
 of RD-2. Career prices are 10/20/30 cr and free-fly refits are free.
-`../0.8.28-plan-speed-wear-repair-gear.md` · `orbit_tech.js` `REPAIR_DRONES`,
+`../archive/0.8.28-plan-speed-wear-repair-gear.md` · `orbit_tech.js` `REPAIR_DRONES`,
 `game_build.js` `fitRepairDrone`, `game_ship.js` `repairDroneAdvance`.

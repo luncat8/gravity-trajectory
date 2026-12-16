@@ -346,4 +346,19 @@ check('an invalid endless record is refused without changing the run', () => {
 	assert.match(env.elements.get('mapNote').textContent, /invalid endless run save/);
 });
 
+check('fcap (remove 320 px/s ceiling) round-trips in endless saves', () => {
+	const env = loadPage({ search: '?mode=freefly&seed=193847&endless=1&fcap=1' });
+	env.runFrames(2, 16);
+	assert.strictEqual(get(env, 'cargoSim.removeSpeedCeiling'), true);
+	const saved = get(env, 'endlessRunRecord()');
+	assert.strictEqual(saved.knobs.fcap, true);
+	assert.strictEqual(EndlessSave.valid(Object.assign({}, saved,
+		{ knobs: Object.assign({}, saved.knobs, { fcap: '1' }) })), false);
+	const fresh = loadPage({ search: '?mode=freefly&seed=193847&endless=1' });
+	fresh.runFrames(2, 16);
+	assert.strictEqual(get(fresh, 'cargoSim.removeSpeedCeiling'), false);
+	assert.strictEqual(get(fresh, 'startEndlessRunRecord(' + JSON.stringify(saved) + ')'), true);
+	assert.strictEqual(get(fresh, 'cargoSim.removeSpeedCeiling'), true);
+});
+
 console.log('ENDLESS SAVE OK · ' + passed + ' checks');

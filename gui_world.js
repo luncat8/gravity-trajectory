@@ -1225,6 +1225,7 @@ function endlessRunRecord() {
 			far: practiceAtmosRadius, fad: practiceAtmosDensity,
 			fgw: practiceGasWorlds, faa: practiceAllAtmos,
 			fim: practiceImpPower, ftc: practiceTankCap, fwear: practiceSpeedWear,
+			fcap: practiceUncappedSpeed,
 			gs: gravityScale, fdrag: atmosDrag, fengine: practiceEngine, bot: slotIsBot(0)
 		},
 		deltas: EW.captureDeltas()
@@ -1257,7 +1258,7 @@ function startEndlessRunRecord(record) {
 		setExperimentScales(k.gs ?? 1, forceScale, harvestTick);
 		setAtmosDrag(k.fdrag ?? 1, false);
 		setPracticePanel(k.far, k.fad, k.fgw, practiceStars, false,
-			k.faa, k.fim, k.ftc, false, k.fwear);
+			k.faa, k.fim, k.ftc, false, k.fwear, Boolean(k.fcap));
 		startGame(record.seed, true, record.rule, 'off', k.bot ? PLAYER_BOT : PLAYER_USER, null);
 		if (!endlessMode || !game.freeFly || !cargoSim.endless) return false;
 		if (!EW.restoreDeltas(record.deltas)) return false;

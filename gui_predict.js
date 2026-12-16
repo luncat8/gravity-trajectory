@@ -113,15 +113,16 @@ function predictedCareerEconomics(sim) {
 	const ship = career.ship;
 	const flying = sim.status === STATUS_FLYING;
 	const speed = flying ? 0 : aimSpeed;
+	const spaceSpeed = flying ? Math.hypot(sim.cargo.vx, sim.cargo.vy) : aimSpeed;
 	const dv = flying && (burnAiming || burnArmed) ? burnDv : 0;
 	const condition = previewStartCondition(career, sim, origin, speed);
-	const arrival = GravityGame.forecastCondition(career, condition, sim.predSteps, speed, dv, true);
+	const arrival = GravityGame.forecastCondition(career, condition, sim.predSteps, speed, dv, true, spaceSpeed);
 	out.repair = condition > ship.condition ? GravityGame.repairCost(career) : 0;
 	/* wear = base forecast + the debris field's share along this path (0.8.8):
 	 * the frozen field's mean density, same law the ship is actually charged */
-	out.wear = GravityGame.forecastWearCost(career, condition, sim.predSteps, speed, dv, true) +
+	out.wear = GravityGame.forecastWearCost(career, condition, sim.predSteps, speed, dv, true, spaceSpeed) +
 		GravityGame.debrisWearCost(career, sim.predSteps,
-			GravityGame.debrisPathDensity(career, sim));
+			GravityGame.debrisPathDensity(career, sim), spaceSpeed);
 	out.fuel = dv > 0 ? OrbitTech.impulseFuel(dv, ship.engine, ship.mass, ship.fuelKg) * GravityGame.fuelPrice(career) : 0;
 	const mandatoryRepair = GravityGame.forecastRepairReserve(career, arrival);
 	/* canPay includes credit mode, so repair and fee are covered together; the

@@ -174,9 +174,10 @@
 
 	/* The forecast starts at the current condition (or a planned full repair).
 	 * Landing wear follows the final visit, so it does not shorten reporting. */
-	function forecastCondition(career, condition, steps, speed, dv, landed) {
+	function forecastCondition(career, condition, steps, speed, dv, landed, spaceSpeed) {
+		const flightSpeed = spaceSpeed === undefined ? (speed || 0) : spaceSpeed;
 		const wear = launchWear(career, speed || 0) + impulseWear(career, dv || 0) +
-			spaceWear(career, steps, speed || 0) + (landed ? landingWear(career) : 0);
+			spaceWear(career, steps, flightSpeed) + (landed ? landingWear(career) : 0);
 		const remaining = condition - wear;
 		return remaining <= WEAR_EPS ? 0 : remaining;
 	}
@@ -195,8 +196,8 @@
 	}
 
 	/* Incremental eventual service cost, not the cost of pre-existing wear. */
-	function forecastWearCost(career, condition, steps, speed, dv, landed) {
-		const end = forecastCondition(career, condition, steps, speed, dv, landed);
+	function forecastWearCost(career, condition, steps, speed, dv, landed, spaceSpeed) {
+		const end = forecastCondition(career, condition, steps, speed, dv, landed, spaceSpeed);
 		return price(career, (condition - end) * WEAR_REPAIR_COST);
 	}
 
@@ -209,8 +210,8 @@
 		const rho = meanRho > WEAR_DEBRIS_RHO_CAP ? WEAR_DEBRIS_RHO_CAP : meanRho;
 		return WEAR_DEBRIS_GAIN * rho * spaceWear(career, steps, speed);
 	}
-	function debrisWearCost(career, steps, meanRho) {
-		return debrisWear(career, steps, meanRho) * WEAR_REPAIR_COST;
+	function debrisWearCost(career, steps, meanRho, speed) {
+		return debrisWear(career, steps, meanRho, speed) * WEAR_REPAIR_COST;
 	}
 
 	/* space-weather hook: the wear multiplier at a world point — the constant

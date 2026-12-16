@@ -1045,4 +1045,17 @@ check('the endless free-fly shop fits reinforced tanks and repair drones', () =>
 	assert.ok(get(page, `document.getElementById('careerShop').innerHTML`).includes('stow repair drone'));
 });
 
+check('leaving practice clears the uncapped speed ceiling and replays carry fcap', () => {
+	const page = loadPage({ search: '?mode=freefly&seed=7&fcap=1' });
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'cargoSim.removeSpeedCeiling'), true);
+	assert.strictEqual(get(page, 'bot.burnShotSim.removeSpeedCeiling'), true);
+	assert.strictEqual(get(page, 'practiceRecordOpening().fcap'), true);
+	assert.strictEqual(get(page, 'validPracticeOpening({ ff: true, rule: "career", fcap: "1" })'), false);
+	page.choose('modeCareer');
+	page.runFrames(2, 16);
+	assert.strictEqual(get(page, 'cargoSim.removeSpeedCeiling'), false, 'career keeps the 320 px/s ceiling');
+	assert.strictEqual(get(page, 'bot.burnShotSim.removeSpeedCeiling'), false, 'bot burn probe resets too');
+});
+
 console.log('\nFREE FLY PAGE OK · ' + passed + ' checks');

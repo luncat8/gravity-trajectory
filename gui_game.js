@@ -843,6 +843,7 @@ function finishCareerStart(seed) {
 	 * calls are no-ops off the profile. */
 	applyPracticeScalars();
 	applyPracticePrecalc();
+	applyPracticeSpeedCeiling();
 }
 
 /* 0.7.47 WS4: the seat search is a resumable walk, so a roster the

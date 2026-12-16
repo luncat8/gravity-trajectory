@@ -23,10 +23,10 @@ easy access panel to :
 
 think what is good for it and what should be disable.
 
-→ **implemented; endurance extension** · the existing `&ff=1` career-shaped
-practice is shipped. `../0.8.28-plan-speed-wear-repair-gear.md` adds the optional
-speed-wear switch (`fwear=1`), removes the artificial career launch/impulse
-320 px/s clamp while keeping real rail/fuel ceilings, and supplies endless-only
+→ **implemented** · the existing `&ff=1` career-shaped
+practice is shipped. `../archive/0.8.28-plan-speed-wear-repair-gear.md` adds the optional
+speed-wear switch (`fwear=1`), adds the opt-in `fcap=1` switch to remove the 320 px/s
+career launch/impulse clamp while keeping real rail/fuel ceilings, and supplies endless-only
 FT-e2/e3 reinforced tanks plus the RD-1/2/3 fuel-powered repair drones. Endless
 practice starts on FT-e3 + RD-3; speed wear remains opt-in outside its endurance
 preset. The original endless-map proposal is `../0.8.25-plan-endless-map.md`.

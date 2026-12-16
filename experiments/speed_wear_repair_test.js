@@ -79,4 +79,17 @@ assert.ok(Game.stowRepairDrone(ordinary));
 assert.strictEqual(Tech.REPAIR_DRONES[1].repairRate, 2 * Tech.REPAIR_DRONES[0].repairRate);
 assert.strictEqual(Tech.REPAIR_DRONES[2].repairRate, Tech.REPAIR_DRONES[1].repairRate);
 assert.strictEqual(Tech.REPAIR_DRONES[2].fuelEfficiency, 2 * Tech.REPAIR_DRONES[1].fuelEfficiency);
+
+Game.setFreeFly(true);
+Game.setPracticeSpeedWear(career, true);
+career.ship.repairDrone = null;
+career.ship.condition = 1;
+const oneSec = Sim.stepsForGameSeconds(1);
+near(Game.forecastCondition(career, 1, oneSec, 0, 0, false, 100), 1 - 17 / strength, 1e-12,
+	'in-flight forecast uses spaceSpeed without charging launch wear');
+near(Game.forecastWearCost(career, 1, oneSec, 0, 0, false, 100),
+	(17 / strength) * 2, 1e-12, 'forecast wear cost agrees with fixed-speed space wear');
+near(Game.debrisWearCost(career, oneSec, 0.5, 100),
+	Game.debrisWear(career, oneSec, 0.5, 100) * 2, 1e-12,
+	'debris wear cost forwards flight speed');
 console.log('SPEED WEAR + REPAIR EQUIPMENT OK');

@@ -119,10 +119,8 @@ function applyPracticePanel() {
 	applyPracticeDensity();
 	applyPracticeScalars();
 	applyPracticePrecalc();
-	if (practiceRun()) {
-		GravityGame.setPracticeSpeedWear(game.career, practiceSpeedWear);
-		applyPracticeSpeedCeiling();
-	}
+	applyPracticeSpeedCeiling();
+	if (practiceRun()) GravityGame.setPracticeSpeedWear(game.career, practiceSpeedWear);
 	/* the collector is the scoop end of the gas law and a practice is for
 	 * practising it (§5): the practice hull carries FC-1 from the start, and
 	 * the shop's stow button still drops it for a brake-only pass */
@@ -299,8 +297,10 @@ function onPracticeSpeedWearChange() {
 }
 
 function applyPracticeSpeedCeiling() {
-	const sims = [cargoSim, tradeSim, helperProbe, bot && bot.sim];
-	for (const sim of sims) if (sim) sim.removeSpeedCeiling = practiceUncappedSpeed;
+	const want = practiceRun() && practiceUncappedSpeed;
+	const sims = [cargoSim, tradeSim, helperProbe, bot && bot.sim, bot && bot.probe,
+		bot && bot.exitProbe, bot && bot.burnShotSim];
+	for (const sim of sims) if (sim) sim.removeSpeedCeiling = want;
 }
 
 function onPracticeUncappedSpeedChange() {
@@ -310,7 +310,7 @@ function onPracticeUncappedSpeedChange() {
 	}
 	practiceUncappedSpeed = Boolean(ffUncappedSpeedEl && ffUncappedSpeedEl.checked);
 	saveSetting('ffUncappedSpeed', practiceUncappedSpeed);
-	if (practiceRun()) applyPracticeSpeedCeiling();
+	applyPracticeSpeedCeiling();
 	syncSeedUrl();
 }
 
