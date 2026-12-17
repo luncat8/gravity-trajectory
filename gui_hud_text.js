@@ -157,11 +157,13 @@ function draw(now) {
 		if (fieldRenderer.backend() === 'lost') fieldLost();
 		else {
 			const prevDiv = fieldRenderer.scaleDiv();
+			const prevGpuView = Boolean(fieldRenderer.gpuViewActive && fieldRenderer.gpuViewActive());
 			/* 0.8.21 §4: while fog is on the gravity overlay renders the
 			 * fog-masked copy, so hidden wells never paint */
 			fieldRenderer.render(fogFieldSim(), view, window.innerWidth, window.innerHeight,
 				emaFrameMs > FPS_DROP_MS);
-			if (fieldRenderer.scaleDiv() !== prevDiv) refreshViewUi();
+			const nextGpuView = Boolean(fieldRenderer.gpuViewActive && fieldRenderer.gpuViewActive());
+			if (fieldRenderer.scaleDiv() !== prevDiv || nextGpuView !== prevGpuView) refreshViewUi();
 			/* a tone refit (run start / settings change) renumbers the
 			 * legend's real-value ticks and the tag once, when it lands */
 			if (GravityField.fitRevision() !== toneFitRevSeen) {

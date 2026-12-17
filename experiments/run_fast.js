@@ -49,6 +49,8 @@ const FAST = [
 	['maxdist_rules_test.js', 0.1],
 	['fft_test.js', 2],
 	['gpu_fft_math_test.js', 0.5],
+	['gpu_view_test.js', 0.5],
+	['browser_harness_test.js', 0.5],
 	['precalc_field_test.js', 1],
 	['precalc_sim_test.js', 2],
 	['precalc_probe_test.js', 2],

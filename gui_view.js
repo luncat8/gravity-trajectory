@@ -52,12 +52,14 @@ function refreshViewUi() {
 			: 'starfield backdrop and gravity well rings';
 		return;
 	}
+	const gpuView = Boolean(fieldRenderer.gpuViewActive && fieldRenderer.gpuViewActive());
 	if (periodicMode) {
 		const moving = mode === MODE_PORTS;
-		const backend = moving ? '1/' + GravityField.LOW_DIV : 'FFT';
+		const backend = (moving ? (gpuView ? 'WebGL2' : '1/' + GravityField.LOW_DIV) : 'FFT') +
+			(gpuView && !moving ? ' · GPU' : '');
 		const how = moving
-			? '1/' + GravityField.LOW_DIV + ' periodic min-image raster'
-			: 'shared CIC-FFT grid';
+			? (gpuView ? 'full-res WebGL2 periodic shader' : '1/' + GravityField.LOW_DIV + ' periodic min-image raster')
+			: (gpuView ? 'shared CIC-FFT grid · WebGL2 view pass' : 'shared CIC-FFT grid');
 		if (viewMode === VIEW_POTENTIAL) {
 			viewTagEl.textContent = 'periodic φ · ' + backend;
 			viewTagEl.title = 'mean-zero periodic Plummer potential: blue repels (φ > 0), clear near mean, green pulls (φ < 0), red deep well · ' + how;
@@ -74,11 +76,13 @@ function refreshViewUi() {
 	}
 	const gl = fieldRenderer.backend() === 'webgl';
 	const div = fieldRenderer.scaleDiv();
-	const backend = gl ? 'WebGL' + (div > 1 ? ' 1/' + div : '') : '1/' + div;
-	const how = gl ? 'WebGL shader' : '1/' + div + ' 2D raster';
+	const backend = gpuView ? 'WebGL2' + (div > 1 ? ' 1/' + div : '')
+		: (gl ? 'WebGL' + (div > 1 ? ' 1/' + div : '') : '1/' + div);
+	const how = gpuView ? 'WebGL2 offscreen view pass'
+		: (gl ? 'WebGL shader' : '1/' + div + ' 2D raster');
 	if (viewMode === VIEW_MAGNITUDE) {
 		const cellDiv = fieldRenderer.cellDiv ? fieldRenderer.cellDiv() : GravityField.MAG_DIV;
-		viewTagEl.textContent = 'magnitude · ' + (gl ? 'WebGL' + (div > 1 ? ' 1/' + div : '') : '1/' + div + ' grid · 1/' + cellDiv);
+		viewTagEl.textContent = 'magnitude · ' + (gpuView || gl ? backend : '1/' + div + ' grid · 1/' + cellDiv);
 		viewTagEl.title = 'log-compressed pull magnitude |a|: green light, amber strong, red from ' +
 			magnitudeTickLabel(GravityField.toneRefValue()) + ' px/s², blue repels · b ' +
 			viewToneBase.toFixed(1) + ' · ' + how;

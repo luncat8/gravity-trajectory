@@ -163,9 +163,9 @@
 				ay[cursor] = scratch.ay;
 				cursor++;
 			}
+			buildMs += performance.now() - cpuStart;
 			if (cursor !== ax.length) return null;
 			// Arrays are read-only by ownership, like GravityFFT's snapshots.
-			buildMs = performance.now() - cpuStart;
 			return finish();
 		}
 

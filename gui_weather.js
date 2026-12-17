@@ -39,13 +39,44 @@ let weatherView = WEATHER_OFF;
 
 /* RGBA per effect and fill level, built once */
 const weatherRgba = new Uint8Array(OrbitWeather.FILL.length * WEATHER_FILL_ALPHA.length * 4);
+const weatherGpuFills = [];
+const weatherGpuLines = [];
 for (let e = 0; e < OrbitWeather.FILL.length; e++) {
+	const fills = new Float32Array(WEATHER_FILL_ALPHA.length * 4);
 	for (let level = 0; level < WEATHER_FILL_ALPHA.length; level++) {
 		const i = (e * WEATHER_FILL_ALPHA.length + level) * 4;
-		weatherRgba.set(OrbitWeather.FILL[e][level], i);
+		const rgb = OrbitWeather.FILL[e][level];
+		weatherRgba.set(rgb, i);
 		weatherRgba[i + 3] = Math.round(WEATHER_FILL_ALPHA[level] * 255);
+		const f = level * 4;
+		fills[f] = rgb[0] / 255;
+		fills[f + 1] = rgb[1] / 255;
+		fills[f + 2] = rgb[2] / 255;
+		fills[f + 3] = WEATHER_FILL_ALPHA[level];
 	}
+	weatherGpuFills.push(fills);
+	const hexLines = OrbitWeather.LINES[e];
+	const lines = new Float32Array(hexLines.length * 3);
+	for (let k = 0; k < hexLines.length; k++) {
+		const hex = parseInt(hexLines[k].slice(1), 16);
+		lines[k * 3] = ((hex >> 16) & 255) / 255;
+		lines[k * 3 + 1] = ((hex >> 8) & 255) / 255;
+		lines[k * 3 + 2] = (hex & 255) / 255;
+	}
+	weatherGpuLines.push(lines);
 }
+const weatherGpuOpts = {
+	values: null,
+	cols: 0,
+	rows: 0,
+	width: 0,
+	height: 0,
+	contours: OrbitWeather.CONTOURS,
+	fills: null,
+	lines: null,
+	lineWidth: WEATHER_LINE_PX,
+	key: ''
+};
 
 /*
  * Render-owned state. `fields` are separate from any future live/forecast fields, so
@@ -59,7 +90,7 @@ const weatherCache = {
 	x0: 0, y0: 0, spanX: 0, spanY: 0, cols: 0, rows: 0, px: 1,
 	values: null, raster: null, rasterCtx: null, image: null, bitmap: null, bitmapCtx: null,
 	buildEffect: -1, buildTime: 0, buildRow: -1, buildMs: 0, startedAt: -Infinity,
-	effect: -1, time: 0, ready: false,
+	effect: -1, time: 0, ready: false, gpuPainted: false,
 	builds: 0, resets: 0, samples: 0, sampleMs: 0, paintMs: 0, lastBuildMs: 0, lastPaintMs: 0
 };
 
@@ -218,36 +249,63 @@ function traceWeatherContours(g, values, cols, rows, threshold, px) {
 	g.stroke();
 }
 
+function tryPaintWeatherGpu(c, g) {
+	if (typeof gpuEngineMode === 'undefined' || !gpuEngineMode) return false;
+	const gpu = root.GravityGPU;
+	if (!gpu || typeof gpu.renderWeather !== 'function' || !gpu.probe || !gpu.probe().available) return false;
+	weatherGpuOpts.values = c.values;
+	weatherGpuOpts.cols = c.cols;
+	weatherGpuOpts.rows = c.rows;
+	weatherGpuOpts.width = c.bitmap.width;
+	weatherGpuOpts.height = c.bitmap.height;
+	weatherGpuOpts.contours = OrbitWeather.CONTOURS;
+	weatherGpuOpts.fills = weatherGpuFills[c.buildEffect];
+	weatherGpuOpts.lines = weatherGpuLines[c.buildEffect];
+	weatherGpuOpts.lineWidth = WEATHER_LINE_PX;
+	weatherGpuOpts.key = c.seed + ':' + c.cols + 'x' + c.rows + ':' + c.buildEffect + ':' + (c.builds + 1);
+	const src = gpu.renderWeather(weatherGpuOpts);
+	if (!src) return false;
+	g.clearRect(0, 0, c.bitmap.width, c.bitmap.height);
+	g.imageSmoothingEnabled = false;
+	g.drawImage(src, 0, 0, c.bitmap.width, c.bitmap.height);
+	return true;
+}
+
 /* fill each cell by its corner mean, upscale smoothly, then stroke the approved contours */
 function paintWeather() {
 	const c = weatherCache;
 	const start = performance.now();
-	const values = c.values;
-	const stride = c.cols + 1;
-	const data = c.image.data;
-	const base = c.buildEffect * WEATHER_FILL_ALPHA.length;
-	for (let y = 0; y < c.rows; y++) {
-		for (let x = 0; x < c.cols; x++) {
-			const i = y * stride + x;
-			const v = (values[i] + values[i + 1] + values[i + stride] + values[i + stride + 1]) * 0.25;
-			const src = (base + weatherLevel(v)) * 4;
-			const dst = (y * c.cols + x) * 4;
-			data[dst] = weatherRgba[src];
-			data[dst + 1] = weatherRgba[src + 1];
-			data[dst + 2] = weatherRgba[src + 2];
-			data[dst + 3] = weatherRgba[src + 3];
-		}
-	}
-	c.rasterCtx.putImageData(c.image, 0, 0);
 	const g = c.bitmapCtx;
-	g.clearRect(0, 0, c.bitmap.width, c.bitmap.height);
-	g.imageSmoothingEnabled = true;
-	g.drawImage(c.raster, 0, 0, c.bitmap.width, c.bitmap.height);
-	g.lineWidth = WEATHER_LINE_PX;
-	const lines = OrbitWeather.LINES[c.buildEffect];
-	for (let level = 0; level < OrbitWeather.CONTOURS.length; level++) {
-		g.strokeStyle = lines[level];
-		traceWeatherContours(g, values, c.cols, c.rows, OrbitWeather.CONTOURS[level], c.px);
+	if (tryPaintWeatherGpu(c, g)) {
+		c.gpuPainted = true;
+	} else {
+		c.gpuPainted = false;
+		const values = c.values;
+		const stride = c.cols + 1;
+		const data = c.image.data;
+		const base = c.buildEffect * WEATHER_FILL_ALPHA.length;
+		for (let y = 0; y < c.rows; y++) {
+			for (let x = 0; x < c.cols; x++) {
+				const i = y * stride + x;
+				const v = (values[i] + values[i + 1] + values[i + stride] + values[i + stride + 1]) * 0.25;
+				const src = (base + weatherLevel(v)) * 4;
+				const dst = (y * c.cols + x) * 4;
+				data[dst] = weatherRgba[src];
+				data[dst + 1] = weatherRgba[src + 1];
+				data[dst + 2] = weatherRgba[src + 2];
+				data[dst + 3] = weatherRgba[src + 3];
+			}
+		}
+		c.rasterCtx.putImageData(c.image, 0, 0);
+		g.clearRect(0, 0, c.bitmap.width, c.bitmap.height);
+		g.imageSmoothingEnabled = true;
+		g.drawImage(c.raster, 0, 0, c.bitmap.width, c.bitmap.height);
+		g.lineWidth = WEATHER_LINE_PX;
+		const lines = OrbitWeather.LINES[c.buildEffect];
+		for (let level = 0; level < OrbitWeather.CONTOURS.length; level++) {
+			g.strokeStyle = lines[level];
+			traceWeatherContours(g, values, c.cols, c.rows, OrbitWeather.CONTOURS[level], c.px);
+		}
 	}
 	c.effect = c.buildEffect;
 	c.time = c.buildTime;

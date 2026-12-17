@@ -89,10 +89,18 @@ guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 `gpu_engine_test.js` checks the optional classic-grid builder request and exact
 CPU fallback for both passes (classic fill and periodic FFT, plus the sim's
 per-request snapshot cache); `gpu_fft_math_test.js` (fast tier) transcribes the
-FFT shader math headlessly and checks it against `GravityFFT`; `gpu_smoke.js`
-runs loose finite/symmetry/round-trip readback checks when a browser WebGL2
-context with `EXT_color_buffer_float` exists, otherwise reports `SKIP`
-(Node/headless CI is not a GPU contract).
+FFT shader math headlessly and checks it against `GravityFFT`; `gpu_view_test.js`
+(fast tier) drives `GravityGPU`, `GravityField` and `GravityGrid` with recording
+mock WebGL2/WebGL1/2D contexts (grow-only `readBuffer`, cached FBO completeness,
+attachment detach, `TEXTURE1`/`TEXTURE2` unbind, error draining, snapshot/body/zone
+upload discipline, explicit WebGL2→WebGL1/2D crossing with
+`UNPACK_PREMULTIPLY_ALPHA_WEBGL`, weather `R32F` caching, failure fallback and
+`retainedBytes`); `browser_harness_test.js` (fast tier) and
+`python3 -m unittest experiments/test_run_common.py` test the browser smoke
+harness helpers and the COOP/COEP evidence server; `gpu_smoke.js` runs loose
+finite/symmetry/round-trip readback checks plus one view and weather pass when a
+browser WebGL2 context with `EXT_color_buffer_float` exists, otherwise reports
+`SKIP` (Node/headless CI is not a GPU contract).
 
 | touched | start with |
 |---|---|
@@ -264,6 +272,58 @@ Previously fixed:
   typographic minus, which the test's `[+-]` never matched. Fixed in the test.
 
 ## browser only
+
+`webgl-smoke.html` (adapted from `luncat8/gpu-browser-tests.html`, replacing the
+old `_run_browser_smoke.py` / `browser-smoke.html`) is the interactive
+real-browser WebGL2 harness for `GravityGPU`, `GravityGrid`, `GravityFFT`,
+`GravityField` and `OrbitWeather`. Serve it from the repo root with the
+stdlib-only runner:
+
+```sh
+python3 experiments/run_webgl-smoke.py
+# or directly: python3 experiments/run_common.py --page experiments/webgl-smoke.html --query run=all
+```
+
+The server binds `127.0.0.1:8000` by default, serves the repo root with
+`Cross-Origin-Opener-Policy: same-origin`,
+`Cross-Origin-Embedder-Policy: require-corp`, `Cache-Control: no-store` and
+`X-Content-Type-Options: nosniff` (no permissive CORS headers), and accepts
+same-origin `POST /__evidence` requests from the page's **Send log & frames**
+button to write gitignored `experiments/logs/<name>-YYYY-MM-DD-HH-MM-SS.log` and
+`experiments/logs/<name>-YYYY-MM-DD-HH-MM-SS-frames/NN-<label>.{webp,png}`
+files (all tracked `experiments/logs/*.txt` files stay untouched).
+
+- **Suites (`?run=all` or comma-separated ids, `?autorun=0` to wait):**
+  `capability` (WebGL2 + `EXT_color_buffer_float`, `MAX_TEXTURE_SIZE`, COOP/COEP
+  and `performance.now()` quantum, separate WebGL1 canvas check), `classic`
+  (128²/256² direct-sum GPU vs CPU parity plus alternating FFT/classic
+  `readBuffer` regression), `fft` (64² self-force & DC removal, 256² cold/warm
+  kernel cache + per-channel parity, 512² on hardware GPUs), `views` (orientation,
+  WebGL2→WebGL1 premultiplied-alpha round-trip, classic direct + precalc field,
+  periodic snapshot/body/zone upload discipline across pans/zooms/mode switches,
+  tiled `x=0` seam continuity, clean toggle back to WebGL1), `weather` (flat-zero
+  transparency, interior band RGBA parity, orientation, `fwidth` contour alpha,
+  `R32F` key reuse, `OrbitWeather` interference & wear captures).
+- **Timestamps & labels (`experiments/harness/env.js`, `webgl.js`):** log lines
+  use `HH:MM:SS.mmm` local time; filenames use `YYYY-MM-DD-HH-MM-SS` local time.
+  Browser and GPU strings are collapsed to compact labels (e.g. `Chrome 131`,
+  `hardware nvidia`, `nvidia/ampere`, `software swiftshader`) — never the raw
+  user-agent string or exact GPU model name.
+- **Timing separation:** `upload` and `submit` measure CPU main-thread packing
+  and GL call submission; `syncReadback` includes main-thread stall, queue wait,
+  GPU execution drain and `gl.readPixels` (not pure GPU time); `transfer`
+  measures the synchronous WebGL2→WebGL1 `texImage2D`/`texSubImage2D` or
+  Canvas2D `drawImage` boundary crossing; `gpuTimer` uses opt-in
+  `EXT_disjoint_timer_query_webgl2` around draw calls before readback when
+  supported and non-disjoint.
+- **Limits & human visual checks:** automated pixel assertions catch NaNs, blank
+  frames, vertical flips, wrap seams and large colour/alpha drift, not aesthetic
+  sharpness or motion smoothness. Software rasterizers (SwiftShader, llvmpipe)
+  only prove shader compilation and wiring — never treat their timings as
+  hardware speed. On real hardware, visually inspect the captured frames (and
+  live `?fft=1&gpu=1` / `?pg=1&gpu=1` sessions) for field hue direction,
+  translucent well edges over the starfield, seamless torus wrapping, crisp
+  weather contours without dark fringes, and flicker-free GPU/view toggles.
 
 `field_gl_test.js` (the real GLSL against the CPU reference) and
 `sound_browser_test.js` (file:// playback) need a real Chromium:

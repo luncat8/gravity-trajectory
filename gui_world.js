@@ -273,7 +273,7 @@ function syncPrecalcUi() {
 	expGpuEl.disabled = !gpu.available;
 	if (expGpuLabelEl) {
 		expGpuLabelEl.title = gpu.available
-			? 'experimental · use the optional WebGL2 builder for classic precalculated grids and periodic FFT solves. Requires precalc field or periodic FFT; restarts the run (&gpu=1).'
+			? 'experimental · use the optional WebGL2 engine for classic precalculated grids, periodic FFT solves, field/potential/magnitude view passes and the weather overlay. Grid builds apply to precalc field or periodic FFT (&gpu=1); restarts the run.'
 			: 'experimental · GPU grid builder unavailable: ' + gpu.reason + '. GPU runs fall back to CPU.';
 	}
 	if (gpuEngineMode && (precalcMode || periodicMode) && !gpu.available && game.on) {
@@ -301,6 +301,7 @@ function syncPrecalcSims(override) {
 		}
 	}
 	if (typeof fogViewSim !== 'undefined' && fogViewSim) fogViewSim.setPrecalc(want, null, builder);
+	if (fieldRenderer && fieldRenderer.setGpuEngine) fieldRenderer.setGpuEngine(gpuEngineMode);
 	syncPrecalcUi();
 	if (changed && fieldRenderer) fieldRenderer.invalidate();
 	return want;
@@ -359,6 +360,11 @@ function setGpuEngineMode(next, rebuild = true) {
 	cancelHelperForChange('GPU grid builder');
 	cancelCareerPlanning();
 	syncPrecalcSims();
+	if (typeof weatherCache !== 'undefined') {
+		weatherCache.ready = false;
+		weatherCache.startedAt = -Infinity;
+	}
+	if (typeof refreshViewUi === 'function') refreshViewUi();
 	if (rebuild && game.on) {
 		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
 	}

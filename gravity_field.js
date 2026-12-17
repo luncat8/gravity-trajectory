@@ -34,6 +34,14 @@
 		? require('./gravity_sim.js')
 		: root.GravitySim;
 
+	function getGpuBackend() {
+		if (root.GravityGPU) return root.GravityGPU;
+		if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+			try { return require('./gravity_gpu.js'); } catch (err) { return null; }
+		}
+		return null;
+	}
+
 	const MU = 400000;
 	const SOFT = 60;
 	const SOFT2 = 3600;
@@ -111,6 +119,28 @@
 	const BASE_R = 2;
 	const BASE_G = 6;
 	const BASE_B = 12;
+
+	/* Shared palette table passed to GravityGPU so the WebGL2 view pass matches
+	 * the WebGL1 shader, CPU raster and CSS legend from one source of truth. */
+	const PALETTE = Object.freeze({
+		mu: MU,
+		soft: SOFT,
+		soft2: SOFT2,
+		periodicStrength: GravityFFT ? GravityFFT.PERIODIC_STRENGTH : 0.5,
+		sat: SAT,
+		lMax: L_MAX,
+		gKnee: G_KNEE,
+		zoneInvR2: ZONE_INV_R2,
+		zoneGreenEnd: ZONE_GREEN_END,
+		heavyG: HEAVY_G,
+		zoneHotEnd: ZONE_HOT_END,
+		base: Object.freeze([BASE_R, BASE_G, BASE_B]),
+		negative: Object.freeze(ZONE_NEGATIVE.slice()),
+		positive: Object.freeze(ZONE_POSITIVE.slice()),
+		amber: Object.freeze(ZONE_AMBER.slice()),
+		heavy: Object.freeze(ZONE_HEAVY.slice()),
+		hot: Object.freeze(ZONE_HOT.slice())
+	});
 
 	const KERN_SHIFT = 6;
 	const KERN_STEP = 1 << KERN_SHIFT;
@@ -1275,6 +1305,35 @@
 		let lastRevision = -1;
 		let lastMode = '';
 		let lastToneBase = TONE_BASE_DEF;
+		let gpuEnabled = false;
+		let gpuActive = false;
+		let gpuTransfers = 0;
+		let gpuLastTransferMs = 0;
+		let lastGpuEnabled = false;
+		let lastPrecalcRev = -1;
+		let lastCameraMode = '';
+		const gpuViewOpts = {
+			width: 0,
+			height: 0,
+			mode: 0,
+			originX: 0,
+			originY: 0,
+			stepX: 0,
+			stepY: 0,
+			worldW: 0,
+			worldH: 0,
+			periodic: false,
+			repeat: false,
+			gravityScale: 1,
+			toneRef: A_REF,
+			toneBase: TONE_BASE_DEF,
+			phiOffset: 0,
+			snap: null,
+			bodyX: null,
+			bodyY: null,
+			strength: null,
+			bodyCount: 0
+		};
 		let draws = 0;
 		const lastBodies = new Float64Array(PERIODIC_BODIES * 3);
 		const gridCache = {
@@ -1306,6 +1365,7 @@
 				glState = null;
 				glPeriodic = null;
 				ctx2d = null;
+				gpuActive = false;
 				fbW = 0;
 				dirty = true;
 				if (onStateChange) onStateChange();
@@ -1323,7 +1383,7 @@
 		}
 
 		function scaleDiv() {
-			return glState !== null ? glDiv : LOW_DIV;
+			return glState !== null || gpuActive ? glDiv : LOW_DIV;
 		}
 
 		function clearBorder() {
@@ -1601,9 +1661,24 @@
 			}
 		}
 
-		function targetSize(sim, view, cssW, cssH, out) {
+		function setGpuEngine(next) {
+			const want = Boolean(next);
+			if (want === gpuEnabled) return;
+			gpuEnabled = want;
+			if (!want) gpuActive = false;
+			dirty = true;
+		}
+
+		function gpuReady() {
+			if (!gpuEnabled) return false;
+			const gpu = getGpuBackend();
+			if (!gpu || typeof gpu.renderFieldView !== 'function') return false;
+			return Boolean(gpu.probe && gpu.probe().available);
+		}
+
+		function targetSize(sim, view, cssW, cssH, out, useGpu) {
 			const periodic = Boolean(sim && sim.periodic);
-			if (glState !== null && glDiv === 1 && (!periodic || sim.fieldStatic)) {
+			if (useGpu || (glState !== null && glDiv === 1 && (!periodic || sim.fieldStatic))) {
 				const dpr = view.dpr || 1;
 				out.w = Math.max(1, Math.round(cssW * dpr));
 				out.h = Math.max(1, Math.round(cssH * dpr));
@@ -1614,11 +1689,19 @@
 			return out;
 		}
 
+		function precalcRevisionOf(sim) {
+			if (!sim || sim.periodic || sim.endless || typeof sim.precalcGrid !== 'function') return -1;
+			const snap = sim.precalcGrid();
+			return snap && snap.revision !== undefined ? snap.revision : -1;
+		}
+
 		const sizeOut = { w: 1, h: 1 };
 
 		function stateChanged(sim, view, w, h) {
 			if (dirty || w !== fbW || h !== fbH || mode !== lastMode ||
-				toneBase !== lastToneBase) return true;
+				toneBase !== lastToneBase || gpuEnabled !== lastGpuEnabled) return true;
+			const camMode = view.cameraMode || '';
+			if (camMode !== lastCameraMode) return true;
 			if (view.scale !== lastScale || view.offX !== lastOffX || view.offY !== lastOffY) return true;
 			const periodic = Boolean(sim && sim.periodic);
 			const fieldStatic = sim.fieldStatic !== false;
@@ -1628,6 +1711,7 @@
 				const snap = sim.ensurePeriodicGrid();
 				return snap.revision !== lastRevision;
 			}
+			if (gpuEnabled && precalcRevisionOf(sim) !== lastPrecalcRev) return true;
 			const maxB = periodic ? PERIODIC_BODIES : MAX_BODIES;
 			const count = sim.bodyCount < maxB ? sim.bodyCount : maxB;
 			if (count !== lastCount) return true;
@@ -1644,6 +1728,8 @@
 			dirty = false;
 			lastMode = mode;
 			lastToneBase = toneBase;
+			lastGpuEnabled = gpuEnabled;
+			lastCameraMode = view.cameraMode || '';
 			fbW = w;
 			fbH = h;
 			lastScale = view.scale;
@@ -1652,6 +1738,7 @@
 			lastG = sim.gravityScale;
 			lastPeriodic = Boolean(sim && sim.periodic);
 			lastFieldStatic = sim.fieldStatic !== false;
+			lastPrecalcRev = gpuEnabled ? precalcRevisionOf(sim) : -1;
 			if (lastPeriodic && lastFieldStatic && typeof sim.ensurePeriodicGrid === 'function') {
 				lastRevision = sim.ensurePeriodicGrid().revision;
 				return;
@@ -1715,6 +1802,131 @@
 				gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texW, texH,
 					gl.RGBA, gl.UNSIGNED_BYTE, data);
 			}
+		}
+
+		function nowMs() {
+			return typeof performance !== 'undefined' && typeof performance.now === 'function'
+				? performance.now() : 0;
+		}
+
+		function fillGpuViewOpts(sim, view, cssW, cssH, w, h) {
+			const periodic = Boolean(sim && sim.periodic && GravityFFT);
+			const worldW = sim.worldW || 1600;
+			const worldH = sim.worldH || 1000;
+			const maxB = periodic ? PERIODIC_BODIES : MAX_BODIES;
+			const count = sim.bodyCount < maxB ? sim.bodyCount : maxB;
+			let snap = null;
+			if (periodic && sim.fieldStatic !== false && typeof sim.ensurePeriodicGrid === 'function') {
+				snap = sim.ensurePeriodicGrid();
+			} else if (!periodic && !sim.endless && sim.fieldStatic !== false && typeof sim.precalcGrid === 'function') {
+				snap = sim.precalcGrid();
+			}
+			let phiOffset = 0;
+			if (periodic && !snap && mode === MODE_POTENTIAL && GravityFFT) {
+				let totalS = 0;
+				for (let i = 0; i < count; i++) totalS += sim.strength[i];
+				phiOffset = GravityFFT.unitPhiMean(worldW, worldH) * totalS;
+			}
+			gpuViewOpts.width = w;
+			gpuViewOpts.height = h;
+			gpuViewOpts.mode = mode === MODE_POTENTIAL ? 1 : (mode === MODE_MAGNITUDE ? 2 : 0);
+			gpuViewOpts.originX = -view.offX / view.scale;
+			gpuViewOpts.originY = (cssH - view.offY) / view.scale;
+			gpuViewOpts.stepX = (cssW / w) / view.scale;
+			gpuViewOpts.stepY = -(cssH / h) / view.scale;
+			gpuViewOpts.worldW = worldW;
+			gpuViewOpts.worldH = worldH;
+			gpuViewOpts.periodic = periodic;
+			gpuViewOpts.repeat = view.cameraMode === 'fft';
+			gpuViewOpts.gravityScale = sim.gravityScale;
+			gpuViewOpts.toneRef = toneRef;
+			gpuViewOpts.toneBase = toneBase;
+			gpuViewOpts.phiOffset = phiOffset;
+			gpuViewOpts.snap = snap;
+			gpuViewOpts.bodyX = sim.bodyX;
+			gpuViewOpts.bodyY = sim.bodyY;
+			gpuViewOpts.strength = sim.strength;
+			gpuViewOpts.bodyCount = count;
+			return gpuViewOpts;
+		}
+
+		/* Explicit WebGL2 -> WebGL1 context crossing: upload the premultiplied
+		 * offscreen canvas in the same task with UNPACK_PREMULTIPLY_ALPHA_WEBGL
+		 * enabled so translucent zones are not un-premultiplied and restored
+		 * immediately so Uint8Array uploads stay untouched. */
+		function uploadGlCanvas(gl, pb, w, h, srcCanvas) {
+			gl.activeTexture(gl.TEXTURE0);
+			gl.bindTexture(gl.TEXTURE_2D, pb.tex);
+			gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+			gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+			try {
+				if (pb.texW !== w || pb.texH !== h || pb.repeat !== false) {
+					pb.texW = w;
+					pb.texH = h;
+					pb.repeat = false;
+					gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+					gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+					gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+					gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+					gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+				} else {
+					gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+				}
+			} finally {
+				gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+			}
+		}
+
+		function tryDrawGpuWebGL(sim, view, cssW, cssH, w, h) {
+			const gpu = getGpuBackend();
+			if (!gpu || typeof gpu.renderFieldView !== 'function') return false;
+			if (glPeriodic === null) glPeriodic = initPeriodicBlit(glState);
+			if (glPeriodic === null) return false;
+			const src = gpu.renderFieldView(fillGpuViewOpts(sim, view, cssW, cssH, w, h), PALETTE);
+			if (!src) return false;
+			const t0 = nowMs();
+			const gl = glState.gl;
+			if (canvas.width !== w || canvas.height !== h) {
+				canvas.width = w;
+				canvas.height = h;
+			}
+			gl.viewport(0, 0, w, h);
+			gl.useProgram(glPeriodic.prog);
+			gl.enableVertexAttribArray(glPeriodic.aPos);
+			gl.vertexAttribPointer(glPeriodic.aPos, 2, gl.FLOAT, false, 0, 0);
+			uploadGlCanvas(gl, glPeriodic, w, h, src);
+			/* pb.tex now holds the screen-space transfer rather than the FFT tile */
+			gridCache.glUploadedRev = -1;
+			gl.uniform1i(glPeriodic.uTex, 0);
+			gl.uniform1i(glPeriodic.uScreenTex, 1);
+			gl.uniform1i(glPeriodic.uMode, gpuViewOpts.mode);
+			gl.uniform2f(glPeriodic.uOrigin, 0, 1);
+			gl.uniform2f(glPeriodic.uStep, 1 / w, -1 / h);
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			gpuTransfers += 1;
+			gpuLastTransferMs = nowMs() - t0;
+			gpuActive = true;
+			return true;
+		}
+
+		function tryDrawGpu2D(sim, view, cssW, cssH, w, h) {
+			if (!ctx2d || typeof ctx2d.drawImage !== 'function' || typeof ctx2d.clearRect !== 'function') return false;
+			const gpu = getGpuBackend();
+			if (!gpu || typeof gpu.renderFieldView !== 'function') return false;
+			const src = gpu.renderFieldView(fillGpuViewOpts(sim, view, cssW, cssH, w, h), PALETTE);
+			if (!src) return false;
+			const t0 = nowMs();
+			if (canvas.width !== w || canvas.height !== h) {
+				canvas.width = w;
+				canvas.height = h;
+				imgData = null;
+			}
+			ctx2d.clearRect(0, 0, w, h);
+			ctx2d.drawImage(src, 0, 0, w, h);
+			gpuTransfers += 1;
+			gpuLastTransferMs = nowMs() - t0;
+			gpuActive = true;
+			return true;
 		}
 
 		function drawPeriodicWebGL(sim, view, cssW, cssH, w, h) {
@@ -1920,14 +2132,26 @@
 					dirty = true;
 				}
 			}
-			targetSize(sim, view, cssW, cssH, sizeOut);
-			const w = sizeOut.w;
-			const h = sizeOut.h;
+			const wantGpu = gpuEnabled && Boolean(sim && !sim.endless) && gpuReady();
+			targetSize(sim, view, cssW, cssH, sizeOut, wantGpu && glDiv === 1);
+			let w = sizeOut.w;
+			let h = sizeOut.h;
 			/* a refit repaints even when nothing else changed: the new anchor
 			 * has to reach the picture on the frame it lands */
 			if (toneRefBefore === toneRef && !stateChanged(sim, view, w, h)) return false;
-			if (glState !== null) drawWebGL(sim, view, cssW, cssH, w, h);
-			else draw2D(sim, view, cssW, cssH, w, h);
+			const drewGpu = wantGpu && (glState !== null
+				? tryDrawGpuWebGL(sim, view, cssW, cssH, w, h)
+				: tryDrawGpu2D(sim, view, cssW, cssH, w, h));
+			if (!drewGpu) {
+				gpuActive = false;
+				if (wantGpu) {
+					targetSize(sim, view, cssW, cssH, sizeOut, false);
+					w = sizeOut.w;
+					h = sizeOut.h;
+				}
+				if (glState !== null) drawWebGL(sim, view, cssW, cssH, w, h);
+				else draw2D(sim, view, cssW, cssH, w, h);
+			}
 			rememberState(sim, view, w, h);
 			draws += 1;
 			return true;
@@ -1937,6 +2161,14 @@
 			backend: () => (glState !== null ? 'webgl' : ctx2d !== null ? '2d' : 'lost'),
 			mode: () => mode,
 			setMode,
+			setGpuEngine,
+			gpuViewActive: () => gpuActive,
+			gpuStats: () => ({
+				enabled: gpuEnabled,
+				active: gpuActive,
+				transfers: gpuTransfers,
+				lastTransferMs: gpuLastTransferMs
+			}),
 			setMagnitudeOptions,
 			cellDiv: () => currentSim && currentSim.endless ? ENDLESS_MAG_DIV : MAG_DIV,
 			stepFarBorder,
@@ -1977,6 +2209,7 @@
 	}
 
 	const GravityField = {
+		PALETTE,
 		LOW_DIV,
 		A_REF,
 		TONE_BASE_DEF,

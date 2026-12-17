@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gravity-trajectory · WebGL2 smoke harness</title>
+<style>
+	:root {
+		color-scheme: dark;
+		--bg: #070b12;
+		--panel: #0e1522;
+		--border: #223047;
+		--text: #dce6f5;
+		--muted: #8ea1be;
+		--accent: #4c8dff;
+		--pass-bg: #0f2c1f;
+		--pass-fg: #5ee6a0;
+		--fail-bg: #331317;
+		--fail-fg: #ff7b82;
+		--run-bg: #26200d;
+		--run-fg: #ffd166;
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		padding: 18px 22px 36px;
+		background: var(--bg);
+		color: var(--text);
+		font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 16px;
+		margin-bottom: 14px;
+	}
+	h1 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 600;
+		letter-spacing: 0.01em;
+	}
+	.banner {
+		padding: 4px 12px;
+		border-radius: 999px;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		border: 1px solid var(--border);
+		background: var(--panel);
+		color: var(--muted);
+	}
+	.banner-pass { background: var(--pass-bg); color: var(--pass-fg); border-color: #216645; }
+	.banner-fail { background: var(--fail-bg); color: var(--fail-fg); border-color: #7d262f; }
+	.banner-running { background: var(--run-bg); color: var(--run-fg); border-color: #6f5818; }
+	.status { color: var(--muted); font-size: 13px; margin-left: auto; }
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 10px;
+	}
+	.btn {
+		appearance: none;
+		border: 1px solid var(--border);
+		background: var(--panel);
+		color: var(--text);
+		border-radius: 6px;
+		padding: 6px 11px;
+		font-size: 13px;
+		cursor: pointer;
+	}
+	.btn:hover:not(:disabled) { border-color: var(--accent); }
+	.btn:disabled { opacity: 0.5; cursor: default; }
+	.btn-primary { background: #19345e; border-color: var(--accent); font-weight: 600; }
+	.note {
+		margin: 10px 0 14px;
+		padding: 10px 12px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--panel);
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+	.note strong { color: var(--text); }
+	pre#log {
+		margin: 0 0 18px;
+		padding: 12px 14px;
+		min-height: 200px;
+		max-height: 460px;
+		overflow: auto;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: #04070c;
+		color: #d0ddf0;
+		font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		white-space: pre-wrap;
+		word-break: break-word;
+	}
+	h2 {
+		margin: 16px 0 8px;
+		font-size: 14px;
+		color: var(--muted);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+	}
+	.thumbs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		gap: 12px;
+	}
+	.thumbCard {
+		margin: 0;
+		padding: 8px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--panel);
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.thumbCanvas {
+		width: 100%;
+		height: auto;
+		display: block;
+		border-radius: 4px;
+		border: 1px solid #1b273a;
+		background: #02060c;
+		cursor: pointer;
+	}
+	.thumbCap {
+		font-size: 11.5px;
+		color: var(--muted);
+		line-height: 1.35;
+	}
+	ul.checks {
+		margin: 6px 0 0 18px;
+		padding: 0;
+		color: var(--muted);
+		font-size: 12.5px;
+	}
+	ul.checks li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<header>
+	<h1>gravity-trajectory · WebGL2 smoke harness</h1>
+	<span id="banner" class="banner banner-idle">IDLE</span>
+	<span id="status" class="status">Initializing…</span>
+</header>
+
+<div id="buttons" class="bar" aria-label="Test suites"></div>
+<div id="actions" class="bar" aria-label="Evidence actions"></div>
+
+<div class="note">
+	<strong>Timing note:</strong> CPU <code>upload</code> and <code>submit</code> measure main-thread packing and GL draw calls.
+	<code>syncReadback</code> includes main-thread stall, queue wait, GPU execution drain and <code>gl.readPixels</code> copy — it is
+	<em>not</em> pure GPU execution time. When <code>EXT_disjoint_timer_query_webgl2</code> is available and non-disjoint,
+	<code>gpuTimer</code> reports GPU-side elapsed time around the draw calls before readback.
+	<code>transfer</code> measures the synchronous WebGL2 &rarr; WebGL1 <code>texImage2D</code>/<code>texSubImage2D</code> or Canvas2D <code>drawImage</code> boundary crossing.
+	Run via <code>python3 experiments/run_webgl-smoke.py</code> for COOP/COEP cross-origin isolation and <code>Send log &amp; frames</code>.
+</div>
+
+<pre id="log" aria-live="polite"></pre>
+
+<h2>Captured frames (rendered GPU pixels)</h2>
+<div id="thumbs" class="thumbs"></div>
+
+<h2>Limits &amp; human visual checklist</h2>
+<ul class="checks">
+	<li>Automated pixel checks catch NaNs, blank frames, vertical flips, seam steps and large colour/alpha drift; they do not judge aesthetic sharpness or smoothness under motion.</li>
+	<li>Software rasterizers (e.g. SwiftShader, llvmpipe) validate GLSL compilation and pipeline wiring only — never use their timings as hardware speed evidence.</li>
+	<li><strong>Human check:</strong> classic and periodic <em>field</em>, <em>potential</em> and <em>magnitude</em> colours, hue direction around wells, translucent edges over the starfield, and seamless wrapping across <code>x = 0</code> / <code>y = 0</code>.</li>
+	<li><strong>Human check:</strong> space-weather <em>interference</em> and <em>wear</em> smooth fills and anti-aliased contour lines, clear below the first threshold and free of dark fringes.</li>
+	<li><strong>Human check:</strong> no flicker when toggling the GPU engine on/off, switching view modes, or opening a game with <code>&amp;fft=1&amp;gpu=1</code> and <code>&amp;pg=1&amp;gpu=1</code>.</li>
+</ul>
+
+<script src="../orbit_science.js"></script>
+<script src="../orbit_tech.js"></script>
+<script src="../orbit_world.js"></script>
+<script src="../endless_world.js"></script>
+<script src="../orbit_weather.js"></script>
+<script src="../gravity_fft.js"></script>
+<script src="../gravity_gpu.js"></script>
+<script src="../gravity_grid.js"></script>
+<script src="../gravity_sim.js"></script>
+<script src="../gravity_field.js"></script>
+<script src="./harness/env.js"></script>
+<script src="./harness/clipboard.js"></script>
+<script src="./harness/webgl.js"></script>
+<script src="./harness/harness.js"></script>
+<script>
+(function () {
+	'use strict';
+
+	const WEATHER_FILL_ALPHA = [0, 0.3, 0.4, 0.5, 0.6];
+
+	function mulberry32(seed) {
+		let a = seed >>> 0;
+		return function () {
+			a |= 0;
+			a = (a + 0x6D2B79F5) | 0;
+			let t = Math.imul(a ^ (a >>> 15), 1 | a);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	}
+
+	function fmtMs(v) {
+		return Number.isFinite(v) ? v.toFixed(2) + 'ms' : 'n/a';
+	}
+
+	function fmtBytes(b) {
+		if (!Number.isFinite(b) || b <= 0) return '0 B';
+		if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + ' MiB';
+		if (b >= 1024) return (b / 1024).toFixed(1) + ' KiB';
+		return b + ' B';
+	}
+
+	function makeRoster(count, worldW, worldH, seed) {
+		const rng = mulberry32(seed);
+		const x = new Float64Array(count);
+		const y = new Float64Array(count);
+		const r = new Float64Array(count);
+		const s = new Float64Array(count);
+		for (let i = 0; i < count; i++) {
+			x[i] = 40 + rng() * (worldW - 80);
+			y[i] = 40 + rng() * (worldH - 80);
+			r[i] = 16;
+			const mag = 0.4 + rng() * 1.8;
+			s[i] = rng() < 0.18 ? -mag * 0.7 : mag;
+		}
+		return { count, x, y, r, s };
+	}
+
+	function makeSim(worldW, worldH, periodic, roster) {
+		const sim = new GravitySim(worldW, worldH);
+		sim.setPeriodic(periodic);
+		const fill = (t, bx, by, c) => {
+			for (let i = 0; i < c; i++) {
+				bx[i] = roster.x[i];
+				by[i] = roster.y[i];
+			}
+		};
+		sim.setField(roster.count, roster.r, roster.s, fill, true);
+		return sim;
+	}
+
+	function buildClassicSync(gridX, gridY, worldW, worldH, roster, builder) {
+		const job = GravityGrid.createJob({
+			gridX, gridY, worldW, worldH, minX: 0, minY: 0,
+			xs: roster.x, ys: roster.y, strengths: roster.s,
+			count: roster.count, builder
+		});
+		let snap = null;
+		while (!snap) snap = job.step(gridX * gridY, 10000);
+		return snap;
+	}
+
+	function weatherPalette(effect) {
+		const fills = new Float32Array(WEATHER_FILL_ALPHA.length * 4);
+		for (let k = 0; k < WEATHER_FILL_ALPHA.length; k++) {
+			const rgb = OrbitWeather.FILL[effect][k];
+			fills[k * 4] = rgb[0] / 255;
+			fills[k * 4 + 1] = rgb[1] / 255;
+			fills[k * 4 + 2] = rgb[2] / 255;
+			fills[k * 4 + 3] = WEATHER_FILL_ALPHA[k];
+		}
+		const lines = new Float32Array(OrbitWeather.LINES[effect].length * 3);
+		for (let k = 0; k < OrbitWeather.LINES[effect].length; k++) {
+			const hex = parseInt(OrbitWeather.LINES[effect][k].slice(1), 16);
+			lines[k * 3] = ((hex >> 16) & 255) / 255;
+			lines[k * 3 + 1] = ((hex >> 8) & 255) / 255;
+			lines[k * 3 + 2] = (hex & 255) / 255;
+		}
+		return { fills, lines };
+	}
+
+	function premulFromStraight(straight) {
+		const out = new Uint8ClampedArray(straight.length);
+		for (let i = 0; i < straight.length; i += 4) {
+			const a = straight[i + 3] / 255;
+			out[i] = Math.round(straight[i] * a);
+			out[i + 1] = Math.round(straight[i + 1] * a);
+			out[i + 2] = Math.round(straight[i + 2] * a);
+			out[i + 3] = straight[i + 3];
+		}
+		return out;
+	}
+
+	function compositeOverBg(premul, width, height, bgR, bgG, bgB) {
+		const out = new Uint8ClampedArray(width * height * 4);
+		for (let i = 0; i < out.length; i += 4) {
+			const inv = 1 - premul[i + 3] / 255;
+			out[i] = Math.min(255, Math.round(premul[i] + bgR * inv));
+			out[i + 1] = Math.min(255, Math.round(premul[i + 1] + bgG * inv));
+			out[i + 2] = Math.min(255, Math.round(premul[i + 2] + bgB * inv));
+			out[i + 3] = 255;
+		}
+		return out;
+	}
+
+	function checkFinitePair(a, b) {
+		for (let i = 0; i < a.length; i++) {
+			if (!Number.isFinite(a[i]) || !Number.isFinite(b[i])) return false;
+		}
+		return true;
+	}
+
+	function probeGpuLabel() {
+		const c = document.createElement('canvas');
+		c.width = 1;
+		c.height = 1;
+		const info = WebGLHelper.initContext(c);
+		return info;
+	}
+
+	async function formatGpuTimer(enabled) {
+		if (!enabled) return 'gpuTimer=n/a (ext off)';
+		const res = await GravityGPU.waitGpuTimer(1500);
+		if (res.available) return 'gpuTimer=' + fmtMs(res.ms);
+		if (res.disjoint) return 'gpuTimer=disjoint';
+		if (res.timeout) return 'gpuTimer=timeout';
+		return 'gpuTimer=n/a';
+	}
+
+	const probeInfo = probeGpuLabel();
+	const isSoftware = probeInfo.gpu.startsWith('software ');
+
+	const suites = [
+		{
+			id: 'capability',
+			label: 'Capability',
+			async run(ctx) {
+				GravityGPU.reset();
+				const caps = GravityGPU.probe();
+				const st = GravityGPU.status();
+				ctx.log('  gpuLabel=' + probeInfo.gpu + ' webglVersion=' + probeInfo.version +
+					' maxTexture=' + caps.maxTexture + ' timerQuery=' + st.gpuTimerAvailable +
+					(isSoftware ? ' [SOFTWARE RASTERIZER — timings not hardware speed]' : ''));
+				ctx.assert(caps.available, 'GravityGPU WebGL2 + EXT_color_buffer_float available', caps.reason || 'ok');
+				ctx.assert(caps.maxTexture >= 2048, 'MAX_TEXTURE_SIZE >= 2048', String(caps.maxTexture));
+				if (location.protocol === 'http:' || location.protocol === 'https:') {
+					ctx.assert(Boolean(window.crossOriginIsolated), 'crossOriginIsolated enabled (COOP/COEP)',
+						window.crossOriginIsolated ? 'ok' : 'served without COOP/COEP headers');
+				} else {
+					ctx.log('  note: file:// origin cannot enable crossOriginIsolated; serve via experiments/run_webgl-smoke.py');
+				}
+				/* Verify GravityField keeps its own WebGL1 context without acquiring WebGL2 */
+				const vis = document.createElement('canvas');
+				vis.width = 32;
+				vis.height = 32;
+				const field = GravityField.create(vis);
+				ctx.assert(field.backend() === 'webgl', 'GravityField owns separate WebGL1 context', 'backend=' + field.backend());
+				const errs = GravityGPU.drainErrors();
+				ctx.assert(errs.length === 0, 'zero WebGL2 errors after probe', errs.join(', '));
+			}
+		},
+		{
+			id: 'classic',
+			label: 'Classic grid',
+			async run(ctx) {
+				const caps = GravityGPU.probe();
+				if (!ctx.assert(caps.available, 'GravityGPU available for classic suite', caps.reason)) return;
+				const timerOn = GravityGPU.setGpuTimerEnabled(true);
+				const cases = [
+					{ gx: 128, gy: 128, w: 640, h: 400 },
+					{ gx: 256, gy: 256, w: 1280, h: 800 }
+				];
+				for (const c of cases) {
+					const roster = makeRoster(48, c.w, c.h, 42);
+					const cpu = buildClassicSync(c.gx, c.gy, c.w, c.h, roster, 'cpu');
+					const gpu = buildClassicSync(c.gx, c.gy, c.w, c.h, roster, 'gpu');
+					const st = GravityGPU.status();
+					const gt = await formatGpuTimer(timerOn);
+					let ref = 0;
+					let worst = 0;
+					for (let i = 0; i < cpu.ax.length; i++) {
+						ref = Math.max(ref, Math.abs(cpu.ax[i]), Math.abs(cpu.ay[i]));
+						worst = Math.max(worst, Math.abs(gpu.ax[i] - cpu.ax[i]), Math.abs(gpu.ay[i] - cpu.ay[i]));
+					}
+					const rel = ref > 0 ? worst / ref : worst;
+					ctx.log('  classic ' + c.gx + 'x' + c.gy + ' (48 bodies): cpu=' + fmtMs(cpu.buildMs) +
+						' | gpuTotal=' + fmtMs(st.lastBuildMs) +
+						' [upload=' + fmtMs(st.lastBuildUploadMs) +
+						' submit=' + fmtMs(st.lastBuildSubmitMs) +
+						' syncReadback=' + fmtMs(st.lastBuildReadbackMs) + '] | ' + gt +
+						' | relErr=' + rel.toExponential(2));
+					ctx.assert(gpu.builder === 'gpu', 'classic ' + c.gx + '² built on GPU', 'builder=' + gpu.builder);
+					ctx.assert(checkFinitePair(gpu.ax, gpu.ay), 'classic ' + c.gx + '² finite readback');
+					ctx.assert(rel <= 1e-3, 'classic ' + c.gx + '² relErr <= 1e-3 vs CPU', rel.toExponential(2));
+				}
+
+				/* Step-4 regression: alternating large FFT -> small classic -> large FFT must not shrink readBuffer */
+				const fftRho = new Float32Array(128 * 128);
+				fftRho[33 * 128 + 51] = 1.0;
+				const ax = new Float32Array(128 * 128);
+				const ay = new Float32Array(128 * 128);
+				const phi = new Float32Array(128 * 128);
+				const ok1 = GravityGPU.fillFFT({ gridX: 128, gridY: 128, worldW: 1600, worldH: 1000, rho: fftRho }, ax, ay, phi);
+				const snap1 = ax.slice(0, 16);
+				const smallRoster = makeRoster(8, 160, 160, 7);
+				const small = buildClassicSync(32, 32, 160, 160, smallRoster, 'gpu');
+				ax.fill(0); ay.fill(0); phi.fill(0);
+				const ok2 = GravityGPU.fillFFT({ gridX: 128, gridY: 128, worldW: 1600, worldH: 1000, rho: fftRho }, ax, ay, phi);
+				let altDiff = 0;
+				for (let i = 0; i < 16; i++) altDiff = Math.max(altDiff, Math.abs(ax[i] - snap1[i]));
+				ctx.assert(ok1 && small.builder === 'gpu' && ok2 && altDiff === 0,
+					'alternating FFT(128²) -> classic(32²) -> FFT(128²) readBuffer intact',
+					'ok=' + [ok1, small.builder, ok2].join('/') + ' diff=' + altDiff);
+
+				GravityGPU.setGpuTimerEnabled(false);
+				const errs = GravityGPU.drainErrors();
+				ctx.assert(errs.length === 0, 'zero WebGL2 errors in classic suite', errs.join(', '));
+			}
+		},
+		{
+			id: 'fft',
+			label: 'Periodic FFT',
+			async run(ctx) {
+				const caps = GravityGPU.probe();
+				if (!ctx.assert(caps.available, 'GravityGPU available for FFT suite', caps.reason)) return;
+				const timerOn = GravityGPU.setGpuTimerEnabled(true);
+				const A_REF = 400000 / 3600;
+
+				/* Single source at 64²: self-force, DC removal, CPU parity */
+				const sx = new Float64Array([333.3]);
+				const sy = new Float64Array([222.2]);
+				const ss = new Float64Array([1.0]);
+				const cpu1 = GravityFFT.solve(64, 64, 600, 600, sx, sy, ss, 1, 'cpu');
+				const gpu1 = GravityFFT.solve(64, 64, 600, 600, sx, sy, ss, 1, 'gpu');
+				await formatGpuTimer(timerOn);
+				let meanPhi = 0, maxPhi = 0;
+				for (let i = 0; i < gpu1.phi.length; i++) {
+					meanPhi += gpu1.phi[i];
+					maxPhi = Math.max(maxPhi, Math.abs(gpu1.phi[i]));
+				}
+				meanPhi /= gpu1.phi.length;
+				const sf = gpu1.sample(333.3, 222.2, 1, { ax: 0, ay: 0 });
+				const sfMag = Math.hypot(sf.ax, sf.ay);
+				ctx.assert(gpu1.builder === 'gpu', 'FFT 64² single source built on GPU');
+				ctx.assert(sfMag < 1e-3 * A_REF, 'FFT 64² self-force < 1e-3 * A_REF', sfMag.toExponential(2));
+				ctx.assert(Math.abs(meanPhi) <= 1e-4 * maxPhi, 'FFT 64² mean(phi) removed', Math.abs(meanPhi / maxPhi).toExponential(2));
+
+				/* 256² seeded 104-body torus: cold (kernel build) + warm (kernel cache hit) */
+				const roster = makeRoster(104, 3200, 2000, 108);
+				const cpu256 = GravityFFT.solve(256, 256, 3200, 2000, roster.x, roster.y, roster.s, roster.count, 'cpu');
+				const cold = GravityFFT.solve(256, 256, 3200, 2000, roster.x, roster.y, roster.s, roster.count, 'gpu');
+				const stCold = GravityGPU.status();
+				const gtCold = await formatGpuTimer(timerOn);
+				const warm = GravityFFT.solve(256, 256, 3200, 2000, roster.x, roster.y, roster.s, roster.count, 'gpu');
+				const stWarm = GravityGPU.status();
+				const gtWarm = await formatGpuTimer(timerOn);
+				let refAx = 0, refAy = 0, refPhi = 0, wAx = 0, wAy = 0, wPhi = 0;
+				for (let i = 0; i < cpu256.ax.length; i++) {
+					refAx = Math.max(refAx, Math.abs(cpu256.ax[i]));
+					refAy = Math.max(refAy, Math.abs(cpu256.ay[i]));
+					refPhi = Math.max(refPhi, Math.abs(cpu256.phi[i]));
+					wAx = Math.max(wAx, Math.abs(warm.ax[i] - cpu256.ax[i]));
+					wAy = Math.max(wAy, Math.abs(warm.ay[i] - cpu256.ay[i]));
+					wPhi = Math.max(wPhi, Math.abs(warm.phi[i] - cpu256.phi[i]));
+				}
+				const relAx = wAx / refAx, relAy = wAy / refAy, relPhi = wPhi / refPhi;
+				const rel = Math.max(relAx, relAy, relPhi);
+				ctx.log('  FFT 256x256 (104 bodies): cpu=' + fmtMs(cpu256.buildMs));
+				ctx.log('    cold (kernelHit=' + stCold.lastFFTKernelHit + '): gpuTotal=' + fmtMs(stCold.lastFFTBuildMs) +
+					' [upload=' + fmtMs(stCold.lastFFTUploadMs) +
+					' submit=' + fmtMs(stCold.lastFFTSubmitMs) +
+					' syncReadback=' + fmtMs(stCold.lastFFTReadbackMs) + '] | ' + gtCold);
+				ctx.log('    warm (kernelHit=' + stWarm.lastFFTKernelHit + '): gpuTotal=' + fmtMs(stWarm.lastFFTBuildMs) +
+					' [upload=' + fmtMs(stWarm.lastFFTUploadMs) +
+					' submit=' + fmtMs(stWarm.lastFFTSubmitMs) +
+					' syncReadback=' + fmtMs(stWarm.lastFFTReadbackMs) + '] | ' + gtWarm +
+					' | relErr ax=' + relAx.toExponential(2) + ' ay=' + relAy.toExponential(2) + ' phi=' + relPhi.toExponential(2));
+				ctx.assert(cold.builder === 'gpu' && warm.builder === 'gpu', 'FFT 256² cold & warm built on GPU');
+				ctx.assert(stWarm.lastFFTKernelHit === true, 'FFT 256² warm solve hits kernel spectrum cache');
+				ctx.assert(rel <= 1e-3, 'FFT 256² per-channel relErr <= 1e-3 vs CPU', rel.toExponential(2));
+
+				/* 512² warm check on hardware GPUs (skip on slow software rasterizers) */
+				if (!isSoftware) {
+					const cpu512 = GravityFFT.solve(512, 512, 3200, 2000, roster.x, roster.y, roster.s, roster.count, 'cpu');
+					GravityFFT.solve(512, 512, 3200, 2000, roster.x, roster.y, roster.s, roster.count, 'gpu');
+					await formatGpuTimer(timerOn);
+					const warm512 = GravityFFT.solve(512, 512, 3200, 2000, roster.x, roster.y, roster.s, roster.count, 'gpu');
+					const st512 = GravityGPU.status();
+					const gt512 = await formatGpuTimer(timerOn);
+					let r5 = 0, w5 = 0;
+					for (let i = 0; i < cpu512.ax.length; i++) {
+						r5 = Math.max(r5, Math.abs(cpu512.ax[i]), Math.abs(cpu512.ay[i]), Math.abs(cpu512.phi[i]));
+						w5 = Math.max(w5, Math.abs(warm512.ax[i] - cpu512.ax[i]),
+							Math.abs(warm512.ay[i] - cpu512.ay[i]), Math.abs(warm512.phi[i] - cpu512.phi[i]));
+					}
+					ctx.log('  FFT 512x512 (104 bodies): cpu=' + fmtMs(cpu512.buildMs) +
+						' | warm gpuTotal=' + fmtMs(st512.lastFFTBuildMs) +
+						' [upload=' + fmtMs(st512.lastFFTUploadMs) +
+						' submit=' + fmtMs(st512.lastFFTSubmitMs) +
+						' syncReadback=' + fmtMs(st512.lastFFTReadbackMs) + '] | ' + gt512 +
+						' | relErr=' + (w5 / r5).toExponential(2));
+					ctx.assert(w5 / r5 <= 2e-3, 'FFT 512² relErr <= 2e-3 vs CPU', (w5 / r5).toExponential(2));
+				} else {
+					ctx.log('  note: skipping 512x512 benchmark on software rasterizer (' + probeInfo.gpu + ')');
+				}
+
+				GravityGPU.setGpuTimerEnabled(false);
+				const errs = GravityGPU.drainErrors();
+				ctx.assert(errs.length === 0, 'zero WebGL2 errors in FFT suite', errs.join(', '));
+			}
+		},
+		{
+			id: 'views',
+			label: 'Field views',
+			async run(ctx) {
+				const caps = GravityGPU.probe();
+				if (!ctx.assert(caps.available, 'GravityGPU available for views suite', caps.reason)) return;
+				const timerOn = GravityGPU.setGpuTimerEnabled(true);
+
+				/* Separate visible WebGL1 canvas mirroring #f in index.html */
+				const vis = document.createElement('canvas');
+				const W = 320;
+				const H = 200;
+				vis.width = W;
+				vis.height = H;
+				const field = GravityField.create(vis);
+				const visGl = vis.getContext('webgl');
+				ctx.assert(field.backend() === 'webgl' && visGl !== null, 'visible field canvas uses WebGL1');
+				field.setGpuEngine(true);
+
+				/* 1. Orientation + premultiplied alpha round-trip across WebGL2 -> WebGL1 */
+				const single = {
+					count: 1,
+					x: new Float64Array([240]),
+					y: new Float64Array([160]),
+					r: new Float64Array([18]),
+					s: new Float64Array([0.6])
+				};
+				const singleSim = makeSim(1600, 1000, false, single);
+				const fitView = { scale: W / 1600, offX: 0, offY: 0, dpr: 1, cameraMode: '' };
+				field.setMode('potential');
+				field.render(singleSim, fitView, W, H, false);
+				await formatGpuTimer(timerOn);
+				ctx.assert(field.gpuViewActive(), 'GravityField activated GPU view pass');
+				const orientPx = WebGLHelper.readPixels(visGl, W, H);
+				let maxAlpha = -1, maxX = 0, maxY = 0;
+				for (let y = 0; y < H; y++) {
+					for (let x = 0; x < W; x++) {
+						const a = orientPx[(y * W + x) * 4 + 3];
+						if (a > maxAlpha) { maxAlpha = a; maxX = x; maxY = y; }
+					}
+				}
+				const expectedX = Math.round(240 * W / 1600);
+				const expectedY = Math.round(160 * H / 1000);
+				ctx.assert(Math.abs(maxX - expectedX) <= 2 && Math.abs(maxY - expectedY) <= 2,
+					'vertical/horizontal orientation not flipped (peak in top-left)',
+					'got (' + maxX + ',' + maxY + ') expected (' + expectedX + ',' + expectedY + ')');
+				/* Check premultiplied alpha exactness at the peak (zone = 0.6 -> alpha ~ 153) */
+				const peakIdx = (expectedY * W + expectedX) * 4;
+				const cornerIdx = ((H - 5) * W + (W - 5)) * 4;
+				const wx = (expectedX + 0.5) / fitView.scale;
+				const wy = (expectedY + 0.5) / fitView.scale;
+				const dr2 = (wx - 240) * (wx - 240) + (wy - 160) * (wy - 160);
+				const tPeak = 1 / (1 + dr2 / (GravityField.ZONE_R * GravityField.ZONE_R));
+				const expCol = GravityField.sampleZone(0.6 * tPeak * tPeak, {});
+				const expA = Math.round(expCol.alpha * 255);
+				const expR = Math.round(expCol.r * expCol.alpha);
+				const expG = Math.round(expCol.g * expCol.alpha);
+				const expB = Math.round(expCol.b * expCol.alpha);
+				const pmErr = Math.max(
+					Math.abs(orientPx[peakIdx] - expR),
+					Math.abs(orientPx[peakIdx + 1] - expG),
+					Math.abs(orientPx[peakIdx + 2] - expB),
+					Math.abs(orientPx[peakIdx + 3] - expA)
+				);
+				ctx.assert(orientPx[cornerIdx + 3] < 10 && pmErr <= 4,
+					'WebGL2 -> WebGL1 premultiplied alpha round-trip accurate',
+					'peak=(' + orientPx[peakIdx] + ',' + orientPx[peakIdx + 1] + ',' + orientPx[peakIdx + 2] + ',' + orientPx[peakIdx + 3] +
+					') exp=(' + expR + ',' + expG + ',' + expB + ',' + expA + ') cornerA=' + orientPx[cornerIdx + 3]);
+
+				/* 2. Classic 48-body field & potential vs CPU renderBuffer */
+				const classicRoster = makeRoster(48, 1600, 1000, 42);
+				const classicSim = makeSim(1600, 1000, false, classicRoster);
+				for (const m of ['field', 'potential']) {
+					field.setMode(m);
+					field.invalidate();
+					field.render(classicSim, fitView, W, H, false);
+					const gpuPx = WebGLHelper.readPixels(visGl, W, H);
+					const cpuStraight = new Uint8ClampedArray(W * H * 4);
+					GravityField.renderBuffer(cpuStraight, W, H, classicSim, fitView, W, H, m, { toneRef: 111.111, toneBase: 3 });
+					const cpuRef = m === 'field' ? cpuStraight : premulFromStraight(cpuStraight);
+					const diff = ctx.diffPixels(gpuPx, cpuRef, { tolerance: 3 });
+					const stats = ctx.analyzePixels(gpuPx, W, H);
+					const st = GravityGPU.status();
+					const fs = field.gpuStats();
+					const gt = await formatGpuTimer(timerOn);
+					ctx.log('  classic ' + m + ' ' + W + 'x' + H + ': submit=' + fmtMs(st.lastViewSubmitMs) +
+						' transfer=' + fmtMs(fs.lastTransferMs) + ' | ' + gt +
+						' | meanDiff=' + diff.meanDiff.toFixed(2) + ' maxDiff=' + diff.maxDiff +
+						' nonZero=' + (100 * stats.nonZero / stats.count).toFixed(1) + '%');
+					ctx.assert(diff.meanDiff <= 2.5 && diff.overFrac <= 0.02,
+						'classic ' + m + ' matches CPU renderBuffer',
+						'meanDiff=' + diff.meanDiff.toFixed(2) + ' overFrac=' + (diff.overFrac * 100).toFixed(2) + '%');
+					ctx.addFrame({
+						label: 'view-classic-' + m,
+						rgba: m === 'field' ? gpuPx : compositeOverBg(gpuPx, W, H, 2, 6, 12),
+						width: W, height: H,
+						caption: 'WebGL2→WebGL1 · meanDiff ' + diff.meanDiff.toFixed(2) + '/255'
+					});
+				}
+
+				/* 2b. Classic precalc snapshot path (uSnapMode === 2): single upload + exact sampleColor parity
+				 * (compares against exact sampleColor rather than the 2D LUT, which clamps g^2 at 16384) */
+				const pcRoster = makeRoster(48, 640, 400, 99);
+				const pcSnap = buildClassicSync(128, 128, 640, 400, pcRoster, 'gpu');
+				const pcSim = makeSim(640, 400, false, pcRoster);
+				pcSim.precalcGrid = () => pcSnap;
+				const pcView = { scale: W / 640, offX: 0, offY: 0, dpr: 1, cameraMode: '' };
+				field.setMode('field');
+				field.invalidate();
+				const pcUp0 = GravityGPU.status().viewSnapUploads;
+				field.render(pcSim, pcView, W, H, false);
+				const pcPx = WebGLHelper.readPixels(visGl, W, H);
+				await formatGpuTimer(timerOn);
+				field.render(pcSim, { scale: W / 640, offX: 25, offY: -15, dpr: 1, cameraMode: '' }, W, H, false);
+				await formatGpuTimer(timerOn);
+				const pcUp1 = GravityGPU.status().viewSnapUploads;
+				const pcRef = new Uint8ClampedArray(W * H * 4);
+				const sOut = { ax: 0, ay: 0 };
+				const cOut = {};
+				for (let py = 0; py < H; py++) {
+					const wy = (py + 0.5) / pcView.scale;
+					for (let px = 0; px < W; px++) {
+						pcSnap.sample((px + 0.5) / pcView.scale, wy, 1, sOut);
+						GravityField.sampleColor(sOut.ax, sOut.ay, cOut);
+						const idx = (py * W + px) * 4;
+						pcRef[idx] = cOut.r;
+						pcRef[idx + 1] = cOut.g;
+						pcRef[idx + 2] = cOut.b;
+						pcRef[idx + 3] = 255;
+					}
+				}
+				const pcDiff = ctx.diffPixels(pcPx, pcRef, { tolerance: 2 });
+				ctx.assert(pcUp1 === pcUp0 + 1, 'classic precalc snapshot uploaded once across pan', 'uploads=' + (pcUp1 - pcUp0));
+				ctx.assert(pcDiff.meanDiff <= 1.0 && pcDiff.overFrac <= 0.005,
+					'classic precalc GPU field matches exact sampleColor(snap.sample)',
+					'meanDiff=' + pcDiff.meanDiff.toFixed(2) + ' maxDiff=' + pcDiff.maxDiff + ' overFrac=' + (pcDiff.overFrac * 100).toFixed(2) + '%');
+
+				/* 3. Periodic 104-body FFT views: upload discipline + seam continuity */
+				const perRoster = makeRoster(104, 3200, 2000, 108);
+				const perSim = makeSim(3200, 2000, true, perRoster);
+				perSim.setPrecalc(false, null, 'gpu');
+				const perView = { scale: W / 3200, offX: 0, offY: 0, dpr: 1, cameraMode: 'fft' };
+				field.setMode('field');
+				field.invalidate();
+				const stBefore = GravityGPU.status();
+				field.render(perSim, perView, W, H, false);
+				await formatGpuTimer(timerOn);
+				const stAfterField = GravityGPU.status();
+				const snapDeltaFirst = stAfterField.viewSnapUploads - stBefore.viewSnapUploads;
+				const bodyDeltaFirst = stAfterField.viewBodyUploads - stBefore.viewBodyUploads;
+
+				/* Pan 5 times, zoom, switch to potential: zero extra snapshot/body uploads */
+				const panTimes = [];
+				for (let k = 1; k <= 5; k++) {
+					const pv = { scale: W / 3200 * (1 + k * 0.05), offX: k * 37, offY: -k * 19, dpr: 1, cameraMode: 'fft' };
+					field.render(perSim, pv, W, H, false);
+					panTimes.push(GravityGPU.status().lastViewSubmitMs);
+					await formatGpuTimer(timerOn);
+				}
+				field.setMode('potential');
+				field.render(perSim, perView, W, H, false);
+				await formatGpuTimer(timerOn);
+				const stAfterPan = GravityGPU.status();
+				ctx.assert(snapDeltaFirst === 1, 'periodic FFT snapshot uploaded once on first draw', 'delta=' + snapDeltaFirst);
+				ctx.assert(bodyDeltaFirst === 0, 'periodic field/potential skips body upload', 'delta=' + bodyDeltaFirst);
+				ctx.assert(stAfterPan.viewSnapUploads === stAfterField.viewSnapUploads,
+					'zero snapshot uploads across 5 pans + zoom + mode switch',
+					'before=' + stAfterField.viewSnapUploads + ' after=' + stAfterPan.viewSnapUploads);
+				ctx.log('  periodic pan submit median=' + fmtMs(panTimes.slice().sort((a, b) => a - b)[2]) +
+					' transfer=' + fmtMs(field.gpuStats().lastTransferMs));
+
+				/* Magnitude builds zone texture once, then 0 times on pan */
+				const zbBefore = GravityGPU.status().viewZoneBuilds;
+				field.setMode('magnitude');
+				field.render(perSim, perView, W, H, false);
+				const magPx = WebGLHelper.readPixels(visGl, W, H);
+				const gtMagCold = await formatGpuTimer(timerOn);
+				const zbAfterFirst = GravityGPU.status().viewZoneBuilds;
+				field.render(perSim, { scale: W / 3200, offX: 80, offY: 40, dpr: 1, cameraMode: 'fft' }, W, H, false);
+				const gtMagWarm = await formatGpuTimer(timerOn);
+				const zbAfterPan = GravityGPU.status().viewZoneBuilds;
+				ctx.assert(zbAfterFirst === zbBefore + 1 && zbAfterPan === zbAfterFirst,
+					'periodic magnitude zone texture built once and reused on pan',
+					'builds=' + [zbBefore, zbAfterFirst, zbAfterPan].join('->'));
+				ctx.log('  periodic magnitude: cold ' + gtMagCold + ' | warm ' + gtMagWarm +
+					' | retained=' + fmtBytes(GravityGPU.status().retainedBytes));
+				ctx.addFrame({
+					label: 'view-periodic-magnitude',
+					rgba: compositeOverBg(magPx, W, H, 2, 6, 12),
+					width: W, height: H,
+					caption: '104-body FFT magnitude · zone cached'
+				});
+
+				/* Seam continuity across x = 0 in tiled cameraMode === 'fft' */
+				field.setMode('field');
+				const seamView = { scale: 0.4, offX: W * 0.5, offY: H * 0.5, dpr: 1, cameraMode: 'fft' };
+				field.render(perSim, seamView, W, H, false);
+				const seamPx = WebGLHelper.readPixels(visGl, W, H);
+				await formatGpuTimer(timerOn);
+				const midX = W >> 1;
+				let seamDiff = 0, interiorDiff = 0;
+				for (let y = 0; y < H; y++) {
+					const a = (y * W + midX - 1) * 4;
+					const b = (y * W + midX) * 4;
+					const c = (y * W + midX + 1) * 4;
+					seamDiff += Math.abs(seamPx[a] - seamPx[b]) + Math.abs(seamPx[a + 1] - seamPx[b + 1]) + Math.abs(seamPx[a + 2] - seamPx[b + 2]);
+					interiorDiff += Math.abs(seamPx[b] - seamPx[c]) + Math.abs(seamPx[b + 1] - seamPx[c + 1]) + Math.abs(seamPx[b + 2] - seamPx[c + 2]);
+				}
+				seamDiff /= H * 3;
+				interiorDiff /= H * 3;
+				ctx.assert(seamDiff <= Math.max(4, interiorDiff * 2.5),
+					'periodic tiled field wraps smoothly across x=0 seam',
+					'seamDiff=' + seamDiff.toFixed(2) + ' interiorDiff=' + interiorDiff.toFixed(2));
+				ctx.addFrame({
+					label: 'view-periodic-field-seam',
+					rgba: seamPx,
+					width: W, height: H,
+					caption: 'tiled across (0,0) seam · step ' + seamDiff.toFixed(2) + '/255'
+				});
+
+				/* 4. Turning GPU off returns to existing WebGL1 path */
+				field.setGpuEngine(false);
+				field.render(perSim, perView, W, H, false);
+				ctx.assert(!field.gpuViewActive(), 'setGpuEngine(false) cleanly returns to WebGL1 path');
+
+				GravityGPU.setGpuTimerEnabled(false);
+				const errs2 = GravityGPU.drainErrors();
+				const errs1 = WebGLHelper.drainErrors(visGl);
+				ctx.assert(errs2.length === 0 && errs1.length === 0,
+					'zero GL errors on WebGL2 and WebGL1 contexts',
+					errs2.concat(errs1).join(', '));
+			}
+		},
+		{
+			id: 'weather',
+			label: 'Space weather',
+			async run(ctx) {
+				const caps = GravityGPU.probe();
+				if (!ctx.assert(caps.available, 'GravityGPU available for weather suite', caps.reason)) return;
+				const timerOn = GravityGPU.setGpuTimerEnabled(true);
+				const cols = 160;
+				const rows = 100;
+				const W = 640;
+				const H = 400;
+
+				/* 1. Uniform + ramp synthetic test: flat 0 transparent, interior band exact, top-left peak, contour */
+				const synth = new Float32Array((cols + 1) * (rows + 1));
+				for (let y = 0; y <= rows; y++) {
+					for (let x = 0; x <= cols; x++) {
+						let v = 0;
+						/* Top-left peak */
+						const d = Math.hypot(x - 24, y - 16);
+						if (d < 24) v = Math.max(v, 0.85 * (1 - d / 24));
+						/* Flat plateau in right half: v = 0.35 (band 2, between 0.30 and 0.47) */
+						if (x >= 90 && x <= 140 && y >= 20 && y <= 60) v = 0.35;
+						synth[y * (cols + 1) + x] = v;
+					}
+				}
+				const palInt = weatherPalette(OrbitWeather.INTERFERENCE);
+				const up0 = GravityGPU.status().weatherUploads;
+				const src = GravityGPU.renderWeather({
+					values: synth, cols, rows, width: W, height: H,
+					contours: OrbitWeather.CONTOURS,
+					fills: palInt.fills, lines: palInt.lines,
+					lineWidth: 1.2, key: 'synth:1'
+				});
+				ctx.assert(src !== null, 'renderWeather returned offscreen canvas');
+				const bmp = document.createElement('canvas');
+				bmp.width = W;
+				bmp.height = H;
+				const bctx = bmp.getContext('2d');
+				bctx.clearRect(0, 0, W, H);
+				bctx.drawImage(src, 0, 0, W, H);
+				await formatGpuTimer(timerOn);
+				const up1 = GravityGPU.status().weatherUploads;
+				/* Second draw with same key must reuse cached R32F texture */
+				GravityGPU.renderWeather({
+					values: synth, cols, rows, width: W, height: H,
+					contours: OrbitWeather.CONTOURS,
+					fills: palInt.fills, lines: palInt.lines,
+					lineWidth: 1.2, key: 'synth:1'
+				});
+				await formatGpuTimer(timerOn);
+				const up2 = GravityGPU.status().weatherUploads;
+				ctx.assert(up1 === up0 + 1 && up2 === up1, 'weather R32F texture uploaded once per key',
+					'uploads=' + [up0, up1, up2].join('->'));
+
+				const px = bctx.getImageData(0, 0, W, H).data;
+				/* Bottom-left corner is flat 0 -> alpha === 0 */
+				const zeroA = px[((H - 20) * W + 20) * 4 + 3];
+				ctx.assert(zeroA === 0, 'flat zero region stays transparent', 'alpha=' + zeroA);
+				/* Plateau center (x=115, y=40 -> px 460, 160) matches band 2 straight RGBA */
+				const pIdx = (160 * W + 460) * 4;
+				const expRgb = OrbitWeather.FILL[OrbitWeather.INTERFERENCE][2];
+				const expA = Math.round(WEATHER_FILL_ALPHA[2] * 255);
+				const bandErr = Math.max(
+					Math.abs(px[pIdx] - expRgb[0]),
+					Math.abs(px[pIdx + 1] - expRgb[1]),
+					Math.abs(px[pIdx + 2] - expRgb[2]),
+					Math.abs(px[pIdx + 3] - expA)
+				);
+				ctx.assert(bandErr <= 4, 'interior band 2 matches OrbitWeather.FILL + alpha',
+					'got=(' + px[pIdx] + ',' + px[pIdx + 1] + ',' + px[pIdx + 2] + ',' + px[pIdx + 3] +
+					') exp=(' + expRgb.join(',') + ',' + expA + ')');
+				/* Top-left peak (x=24, y=16 -> px 96, 64) vs bottom-left */
+				const peakA = px[(64 * W + 96) * 4 + 3];
+				ctx.assert(peakA >= 140, 'weather peak rendered in top-left (not flipped)', 'alpha=' + peakA);
+				/* Contour line present along peak slope (alpha exceeds max fill band 0.6*255=153) */
+				let maxSlopeA = 0;
+				for (let x = 96; x < 220; x++) maxSlopeA = Math.max(maxSlopeA, px[(64 * W + x) * 4 + 3]);
+				ctx.assert(maxSlopeA > 170, 'anti-aliased fwidth contour lines rendered above fill alpha',
+					'maxAlpha=' + maxSlopeA);
+
+				/* 2. Real OrbitWeather interference & wear fields */
+				const world = { seed: 42, width: 1600, height: 1000, periodic: false };
+				for (const item of [
+					{ effect: OrbitWeather.INTERFERENCE, label: 'weather-interference' },
+					{ effect: OrbitWeather.WEAR, label: 'weather-wear' }
+				]) {
+					const field = OrbitWeather.createField(world, item.effect);
+					OrbitWeather.prepareField(field, 3600);
+					const vals = new Float32Array((cols + 1) * (rows + 1));
+					const tSample0 = performance.now();
+					for (let y = 0; y <= rows; y++) {
+						const wy = -250 + (y / rows) * 1500;
+						for (let x = 0; x <= cols; x++) {
+							vals[y * (cols + 1) + x] = OrbitWeather.sampleField(field, -400 + (x / cols) * 2400, wy);
+						}
+					}
+					const sampleMs = performance.now() - tSample0;
+					const pal = weatherPalette(item.effect);
+					const out = GravityGPU.renderWeather({
+						values: vals, cols, rows, width: W, height: H,
+						contours: OrbitWeather.CONTOURS,
+						fills: pal.fills, lines: pal.lines,
+						lineWidth: 1.2, key: item.label + ':3600'
+					});
+					const tXfer0 = performance.now();
+					bctx.clearRect(0, 0, W, H);
+					bctx.drawImage(out, 0, 0, W, H);
+					const xferMs = performance.now() - tXfer0;
+					const st = GravityGPU.status();
+					const gt = await formatGpuTimer(timerOn);
+					const stats = ctx.analyzePixels(bctx.getImageData(0, 0, W, H).data, W, H);
+					ctx.log('  ' + item.label + ' ' + cols + 'x' + rows + ' -> ' + W + 'x' + H +
+						': cpuSample=' + fmtMs(sampleMs) +
+						' | gpu [upload=' + fmtMs(st.lastWeatherUploadMs) +
+						' submit=' + fmtMs(st.lastWeatherSubmitMs) +
+						' drawImage=' + fmtMs(xferMs) + '] | ' + gt +
+						' | covered=' + (100 * (stats.count - stats.transparent) / stats.count).toFixed(1) + '%');
+					ctx.assert(out !== null && stats.nonZero > 0, item.label + ' rendered non-empty overlay');
+					ctx.captureCanvas(item.label, bmp, 'OrbitWeather t=3600s', '#02060c');
+				}
+
+				GravityGPU.setGpuTimerEnabled(false);
+				const errs = GravityGPU.drainErrors();
+				ctx.assert(errs.length === 0, 'zero WebGL2 errors in weather suite', errs.join(', '));
+				ctx.log('  retainedBytes=' + fmtBytes(GravityGPU.status().retainedBytes));
+			}
+		}
+	];
+
+	BrowserTest.mount({
+		name: 'webgl-smoke',
+		suites,
+		bannerEl: document.getElementById('banner'),
+		statusEl: document.getElementById('status'),
+		logEl: document.getElementById('log'),
+		thumbsEl: document.getElementById('thumbs'),
+		buttonsEl: document.getElementById('buttons'),
+		actionsEl: document.getElementById('actions'),
+		header() {
+			const q = BrowserTest.timerQuantumMs();
+			return [
+				'env: ' + Env.line({
+					gpu: probeInfo.gpu,
+					api: probeInfo.version ? 'webgl' + probeInfo.version : 'none',
+					isolated: Boolean(window.crossOriginIsolated),
+					timerQuantumMs: BrowserTest.formatQuantum(q),
+					note: isSoftware ? 'software-rasterizer' : 'hardware'
+				}),
+				BrowserTest.isolationLine()
+			];
+		}
+	});
+})();
+</script>
+</body>
+</html>

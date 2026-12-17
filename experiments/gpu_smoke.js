@@ -110,9 +110,38 @@ function solveBoth(xs, ys, ss, count) {
 	assert(worst <= 1e-3 * ref, 'roster round-trip ' + worst + ' / ' + ref);
 }
 
+/* one view pass + one weather pass with zero GL errors (plan step 5) */
+{
+	const xs = new Float64Array([300]);
+	const ys = new Float64Array([200]);
+	const ss = new Float64Array([1]);
+	const { gpu } = solveBoth(xs, ys, ss, 1);
+	const viewCanvas = GravityGPU.renderFieldView({
+		width: 64, height: 64, mode: 0,
+		originX: 0, originY: 600, stepX: 600 / 64, stepY: -600 / 64,
+		worldW: 600, worldH: 600, periodic: true, repeat: true,
+		gravityScale: 1, toneRef: 111.11, toneBase: 3, phiOffset: 0,
+		snap: gpu, bodyX: xs, bodyY: ys, strength: ss, bodyCount: 1
+	});
+	assert(viewCanvas !== null, 'renderFieldView returned offscreen canvas');
+	const vals = new Float32Array(9 * 9).fill(0.35);
+	const wCanvas = GravityGPU.renderWeather({
+		values: vals, cols: 8, rows: 8, width: 64, height: 64,
+		contours: [0.16, 0.30, 0.47, 0.66],
+		fills: new Float32Array([0, 0, 0, 0, 0.2, 0.4, 0.8, 0.3, 0.3, 0.5, 0.9, 0.4, 0.6, 0.4, 0.9, 0.5, 0.9, 0.5, 0.6, 0.6]),
+		lines: new Float32Array([0.5, 0.4, 0.8, 0.7, 0.5, 0.9, 0.9, 0.6, 0.7, 1, 0.75, 0.6]),
+		lineWidth: 1.2, key: 'smoke:1'
+	});
+	assert(wCanvas !== null, 'renderWeather returned offscreen canvas');
+	const errs = GravityGPU.drainErrors();
+	assert.strictEqual(errs.length, 0, 'GL errors after smoke: ' + errs.join(', '));
+}
+
 const status = GravityGPU.status();
-assert(status.fftBuildCount >= 2, 'FFT builds counted: ' + status.fftBuildCount);
+assert(status.fftBuildCount >= 3, 'FFT builds counted: ' + status.fftBuildCount);
+assert(status.viewDraws >= 1, 'view draws counted');
+assert(status.weatherDraws >= 1, 'weather draws counted');
 assert(status.lastFFTBuildMs >= 0, 'FFT build time reported');
-console.log('GPU SMOKE OK: FFT solve 64², finite readback, self-force, DC removal, ' +
-	'round-trip ≤ 1e-3 vs CPU · fftBuildCount=' + status.fftBuildCount +
-	' lastFFTBuildMs=' + status.lastFFTBuildMs.toFixed(2));
+console.log('GPU SMOKE OK: FFT solve 64², view + weather pass, zero GL errors · fftBuildCount=' +
+	status.fftBuildCount + ' lastFFTBuildMs=' + status.lastFFTBuildMs.toFixed(2) +
+	' retainedBytes=' + status.retainedBytes);
