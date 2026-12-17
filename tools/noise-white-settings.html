@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fog of War – White Noise</title>
+<style>
+  body { background:#111; color:#ddd; font-family:system-ui,sans-serif; margin:0; padding:16px; }
+  canvas#view { display:block; background:#000; cursor:crosshair; border:1px solid #333; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; max-width:800px; margin-top:12px; }
+  .toolbar select, .toolbar input[type=text] { background:#222; color:#ddd; border:1px solid #444; padding:4px 6px; font-size:14px; }
+  .toolbar button { background:#2a5d34; color:#fff; border:0; padding:6px 12px; cursor:pointer; font-size:14px; }
+  .toolbar button:hover { background:#34774a; }
+  .controls { display:grid; grid-template-columns:200px 1fr 70px; gap:8px 12px; align-items:center; max-width:800px; margin-top:12px; }
+  .controls input[type=range] { width:100%; }
+  .hint { color:#888; font-size:13px; margin-top:8px; }
+  #copyMsg { color:#8c8; font-size:13px; }
+  pre#preview { background:#1a1a1a; border:1px solid #333; padding:8px; max-width:800px; font-size:12px; color:#9cf; overflow:auto; }
+</style>
+</head>
+<body>
+<canvas id="view" width="800" height="500"></canvas>
+
+<div class="toolbar">
+  <label for="presetSel">Preset</label>
+  <select id="presetSel"></select>
+  <label for="presetName">Name</label>
+  <input id="presetName" type="text" value="custom" size="14">
+  <button id="copyBtn" type="button">Copy settings</button>
+  <span id="copyMsg"></span>
+</div>
+
+<div class="controls">
+  <label for="speed">Animation speed</label>
+  <input id="speed" type="range" min="0" max="100" value="36"><span id="speedV">36%</span>
+
+  <label for="prob">Non-black probability</label>
+  <input id="prob" type="range" min="0" max="100" value="31"><span id="probV">31%</span>
+
+  <label for="upd">Pixels updated per step</label>
+  <input id="upd" type="range" min="1" max="100" value="12"><span id="updV">12%</span>
+
+  <label for="res">Resolution</label>
+  <input id="res" type="range" min="0" max="7" value="5"><span id="resV">256×256</span>
+
+  <label for="cell">Cell size (px)</label>
+  <input id="cell" type="range" min="1" max="16" value="1"><span id="cellV">1</span>
+
+  <label for="rgb">RGB noise</label>
+  <input id="rgb" type="checkbox"><span></span>
+
+  <label for="nonPersist">Non-persistent clear</label>
+  <input id="nonPersist" type="checkbox"><span></span>
+</div>
+<div class="hint">Drag to uncover the map. Press R to re-fog. With non-persistent clear, the noise pixels that regenerate re-fog the areas they land on.</div>
+
+<h3>Settings preview</h3>
+<pre id="preview"></pre>
+
+<script>
+const W = 800, H = 500, BRUSH_R = 60;
+const RES_STEPS = [8, 16, 32, 64, 128, 256, 512, 800];
+const RES_LABELS = ['8×8', '16×16', '32×32', '64×64', '128×128', '256×256', '512×512', 'Whole'];
+
+// Presets. Add new entries here.
+// res is the slider index: 0=8×8, 1=16×16, 2=32×32, 3=64×64, 4=128×128, 5=256×256, 6=512×512, 7=Whole
+const PRESETS = [
+  { name: 'Default',     speed: 36, prob: 31, upd: 12, res: 5, cell: 1, rgb: false, nonPersist: false },
+  { name: 'Heavy snow',  speed: 80, prob: 60, upd: 40, res: 6, cell: 1, rgb: false, nonPersist: false },
+  { name: 'Chunky RGB',  speed: 20, prob: 40, upd: 10, res: 2, cell: 4, rgb: true,  nonPersist: false },
+  { name: 'Slow fog',    speed: 10, prob: 25, upd: 5,  res: 5, cell: 1, rgb: false, nonPersist: true },
+  { name: 'Fine RGB',    speed: 50, prob: 31, upd: 30, res: 6, cell: 1, rgb: true,  nonPersist: false }
+];
+
+function makeCanvas() {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  return c;
+}
+
+// Offscreen layers
+const scene = makeCanvas(), sctx = scene.getContext('2d');   // hidden map
+const mask  = makeCanvas(), mctx = mask.getContext('2d');   // explored areas
+const noise = makeCanvas(), nctx = noise.getContext('2d');  // animated static
+const fog   = makeCanvas(), fctx = fog.getContext('2d');    // noise with mask cut out
+const eraseLayer = makeCanvas(), elctx = eraseLayer.getContext('2d'); // non-persistent re-fog layer
+const view  = document.getElementById('view'), vctx = view.getContext('2d');
+nctx.imageSmoothingEnabled = false;
+fctx.imageSmoothingEnabled = false;
+elctx.imageSmoothingEnabled = false;
+
+// Hidden map
+function drawScene() {
+  sctx.fillStyle = '#2a5d34'; sctx.fillRect(0, 0, W, H);
+  sctx.fillStyle = '#3b6fa0'; sctx.beginPath(); sctx.arc(220, 180, 90, 0, Math.PI * 2); sctx.fill();
+  sctx.fillStyle = '#8a6d3b'; sctx.fillRect(480, 90, 200, 150);
+  sctx.fillStyle = '#c94c4c'; sctx.fillRect(560, 300, 120, 90);
+  sctx.fillStyle = '#e8e0a0'; sctx.font = 'bold 36px sans-serif';
+  sctx.fillText('TREASURE', 330, 420);
+}
+drawScene();
+
+// Controls
+const speedEl = document.getElementById('speed');
+const probEl  = document.getElementById('prob');
+const updEl   = document.getElementById('upd');
+const resEl   = document.getElementById('res');
+const cellEl  = document.getElementById('cell');
+const rgbEl   = document.getElementById('rgb');
+const nonPersistEl = document.getElementById('nonPersist');
+const presetSel  = document.getElementById('presetSel');
+const presetName = document.getElementById('presetName');
+const copyBtn    = document.getElementById('copyBtn');
+const copyMsg    = document.getElementById('copyMsg');
+const preview    = document.getElementById('preview');
+
+let settingsDirty = true;   // full regeneration of the noise tile needed
+let noiseDirty    = true;   // noise changed, fog must be recomposited
+let maskDirty     = true;   // explored area changed, fog must be recomposited
+
+function syncLabels() {
+  document.getElementById('speedV').textContent = speedEl.value + '%';
+  document.getElementById('probV').textContent  = probEl.value + '%';
+  document.getElementById('updV').textContent   = updEl.value + '%';
+  document.getElementById('resV').textContent   = RES_LABELS[resEl.value];
+  document.getElementById('cellV').textContent  = cellEl.value;
+  updatePreview();
+}
+[speedEl, probEl, updEl, resEl, cellEl].forEach(el => el.addEventListener('input', syncLabels));
+[probEl, resEl, rgbEl].forEach(el => el.addEventListener('input', () => { settingsDirty = true; }));
+rgbEl.addEventListener('change', () => { settingsDirty = true; syncLabels(); });
+nonPersistEl.addEventListener('change', syncLabels);
+
+// Presets
+PRESETS.forEach((p, i) => {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = p.name;
+  presetSel.appendChild(opt);
+});
+presetSel.insertAdjacentHTML('afterbegin', '<option value="">— choose —</option>');
+presetSel.value = '';
+
+function applyPreset(p) {
+  speedEl.value = p.speed;
+  probEl.value  = p.prob;
+  updEl.value   = p.upd;
+  resEl.value   = p.res;
+  cellEl.value  = p.cell;
+  rgbEl.checked = p.rgb;
+  nonPersistEl.checked = !!p.nonPersist;
+  presetName.value = p.name;
+  settingsDirty = true;   // resolution, probability and RGB may have changed
+  syncLabels();
+}
+
+presetSel.addEventListener('change', () => {
+  if (presetSel.value === '') return;
+  applyPreset(PRESETS[Number(presetSel.value)]);
+});
+
+// Settings as a JS object literal (not JSON)
+function currentSettings() {
+  return {
+    name: presetName.value.trim() || 'custom',
+    speed: Number(speedEl.value),
+    prob: Number(probEl.value),
+    upd: Number(updEl.value),
+    res: Number(resEl.value),
+    cell: Number(cellEl.value),
+    rgb: rgbEl.checked,
+    nonPersist: nonPersistEl.checked
+  };
+}
+
+function toJsLiteral(obj) {
+  const lines = Object.entries(obj).map(([k, v]) => {
+    const val = typeof v === 'string' ? `'${v.replace(/'/g, "\\'")}'` : String(v);
+    return `  ${k}: ${val}`;
+  });
+  return '{\n' + lines.join(',\n') + '\n}';
+}
+
+function updatePreview() {
+  preview.textContent = toJsLiteral(currentSettings());
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+copyBtn.addEventListener('click', async () => {
+  const text = toJsLiteral(currentSettings());
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (e) {
+    ok = fallbackCopy(text);
+  }
+  copyMsg.textContent = ok ? 'Copied!' : 'Copy failed';
+  setTimeout(() => { copyMsg.textContent = ''; }, 1500);
+});
+
+// Noise tile (reused buffer, rebuilt only when resolution changes)
+let tile = null;
+
+function getTile(size) {
+  if (!tile || tile.size !== size) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Alpha tile marking pixels rewritten this step (non-persistent clear)
+    const eCanvas = document.createElement('canvas');
+    eCanvas.width = size; eCanvas.height = size;
+    const eCtx = eCanvas.getContext('2d');
+    eCtx.imageSmoothingEnabled = false;
+
+    tile = {
+      size, canvas, ctx,
+      img: ctx.createImageData(size, size),
+      eCanvas, eCtx,
+      eImg: eCtx.createImageData(size, size),
+      touched: new Int32Array(size * size)
+    };
+    settingsDirty = true;
+  }
+  return tile;
+}
+
+function randomPixel(d, i, p, rgb) {
+  if (Math.random() < p) {
+    if (rgb) {
+      d[i]     = 40 + Math.random() * 215;
+      d[i + 1] = 40 + Math.random() * 215;
+      d[i + 2] = 40 + Math.random() * 215;
+    } else {
+      const v = 40 + Math.random() * 215;
+      d[i] = v; d[i + 1] = v; d[i + 2] = v;
+    }
+  } else {
+    d[i] = 0; d[i + 1] = 0; d[i + 2] = 0;
+  }
+  d[i + 3] = 255;
+}
+
+function buildNoise() {
+  const size = RES_STEPS[resEl.value];
+  const t = getTile(size);
+  const d = t.img.data;
+  const p = probEl.value / 100;
+  const rgb = rgbEl.checked;
+  const pixelCount = size * size;
+  const cell = Number(cellEl.value);
+  const step = size * cell;
+  const erase = nonPersistEl.checked;
+
+  if (settingsDirty) {
+    for (let i = 0; i < d.length; i += 4) randomPixel(d, i, p, rgb);
+    settingsDirty = false;
+  } else {
+    // Regenerate only the chosen share of pixels at random positions
+    const updates = Math.max(1, Math.floor(pixelCount * (updEl.value / 100)));
+    const ed = t.eImg.data;
+    for (let k = 0; k < updates; k++) {
+      const idx = (Math.random() * pixelCount) | 0;
+      randomPixel(d, idx * 4, p, rgb);
+      if (erase) {
+        ed[idx * 4 + 3] = 255;   // mark this tile pixel for re-fogging
+        t.touched[k] = idx;
+      }
+    }
+    if (erase) {
+      // Re-fog: tile the marked pixels over the canvas, then cut them out of the explored mask
+      t.eCtx.putImageData(t.eImg, 0, 0);
+      for (let k = 0; k < updates; k++) ed[t.touched[k] * 4 + 3] = 0;
+
+      elctx.clearRect(0, 0, W, H);
+      for (let y = 0; y < H; y += step) {
+        for (let x = 0; x < W; x += step) {
+          elctx.drawImage(t.eCanvas, x, y, step, step);
+        }
+      }
+      mctx.globalCompositeOperation = 'destination-out';
+      mctx.drawImage(eraseLayer, 0, 0);
+      mctx.globalCompositeOperation = 'source-over';
+      maskDirty = true;
+    }
+  }
+  t.ctx.putImageData(t.img, 0, 0);
+
+  // Tile the noise across the canvas; each noise cell is cell×cell screen pixels
+  nctx.clearRect(0, 0, W, H);
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      nctx.drawImage(t.canvas, x, y, step, step);
+    }
+  }
+  noiseDirty = true;
+}
+
+// Brush: radial gradient, interpolated between mouse positions
+const brush = (() => {
+  const c = makeCanvas(), x = c.getContext('2d');
+  const g = x.createRadialGradient(BRUSH_R, BRUSH_R, 0, BRUSH_R, BRUSH_R, BRUSH_R);
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.9)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, BRUSH_R * 2, BRUSH_R * 2);
+  return c;
+})();
+
+function stamp(x, y) {
+  mctx.drawImage(brush, x - BRUSH_R, y - BRUSH_R);
+  maskDirty = true;
+}
+
+let last = null;
+function paintTo(x, y) {
+  if (!last) { stamp(x, y); last = { x, y }; return; }
+  const dx = x - last.x, dy = y - last.y;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(dist / (BRUSH_R / 3)));
+  for (let i = 1; i <= steps; i++) {
+    stamp(last.x + dx * i / steps, last.y + dy * i / steps);
+  }
+  last = { x, y };
+}
+
+function canvasPos(e) {
+  const r = view.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (view.width / r.width),
+    y: (e.clientY - r.top) * (view.height / r.height)
+  };
+}
+
+let painting = false;
+view.addEventListener('mousedown', e => {
+  painting = true; last = null;
+  const p = canvasPos(e); paintTo(p.x, p.y);
+});
+window.addEventListener('mouseup', () => { painting = false; last = null; });
+view.addEventListener('mousemove', e => {
+  if (!painting) return;
+  const p = canvasPos(e); paintTo(p.x, p.y);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R') {
+    mctx.clearRect(0, 0, W, H);
+    maskDirty = true;
+  }
+});
+
+// Render loop
+let lastNoiseTime = -Infinity;
+function frame(now) {
+  const s = speedEl.value / 100;
+  const interval = s > 0 ? 1000 / (60 * s) : Infinity;
+  if (now - lastNoiseTime >= interval) {
+    buildNoise();
+    lastNoiseTime = now;
+  }
+
+  // Recomposite and redraw only when something visible changed
+  if (noiseDirty || maskDirty) {
+    fctx.globalCompositeOperation = 'source-over';
+    fctx.clearRect(0, 0, W, H);
+    fctx.drawImage(noise, 0, 0);
+    fctx.globalCompositeOperation = 'destination-out';
+    fctx.drawImage(mask, 0, 0);
+    fctx.globalCompositeOperation = 'source-over';
+
+    vctx.drawImage(scene, 0, 0);
+    vctx.drawImage(fog, 0, 0);
+
+    noiseDirty = false;
+    maskDirty = false;
+  }
+
+  requestAnimationFrame(frame);
+}
+syncLabels();
+buildNoise();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
