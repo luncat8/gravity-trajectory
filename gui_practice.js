@@ -78,6 +78,7 @@ let practiceFogKnown = null;
 /* stable identity: `fogViewCareer()` hands this out while the row is on, so
  * the per-frame fog gates never allocate */
 const practiceFogViewObj = { revealed: null };
+const practiceFogFresh = new Int32Array(PLANETS);
 
 /* the practice is the run, not the switch: a saved map or a link that never
  * opened the profile is not a practice however the setting stands. `game.freeFly`
@@ -154,11 +155,16 @@ function stepPracticeFog() {
 	if (!practiceFogOn()) return;
 	if (!practiceFogKnown) resetPracticeFog();
 	const field = syncExplorerFogField();
-	if (ExplorerFog.revealCircle(practiceFogKnown, field,
-			cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius()) > 0) {
-		fogRevision++;
-		syncFogView();
+	const fresh = ExplorerFog.revealCircle(practiceFogKnown, field,
+		cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius(), practiceFogFresh);
+	if (fresh === 0) return;
+	/* the reveal is the teaching moment: the preview jumps to the true well
+	 * on the next sync, and the notice row says which body did it */
+	for (let i = fresh - 1; i >= 0; i--) {
+		careerNotice('revealed ' + planetName(practiceFogFresh[i]) + ' · preview changed');
 	}
+	fogRevision++;
+	syncFogView();
 }
 
 /* the gas scale the sims actually carry: the panel's value inside a practice,

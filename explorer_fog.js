@@ -37,10 +37,12 @@
 		return 1;
 	}
 
-	/* every body whose centre lies within `radius` of (x, y); returns how many were new */
-	function revealCircle(revealed, field, x, y, radius) {
+	/* every body whose centre lies within `radius` of (x, y); returns how many
+	 * were new. `fresh` is an optional output array that receives the ids in
+	 * discovery order (the practice fog's reveal notice reads it) */
+	function revealCircle(revealed, field, x, y, radius, fresh) {
 		const r2 = radius * radius;
-		let fresh = 0;
+		let count = 0;
 		for (let p = 0; p < field.count; p++) {
 			if (revealed[p] || !inPlay(field, p)) continue;
 			let dx = field.planetX[p] - x;
@@ -51,9 +53,10 @@
 			}
 			if (dx * dx + dy * dy > r2) continue;
 			revealed[p] = 1;
-			fresh += 1;
+			if (fresh) fresh[count] = p;
+			count += 1;
 		}
-		return fresh;
+		return count;
 	}
 
 	/* a ship's sensor circle at (x, y): its OBS device widens it */
