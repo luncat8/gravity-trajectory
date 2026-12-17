@@ -204,7 +204,16 @@ function draw(now) {
 	if (game.on && careerRule()) drawFleetWorld(tickNow);
 	if (game.on && careerRule()) drawCareerSatellite();
 	drawRadar();
-	drawPrediction();
+	drawPracticeGhost();
+	/* the A/B pair (0.8.22 §5 item 5): the dimmed line goes down first so the
+	 * active gold one always reads on top of it */
+	if (practicePreviewShownDimmed()) {
+		drawPrediction();
+		drawPreviewAlternate();
+	} else {
+		drawPreviewAlternate();
+		drawPrediction();
+	}
 	drawTrail();
 	drawLandedBase(tickNow);
 	if (blocked >= 0) {

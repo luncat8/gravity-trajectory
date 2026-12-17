@@ -194,6 +194,9 @@ function frame(now) {
 		} else if (armed && careerRule()) {
 			recordArmedTrace();
 		}
+		/* the A/B alternate (0.8.22 §5 item 5): one-frame re-trace of the same
+		 * aim on the other field while the shot is armed or the clock paused */
+		practicePreviewAltTick();
 	} else if (sim.status === STATUS_FLYING) {
 		if (burnAiming || burnArmed) {
 			if (dirty) {

@@ -864,6 +864,9 @@ if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
 for (const el of [ffFogOffEl, ffFogObjEl, ffFogMaskEl]) {
 	if (el) el.addEventListener('change', () => onPracticeFogModeChange(el));
 }
+for (const el of [ffPrevFoggedEl, ffPrevTrueEl]) {
+	if (el) el.addEventListener('change', () => onPracticePreviewChange(el));
+}
 if (ffFogREl) ffFogREl.addEventListener('input', onPracticeFogRadiusInput);
 if (ffFogBrushEl) ffFogBrushEl.addEventListener('change', onPracticeFogBrushChange);
 if (ffFogShowEl) ffFogShowEl.addEventListener('change', onPracticeFogShowChange);

@@ -47,6 +47,8 @@ const ffFogREl = $('ffFogR');
 const ffFogRLabelEl = $('ffFogRLabel');
 const ffFogBrushEl = $('ffFogBrush');
 const ffFogShowEl = $('ffFogShow');
+const ffPrevFoggedEl = $('ffPrevFogged');
+const ffPrevTrueEl = $('ffPrevTrue');
 const ffAtmosRLabelEl = $('ffAtmosRLabel');
 const ffAtmosDLabelEl = $('ffAtmosDLabel');
 const ffGasWorldsLabelEl = $('ffGasWorldsLabel');
@@ -74,6 +76,11 @@ let practiceFogMode = readSetting('ffFog');
 let practiceFogRadius = readSetting('ffFogR');
 let practiceFogBrush = readSetting('ffFogBrush');
 let practiceFogShow = readSetting('ffFogShow');
+/* the A/B preview switch (0.8.22 §5 item 5): which candidate field's
+ * prediction is drawn active (gold) while the other one dims */
+let practicePreviewMode = readSetting('ffPreview');
+/* the last divergence readout (§5 item 2), kept on the panel tag */
+let practicePreviewError = '';
 let practiceFogKnown = null;
 /* stable identity: `fogViewCareer()` hands this out while the row is on, so
  * the per-frame fog gates never allocate */
@@ -535,6 +542,50 @@ function onPracticeFogShowChange() {
 	if (setPracticeFog(practiceFogMode, practiceFogRadius, practiceFogBrush, show)) syncSeedUrl();
 }
 
+/* ── the A/B preview switch (0.8.22 §5 item 5) ── a viewer preference like
+ * the trail checkboxes: local only, never on the link or in a preset. The
+ * gold line is the named field's prediction, the other one dims; both traces
+ * themselves are computed in gui_game.js and care nothing for this switch */
+
+function setPracticePreview(mode, persist) {
+	const next = mode === 'true' ? 'true' : 'fogged';
+	if (next === practicePreviewMode) {
+		refreshPracticePanelUi();
+		return false;
+	}
+	practicePreviewMode = next;
+	if (persist !== false) saveSetting('ffPreview', next);
+	/* both lines re-trace on the next frame (one frame, while paused) */
+	previewAltForce = true;
+	dirty = true;
+	refreshPracticePanelUi();
+	return true;
+}
+
+function onPracticePreviewChange(el) {
+	if (replay.on || careerActionReplay.active) {
+		refreshPracticePanelUi();
+		return;
+	}
+	const mode = el && el.checked && el.value ? el.value : practicePreviewMode;
+	setPracticePreview(mode);
+}
+
+/* item 2's readout: one string, printed in the notice row at landing and kept
+ * on the panel tag until the next value or a fresh field */
+function practiceSetPreviewError(text) {
+	practicePreviewError = text || '';
+	if (ffPanelTagEl) ffPanelTagEl.textContent = practicePanelTagText();
+}
+
+function practiceClearPreviewError() {
+	practiceSetPreviewError('');
+}
+
+function practicePreviewAnnounce() {
+	if (practicePreviewError) careerNotice(practicePreviewError);
+}
+
 /* ↺ new field: the same seed, a fresh run of it (a restart, not a new world) */
 function practiceNewField() {
 	if (careerInputLocked() || replay.on) return false;
@@ -630,12 +681,20 @@ function refreshPracticePanelUi() {
 	if (ffFogBrushEl) ffFogBrushEl.checked = practiceFogBrush;
 	if (ffFogShowEl) ffFogShowEl.checked = practiceFogShow;
 	if (ffFogRLabelEl) ffFogRLabelEl.textContent = practiceFogRadiusLabel(practiceFogRadius);
+	if (ffPrevFoggedEl) ffPrevFoggedEl.checked = practicePreviewMode !== 'true';
+	if (ffPrevTrueEl) ffPrevTrueEl.checked = practicePreviewMode === 'true';
 	if (ffAtmosRLabelEl) ffAtmosRLabelEl.textContent = practiceRadiusLabel(practiceAtmosRadius);
 	if (ffAtmosDLabelEl) ffAtmosDLabelEl.textContent = practiceDensityLabel(practiceAtmosDensity);
 	if (ffGasWorldsLabelEl) ffGasWorldsLabelEl.textContent = practiceGasLabel(practiceGasWorlds);
 	if (ffImpPowerLabelEl) ffImpPowerLabelEl.textContent = practiceScaleLabel(practiceImpPower);
 	if (ffTankCapLabelEl) ffTankCapLabelEl.textContent = practiceScaleLabel(practiceTankCap);
-	if (ffPanelTagEl) ffPanelTagEl.textContent = practiceStatsTag() + ' · ' + practiceFieldTag();
+	if (ffPanelTagEl) ffPanelTagEl.textContent = practicePanelTagText();
+}
+
+/* the tag keeps the last divergence readout beside the field law */
+function practicePanelTagText() {
+	return practiceStatsTag() + ' · ' + practiceFieldTag() +
+		(practicePreviewError ? ' · ' + practicePreviewError : '');
 }
 
 /* the field law, printed the way the status line reads it (0.8.22 §7): the

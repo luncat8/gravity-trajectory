@@ -136,6 +136,9 @@ const SETTINGS_DEFS = {
 	ffFogR: numField('gravity.ffFogR', 260, 60, 600, 10),
 	ffFogBrush: boolField('gravity.ffFogBrush', true),
 	ffFogShow: boolField('gravity.ffFogShow', false),
+	/* the A/B preview switch (0.8.22 §5 item 5): a viewer preference like the
+	 * trail checkboxes — local only, never a gameplay key or a link code */
+	ffPreview: enumField('gravity.ffPreview', 'fogged', ['fogged', 'true']),
 	fleet: boolField('gravity.fleet', true),
 	explorerRoster: boolField('gravity.explorerRoster', false),
 	auction: boolField('gravity.auction', false),
@@ -953,6 +956,7 @@ function applyStoredLocalSettings() {
 		if (trailViewEl) trailViewEl.checked = trailRivalsOn;
 		predRivalsOn = readSetting('predicted');
 		if (predViewEl) predViewEl.checked = predRivalsOn;
+		setPracticePreview(readSetting('ffPreview'), false);
 		setWeatherView(readSetting('weatherView'));
 		pauseOnLanding = readSetting('pauseOnLanding');
 		autoRepair = readSetting('autoRepair');
@@ -1004,6 +1008,7 @@ function resetAllSettings() {
 		if (trailViewEl) trailViewEl.checked = trailRivalsOn;
 		predRivalsOn = settingDefault('predicted');
 		if (predViewEl) predViewEl.checked = predRivalsOn;
+		setPracticePreview(settingDefault('ffPreview'), false);
 		setViewMode(settingDefault('view'));
 		setViewMagnitudePrefs(settingDefault('viewToneBase'), settingDefault('farBorder'), false);
 		setWeatherView(settingDefault('weatherView'));

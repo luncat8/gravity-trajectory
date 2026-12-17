@@ -185,6 +185,11 @@
 		</label>
 		<label class="ctl" title="free-fly only · the ship's own reveal circle: whole = the full reveal radius, off = a small sensor at 0.4 × it (mask cells clear only where the brush reaches)"><input id="ffFogBrush" type="checkbox" checked> ship brush</label>
 		<label class="ctl" title="free-fly only · debug paint: faint circles for every hidden body and every brush disc, so the mask geometry can be checked by eye; the predictor and the view mask never read it"><input id="ffFogShow" type="checkbox"> show hidden</label>
+		<div class="ctl radioRow previewModeRow" role="radiogroup" aria-label="practice preview field">
+			<span title="free-fly only · A/B of the two candidate previews while an aim is up (0.8.22 §5): the named field's prediction is drawn gold, the other field's trace of the same aim dims under it; the live ship and the flight itself never change">preview</span>
+			<label title="free-fly only · gold = the fogged field's prediction (what the fog shows), dimmed = the true field's trace of the same aim"><input id="ffPrevFogged" type="radio" name="ffPreviewMode" value="fogged" checked> fogged</label>
+			<label title="free-fly only · gold = the true field's prediction, dimmed = the fogged one — flip while paused to see the mask's effect without flying"><input id="ffPrevTrue" type="radio" name="ffPreviewMode" value="true"> true</label>
+		</div>
 			<div class="actions freeflyActions">
 				<button id="ffReseed" class="miniBtn" type="button" title="fresh run of the same seed: replays the field and clears the trail and prediction">↺ new field</button>
 				<button id="ffNewSeed" class="miniBtn" type="button" title="a different field with the same practice profile">↺ new seed</button>

@@ -143,6 +143,7 @@ function slotScore(slot) {
 
 function startGame(seed, fixedRate, rule, botLevel, playerType, cheat) {
 	commsResetSession();
+	clearPracticePreview();
 	cancelCareerPlanning();
 	const armedField = PlanetGravity.armed();
 	if (armedField && armedField.seed !== (seed >>> 0)) clearMapField();
@@ -933,6 +934,172 @@ function syncFogPrediction() {
 	}
 	dirty = true;
 	hudAt = -Infinity;
+}
+
+/* ── practice preview tools (0.8.22 §5 items 1, 2, 5) ── the ghost trail,
+ * the divergence readout and the A/B alternate trace. Practice profile only;
+ * every buffer is pooled and reused and no sim behaviour changes: the live
+ * flight and the shown prediction are exactly what they were. */
+
+let ghostX = null;         /* the last live path, mirrored while flying */
+let ghostY = null;
+let ghostCount = 0;
+let ghostStride = 1;
+let previewCapX = null;    /* the shown prediction, captured at launch */
+let previewCapY = null;
+let previewCapCount = 0;
+let previewCapStride = 1;
+let previewAltSim = null;  /* the pooled alternate trace (the other field) */
+let previewAltValid = false;
+let previewAltSig = '';
+let previewAltForce = false;
+
+/* item 1: the mirror of the live trail. The sim clears the trail inside its
+ * own finish() (within the ending stepOne), so the practice mirrors it while
+ * the flight is alive and freezes on the last whole copy — called after each
+ * game step. Points are copied incrementally; a compaction or a fresh launch
+ * changes the layout under the mirror and recopies once. */
+function practiceGhostCapture(sim) {
+	const count = sim.trailCount;
+	if (count < 1) return;
+	if (!ghostX || ghostX.length < sim.trailX.length) {
+		ghostX = new Float32Array(sim.trailX.length);
+		ghostY = new Float32Array(sim.trailY.length);
+		ghostCount = 0;
+	}
+	if (ghostStride !== sim.trailStride || ghostCount > count) ghostCount = 0;
+	ghostStride = sim.trailStride;
+	for (let i = ghostCount; i < count; i++) {
+		ghostX[i] = sim.trailX[i];
+		ghostY[i] = sim.trailY[i];
+	}
+	ghostCount = count;
+}
+
+/* item 2: the prediction the player was shown, pooled at launch */
+function practicePreviewCapture(sim) {
+	const count = Math.min(sim.predCount, GravitySim.PATH_MAX);
+	if (count < 1) return;
+	if (!previewCapX) {
+		previewCapX = new Float32Array(GravitySim.PATH_MAX);
+		previewCapY = new Float32Array(GravitySim.PATH_MAX);
+	}
+	for (let i = 0; i < count; i++) {
+		previewCapX[i] = sim.predX[i];
+		previewCapY[i] = sim.predY[i];
+	}
+	previewCapCount = count;
+	previewCapStride = sim.routeStride;
+}
+
+/* item 2: k = min(landing step, prediction end), both read through their own
+ * stride (trailStride survives compaction): Δpath is the gap at k, and Δv the
+ * difference of the stride-long segment velocities ending there — identical
+ * to the segment-difference form when both strides match */
+function practicePreviewReadError(sim) {
+	if (previewCapCount < 2 || ghostCount < 2) return;
+	const landingStep = sim.liveSteps;
+	const predEndStep = (previewCapCount - 1) * previewCapStride;
+	const k = Math.min(landingStep, predEndStep);
+	const iT = Math.max(1, Math.min(ghostCount - 1, Math.round(k / ghostStride)));
+	const iP = Math.max(1, Math.min(previewCapCount - 1, Math.round(k / previewCapStride)));
+	const dpx = worldDeltaX(ghostX[iT] - previewCapX[iP]);
+	const dpy = worldDeltaY(ghostY[iT] - previewCapY[iP]);
+	const path = Math.sqrt(dpx * dpx + dpy * dpy);
+	const secsLive = ghostStride * GravitySim.DT;
+	const secsPred = previewCapStride * GravitySim.DT;
+	const liveDx = worldDeltaX(ghostX[iT] - ghostX[iT - 1]) / secsLive;
+	const liveDy = worldDeltaY(ghostY[iT] - ghostY[iT - 1]) / secsLive;
+	const predDx = worldDeltaX(previewCapX[iP] - previewCapX[iP - 1]) / secsPred;
+	const predDy = worldDeltaY(previewCapY[iP] - previewCapY[iP - 1]) / secsPred;
+	const vx = liveDx - predDx;
+	const vy = liveDy - predDy;
+	const dv = Math.sqrt(vx * vx + vy * vy);
+	practiceSetPreviewError('preview error · Δv ' + dv.toFixed(1) +
+		' px/s · Δpath ' + path.toFixed(1) + ' px');
+}
+
+/* item 5: the A/B is a fog comparison, so it lives only while the practice
+ * fog row is on and an aim is up */
+function practicePreviewWanted() {
+	return practiceRun() && fogViewCareer() !== null && aimBody >= 0;
+}
+
+function practicePreviewAltActive() {
+	return practiceRun() && previewAltValid && practicePreviewMode === 'true' &&
+		(aiming || armed);
+}
+
+/* the shown preview plays the dimmed alternate exactly while the switch
+ * names the other field active */
+function practicePreviewShownDimmed() {
+	return practicePreviewAltActive();
+}
+
+function previewAltSignature() {
+	return aimBody + '/' + aimAngle + '/' + aimSpeed + '/' + fogRevision + '/' +
+		practiceFogMode + '/' + practiceFogRadius + '/' + practiceFogBrush + '/' +
+		(fogMaskViewKey || '') + '/' + mode + '/' + periodicMode + '/' + endlessMode;
+}
+
+/*
+ * Item 5: the same aim re-traced on the true field in one frame into the
+ * pooled alternate sim (under the fog row the shown prediction is the fogged
+ * one, so the other field is always the truth). `preview: true | fogged` only
+ * decides which line is drawn gold — flipping it swaps the colours for free.
+ * The trace runs when a shot is armed or the clock is paused, never in the
+ * middle of an unpaused drag.
+ */
+function practicePreviewAltTick() {
+	const force = previewAltForce;
+	previewAltForce = false;
+	if (!practicePreviewWanted() || !(armed || careerPaused)) {
+		previewAltValid = false;
+		return;
+	}
+	const sig = previewAltSignature();
+	if (!force && previewAltValid && sig === previewAltSig) return;
+	if (!previewAltSim) previewAltSim = new GravitySim(OrbitSim.WORLD_W, OrbitSim.WORLD_H);
+	const alt = previewAltSim;
+	const cap = tradeSim.planetCount || PLANETS;
+	alt.setWorldSize(tradeSim.worldW, tradeSim.worldH);
+	alt.setPeriodic(periodicMode, null);
+	/* the true field borrows the live sim's grid; no second build */
+	alt.setPrecalc(cargoSim.precalc, cargoSim);
+	alt.setPlanets(cap, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
+		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
+		tradeSim.reportScale2);
+	alt.setPlanetMask(planetMask);
+	alt.setAtmosphere(worldAtmosphereRadii());
+	alt.setGas(worldGasRadii());
+	alt.setMaskedGrid(null);
+	setTruePredictionField(alt);
+	alt.setScales(cargoSim.gravityScale, cargoSim.forceScale);
+	alt.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile,
+		cargoSim.atmosDensity);
+	alt.aimMask = null;
+	alt.fieldT = cargoSim.fieldT;
+	alt.fieldRate = cargoSim.fieldRate;
+	if (cargoSim.precalc && !GravitySim.readyPrecalc(alt)) {
+		previewAltValid = false;
+		return;
+	}
+	alt.predictFull(aimBody, aimAngle, aimSpeed, aimTraceSeconds());
+	previewAltSig = sig;
+	previewAltValid = true;
+}
+
+/* a fresh field makes every pooled preview stale: the ghost, the capture,
+ * the alternate trace and the readout all go together */
+function clearPracticePreview() {
+	ghostCount = 0;
+	ghostStride = 1;
+	previewCapCount = 0;
+	previewCapStride = 1;
+	previewAltValid = false;
+	previewAltSig = '';
+	if (previewAltSim) previewAltSim.predCount = 0;
+	practiceClearPreviewError();
 }
 
 /* the common tail after seats and the first career exist */
@@ -1835,7 +2002,14 @@ function advanceCareerOneStep() {
 	const moves = flying && cargoSim.liveSteps < cargoSim.stepLimit;
 	GravityGame.careerAdvance(game.career, 1, moves,
 		Math.sqrt(cargoSim.cargo.vx * cargoSim.cargo.vx + cargoSim.cargo.vy * cargoSim.cargo.vy));
-	if (flying) cargoSim.stepOne();
+	if (flying) {
+		cargoSim.stepOne();
+		/* the practice ghost mirror (0.8.22 §5 item 1): keep the pooled copy
+		 * level with the live trail while the flight is alive — the sim's own
+		 * finish() clears the trail inside the ending step, so the last whole
+		 * copy is the flight's path */
+		if (practiceRun()) practiceGhostCapture(cargoSim);
+	}
 	/* A forecast on a seam must see the same roster at every playback speed. */
 	if (flying && endlessMode) slideEndlessWorldIfMoved();
 	stepCareerSatellite();
@@ -2147,6 +2321,10 @@ function settleBotsWhenUsersDone() {
 
 function endGameFlight() {
 	clearBurnAim();
+	/* 0.8.22 §5 item 2: read the preview error against the launch capture and
+	 * the ghost mirror (the live trail itself is already gone here — the sim's
+	 * finish() cleared it inside the ending step) */
+	if (practiceRun()) practicePreviewReadError(cargoSim);
 	const spec = ruleSpec();
 	if (spec.stopOnTour && cargoSim.visitedCount === planetCount && game.doneSteps < 0) {
 		game.doneSteps = game.steps + cargoSim.visitStep;
@@ -2187,6 +2365,9 @@ function endGameFlight() {
 		replay.until = performance.now() + REPLAY_GAP_MS / REPLAY_SPEEDS[replay.speed];
 	}
 	moneyToastFor(0, cargoSim, game.money, game.shots.length);
+	/* the readout goes to the notice row after the outcome line so the number
+	 * survives a miss, where it matters most */
+	if (practiceRun()) practicePreviewAnnounce();
 	refreshGameUi();
 }
 

@@ -622,6 +622,51 @@ function drawLowAccuracyTail(sim, known, count) {
 	ctx.stroke();
 }
 
+/* the last live path under the aim prediction (0.8.22 §5 item 1): one thin
+ * dimmed polyline — the divergence readable without numbers */
+function drawPracticeGhost() {
+	if (!practiceRun() || cleanCareerView || !(aiming || armed)) return;
+	if (ghostCount < 2) return;
+	const px = 1 / view.scale;
+	const stride = ghostCount > 6000 ? 4 : ghostCount > 1400 ? 2 : 1;
+	ctx.beginPath();
+	traceWorldPolyline(ghostX, ghostY, ghostCount, stride);
+	ctx.strokeStyle = 'rgba(190, 210, 230, 0.18)';
+	ctx.lineWidth = 1.0 * px;
+	ctx.setLineDash(NO_DASH);
+	ctx.stroke();
+}
+
+/* the A/B alternate (0.8.22 §5 item 5): the other field's trace of the same
+ * aim — gold when the preview switch names it active, dimmed otherwise */
+function drawPreviewAlternate() {
+	if (!practiceRun() || !previewAltValid || !(aiming || armed)) return;
+	const pathX = previewAltSim.predX;
+	const pathY = previewAltSim.predY;
+	const count = previewAltSim.predCount;
+	if (count < 2) return;
+	const px = 1 / view.scale;
+	const stride = count > 6000 ? 4 : count > 1400 ? 2 : 1;
+	const active = practicePreviewMode === 'true';
+	PRED_DASH[0] = 6 * px;
+	PRED_DASH[1] = 6 * px;
+	ctx.beginPath();
+	traceWorldPolyline(pathX, pathY, count, stride);
+	ctx.strokeStyle = active ? GOLD : 'rgba(200, 215, 235, 0.28)';
+	ctx.lineWidth = (active ? 1.3 : 1.0) * px;
+	ctx.setLineDash(PRED_DASH);
+	ctx.stroke();
+	ctx.setLineDash(NO_DASH);
+	if (active) {
+		const ex = cameraImageX(pathX[count - 1]);
+		const ey = cameraImageY(pathY[count - 1]);
+		ctx.beginPath();
+		ctx.arc(ex, ey, 3 * px, 0, TAU);
+		ctx.fillStyle = GOLD;
+		ctx.fill();
+	}
+}
+
 function drawPrediction() {
 	const slot = activeSlotIndex();
 	const sim = slotSim(slot);
@@ -632,6 +677,20 @@ function drawPrediction() {
 	PRED_DASH[1] = 6 * px;
 	LOW_ACCURACY_DASH[0] = 2 * px;
 	LOW_ACCURACY_DASH[1] = 10 * px;
+	/* the A/B switch put the other field's trace in gold (0.8.22 §5 item 5):
+	 * the mode's own preview plays the dimmed alternate, chrome suppressed,
+	 * so the two lines read as one pair */
+	if (practicePreviewShownDimmed()) {
+		const stride = count > 6000 ? 4 : count > 1400 ? 2 : 1;
+		ctx.beginPath();
+		traceWorldPolyline(sim.predX, sim.predY, count, stride);
+		ctx.strokeStyle = 'rgba(200, 215, 235, 0.28)';
+		ctx.lineWidth = 1.0 * px;
+		ctx.setLineDash(PRED_DASH);
+		ctx.stroke();
+		ctx.setLineDash(NO_DASH);
+		return;
+	}
 	const pathX = sim.predX;
 	const pathY = sim.predY;
 	const stride = count > 6000 ? 4 : count > 1400 ? 2 : 1;

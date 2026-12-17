@@ -530,6 +530,9 @@ function fire(abortStep) {
 	if (game.on) recordSlotShot(slot, abortStep);
 	predictShot();
 	dirty = false;
+	/* the shown prediction is captured for the practice readout (0.8.22 §5
+	 * item 2) — pooled copy, before launch touches any flight state */
+	if (practiceRun() && slot === 0) practicePreviewCapture(sim);
 	sim.launch(aimBody, aimAngle, aimSpeed);
 	if (!replay.on && (!game.on || slot === 0 || !slotIsBot(slot))) {
 		sound.launch();
