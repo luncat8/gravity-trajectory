@@ -40,6 +40,13 @@ const ffUncappedSpeedEl = $('ffUncappedSpeed');
 const ffPrecalcEl = $('ffPrecalc');
 const ffEndlessEl = $('ffEndless');
 const ffStarsEl = $('ffStars');
+const ffFogOffEl = $('ffFogOff');
+const ffFogObjEl = $('ffFogObj');
+const ffFogMaskEl = $('ffFogMask');
+const ffFogREl = $('ffFogR');
+const ffFogRLabelEl = $('ffFogRLabel');
+const ffFogBrushEl = $('ffFogBrush');
+const ffFogShowEl = $('ffFogShow');
 const ffAtmosRLabelEl = $('ffAtmosRLabel');
 const ffAtmosDLabelEl = $('ffAtmosDLabel');
 const ffGasWorldsLabelEl = $('ffGasWorldsLabel');
@@ -61,6 +68,16 @@ let practiceSpeedWear = readSetting('ffSpeedWear');
 let practiceUncappedSpeed = readSetting('ffUncappedSpeed');
 let practicePrecalc = readSetting('ffPrecalc');
 let practiceStars = readSetting('ffStars');
+/* the fog row (0.8.22 fog modes): the practice's own reveal law, and the
+ * `known` set both modes read — a practice never borrows the career's */
+let practiceFogMode = readSetting('ffFog');
+let practiceFogRadius = readSetting('ffFogR');
+let practiceFogBrush = readSetting('ffFogBrush');
+let practiceFogShow = readSetting('ffFogShow');
+let practiceFogKnown = null;
+/* stable identity: `fogViewCareer()` hands this out while the row is on, so
+ * the per-frame fog gates never allocate */
+const practiceFogViewObj = { revealed: null };
 
 /* the practice is the run, not the switch: a saved map or a link that never
  * opened the profile is not a practice however the setting stands. `game.freeFly`
@@ -92,6 +109,58 @@ function practiceScaleLabel(value) {
 	return '×' + (Math.round(value * 10) / 10);
 }
 
+/* ── fog modes (0.8.22 plan fog modes) ─────────────────────────────────── */
+
+function practiceFogRadiusLabel(value) {
+	return value + ' px';
+}
+
+/* mask fog reads the classic precalc grid; without it the law is object fog
+ * (the radio is disabled and a live toggle downgrades with a notice) */
+function practiceFogMaskAllowed() {
+	return practiceRun() && effectivePrecalc() && !endlessMode;
+}
+
+function practiceShipRevealRadius() {
+	return practiceFogRadius * (practiceFogBrush ? 1 : 0.4);
+}
+
+function practiceFogOn() {
+	return practiceRun() && practiceFogMode !== 'off';
+}
+
+/* the one revealed set both modes read: the view mask, the prediction masks
+ * and the mask grid all hang off this object while the row is on */
+function practiceFogView() {
+	if (!practiceFogOn()) return null;
+	if (!practiceFogKnown) resetPracticeFog();
+	practiceFogViewObj.revealed = practiceFogKnown;
+	return practiceFogViewObj;
+}
+
+/* starting set: the ship's opening circle; from here on reveals are permanent */
+function resetPracticeFog() {
+	practiceFogKnown = new Uint8Array(PLANETS);
+	if (practiceFogMode === 'off') return;
+	const field = syncExplorerFogField();
+	ExplorerFog.revealCircle(practiceFogKnown, field,
+		cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius());
+}
+
+/* one reveal pass per career clock step: the ship's live position is the
+ * trail, so this is also the "trail passes it" reveal; a change re-keys the
+ * fog view exactly like a career discovery */
+function stepPracticeFog() {
+	if (!practiceFogOn()) return;
+	if (!practiceFogKnown) resetPracticeFog();
+	const field = syncExplorerFogField();
+	if (ExplorerFog.revealCircle(practiceFogKnown, field,
+			cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius()) > 0) {
+		fogRevision++;
+		syncFogView();
+	}
+}
+
 /* the gas scale the sims actually carry: the panel's value inside a practice,
  * plain 1 everywhere else, so a knob left over from a practice never thickens
  * a career's (or the lab's) air. The radius reads the same way, below. */
@@ -116,6 +185,7 @@ function applyPracticeDensity() {
  * from the same knobs, so a restart and a live edit agree. */
 function applyPracticePanel() {
 	if (scene.setStars) scene.setStars(practiceStars);
+	resetPracticeFog();
 	applyPracticeDensity();
 	applyPracticeScalars();
 	applyPracticePrecalc();
@@ -385,6 +455,78 @@ function onPracticeStarsChange() {
 	syncSeedUrl();
 }
 
+/* ── the fog row ───────────────────────────────────────────────────────── */
+
+/* the link, the preset and the settings restore all come through here: state
+ * first, then the controls. Turning the row on mid-run seeds `known` from the
+ * ship's circle (reveals are permanent, so turning it off never un-reveals) */
+function setPracticeFog(mode, radius, brush, show, persist) {
+	const nextMode = mode === 'object' || mode === 'mask' ? mode : 'off';
+	const nextRadius = Number.isFinite(radius)
+		? Math.max(60, Math.min(600, Math.round(radius / 10) * 10)) : 260;
+	const nextBrush = brush === undefined ? true : Boolean(brush);
+	const nextShow = show === undefined ? false : Boolean(show);
+	const modeChanged = nextMode !== practiceFogMode;
+	const lawChanged = modeChanged || nextRadius !== practiceFogRadius ||
+		nextBrush !== practiceFogBrush;
+	const showChanged = nextShow !== practiceFogShow;
+	practiceFogMode = nextMode;
+	practiceFogRadius = nextRadius;
+	practiceFogBrush = nextBrush;
+	practiceFogShow = nextShow;
+	if (persist !== false) {
+		saveSetting('ffFog', nextMode);
+		saveSetting('ffFogR', nextRadius);
+		saveSetting('ffFogBrush', nextBrush);
+		saveSetting('ffFogShow', nextShow);
+	}
+	if (modeChanged && nextMode !== 'off' && game.on) resetPracticeFog();
+	if (lawChanged) fogRevision++;
+	refreshPracticePanelUi();
+	return modeChanged || lawChanged || showChanged;
+}
+
+function onPracticeFogModeChange(el) {
+	if (careerInputLocked() || replay.on) {
+		refreshPracticePanelUi();
+		return;
+	}
+	/* the fired radio names the mode; the group's other radios follow in the
+	 * refresh below (a real browser unchecks them itself) */
+	const mode = el && el.checked && el.value ? el.value : practiceFogMode;
+	if (setPracticeFog(mode, practiceFogRadius, practiceFogBrush, practiceFogShow)) {
+		syncSeedUrl();
+	}
+}
+
+function onPracticeFogRadiusInput() {
+	if (careerInputLocked()) {
+		if (ffFogREl) ffFogREl.value = String(practiceFogRadius);
+		return;
+	}
+	const value = Math.max(60, Math.min(600, Math.round(Number(ffFogREl.value) / 10) * 10));
+	if (value === practiceFogRadius) return;
+	if (setPracticeFog(practiceFogMode, value, practiceFogBrush, practiceFogShow)) syncSeedUrl();
+}
+
+function onPracticeFogBrushChange() {
+	if (careerInputLocked() || replay.on) {
+		if (ffFogBrushEl) ffFogBrushEl.checked = practiceFogBrush;
+		return;
+	}
+	const brush = Boolean(ffFogBrushEl && ffFogBrushEl.checked);
+	if (setPracticeFog(practiceFogMode, practiceFogRadius, brush, practiceFogShow)) syncSeedUrl();
+}
+
+function onPracticeFogShowChange() {
+	if (replay.on || careerActionReplay.active) {
+		if (ffFogShowEl) ffFogShowEl.checked = practiceFogShow;
+		return;
+	}
+	const show = Boolean(ffFogShowEl && ffFogShowEl.checked);
+	if (setPracticeFog(practiceFogMode, practiceFogRadius, practiceFogBrush, show)) syncSeedUrl();
+}
+
 /* ↺ new field: the same seed, a fresh run of it (a restart, not a new world) */
 function practiceNewField() {
 	if (careerInputLocked() || replay.on) return false;
@@ -453,6 +595,14 @@ function refreshPracticePanelUi() {
 		ffEndlessEl.disabled = !shown || periodicMode;
 	}
 	if (!shown) return;
+	/* mask fog needs the classic grid: a topology or precalc toggle that took
+	 * it away downgrades the law once, with the reason in the notice row */
+	if (practiceFogMode === 'mask' && !practiceFogMaskAllowed()) {
+		practiceFogMode = 'object';
+		saveSetting('ffFog', 'object');
+		fogRevision++;
+		careerNotice('mask fog · precalc grid gone · object fog');
+	}
 	if (ffAtmosREl) ffAtmosREl.value = String(practiceAtmosRadius);
 	if (ffAtmosDEl) ffAtmosDEl.value = String(practiceAtmosDensity);
 	if (ffGasWorldsEl) ffGasWorldsEl.value = String(practiceGasWorlds);
@@ -462,6 +612,16 @@ function refreshPracticePanelUi() {
 	if (ffUncappedSpeedEl) ffUncappedSpeedEl.checked = practiceUncappedSpeed;
 	if (ffPrecalcEl) ffPrecalcEl.checked = practicePrecalc;
 	if (ffStarsEl) ffStarsEl.checked = practiceStars;
+	if (ffFogOffEl) ffFogOffEl.checked = practiceFogMode === 'off';
+	if (ffFogObjEl) ffFogObjEl.checked = practiceFogMode === 'object';
+	if (ffFogMaskEl) {
+		ffFogMaskEl.checked = practiceFogMode === 'mask';
+		ffFogMaskEl.disabled = !practiceFogMaskAllowed();
+	}
+	if (ffFogREl) ffFogREl.value = String(practiceFogRadius);
+	if (ffFogBrushEl) ffFogBrushEl.checked = practiceFogBrush;
+	if (ffFogShowEl) ffFogShowEl.checked = practiceFogShow;
+	if (ffFogRLabelEl) ffFogRLabelEl.textContent = practiceFogRadiusLabel(practiceFogRadius);
 	if (ffAtmosRLabelEl) ffAtmosRLabelEl.textContent = practiceRadiusLabel(practiceAtmosRadius);
 	if (ffAtmosDLabelEl) ffAtmosDLabelEl.textContent = practiceDensityLabel(practiceAtmosDensity);
 	if (ffGasWorldsLabelEl) ffGasWorldsLabelEl.textContent = practiceGasLabel(practiceGasWorlds);

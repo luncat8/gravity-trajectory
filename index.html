@@ -173,6 +173,18 @@
 		<label class="ctl" title="free-fly only · an unbounded seed-derived chunk plane with converged LOD gravity, a sliding interactable roster and compact run saves. FFT and precalculated grids are disabled"><input id="ffEndless" type="checkbox"> endless map</label>
 		<label class="ctl" title="free-fly only · fly the classic pre-calculated gravity grid instead of the direct sum: the same field, sampled bilinearly from a built snapshot. The practice is the interactive proof of its speed; the torus has no grid anywhere and the box is dim there"><input id="ffPrecalc" type="checkbox"> precalc grid</label>
 		<label class="ctl" title="free-fly only · paint the starfield backdrop; visual only, it never enters the sim"><input id="ffStars" type="checkbox" checked> stars</label>
+		<div class="ctl radioRow fogModeRow" role="radiogroup" aria-label="practice fog">
+			<span title="free-fly only · what the predictor may read: off = the whole field, object = hidden bodies do not exist for the trace, mask = the trace samples the pre-calculated grid through a round-brush mask. The live ship always flies the true world (0.8.22 fog modes)">fog</span>
+			<label title="free-fly only · no fog: the preview traces the whole true field"><input id="ffFogOff" type="radio" name="ffFogMode" value="off" checked> off</label>
+			<label title="free-fly only · object fog: hidden bodies do not exist for the predictor — it traces on the revealed field (the career's model), while the live ship still flies the true world"><input id="ffFogObj" type="radio" name="ffFogMode" value="object"> object</label>
+			<label title="free-fly only · mask fog: the predictor samples the pre-calculated grid through a round-brush mask — readable only inside the cleared circles around visible bodies, the ship and a static satellite; needs the precalc grid on a classic field"><input id="ffFogMask" type="radio" name="ffFogMode" value="mask"> mask</label>
+		</div>
+		<label class="ctl" title="free-fly only · the round brush that reveals bodies around the ship and clears mask cells around visible bodies, the ship and the satellite (60…600 px); a reveal is permanent — a seen body never hides again"><span>reveal radius</span>
+			<input id="ffFogR" type="range" min="60" max="600" step="10" value="260">
+			<output id="ffFogRLabel">260 px</output>
+		</label>
+		<label class="ctl" title="free-fly only · the ship's own reveal circle: whole = the full reveal radius, off = a small sensor at 0.4 × it (mask cells clear only where the brush reaches)"><input id="ffFogBrush" type="checkbox" checked> ship brush</label>
+		<label class="ctl" title="free-fly only · debug paint: faint circles for every hidden body and every brush disc, so the mask geometry can be checked by eye; the predictor and the view mask never read it"><input id="ffFogShow" type="checkbox"> show hidden</label>
 			<div class="actions freeflyActions">
 				<button id="ffReseed" class="miniBtn" type="button" title="fresh run of the same seed: replays the field and clears the trail and prediction">↺ new field</button>
 				<button id="ffNewSeed" class="miniBtn" type="button" title="a different field with the same practice profile">↺ new seed</button>

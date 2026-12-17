@@ -131,6 +131,11 @@ const SETTINGS_DEFS = {
 	ffUncappedSpeed: boolField('gravity.ffUncappedSpeed', false),
 	ffPrecalc: boolField('gravity.ffPrecalc', false),
 	ffStars: boolField('gravity.ffStars', true),
+	/* the fog row (0.8.22 fog modes): the practice's own reveal law */
+	ffFog: enumField('gravity.ffFog', 'off', ['off', 'object', 'mask']),
+	ffFogR: numField('gravity.ffFogR', 260, 60, 600, 10),
+	ffFogBrush: boolField('gravity.ffFogBrush', true),
+	ffFogShow: boolField('gravity.ffFogShow', false),
 	fleet: boolField('gravity.fleet', true),
 	explorerRoster: boolField('gravity.explorerRoster', false),
 	auction: boolField('gravity.auction', false),
@@ -194,7 +199,7 @@ const GAMEPLAY_KEYS = [
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
 	'ffAtmosR', 'ffAtmosD', 'ffEngine', 'ffGasWorlds', 'ffAllAtmos', 'ffImpPower', 'ffTankCap', 'ffSpeedWear', 'ffUncappedSpeed', 'ffPrecalc',
-	'ffStars', 'fleet', 'explorerRoster',
+	'ffStars', 'ffFog', 'ffFogR', 'ffFogBrush', 'ffFogShow', 'fleet', 'explorerRoster',
 	'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
@@ -205,6 +210,7 @@ const URL_GAME_HINT_KEYS = [
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
 	'fengine', 'fdrag', 'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fwear', 'fcap', 'fpc', 'fst',
+	'ffog', 'ffr', 'ffbs', 'ffhs',
 	'fft', 'endless', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'gpu', 'chars'
 ];
@@ -428,7 +434,9 @@ function presetMatchesLive(preset) {
 			Boolean(practiceUncappedSpeed) === Boolean(want.ffUncappedSpeed) &&
 			Boolean(practicePrecalc) === Boolean(want.ffPrecalc) &&
 			Boolean(practiceAllAtmos) === (want.ffAllAtmos !== false) &&
-			Boolean(practiceStars) === (want.ffStars !== false)) &&
+			Boolean(practiceStars) === (want.ffStars !== false) &&
+			practiceFogMode === want.ffFog && practiceFogRadius === want.ffFogR &&
+			Boolean(practiceFogBrush) === Boolean(want.ffFogBrush)) &&
 		fleetOn === want.fleet &&
 		rosterOn === wantRoster &&
 		auctionOn === wantAuction &&
@@ -578,6 +586,15 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		else params.delete('fpc');
 		if (!practiceStars) params.set('fst', '0');
 		else params.delete('fst');
+		/* the fog row rides the address too (0.8.22 fog modes) */
+		if (practiceFogMode !== 'off') params.set('ffog', practiceFogMode);
+		else params.delete('ffog');
+		if (practiceFogRadius !== 260) params.set('ffr', String(practiceFogRadius));
+		else params.delete('ffr');
+		if (!practiceFogBrush) params.set('ffbs', '0');
+		else params.delete('ffbs');
+		if (practiceFogShow) params.set('ffhs', '1');
+		else params.delete('ffhs');
 	} else {
 		params.delete('ff');
 		params.delete('far');
@@ -590,6 +607,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		params.delete('fcap');
 		params.delete('fpc');
 		params.delete('fst');
+		params.delete('ffog');
+		params.delete('ffr');
+		params.delete('ffbs');
+		params.delete('ffhs');
 	}
 	const rosterCustom = Boolean(expExplorerEl && expExplorerEl.checked);
 	if (game.on && game.rule === RULE_CAREER && rosterCustom) params.set('er', '1');
@@ -714,6 +735,7 @@ function applyGameplaySettings(values, options = {}) {
 			target.ffStars !== false, false, target.ffAllAtmos !== false,
 			target.ffImpPower, target.ffTankCap, Boolean(target.ffPrecalc), Boolean(target.ffSpeedWear),
 			Boolean(target.ffUncappedSpeed));
+		setPracticeFog(target.ffFog, target.ffFogR, target.ffFogBrush, target.ffFogShow, false);
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
@@ -885,6 +907,7 @@ function primeStoredGameplay() {
 			stored.ffStars, false, stored.ffAllAtmos !== false,
 			stored.ffImpPower, stored.ffTankCap, Boolean(stored.ffPrecalc), Boolean(stored.ffSpeedWear),
 			Boolean(stored.ffUncappedSpeed));
+		setPracticeFog(stored.ffFog, stored.ffFogR, stored.ffFogBrush, stored.ffFogShow, false);
 	} finally {
 		applyingSettings = prevApplying;
 	}

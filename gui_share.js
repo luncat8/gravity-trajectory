@@ -370,7 +370,8 @@ const PRACTICE_PANEL_FIELDS = {
 
 function readUrlPracticePanel(params) {
 	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, allAtmos: true,
-		impPower: 1, tankCap: 1, speedWear: false, uncappedSpeed: false, precalc: false, stars: true };
+		impPower: 1, tankCap: 1, speedWear: false, uncappedSpeed: false, precalc: false, stars: true,
+		fog: 'off', fogR: 260, fogBrush: true, fogShow: false };
 	for (const key in PRACTICE_PANEL_BOUNDS) {
 		if (!params.has(key)) continue;
 		const value = Number(params.get(key));
@@ -396,6 +397,24 @@ function readUrlPracticePanel(params) {
 	const stars = readUrlBool(params, 'fst', true);
 	if (stars === null) return null;
 	out.stars = stars;
+	/* the fog row (0.8.22 fog modes): mask fog is a classic-grid law, so a
+	 * link that asks for it without `&pg=1` on a classic field is refused whole */
+	const fog = params.get('ffog');
+	if (fog !== null && fog !== 'object' && fog !== 'mask') return null;
+	if (fog === 'mask' && !(readUrlBool(params, 'pg', false) &&
+			!readUrlBool(params, 'fft', false) && !readUrlBool(params, 'endless', false))) return null;
+	out.fog = fog === null ? 'off' : fog;
+	if (params.has('ffr')) {
+		const radius = Number(params.get('ffr'));
+		if (!Number.isFinite(radius) || radius < 60 || radius > 600) return null;
+		out.fogR = Math.round(radius / 10) * 10;
+	}
+	const fogBrush = readUrlBool(params, 'ffbs', true);
+	if (fogBrush === null) return null;
+	out.fogBrush = fogBrush;
+	const fogShow = readUrlBool(params, 'ffhs', false);
+	if (fogShow === null) return null;
+	out.fogShow = fogShow;
 	return out;
 }
 
@@ -531,6 +550,7 @@ function loadSearchParams() {
 		game.freeFly = false;
 		/* a lab boot carries no practice: the panel goes with the profile */
 		setPracticePanel(1, 1, 2, true, false);
+		setPracticeFog('off', 260, true, false, false);
 		if (expExplorerEl) expExplorerEl.checked = false;
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
@@ -681,6 +701,7 @@ function loadSearchParams() {
 	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
 		ffPanel.stars, false, ffPanel.allAtmos,
 		ffPanel.impPower, ffPanel.tankCap, ffPanel.precalc, ffPanel.speedWear, ffPanel.uncappedSpeed);
+	setPracticeFog(ffPanel.fog, ffPanel.fogR, ffPanel.fogBrush, ffPanel.fogShow, false);
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

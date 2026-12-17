@@ -540,7 +540,12 @@ let fogAtmosphereR = null; /* Float64Array: atmosphere radii, 0 at unrevealed bo
 let fogPredSim = null;    /* the parked sim currently carrying the fog prediction field */
 
 function fogViewCareer() {
-	if (!careerRule() || !game.on || !game.fog) return null;
+	if (!careerRule() || !game.on) return null;
+	/* the practice fog row owns the view while it is on (0.8.22 fog modes);
+	 * inside a practice it wins over the career `fg=1` fog */
+	const practice = practiceFogView();
+	if (practice) return practice;
+	if (!game.fog) return null;
 	const career = activeCareer();
 	return career && career.revealed ? career : null;
 }
@@ -618,7 +623,11 @@ function fogFieldSim() {
  * call it every frame without rebuilding anything */
 function syncFogView(force) {
 	const career = fogViewCareer();
-	const key = (career ? 'c' + activeSlotIndex() : 'off') + '/' + fogRevision;
+	/* the practice row (`p`) and the career fog (`c`) are different sources
+	 * over one revealed set: switching between them must re-key even when the
+	 * revision counter happens to match */
+	const source = career ? (career === practiceFogViewObj ? 'p' : 'c') + activeSlotIndex() : 'off';
+	const key = source + '/' + fogRevision;
 	if (!force && key === fogViewKey) return;
 	fogViewKey = key;
 	const on = syncFogMasks();
@@ -1714,6 +1723,7 @@ function advanceCareerOneStep() {
 	}
 	advanceCareerWorld();
 	if (careerRule() && game.fog && game.clockSteps % 60 === 0) updateExplorerReveals();
+	stepPracticeFog();
 	if (!flying && game.career && game.career.ended === GravityGame.CAREER_OPEN) {
 		let dirtyTasks = medicSlot !== null &&
 			(medicSlot.kind !== medicKindBefore || medicSlot.patients !== medicPatientsBefore);

@@ -861,6 +861,12 @@ if (ffUncappedSpeedEl) ffUncappedSpeedEl.addEventListener('change', onPracticeUn
 if (ffPrecalcEl) ffPrecalcEl.addEventListener('change', onPracticePrecalcChange);
 if (ffEndlessEl) ffEndlessEl.addEventListener('change', onPracticeEndlessChange);
 if (ffStarsEl) ffStarsEl.addEventListener('change', onPracticeStarsChange);
+for (const el of [ffFogOffEl, ffFogObjEl, ffFogMaskEl]) {
+	if (el) el.addEventListener('change', () => onPracticeFogModeChange(el));
+}
+if (ffFogREl) ffFogREl.addEventListener('input', onPracticeFogRadiusInput);
+if (ffFogBrushEl) ffFogBrushEl.addEventListener('change', onPracticeFogBrushChange);
+if (ffFogShowEl) ffFogShowEl.addEventListener('change', onPracticeFogShowChange);
 if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
 if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);
 if (expObsDtEl) expObsDtEl.addEventListener('change', onObsDtToggleChange);
