@@ -97,6 +97,43 @@
 		return intent;
 	}
 
+	/* Early stop applies only to repeatable, correction-capable races where
+	 * any safe qualifying landing wins the same pool (`SPORT_LENGTH`), never
+	 * to single-attempt or required-return competitions (`0.8.33` §5). */
+	function careerRaceEarlyEnough(career, intent, score) {
+		const ship = career.ship;
+		return !intent.singleAttempt && intent.allowCorrection &&
+			intent.landingPolicy === 'acceptable' && score > 0 &&
+			Boolean(ship.engine && ship.tank && ship.tank.fuelCap > 0 &&
+				ship.fuelKg >= ship.tank.fuelCap * 0.5);
+	}
+
+	GravityBot.prototype.proveCareerRaceExit = function (career, sim, origin, runStep, score) {
+		const race = this.careerRace;
+		race.score = score;
+		race.landAt = this.careerRaceLandAt(career, origin, race.angle, race.steps, runStep);
+		race.energy = sim.launchEnergy(origin, race.speed);
+		race.wait = GravityGame.padOwner(career, origin) === career.index
+			? this.careerEnergyWait(career, origin, race.energy) : 0;
+		/* the winner must not strand the company on its landing: the shared
+		 * exit floor applies to an attempt like to any plan */
+		this.careerRaceSearchStats.exactExit += 1;
+		let exit;
+		const prevExitStats = this.careerActiveExitStats;
+		this.careerActiveExitStats = this.careerRaceSearchStats;
+		try {
+			exit = this.careerDeparture(career, race.body,
+				career.ledger.purse - race.fee - GravityGame.COMPETE_ENTRY, career.ship.mass,
+				sim, career.ship.condition, true, true, GravitySim.gameSeconds(race.steps));
+		} finally {
+			this.careerActiveExitStats = prevExitStats;
+		}
+		race.exitCost = exit.ok ? exit.cost : Infinity;
+		race.exitSource = exit.source;
+		if (!exit.ok) race.qualifies = false;
+		return exit.ok;
+	};
+
 	/*
 	 * Score one race-fan candidate, or -Infinity when it is not an attempt:
 	 */
@@ -198,31 +235,18 @@
 				race.taskPay = race.cash + race.credit;
 				race.cashNet = race.cash - race.fee;
 				race.qualifies = true;
+				if (this.careerEarlySearch && careerRaceEarlyEnough(career, this.careerIntent, score)) {
+					if (this.proveCareerRaceExit(career, sim, origin, runStep, score)) return;
+					bestScore = -Infinity;
+					race.qualifies = false;
+				}
 			}
 		}
 		if (!race.qualifies) return;
-		race.score = bestScore;
-		race.landAt = this.careerRaceLandAt(career, origin, race.angle, race.steps, runStep);
-		race.energy = sim.launchEnergy(origin, race.speed);
-		race.wait = GravityGame.padOwner(career, origin) === career.index
-			? this.careerEnergyWait(career, origin, race.energy) : 0;
-		/* the winner must not strand the company on its landing: the shared
-		 * exit floor applies to an attempt like to any plan */
-		this.careerRaceSearchStats.exactExit += 1;
-		let exit;
-		const prevExitStats = this.careerActiveExitStats;
-		this.careerActiveExitStats = this.careerRaceSearchStats;
-		try {
-			exit = this.careerDeparture(career, race.body,
-				career.ledger.purse - race.fee - GravityGame.COMPETE_ENTRY, career.ship.mass,
-				sim, career.ship.condition, true, true, GravitySim.gameSeconds(race.steps));
-		} finally {
-			this.careerActiveExitStats = prevExitStats;
-		}
-		race.exitCost = exit.ok ? exit.cost : Infinity;
-		race.exitSource = exit.source;
-		if (!exit.ok) race.qualifies = false;
+		this.proveCareerRaceExit(career, sim, origin, runStep, bestScore);
 	};
+
+	GravityBot.careerRaceEarlyEnough = careerRaceEarlyEnough;
 
 	/*
 	 * The persona reads the gun (0.8.2 §2): with a live qualifying attempt

@@ -386,6 +386,11 @@
 		};
 		this.careerActiveExitStats = this.careerSearchStats;
 		this.careerProfileOrdering = true;
+		/* Intent-aware early stop (0.8.33): stays off for score-critical plans
+		 * (contracts, colony kits, fallbacks, exploration turns, single-attempt
+		 * sports, and ships without IMP + >= 50% fuel); stops once a safe,
+		 * exact-departure-verified candidate clears the reserve/value bar. */
+		this.careerEarlySearch = true;
 		this.careerAngleOrder = new Int32Array(64);
 		this.careerAngleRank = new Int16Array(64);
 		this.careerPlanetOrder = new Int32Array(PLANETS);
