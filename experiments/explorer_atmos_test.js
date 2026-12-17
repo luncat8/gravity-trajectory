@@ -172,16 +172,21 @@ for (const periodic of [false, true]) {
 	assert.ok(t.vy < 0, 'no velocity means no drag push');
 }
 
-/* periodic CSR and classic brute reads agree on the same walk */
+/* periodic CSR, classic CSR and classic brute reads agree on the same walk */
 {
 	const a = world({ periodic: true });
 	const b = world({ periodic: false });
+	const c = world({ periodic: false });
+	c.sim.planetIndexValid = false;
 	const s1 = { x: 500, y: 380, vx: 300, vy: -20 };
 	const s2 = JSON.parse(JSON.stringify(s1));
+	const s3 = JSON.parse(JSON.stringify(s1));
 	for (let i = 0; i < 240; i++) {
 		a.sim.advance(s1, DT);
 		b.sim.advance(s2, DT);
-		assert.deepStrictEqual(s1, s2, 'index and brute-force atmospheres read identically at step ' + i);
+		c.sim.advance(s3, DT);
+		assert.deepStrictEqual(s1, s3, 'periodic index and brute-force atmospheres read identically at step ' + i);
+		assert.deepStrictEqual(s2, s3, 'classic index and brute-force atmospheres read identically at step ' + i);
 	}
 }
 

@@ -289,9 +289,10 @@ The server binds `127.0.0.1:8000` by default, serves the repo root with
 `Cross-Origin-Embedder-Policy: require-corp`, `Cache-Control: no-store` and
 `X-Content-Type-Options: nosniff` (no permissive CORS headers), and accepts
 same-origin `POST /__evidence` requests from the page's **Send log & frames**
-button to write gitignored `experiments/logs/<name>-YYYY-MM-DD-HH-MM-SS.log` and
+button to write `experiments/logs/<name>-YYYY-MM-DD-HH-MM-SS.log` and
 `experiments/logs/<name>-YYYY-MM-DD-HH-MM-SS-frames/NN-<label>.{webp,png}`
-files (all tracked `experiments/logs/*.txt` files stay untouched).
+files (all existing `experiments/logs/*.txt` files stay untouched; `.gitignore`
+does not ignore these logs so real-hardware runs can be committed cleanly).
 
 - **Suites (`?run=all` or comma-separated ids, `?autorun=0` to wait):**
   `capability` (WebGL2 + `EXT_color_buffer_float`, `MAX_TEXTURE_SIZE`, COOP/COEP
@@ -301,7 +302,8 @@ files (all tracked `experiments/logs/*.txt` files stay untouched).
   kernel cache + per-channel parity, 512² on hardware GPUs), `views` (orientation,
   WebGL2→WebGL1 premultiplied-alpha round-trip, classic direct + precalc field,
   periodic snapshot/body/zone upload discipline across pans/zooms/mode switches,
-  tiled `x=0` seam continuity, clean toggle back to WebGL1), `weather` (flat-zero
+  tiled `x=0` seam continuity, 26-body classic & 192-body periodic view-cost
+  rows, clean toggle back to WebGL1), `weather` (flat-zero
   transparency, interior band RGBA parity, orientation, `fwidth` contour alpha,
   `R32F` key reuse, `OrbitWeather` interference & wear captures).
 - **Timestamps & labels (`experiments/harness/env.js`, `webgl.js`):** log lines
@@ -324,6 +326,18 @@ files (all tracked `experiments/logs/*.txt` files stay untouched).
   live `?fft=1&gpu=1` / `?pg=1&gpu=1` sessions) for field hue direction,
   translucent well edges over the starfield, seamless torus wrapping, crisp
   weather contours without dark fringes, and flicker-free GPU/view toggles.
+
+`gpu-traj-bench.html` (launched via `python3 experiments/run_gpu-traj-bench.py`)
+and `gpu_traj_bench.js` (Node CPU profile) are prototype feasibility benchmarks
+(not shipped engine code) measuring whether batching trajectory integration onto
+WebGL2 is worthwhile for **precalculated** (classic grid & periodic FFT +
+`64×64` CSR impact index) and **not-precalculated** (direct N-body sum) gravity.
+The Node script reports `predictFast`/`predictFull`/`fieldAt` timing, warp-32/64
+early-exit divergence, and `float32` vs `float64` outcome parity; the browser
+page measures tiny `RGBA32F` `readPixels` round-trip floor (`1..4096` shots),
+chunked 512-step ping-pong GPU integration vs CPU `GravitySim.predictFast`, and
+renders an angle×speed outcome basin from the GPU readback (software rasterizers
+automatically cap `maxSteps` and batch size).
 
 `field_gl_test.js` (the real GLSL against the CPU reference) and
 `sound_browser_test.js` (file:// playback) need a real Chromium:

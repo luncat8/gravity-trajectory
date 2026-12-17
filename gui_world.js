@@ -365,6 +365,7 @@ function setGpuEngineMode(next, rebuild = true) {
 		weatherCache.startedAt = -Infinity;
 	}
 	if (typeof refreshViewUi === 'function') refreshViewUi();
+	if (typeof refreshExperimentUi === 'function') refreshExperimentUi();
 	if (rebuild && game.on) {
 		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
 	}

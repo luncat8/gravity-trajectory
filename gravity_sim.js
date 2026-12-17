@@ -126,7 +126,7 @@
 	 * keep every tail visit and its dwell */
 	const PRED_LOG_MAX = 96;
 
-	/* 64×64 torus CSR spatial grid for periodic impact & system proximity */
+	/* 64×64 CSR spatial grid for classic & periodic impact & system proximity */
 	const IDX_BITS = 6;
 	const IDX_GRID = 1 << IDX_BITS;
 	const IDX_MASK = IDX_GRID - 1;
@@ -267,11 +267,13 @@
 		this.planetMinY = Infinity;
 		this.planetMaxY = -Infinity;
 
-		/* 0.8.0+ periodic proximity index: flat 64×64 torus CSR tables for
-		 * active impact discs and system ellipses so per-step proximity checks
-		 * touch 0 planets in open space and only covering planets near wells.
-		 * Classic (non-periodic) stays on the validated brute loop. */
+		/* 0.8.0+ proximity index: flat 64×64 CSR tables (torus in periodic,
+		 * clamped AABB in classic; disabled in endless) for active impact discs
+		 * and system ellipses so per-step proximity checks touch 0 planets in
+		 * open space and only covering planets near wells. */
 		this.planetIndexValid = false;
+		this.idxMinX = 0;
+		this.idxMinY = 0;
 		this.idxInvW = 0;
 		this.idxInvH = 0;
 		this.impCellStart = null;
@@ -527,8 +529,9 @@
 			} else {
 				this.invalidateField();
 			}
-			if (this.planetCapacity > 0) this.buildPlanetIndex();
 		}
+		if (!this.endless && this.planetCapacity > 0) this.buildPlanetIndex();
+		else this.planetIndexValid = false;
 	};
 
 	/* a configured planet the run may actually enter / land on */
@@ -553,7 +556,7 @@
 			if (same) return;
 		}
 		this.atmosR = next;
-		if (this.periodic && this.planetCapacity > 0) this.buildPlanetIndex();
+		if (!this.endless && this.planetCapacity > 0) this.buildPlanetIndex();
 	};
 
 	/* the discs a ram scoop may fill from: the fuel-gas subset of the air.
@@ -686,6 +689,7 @@
 		if ((!next && this.endless) || (next && this.endlessSeed !== nextSeed)) {
 			if (EndlessWorld && EndlessWorld.clearRootCache) EndlessWorld.clearRootCache();
 		}
+		const modeChanged = this.endless !== next;
 		this.endless = next;
 		this.endlessSeed = nextSeed;
 		this.padX = (next || this.periodic) ? 0 : this.worldW * AREA_PAD;
@@ -693,6 +697,14 @@
 		this._precalcGeom = null;
 		this.stepStale = true;
 		this.endlessFar.valid = false;
+		if (modeChanged) {
+			if (next || this.planetCapacity <= 0) {
+				this.planetIndexValid = false;
+				this._lastInsideRef = null;
+			} else {
+				this.buildPlanetIndex();
+			}
+		}
 	};
 
 	/* Resize the torus/open field (FFT mode is 3200×2000, classic 1600×1000).
@@ -1180,17 +1192,20 @@
 		this.routeActive = false;
 	};
 
-	/* ── 0.8.0+ periodic proximity index ── flat 64×64 torus CSR tables for
-	 * active impact discs and system ellipses so per-step proximity checks
-	 * (impact / stepInsideAt / markSystemsAt) touch 0 planets in open space
-	 * and only covering planets near wells. Classic (non-periodic) keeps the
-	 * validated brute loop; periodic builds once per setPlanets/setPlanetMask
-	 * and reuses typed buffers, so the hot path allocates nothing.
+	/* ── 0.8.0+ proximity index ── flat 64×64 CSR tables (torus in periodic,
+	 * clamped AABB in classic; disabled in endless) for active impact discs and
+	 * system ellipses so per-step proximity checks (impact / stepInsideAt /
+	 * markSystemsAt / atmosphereDensity) touch 0 planets in open space and only
+	 * covering planets near wells. Builds once per setPlanets / setPlanetMask /
+	 * setAtmosphere / setWorldSize / topology switch and reuses typed buffers,
+	 * so the hot path allocates nothing.
 	 *
 	 * Correctness: each active planet i is splatted in ascending index order
-	 * into every torus cell within its minimum-image reach (+ IDX_EPS for ULP
-	 * safety, and + IDX_SYS_STEP_PAD on system discs so a continuous step
-	 * exiting an ellipse visits that cell and clears prevInside[i] = 0). */
+	 * into every cell within its reach (+ IDX_EPS for ULP safety, and
+	 * + IDX_SYS_STEP_PAD on system discs so a continuous step exiting an
+	 * ellipse visits that cell and clears prevInside[i] = 0). Ascending order
+	 * preserves lowest-index impact ties, enteredOut order, and IEEE-754
+	 * atmosphere-density summation order bit-identically to the brute loop. */
 
 	function buildDiscCSR(px, py, count, mask, radii, W, H, cellStart, prevIds) {
 		const invW = IDX_GRID / W, invH = IDX_GRID / H;
@@ -1281,10 +1296,89 @@
 		return outIds;
 	}
 
+	function buildDiscCSRBox(px, py, count, mask, radii, minX, minY, spanW, spanH, cellStart, prevIds) {
+		const invW = IDX_GRID / spanW, invH = IDX_GRID / spanH;
+		const cellW = spanW / IDX_GRID, cellH = spanH / IDX_GRID;
+		const halfW = cellW * 0.5, halfH = cellH * 0.5;
+		const eps = Math.max(IDX_EPS, (spanW + spanH) * 1e-9);
+		idxCursorScratch.fill(0);
+		for (let i = 0; i < count; i++) {
+			if (mask && !mask[i]) continue;
+			const r0 = radii[i];
+			if (!(r0 > 0)) continue;
+			const reach = r0 + eps;
+			const reach2 = reach * reach;
+			const cxp = px[i] - minX;
+			const cyp = py[i] - minY;
+			let ix0 = Math.floor((cxp - reach) * invW);
+			let ix1 = Math.floor((cxp + reach) * invW);
+			if (ix0 < 0) ix0 = 0;
+			if (ix1 >= IDX_GRID) ix1 = IDX_GRID - 1;
+			let iy0 = Math.floor((cyp - reach) * invH);
+			let iy1 = Math.floor((cyp + reach) * invH);
+			if (iy0 < 0) iy0 = 0;
+			if (iy1 >= IDX_GRID) iy1 = IDX_GRID - 1;
+			for (let cy = iy0; cy <= iy1; cy++) {
+				let dyBox = Math.abs((cy + 0.5) * cellH - cyp) - halfH;
+				if (dyBox < 0) dyBox = 0;
+				const dy2 = dyBox * dyBox;
+				if (dy2 > reach2) continue;
+				const row = cy << IDX_BITS;
+				for (let cx = ix0; cx <= ix1; cx++) {
+					let dxBox = Math.abs((cx + 0.5) * cellW - cxp) - halfW;
+					if (dxBox < 0) dxBox = 0;
+					if (dxBox * dxBox + dy2 <= reach2) idxCursorScratch[row | cx] += 1;
+				}
+			}
+		}
+		let total = 0;
+		for (let c = 0; c < IDX_CELLS; c++) {
+			cellStart[c] = total;
+			total += idxCursorScratch[c];
+			idxCursorScratch[c] = cellStart[c];
+		}
+		cellStart[IDX_CELLS] = total;
+		const outIds = prevIds && prevIds.length >= total
+			? prevIds : new Uint16Array(Math.max(64, total));
+		for (let i = 0; i < count; i++) {
+			if (mask && !mask[i]) continue;
+			const r0 = radii[i];
+			if (!(r0 > 0)) continue;
+			const reach = r0 + eps;
+			const reach2 = reach * reach;
+			const cxp = px[i] - minX;
+			const cyp = py[i] - minY;
+			let ix0 = Math.floor((cxp - reach) * invW);
+			let ix1 = Math.floor((cxp + reach) * invW);
+			if (ix0 < 0) ix0 = 0;
+			if (ix1 >= IDX_GRID) ix1 = IDX_GRID - 1;
+			let iy0 = Math.floor((cyp - reach) * invH);
+			let iy1 = Math.floor((cyp + reach) * invH);
+			if (iy0 < 0) iy0 = 0;
+			if (iy1 >= IDX_GRID) iy1 = IDX_GRID - 1;
+			for (let cy = iy0; cy <= iy1; cy++) {
+				let dyBox = Math.abs((cy + 0.5) * cellH - cyp) - halfH;
+				if (dyBox < 0) dyBox = 0;
+				const dy2 = dyBox * dyBox;
+				if (dy2 > reach2) continue;
+				const row = cy << IDX_BITS;
+				for (let cx = ix0; cx <= ix1; cx++) {
+					let dxBox = Math.abs((cx + 0.5) * cellW - cxp) - halfW;
+					if (dxBox < 0) dxBox = 0;
+					if (dxBox * dxBox + dy2 <= reach2) {
+						outIds[idxCursorScratch[row | cx]++] = i;
+					}
+				}
+			}
+		}
+		return outIds;
+	}
+
 	GravitySim.prototype.buildPlanetIndex = function () {
 		const W = this.worldW, H = this.worldH;
 		const count = this.planetCount;
-		if (!this.periodic || count <= 0 || !(W > 0) || !(H > 0) ||
+		const periodic = this.periodic;
+		if (this.endless || count <= 0 || !(W > 0) || !(H > 0) ||
 			!this.planetX || !this.planetY || !this.planetR) {
 			this.planetIndexValid = false;
 			this._lastInsideRef = null;
@@ -1294,18 +1388,62 @@
 		if (!this.sysCellStart) this.sysCellStart = new Int32Array(IDX_CELLS + 1);
 		if (idxRadiiScratch.length < count) idxRadiiScratch = new Float64Array(count);
 		for (let i = 0; i < count; i++) idxRadiiScratch[i] = this.planetR[i] + CARGO_R;
-		this.impCellIds = buildDiscCSR(this.planetX, this.planetY, count, this.planetMask,
-			idxRadiiScratch, W, H, this.impCellStart, this.impCellIds);
-		for (let i = 0; i < count; i++) {
-			idxRadiiScratch[i] = Math.sqrt(this.sysBoundR2[i]) + IDX_SYS_STEP_PAD;
-			if (this.atmosR && this.atmosR[i] + IDX_EPS > idxRadiiScratch[i]) {
-				idxRadiiScratch[i] = this.atmosR[i] + IDX_EPS;
+		if (periodic) {
+			this.impCellIds = buildDiscCSR(this.planetX, this.planetY, count, this.planetMask,
+				idxRadiiScratch, W, H, this.impCellStart, this.impCellIds);
+			for (let i = 0; i < count; i++) {
+				idxRadiiScratch[i] = Math.sqrt(this.sysBoundR2[i]) + IDX_SYS_STEP_PAD;
+				if (this.atmosR && this.atmosR[i] + IDX_EPS > idxRadiiScratch[i]) {
+					idxRadiiScratch[i] = this.atmosR[i] + IDX_EPS;
+				}
 			}
+			this.sysCellIds = buildDiscCSR(this.planetX, this.planetY, count, this.planetMask,
+				idxRadiiScratch, W, H, this.sysCellStart, this.sysCellIds);
+			this.idxMinX = 0;
+			this.idxMinY = 0;
+			this.idxInvW = IDX_GRID / W;
+			this.idxInvH = IDX_GRID / H;
+		} else {
+			const px = this.planetX, py = this.planetY, mask = this.planetMask;
+			const atmosR = this.atmosR;
+			let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+			for (let i = 0; i < count; i++) {
+				if (mask && !mask[i]) continue;
+				let r = idxRadiiScratch[i];
+				const sr = Math.sqrt(this.sysBoundR2[i]) + IDX_SYS_STEP_PAD;
+				if (sr > r) r = sr;
+				if (atmosR && atmosR[i] + IDX_EPS > r) r = atmosR[i] + IDX_EPS;
+				if (!(r > 0)) continue;
+				r += IDX_EPS;
+				if (px[i] - r < minX) minX = px[i] - r;
+				if (px[i] + r > maxX) maxX = px[i] + r;
+				if (py[i] - r < minY) minY = py[i] - r;
+				if (py[i] + r > maxY) maxY = py[i] + r;
+			}
+			if (!(maxX > minX) || !(maxY > minY)) {
+				this.planetIndexValid = false;
+				this._lastInsideRef = null;
+				return;
+			}
+			const padX = Math.max(1, (maxX - minX) * 1e-6);
+			const padY = Math.max(1, (maxY - minY) * 1e-6);
+			minX -= padX; maxX += padX;
+			minY -= padY; maxY += padY;
+			const spanW = maxX - minX, spanH = maxY - minY;
+			this.impCellIds = buildDiscCSRBox(px, py, count, mask, idxRadiiScratch,
+				minX, minY, spanW, spanH, this.impCellStart, this.impCellIds);
+			for (let i = 0; i < count; i++) {
+				let sr = Math.sqrt(this.sysBoundR2[i]) + IDX_SYS_STEP_PAD;
+				if (atmosR && atmosR[i] + IDX_EPS > sr) sr = atmosR[i] + IDX_EPS;
+				idxRadiiScratch[i] = sr;
+			}
+			this.sysCellIds = buildDiscCSRBox(px, py, count, mask, idxRadiiScratch,
+				minX, minY, spanW, spanH, this.sysCellStart, this.sysCellIds);
+			this.idxMinX = minX;
+			this.idxMinY = minY;
+			this.idxInvW = IDX_GRID / spanW;
+			this.idxInvH = IDX_GRID / spanH;
 		}
-		this.sysCellIds = buildDiscCSR(this.planetX, this.planetY, count, this.planetMask,
-			idxRadiiScratch, W, H, this.sysCellStart, this.sysCellIds);
-		this.idxInvW = IDX_GRID / W;
-		this.idxInvH = IDX_GRID / H;
 		this._lastInsideRef = null;
 		this.planetIndexValid = true;
 	};
@@ -1314,10 +1452,19 @@
 		this.syncObsReach();
 		const count = this.planetCount;
 		if (count === 0 || (!this.periodic && this.beyondPlanets(x, y))) return 0;
+		const periodic = this.periodic;
 		const W = this.worldW, H = this.worldH;
-		if (this.periodic && this.planetIndexValid) {
-			const cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
-				(Math.floor(x * this.idxInvW) & IDX_MASK);
+		if (this.planetIndexValid) {
+			let cell;
+			if (periodic) {
+				cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
+					(Math.floor(x * this.idxInvW) & IDX_MASK);
+			} else {
+				const cx = Math.floor((x - this.idxMinX) * this.idxInvW);
+				const cy = Math.floor((y - this.idxMinY) * this.idxInvH);
+				if (!(cx >= 0 && cx < IDX_GRID && cy >= 0 && cy < IDX_GRID)) return 0;
+				cell = (cy << IDX_BITS) | cx;
+			}
 			const start = this.sysCellStart[cell];
 			const end = this.sysCellStart[cell + 1];
 			if (start === end) return 0;
@@ -1329,8 +1476,9 @@
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
 				if ((this.planetMask && !this.planetMask[i]) || mask[i]) continue;
-				const dx = GravityFFT.minImage(x - px[i], W);
-				const dy = GravityFFT.minImage(y - py[i], H);
+				let dx = x - px[i];
+				let dy = y - py[i];
+				if (periodic) { dx = GravityFFT.minImage(dx, W); dy = GravityFFT.minImage(dy, H); }
 				if (dx * dx + dy * dy > bound[i]) continue;
 				const u = (dx * cos[i] + dy * sin[i]) * invRX[i];
 				const v = (-dx * sin[i] + dy * cos[i]) * invRY[i];
@@ -1380,20 +1528,40 @@
 			prevInside.fill(0, 0, count);
 			return 0;
 		}
+		const periodic = this.periodic;
 		const W = this.worldW, H = this.worldH;
-		if (this.periodic && this.planetIndexValid) {
+		if (this.planetIndexValid) {
+			let cell;
+			if (periodic) {
+				cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
+					(Math.floor(x * this.idxInvW) & IDX_MASK);
+			} else {
+				const cx = Math.floor((x - this.idxMinX) * this.idxInvW);
+				const cy = Math.floor((y - this.idxMinY) * this.idxInvH);
+				if (!(cx >= 0 && cx < IDX_GRID && cy >= 0 && cy < IDX_GRID)) {
+					prevInside.fill(0, 0, count);
+					this._lastInsideRef = prevInside;
+					this._lastInsideX = x;
+					this._lastInsideY = y;
+					return 0;
+				}
+				cell = (cy << IDX_BITS) | cx;
+			}
 			const px = this.planetX, py = this.planetY, bound = this.sysBoundR2;
 			const cos = this.sysCos, sin = this.sysSin, invRX = this.sysInvRX, invRY = this.sysInvRY;
 			const scale2 = this.sysScale2;
+			const jx = x - this._lastInsideX;
+			const jy = y - this._lastInsideY;
 			if (this._lastInsideRef !== prevInside ||
-				x - this._lastInsideX > IDX_STEP_JUMP || x - this._lastInsideX < -IDX_STEP_JUMP ||
-				y - this._lastInsideY > IDX_STEP_JUMP || y - this._lastInsideY < -IDX_STEP_JUMP) {
+				!(jx >= -IDX_STEP_JUMP && jx <= IDX_STEP_JUMP &&
+				  jy >= -IDX_STEP_JUMP && jy <= IDX_STEP_JUMP)) {
 				const pmask = this.planetMask;
 				for (let p = 0; p < count; p++) {
 					if (!prevInside[p]) continue;
 					if (pmask && !pmask[p]) { prevInside[p] = 0; continue; }
-					const dx = GravityFFT.minImage(x - px[p], W);
-					const dy = GravityFFT.minImage(y - py[p], H);
+					let dx = x - px[p];
+					let dy = y - py[p];
+					if (periodic) { dx = GravityFFT.minImage(dx, W); dy = GravityFFT.minImage(dy, H); }
 					if (dx * dx + dy * dy > bound[p]) { prevInside[p] = 0; continue; }
 					const u = (dx * cos[p] + dy * sin[p]) * invRX[p];
 					const v = (-dx * sin[p] + dy * cos[p]) * invRY[p];
@@ -1403,8 +1571,6 @@
 			this._lastInsideRef = prevInside;
 			this._lastInsideX = x;
 			this._lastInsideY = y;
-			const cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
-				(Math.floor(x * this.idxInvW) & IDX_MASK);
 			const start = this.sysCellStart[cell];
 			const end = this.sysCellStart[cell + 1];
 			if (start === end) return 0;
@@ -1413,8 +1579,9 @@
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
 				if (this.planetMask && !this.planetMask[i]) { prevInside[i] = 0; continue; }
-				const dx = GravityFFT.minImage(x - px[i], W);
-				const dy = GravityFFT.minImage(y - py[i], H);
+				let dx = x - px[i];
+				let dy = y - py[i];
+				if (periodic) { dx = GravityFFT.minImage(dx, W); dy = GravityFFT.minImage(dy, H); }
 				if (dx * dx + dy * dy > bound[i]) { prevInside[i] = 0; continue; }
 				const u = (dx * cos[i] + dy * sin[i]) * invRX[i];
 				const v = (-dx * sin[i] + dy * cos[i]) * invRY[i];
@@ -1540,9 +1707,9 @@
 	/* density-weighted gas of every containing disc at (x, y); returns the
 	 * sum of densities (0 outside every disc) and leaves the nearest
 	 * containing disc's body id and its inward speed on the sim scratch
-	 * (`_gasBody`, `_gasInward`) for the scoop rule. The periodic broadphase is
-	 * the shared `sysCellIds` CSR (its splat radii cover every atmosphere
-	 * disc); classic loops the static planet cores, like `impact`. Zero
+	 * (`_gasBody`, `_gasInward`) for the scoop rule. The classic and periodic
+	 * broadphase is the shared `sysCellIds` CSR (its splat radii cover every
+	 * atmosphere disc); endless and unindexed sims loop the planet cores. Zero
 	 * allocations.
 	 *
 	 * `scoopOnly` asks about the fuel-gas subset (`gasR`, or every disc when
@@ -1564,11 +1731,29 @@
 		let best = NO_BODY;
 		let bestInward = 0;
 		let bestDensity = -1;
-		if (this.periodic && this.planetIndexValid) {
-			const cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
-				((Math.floor(x * this.idxInvW) & IDX_MASK));
+		const periodic = this.periodic;
+		if (this.planetIndexValid) {
+			let cell;
+			if (periodic) {
+				cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
+					(Math.floor(x * this.idxInvW) & IDX_MASK);
+			} else {
+				const cx = Math.floor((x - this.idxMinX) * this.idxInvW);
+				const cy = Math.floor((y - this.idxMinY) * this.idxInvH);
+				if (!(cx >= 0 && cx < IDX_GRID && cy >= 0 && cy < IDX_GRID)) {
+					this._gasBody = NO_BODY;
+					this._gasInward = 0;
+					return 0;
+				}
+				cell = (cy << IDX_BITS) | cx;
+			}
 			const start = this.sysCellStart[cell];
 			const end = this.sysCellStart[cell + 1];
+			if (start === end) {
+				this._gasBody = NO_BODY;
+				this._gasInward = 0;
+				return 0;
+			}
 			const ids = this.sysCellIds;
 			const W = this.worldW, H = this.worldH;
 			for (let j = start; j < end; j++) {
@@ -1576,10 +1761,11 @@
 				if (mask && !mask[i]) continue;
 				const r = atmosR[i];
 				if (!(r > 0) || (gasR !== null && !(gasR[i] > 0))) continue;
-				const dx = GravityFFT.minImage(x - px[i], W);
-				const dy = GravityFFT.minImage(y - py[i], H);
+				let dx = x - px[i];
+				let dy = y - py[i];
+				if (periodic) { dx = GravityFFT.minImage(dx, W); dy = GravityFFT.minImage(dy, H); }
 				const d2 = dx * dx + dy * dy;
-				if (d2 >= r * r) continue;
+				if (!(d2 < r * r)) continue;
 				const dist = Math.sqrt(d2);
 				let d = 1 - dist / r;
 				if (profiled) d *= d;
@@ -1610,7 +1796,7 @@
 				dy = GravityFFT.minImage(dy, H);
 			}
 			const d2 = dx * dx + dy * dy;
-			if (d2 >= r * r) continue;
+			if (!(d2 < r * r)) continue;
 			const dist = Math.sqrt(d2);
 			let d = 1 - dist / r;
 			if (profiled) d *= d;
@@ -1801,10 +1987,19 @@
 	GravitySim.prototype.impact = function (x, y) {
 		const usePlanets = this.planetCount > 0;
 		if (usePlanets && !this.periodic && this.beyondPlanets(x, y)) return NO_BODY;
+		const periodic = this.periodic;
 		const W = this.worldW, H = this.worldH;
-		if (usePlanets && this.periodic && this.planetIndexValid) {
-			const cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
-				(Math.floor(x * this.idxInvW) & IDX_MASK);
+		if (usePlanets && this.planetIndexValid) {
+			let cell;
+			if (periodic) {
+				cell = ((Math.floor(y * this.idxInvH) & IDX_MASK) << IDX_BITS) |
+					(Math.floor(x * this.idxInvW) & IDX_MASK);
+			} else {
+				const cx = Math.floor((x - this.idxMinX) * this.idxInvW);
+				const cy = Math.floor((y - this.idxMinY) * this.idxInvH);
+				if (!(cx >= 0 && cx < IDX_GRID && cy >= 0 && cy < IDX_GRID)) return NO_BODY;
+				cell = (cy << IDX_BITS) | cx;
+			}
 			const start = this.impCellStart[cell];
 			const end = this.impCellStart[cell + 1];
 			if (start === end) return NO_BODY;
@@ -1813,8 +2008,9 @@
 			for (let j = start; j < end; j++) {
 				const i = ids[j];
 				if (this.planetMask && !this.planetMask[i]) continue;
-				const dx = GravityFFT.minImage(px[i] - x, W);
-				const dy = GravityFFT.minImage(py[i] - y, H);
+				let dx = px[i] - x;
+				let dy = py[i] - y;
+				if (periodic) { dx = GravityFFT.minImage(dx, W); dy = GravityFFT.minImage(dy, H); }
 				const reach = pr[i] + CARGO_R;
 				if (dx * dx + dy * dy <= reach * reach) return i;
 			}

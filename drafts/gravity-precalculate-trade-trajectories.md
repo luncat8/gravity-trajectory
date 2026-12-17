@@ -35,5 +35,5 @@ precalculated field and FFT can do on GPU if these modes selected. and better re
 also view modes and space weather.
 
 → **done** · `../archive/0.8.10-plan-precalculated-field.md` (classic force-grid checkbox `#expPrecalc`, `&pg=1`, default off)
-and **open** · `../0.8.11-plan-gpu-engine.md` (WebGL snapshot build + view rasters).
+and **done** · `../archive/0.8.11-plan-gpu-engine.md` (WebGL2 snapshot build + FFT + view/weather rasters, default off).
 These field/engine plans are independent of background trade visuals.

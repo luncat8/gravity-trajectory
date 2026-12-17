@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gravity-trajectory · GPU trajectory feasibility benchmark</title>
+<style>
+	:root {
+		color-scheme: dark;
+		--bg: #070b12;
+		--panel: #0e1522;
+		--border: #223047;
+		--text: #dce6f5;
+		--muted: #8ea1be;
+		--accent: #4c8dff;
+		--pass-bg: #0f2c1f;
+		--pass-fg: #5ee6a0;
+		--fail-bg: #331317;
+		--fail-fg: #ff7b82;
+		--run-bg: #26200d;
+		--run-fg: #ffd166;
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		padding: 18px 22px 36px;
+		background: var(--bg);
+		color: var(--text);
+		font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+	}
+	header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 14px; }
+	h1 { margin: 0; font-size: 18px; font-weight: 600; }
+	.banner {
+		padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+		letter-spacing: 0.08em; border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+	}
+	.banner-pass { background: var(--pass-bg); color: var(--pass-fg); border-color: #216645; }
+	.banner-fail { background: var(--fail-bg); color: var(--fail-fg); border-color: #7d262f; }
+	.banner-running { background: var(--run-bg); color: var(--run-fg); border-color: #6f5818; }
+	.status { color: var(--muted); font-size: 13px; margin-left: auto; }
+	.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+	.btn {
+		appearance: none; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+		border-radius: 6px; padding: 6px 11px; font-size: 13px; cursor: pointer;
+	}
+	.btn:hover:not(:disabled) { border-color: var(--accent); }
+	.btn:disabled { opacity: 0.5; cursor: default; }
+	.btn-primary { background: #19345e; border-color: var(--accent); font-weight: 600; }
+	.note {
+		margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--border);
+		border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 12.5px;
+	}
+	.note strong { color: var(--text); }
+	pre#log {
+		margin: 12px 0 18px; padding: 12px 14px; border: 1px solid var(--border);
+		border-radius: 8px; background: #05080f; color: #d5e2f7;
+		font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		max-height: 520px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+	}
+	h2 { margin: 18px 0 10px; font-size: 15px; font-weight: 600; }
+	.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+	.thumbCard {
+		margin: 0; padding: 8px; border: 1px solid var(--border);
+		border-radius: 8px; background: var(--panel); display: flex; flex-direction: column; gap: 6px;
+		max-width: 420px;
+	}
+	.thumbCanvas { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid #1b273a; background: #02060c; }
+	.thumbCap { font-size: 11.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+	<h1>gravity-trajectory · GPU trajectory feasibility benchmark</h1>
+	<span id="banner" class="banner">IDLE</span>
+	<span id="status" class="status">Ready</span>
+</header>
+
+<div id="buttons" class="bar"></div>
+<div id="actions" class="bar"></div>
+
+<div class="note">
+	<strong>Prototype measurement (not shipped engine code):</strong> compares chunked WebGL2
+	<code>highp float</code> semi-implicit Euler + impact integration (outcome-only
+	<code>RGBA32F</code> readback = 16 bytes/shot, ping-ponged in 512-step chunks without
+	inter-chunk readback) against CPU <code>GravitySim.predictFast</code> on the same candidate
+	rays, for both <strong>precalculated</strong> (classic grid &amp; periodic FFT + 64&times;64
+	CSR impact index) and <strong>not-precalculated</strong> (direct N-body sum) gravity.
+	<code>syncReadback</code> includes main-thread stall, queue wait, GPU drain, and
+	<code>gl.readPixels</code>; <code>gpuTimer</code> is GPU-side elapsed time via
+	<code>EXT_disjoint_timer_query_webgl2</code>. Note that the GPU computes outcome-only
+	<code>float32</code> trajectories (no ordered visit/dwell log, atmosphere scoop, or replay
+	truth), so any winning shot must still be re-traced once on CPU <code>float64</code>.
+	Software rasterizers run reduced caps and prove
+	compilation/parity only — never hardware speed. Run via
+	<code>python3 experiments/run_gpu-traj-bench.py</code>.
+</div>
+
+<pre id="log" aria-live="polite"></pre>
+
+<h2>Captured outcome basin (GPU readback)</h2>
+<div id="thumbs" class="thumbs"></div>
+
+<script src="../orbit_science.js"></script>
+<script src="../orbit_tech.js"></script>
+<script src="../orbit_world.js"></script>
+<script src="../endless_world.js"></script>
+<script src="../gravity_fft.js"></script>
+<script src="../gravity_gpu.js"></script>
+<script src="../gravity_grid.js"></script>
+<script src="../gravity_sim.js"></script>
+<script src="./harness/env.js"></script>
+<script src="./harness/clipboard.js"></script>
+<script src="./harness/webgl.js"></script>
+<script src="./harness/harness.js"></script>
+<script>
+(function () {
+	'use strict';
+
+	const DT = GravitySim.DT;
+	const MU = GravitySim.MU;
+	const SOFT2 = GravitySim.SOFT * GravitySim.SOFT;
+	const CARGO_R = GravitySim.CARGO_R;
+	const SPAWN_GAP = GravitySim.SPAWN_GAP;
+	const CAP_SEC = 120;
+	const FULL_MAX_STEPS = Math.round(CAP_SEC / DT);
+	const CHUNK_STEPS = 512;
+	const CSR_GRID = 64;
+	const CSR_MASK = CSR_GRID - 1;
+	const SPEED_FRACS = [0.35, 0.55, 0.78, 1.0];
+	const TEX_MAX_W = 256;
+
+	const VS_QUAD = `#version 300 es
+precision highp float;
+void main() {
+	vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+	gl_Position = vec4(p, 0.0, 1.0);
+}`;
+
+	const FS_COPY = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+layout(location = 0) out vec4 outColor;
+void main() {
+	outColor = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0) + vec4(0.0);
+}`;
+
+	const FS_STEP = `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform sampler2D uState;     // (x, y, vx, vy)
+uniform sampler2D uOutcome;   // (reason, hitBody, steps, pathLen)
+uniform sampler2D uBodies;    // (x, y, strength, r + CARGO_R)
+uniform sampler2D uGrid;      // (ax, ay, 0, 0)
+uniform sampler2D uCsrStart;  // 64x64: (start, end, 0, 0)
+uniform sampler2D uCsrIds;    // M x 1: (planetId, 0, 0, 0)
+
+uniform int uFieldMode;       // 0 = direct, 1 = periodic FFT, 2 = classic precalc
+uniform int uPeriodic;
+uniform int uUseCsr;
+uniform int uBodyCount;
+uniform int uChunkSteps;
+uniform int uMaxSteps;
+uniform int uCsrIdsW;
+
+uniform float uDt;
+uniform float uMu;            // MU * scale * (direct periodic ? 0.5 : 1)
+uniform float uSoft2;
+uniform vec2 uWorld;
+uniform vec2 uPad;
+uniform vec4 uBounds;         // planet AABB (minX, minY, maxX, maxY)
+uniform vec2 uSnapMin;
+uniform vec2 uSnapMax;
+uniform vec2 uSnapCell;
+uniform ivec2 uSnapGrid;
+uniform ivec2 uSnapMask;
+
+layout(location = 0) out vec4 outState;
+layout(location = 1) out vec4 outOutcome;
+
+vec2 directAccel(vec2 pos) {
+	vec2 acc = vec2(0.0);
+	vec2 halfW = 0.5 * uWorld;
+	for (int i = 0; i < 192; i++) {
+		if (i >= uBodyCount) break;
+		vec4 b = texelFetch(uBodies, ivec2(i, 0), 0);
+		if (b.z == 0.0) continue;
+		vec2 d = b.xy - pos;
+		if (uPeriodic == 1) d -= uWorld * floor(d / uWorld + 0.5);
+		float inv = 1.0 / (dot(d, d) + uSoft2);
+		float a = uMu * b.z * inv * sqrt(inv);
+		if (uPeriodic == 1) {
+			if (d.x != -halfW.x) acc.x += d.x * a;
+			if (d.y != -halfW.y) acc.y += d.y * a;
+		} else {
+			acc += d * a;
+		}
+	}
+	return acc;
+}
+
+vec2 sampleField(vec2 pos) {
+	if (uFieldMode == 1) {
+		vec2 pw = pos - uWorld * floor(pos / uWorld);
+		vec2 t = pw / uSnapCell;
+		ivec2 i0 = ivec2(floor(t));
+		vec2 f = t - floor(t);
+		ivec2 c0 = i0 & uSnapMask;
+		ivec2 c1 = (i0 + 1) & uSnapMask;
+		vec2 a00 = texelFetch(uGrid, ivec2(c0.x, c0.y), 0).xy;
+		vec2 a10 = texelFetch(uGrid, ivec2(c1.x, c0.y), 0).xy;
+		vec2 a01 = texelFetch(uGrid, ivec2(c0.x, c1.y), 0).xy;
+		vec2 a11 = texelFetch(uGrid, ivec2(c1.x, c1.y), 0).xy;
+		return uMu * mix(mix(a00, a10, f.x), mix(a01, a11, f.x), f.y);
+	}
+	if (uFieldMode == 2) {
+		if (pos.x >= uSnapMin.x - uSnapCell.x && pos.x <= uSnapMax.x + uSnapCell.x &&
+			pos.y >= uSnapMin.y - uSnapCell.y && pos.y <= uSnapMax.y + uSnapCell.y) {
+			vec2 maxIdx = vec2(uSnapGrid - ivec2(1));
+			vec2 t = clamp((pos - uSnapMin) / uSnapCell - vec2(0.5), vec2(0.0), maxIdx);
+			ivec2 i0 = min(uSnapGrid - ivec2(2), ivec2(floor(t)));
+			vec2 f = t - vec2(i0);
+			vec2 a00 = texelFetch(uGrid, i0, 0).xy;
+			vec2 a10 = texelFetch(uGrid, i0 + ivec2(1, 0), 0).xy;
+			vec2 a01 = texelFetch(uGrid, i0 + ivec2(0, 1), 0).xy;
+			vec2 a11 = texelFetch(uGrid, i0 + ivec2(1, 1), 0).xy;
+			return mix(mix(a00, a10, f.x), mix(a01, a11, f.x), f.y);
+		}
+		return directAccel(pos);
+	}
+	return directAccel(pos);
+}
+
+int checkImpact(vec2 pos) {
+	if (uPeriodic == 0) {
+		if (pos.x < uBounds.x || pos.x > uBounds.z || pos.y < uBounds.y || pos.y > uBounds.w) return -1;
+	}
+	if (uUseCsr == 1) {
+		ivec2 cell = ivec2(floor(pos / uWorld * 64.0)) & ivec2(63);
+		vec2 se = texelFetch(uCsrStart, cell, 0).xy;
+		int start = int(se.x + 0.5);
+		int end = int(se.y + 0.5);
+		for (int j = 0; j < 32; j++) {
+			int k = start + j;
+			if (k >= end) break;
+			int id = int(texelFetch(uCsrIds, ivec2(k & (uCsrIdsW - 1), k / uCsrIdsW), 0).x + 0.5);
+			vec4 b = texelFetch(uBodies, ivec2(id, 0), 0);
+			vec2 d = b.xy - pos;
+			if (uPeriodic == 1) d -= uWorld * floor(d / uWorld + 0.5);
+			if (dot(d, d) <= b.w * b.w) return id;
+		}
+		return -1;
+	}
+	for (int i = 0; i < 192; i++) {
+		if (i >= uBodyCount) break;
+		vec4 b = texelFetch(uBodies, ivec2(i, 0), 0);
+		vec2 d = b.xy - pos;
+		if (uPeriodic == 1) d -= uWorld * floor(d / uWorld + 0.5);
+		if (dot(d, d) <= b.w * b.w) return i;
+	}
+	return -1;
+}
+
+void main() {
+	ivec2 tc = ivec2(gl_FragCoord.xy);
+	vec4 st = texelFetch(uState, tc, 0);
+	vec4 oc = texelFetch(uOutcome, tc, 0);
+	if (oc.x > 0.5) {
+		outState = st;
+		outOutcome = oc;
+		return;
+	}
+	vec2 pos = st.xy;
+	vec2 vel = st.zw;
+	int steps = int(oc.z + 0.5);
+	float plen = oc.w;
+	float reason = 0.0;
+	float hitBody = -1.0;
+
+	for (int s = 0; s < 512; s++) {
+		if (s >= uChunkSteps || steps >= uMaxSteps) break;
+		vec2 acc = sampleField(pos);
+		vel += acc * uDt;
+		vec2 stepD = vel * uDt;
+		pos += stepD;
+		plen += length(stepD);
+		if (uPeriodic == 1) pos -= uWorld * floor(pos / uWorld);
+		steps += 1;
+		int hit = checkImpact(pos);
+		if (hit >= 0) {
+			reason = 1.0;
+			hitBody = float(hit);
+			break;
+		}
+		if (uPeriodic == 0 &&
+			(pos.x < -uPad.x || pos.x > uWorld.x + uPad.x ||
+			 pos.y < -uPad.y || pos.y > uWorld.y + uPad.y)) {
+			reason = 2.0;
+			break;
+		}
+		if (steps >= uMaxSteps) {
+			reason = 3.0;
+			break;
+		}
+	}
+	outState = vec4(pos, vel);
+	outOutcome = vec4(reason, hitBody, float(steps), plen);
+}`;
+
+	function mulberry32(seed) {
+		let a = seed >>> 0;
+		return function () {
+			a |= 0;
+			a = (a + 0x6D2B79F5) | 0;
+			let t = Math.imul(a ^ (a >>> 15), 1 | a);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	}
+
+	function median(arr) {
+		const s = arr.slice().sort((a, b) => a - b);
+		const m = s.length >> 1;
+		return s.length & 1 ? s[m] : 0.5 * (s[m - 1] + s[m]);
+	}
+
+	function fmtMs(v) {
+		return Number.isFinite(v) ? v.toFixed(2) + 'ms' : 'n/a';
+	}
+
+	function fmtBytes(b) {
+		if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + ' MiB';
+		if (b >= 1024) return (b / 1024).toFixed(1) + ' KiB';
+		return b + ' B';
+	}
+
+	function dimsFor(n) {
+		const w = Math.min(TEX_MAX_W, Math.max(1, n));
+		const h = Math.ceil(n / w);
+		return { w, h };
+	}
+
+	function makeRoster(count, worldW, worldH, seed) {
+		const rng = mulberry32(seed);
+		const x = new Float64Array(count);
+		const y = new Float64Array(count);
+		const r = new Float64Array(count);
+		const s = new Float64Array(count);
+		const minDist = Math.min(worldW, worldH) / Math.sqrt(count) * 0.42;
+		for (let i = 0; i < count; i++) {
+			let px = 60, py = 60;
+			for (let tries = 0; tries < 40; tries++) {
+				px = 50 + rng() * (worldW - 100);
+				py = 50 + rng() * (worldH - 100);
+				let ok = true;
+				for (let j = 0; j < i; j++) {
+					const dx = px - x[j];
+					const dy = py - y[j];
+					if (dx * dx + dy * dy < minDist * minDist) { ok = false; break; }
+				}
+				if (ok) break;
+			}
+			x[i] = px;
+			y[i] = py;
+			r[i] = 15 + rng() * 5;
+			const mag = 0.4 + rng() * 1.6;
+			s[i] = rng() < 0.16 ? -mag * 0.65 : mag;
+		}
+		return { count, x, y, r, s };
+	}
+
+	function makeWorld(count, worldW, worldH, periodic, precalc, seed) {
+		const roster = makeRoster(count, worldW, worldH, seed);
+		const sim = new GravitySim(worldW, worldH);
+		sim.setPeriodic(periodic);
+		const rx = new Float64Array(count).fill(42);
+		const ry = new Float64Array(count).fill(32);
+		const tc = new Float64Array(count).fill(1);
+		const ts = new Float64Array(count).fill(0);
+		sim.setPlanets(count, roster.x, roster.y, roster.r, rx, ry, tc, ts);
+		const fill = (t, bx, by, c) => {
+			for (let i = 0; i < c; i++) { bx[i] = roster.x[i]; by[i] = roster.y[i]; }
+		};
+		const fieldStatic = periodic ? precalc : true;
+		sim.setField(count, roster.r, roster.s, fill, fieldStatic);
+		if (!fieldStatic) {
+			sim.fillStep(0);
+			sim.fillField(0, sim.bodyX, sim.bodyY, count);
+		}
+		let snap = null;
+		let fieldMode = 0;
+		if (periodic && precalc) {
+			snap = sim.ensurePeriodicGrid();
+			fieldMode = 1;
+		} else if (!periodic && precalc) {
+			sim.setPrecalc(true);
+			GravitySim.readyPrecalc(sim);
+			snap = sim.precalcGrid();
+			fieldMode = 2;
+		}
+		return { sim, roster, snap, fieldMode, periodic, worldW, worldH };
+	}
+
+	function buildRays(roster, totalRays) {
+		const rays = new Array(totalRays);
+		const perPlanet = 32;
+		let k = 0;
+		let p = 0;
+		while (k < totalRays) {
+			for (let si = 0; si < SPEED_FRACS.length && k < totalRays; si++) {
+				const speed = GravitySim.SPEED_MIN +
+					(GravitySim.SPEED_MAX - GravitySim.SPEED_MIN) * SPEED_FRACS[si];
+				for (let ai = 0; ai < perPlanet && k < totalRays; ai++) {
+					rays[k++] = { p: p % roster.count, angle: ((ai + 0.5) / perPlanet) * Math.PI * 2, speed };
+				}
+			}
+			p++;
+		}
+		return rays;
+	}
+
+	function packInitial(world, rays, w, h) {
+		const total = w * h;
+		const st = new Float32Array(total * 4);
+		const oc = new Float32Array(total * 4);
+		const { roster, periodic, worldW, worldH } = world;
+		for (let i = 0; i < total; i++) {
+			const o = i * 4;
+			if (i >= rays.length) {
+				oc[o] = 3;
+				oc[o + 1] = -1;
+				continue;
+			}
+			const ray = rays[i];
+			const ca = Math.cos(ray.angle);
+			const sa = Math.sin(ray.angle);
+			const gap = roster.r[ray.p] + SPAWN_GAP;
+			let x = roster.x[ray.p] + ca * gap;
+			let y = roster.y[ray.p] + sa * gap;
+			if (periodic) {
+				x -= worldW * Math.floor(x / worldW);
+				y -= worldH * Math.floor(y / worldH);
+			}
+			st[o] = x;
+			st[o + 1] = y;
+			st[o + 2] = ca * ray.speed;
+			st[o + 3] = sa * ray.speed;
+			oc[o] = 0;
+			oc[o + 1] = -1;
+		}
+		return { st, oc };
+	}
+
+	function compile(gl, type, src) {
+		const sh = gl.createShader(type);
+		gl.shaderSource(sh, src);
+		gl.compileShader(sh);
+		if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+			throw new Error('shader compile: ' + gl.getShaderInfoLog(sh));
+		}
+		return sh;
+	}
+
+	function link(gl, vsSrc, fsSrc) {
+		const p = gl.createProgram();
+		const vs = compile(gl, gl.VERTEX_SHADER, vsSrc);
+		const fs = compile(gl, gl.FRAGMENT_SHADER, fsSrc);
+		gl.attachShader(p, vs);
+		gl.attachShader(p, fs);
+		gl.linkProgram(p);
+		gl.deleteShader(vs);
+		gl.deleteShader(fs);
+		if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+			throw new Error('program link: ' + gl.getProgramInfoLog(p));
+		}
+		return p;
+	}
+
+	function makeTex(gl, w, h, data) {
+		const t = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, t);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, data || null);
+		return t;
+	}
+
+	function createRunner() {
+		const canvas = document.createElement('canvas');
+		canvas.width = 4;
+		canvas.height = 4;
+		const gl = canvas.getContext('webgl2', { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
+		if (!gl) return null;
+		if (!gl.getExtension('EXT_color_buffer_float')) return null;
+		const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+		const progCopy = link(gl, VS_QUAD, FS_COPY);
+		const progStep = link(gl, VS_QUAD, FS_STEP);
+		const uCopySrc = gl.getUniformLocation(progCopy, 'uSrc');
+		const u = {};
+		for (const name of [
+			'uState', 'uOutcome', 'uBodies', 'uGrid', 'uCsrStart', 'uCsrIds',
+			'uFieldMode', 'uPeriodic', 'uUseCsr', 'uBodyCount', 'uChunkSteps', 'uMaxSteps', 'uCsrIdsW',
+			'uDt', 'uMu', 'uSoft2', 'uWorld', 'uPad', 'uBounds',
+			'uSnapMin', 'uSnapMax', 'uSnapCell', 'uSnapGrid', 'uSnapMask'
+		]) {
+			u[name] = gl.getUniformLocation(progStep, name);
+		}
+		const dummy = makeTex(gl, 1, 1, new Float32Array(4));
+		let curW = 0, curH = 0;
+		let texSt = [null, null];
+		let texOc = [null, null];
+		let fbo = [null, null];
+		let readBuf = null;
+		let bodyTex = null;
+		let gridTex = null;
+		let csrStartTex = null;
+		let csrIdsTex = null;
+		let csrIdsW = 1;
+		let hasCsr = false;
+		let bounds = [0, 0, 0, 0];
+
+		function ensurePing(w, h) {
+			if (w === curW && h === curH) return;
+			for (let i = 0; i < 2; i++) {
+				if (texSt[i]) gl.deleteTexture(texSt[i]);
+				if (texOc[i]) gl.deleteTexture(texOc[i]);
+				if (fbo[i]) gl.deleteFramebuffer(fbo[i]);
+				texSt[i] = makeTex(gl, w, h, null);
+				texOc[i] = makeTex(gl, w, h, null);
+				fbo[i] = gl.createFramebuffer();
+				gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[i]);
+				gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texSt[i], 0);
+				gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, texOc[i], 0);
+				gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+				if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+					throw new Error('FBO incomplete for ' + w + 'x' + h);
+				}
+			}
+			curW = w;
+			curH = h;
+			const needed = w * h * 4;
+			if (!readBuf || readBuf.length < needed) readBuf = new Float32Array(needed);
+		}
+
+		function uploadWorld(world) {
+			if (bodyTex) gl.deleteTexture(bodyTex);
+			if (gridTex) { gl.deleteTexture(gridTex); gridTex = null; }
+			if (csrStartTex) { gl.deleteTexture(csrStartTex); csrStartTex = null; }
+			if (csrIdsTex) { gl.deleteTexture(csrIdsTex); csrIdsTex = null; }
+			const { roster, snap, sim, periodic } = world;
+			const bData = new Float32Array(roster.count * 4);
+			let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+			for (let i = 0; i < roster.count; i++) {
+				const reach = roster.r[i] + CARGO_R;
+				bData[i * 4] = roster.x[i];
+				bData[i * 4 + 1] = roster.y[i];
+				bData[i * 4 + 2] = roster.s[i];
+				bData[i * 4 + 3] = reach;
+				if (roster.x[i] - reach < minX) minX = roster.x[i] - reach;
+				if (roster.y[i] - reach < minY) minY = roster.y[i] - reach;
+				if (roster.x[i] + reach > maxX) maxX = roster.x[i] + reach;
+				if (roster.y[i] + reach > maxY) maxY = roster.y[i] + reach;
+			}
+			bounds = [minX, minY, maxX, maxY];
+			bodyTex = makeTex(gl, roster.count, 1, bData);
+			if (snap) {
+				const n = snap.gridX * snap.gridY;
+				const gData = new Float32Array(n * 4);
+				for (let i = 0; i < n; i++) {
+					gData[i * 4] = snap.ax[i];
+					gData[i * 4 + 1] = snap.ay[i];
+				}
+				gridTex = makeTex(gl, snap.gridX, snap.gridY, gData);
+			}
+			hasCsr = false;
+			if (periodic) {
+				sim.buildPlanetIndex();
+				if (sim.planetIndexValid && sim.impCellStart && sim.impCellIds) {
+					const cs = new Float32Array(CSR_GRID * CSR_GRID * 4);
+					const cells = CSR_GRID * CSR_GRID;
+					let totalIds = 0;
+					let maxCell = 0;
+					for (let c = 0; c < cells; c++) {
+						const s0 = sim.impCellStart[c];
+						const e0 = sim.impCellStart[c + 1];
+						cs[c * 4] = s0;
+						cs[c * 4 + 1] = e0;
+						if (e0 > totalIds) totalIds = e0;
+						if (e0 - s0 > maxCell) maxCell = e0 - s0;
+					}
+					if (maxCell <= 32) {
+						csrStartTex = makeTex(gl, CSR_GRID, CSR_GRID, cs);
+						const idLen = Math.max(1, totalIds);
+						csrIdsW = 256;
+						const idH = Math.ceil(idLen / csrIdsW);
+						const idData = new Float32Array(csrIdsW * idH * 4);
+						for (let k = 0; k < totalIds; k++) idData[k * 4] = sim.impCellIds[k];
+						csrIdsTex = makeTex(gl, csrIdsW, idH, idData);
+						hasCsr = true;
+					}
+				}
+			}
+		}
+
+		async function readTimer(query) {
+			if (!query || !timerExt) return NaN;
+			const deadline = performance.now() + 200;
+			while (performance.now() < deadline) {
+				if (gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
+					const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
+					const ns = gl.getQueryParameter(query, gl.QUERY_RESULT);
+					gl.deleteQuery(query);
+					return disjoint ? NaN : ns / 1e6;
+				}
+				await new Promise(r => setTimeout(r, 0));
+			}
+			gl.deleteQuery(query);
+			return NaN;
+		}
+
+		function bindUnit(idx, tex) {
+			gl.activeTexture(gl.TEXTURE0 + idx);
+			gl.bindTexture(gl.TEXTURE_2D, tex || dummy);
+		}
+
+		async function measureReadback(w, h) {
+			ensurePing(w, h);
+			const src = makeTex(gl, w, h, new Float32Array(w * h * 4));
+			gl.disable(gl.BLEND);
+			gl.disable(gl.DEPTH_TEST);
+			gl.viewport(0, 0, w, h);
+			gl.useProgram(progCopy);
+			gl.uniform1i(uCopySrc, 0);
+			const out = readBuf.subarray(0, w * h * 4);
+			const runOnce = async () => {
+				gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[0]);
+				gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+				bindUnit(0, src);
+				const q = timerExt ? gl.createQuery() : null;
+				const ts0 = performance.now();
+				if (q) gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				if (q) gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+				const sub = performance.now() - ts0;
+				const tr0 = performance.now();
+				gl.readBuffer(gl.COLOR_ATTACHMENT0);
+				gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, out);
+				const rb = performance.now() - tr0;
+				gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+				const gt = await readTimer(q);
+				return { sub, rb, gt };
+			};
+			await runOnce();
+			await runOnce();
+			const rbs = [], gts = [];
+			for (let k = 0; k < 7; k++) {
+				const r = await runOnce();
+				rbs.push(r.rb);
+				if (Number.isFinite(r.gt)) gts.push(r.gt);
+			}
+			gl.deleteTexture(src);
+			const sorted = rbs.slice().sort((a, b) => a - b);
+			return {
+				medRb: median(rbs),
+				maxRb: sorted[sorted.length - 1],
+				medGt: gts.length ? median(gts) : NaN
+			};
+		}
+
+		async function runBatch(world, init, w, h, maxSteps) {
+			ensurePing(w, h);
+			gl.disable(gl.BLEND);
+			gl.disable(gl.DEPTH_TEST);
+			gl.disable(gl.CULL_FACE);
+			gl.disable(gl.STENCIL_TEST);
+			gl.colorMask(true, true, true, true);
+
+			const tu0 = performance.now();
+			gl.activeTexture(gl.TEXTURE0);
+			gl.bindTexture(gl.TEXTURE_2D, texSt[0]);
+			gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, init.st);
+			gl.bindTexture(gl.TEXTURE_2D, texOc[0]);
+			gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, init.oc);
+			const uploadMs = performance.now() - tu0;
+
+			gl.useProgram(progStep);
+			gl.viewport(0, 0, w, h);
+			gl.uniform1i(u.uState, 0);
+			gl.uniform1i(u.uOutcome, 1);
+			gl.uniform1i(u.uBodies, 2);
+			gl.uniform1i(u.uGrid, 3);
+			gl.uniform1i(u.uCsrStart, 4);
+			gl.uniform1i(u.uCsrIds, 5);
+			bindUnit(2, bodyTex);
+			bindUnit(3, gridTex);
+			bindUnit(4, csrStartTex);
+			bindUnit(5, csrIdsTex);
+
+			const { fieldMode, periodic, roster, sim, snap, worldW, worldH } = world;
+			gl.uniform1i(u.uFieldMode, fieldMode);
+			gl.uniform1i(u.uPeriodic, periodic ? 1 : 0);
+			gl.uniform1i(u.uUseCsr, hasCsr ? 1 : 0);
+			gl.uniform1i(u.uBodyCount, roster.count);
+			gl.uniform1i(u.uMaxSteps, maxSteps);
+			gl.uniform1i(u.uCsrIdsW, csrIdsW);
+			gl.uniform1f(u.uDt, DT);
+			const mu = MU * sim.gravityScale * (fieldMode === 0 && periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
+			gl.uniform1f(u.uMu, mu);
+			gl.uniform1f(u.uSoft2, SOFT2);
+			gl.uniform2f(u.uWorld, worldW, worldH);
+			gl.uniform2f(u.uPad, sim.padX, sim.padY);
+			gl.uniform4f(u.uBounds, bounds[0], bounds[1], bounds[2], bounds[3]);
+			if (snap) {
+				const minX = snap.minX !== undefined ? snap.minX : 0;
+				const minY = snap.minY !== undefined ? snap.minY : 0;
+				gl.uniform2f(u.uSnapMin, minX, minY);
+				gl.uniform2f(u.uSnapMax, minX + snap.worldW, minY + snap.worldH);
+				gl.uniform2f(u.uSnapCell, snap.dx, snap.dy);
+				gl.uniform2i(u.uSnapGrid, snap.gridX, snap.gridY);
+				gl.uniform2i(u.uSnapMask, snap.gridX - 1, snap.gridY - 1);
+			}
+
+			let srcIdx = 0;
+			let chunks = 0;
+			const q = timerExt ? gl.createQuery() : null;
+			const ts0 = performance.now();
+			if (q) gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+			for (let done = 0; done < maxSteps; done += CHUNK_STEPS) {
+				const dstIdx = 1 - srcIdx;
+				const stepCount = Math.min(CHUNK_STEPS, maxSteps - done);
+				gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[dstIdx]);
+				bindUnit(0, texSt[srcIdx]);
+				bindUnit(1, texOc[srcIdx]);
+				gl.uniform1i(u.uChunkSteps, stepCount);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				srcIdx = dstIdx;
+				chunks++;
+			}
+			if (q) gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+			const submitMs = performance.now() - ts0;
+
+			const out = readBuf.subarray(0, w * h * 4);
+			const tr0 = performance.now();
+			gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[srcIdx]);
+			gl.readBuffer(gl.COLOR_ATTACHMENT1);
+			gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, out);
+			const readbackMs = performance.now() - tr0;
+			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+			const gpuTimerMs = await readTimer(q);
+			return {
+				uploadMs, submitMs, readbackMs,
+				totalMs: uploadMs + submitMs + readbackMs,
+				gpuTimerMs, chunks, data: out
+			};
+		}
+
+		function dispose() {
+			for (let i = 0; i < 2; i++) {
+				if (texSt[i]) gl.deleteTexture(texSt[i]);
+				if (texOc[i]) gl.deleteTexture(texOc[i]);
+				if (fbo[i]) gl.deleteFramebuffer(fbo[i]);
+			}
+			if (bodyTex) gl.deleteTexture(bodyTex);
+			if (gridTex) gl.deleteTexture(gridTex);
+			if (csrStartTex) gl.deleteTexture(csrStartTex);
+			if (csrIdsTex) gl.deleteTexture(csrIdsTex);
+			gl.deleteTexture(dummy);
+			gl.deleteProgram(progCopy);
+			gl.deleteProgram(progStep);
+		}
+
+		return { gl, hasTimer: Boolean(timerExt), uploadWorld, measureReadback, runBatch, dispose };
+	}
+
+	function cpuReference(world, rays, horizonSec) {
+		const { sim } = world;
+		const n = rays.length;
+		const reason = new Int32Array(n);
+		const body = new Int32Array(n);
+		const steps = new Int32Array(n);
+		for (let i = 0; i < Math.min(8, n); i++) {
+			sim.predictFast(rays[i].p, rays[i].angle, rays[i].speed, horizonSec);
+		}
+		const t0 = performance.now();
+		let sumSteps = 0;
+		for (let i = 0; i < n; i++) {
+			sim.predictFast(rays[i].p, rays[i].angle, rays[i].speed, horizonSec);
+			reason[i] = sim.predReason;
+			body[i] = sim.predBody;
+			steps[i] = sim.predSteps;
+			sumSteps += sim.predSteps;
+		}
+		return { ms: performance.now() - t0, reason, body, steps, meanSteps: sumSteps / n };
+	}
+
+	function probeGpuLabel() {
+		const c = document.createElement('canvas');
+		c.width = 1;
+		c.height = 1;
+		return WebGLHelper.initContext(c);
+	}
+
+	const probeInfo = probeGpuLabel();
+	const isSoftware = typeof probeInfo.gpu === 'string' && probeInfo.gpu.startsWith('software ');
+	const maxSteps = isSoftware ? 2048 : FULL_MAX_STEPS;
+	const horizonSec = maxSteps * DT;
+
+	async function runModeSuite(ctx, label, configs, addBasin) {
+		const runner = createRunner();
+		if (!ctx.assert(runner !== null, label + ': WebGL2 + EXT_color_buffer_float available')) return;
+		if (isSoftware) ctx.log('  NOTE: software rasterizer detected — capped at maxSteps=' + maxSteps + ' and small batches (not hardware speed)');
+		for (const cfg of configs) {
+			const world = makeWorld(cfg.count, cfg.w, cfg.h, cfg.periodic, cfg.precalc, cfg.seed);
+			runner.uploadWorld(world);
+			const maxN = cfg.sizes[cfg.sizes.length - 1];
+			const allRays = buildRays(world.roster, maxN);
+			const refN = Math.min(maxN, cfg.refN || 128);
+			const refRays = allRays.slice(0, refN);
+			const cpu = cpuReference(world, refRays, horizonSec);
+			const msPerShot = cpu.ms / refN;
+			ctx.log('  [' + cfg.name + '] meanSteps=' + cpu.meanSteps.toFixed(0) +
+				' | cpu ref(' + refN + ')=' + fmtMs(cpu.ms) + ' (' + msPerShot.toFixed(3) + ' ms/shot)');
+
+			/* Warmup once so shader/FBO init does not skew first N */
+			const wd = dimsFor(Math.min(34, maxN));
+			const wInit = packInitial(world, allRays.slice(0, Math.min(34, maxN)), wd.w, wd.h);
+			await runner.runBatch(world, wInit, wd.w, wd.h, Math.min(CHUNK_STEPS, maxSteps));
+
+			const parityN = cfg.sizes.includes(refN) ? refN : cfg.sizes[cfg.sizes.length - 1];
+			let parityChecked = false;
+			for (const n of cfg.sizes) {
+				const d = dimsFor(n);
+				const init = packInitial(world, allRays.slice(0, n), d.w, d.h);
+				const g = await runner.runBatch(world, init, d.w, d.h, maxSteps);
+				const cpuEst = n === refN ? cpu.ms : msPerShot * n;
+				const speedup = cpuEst / Math.max(0.001, g.totalMs);
+				let parityNote = '';
+				if (!parityChecked && n >= Math.min(refN, parityN)) {
+					const cmpN = Math.min(n, refN);
+					let sameOutcome = 0;
+					let finite = true;
+					for (let i = 0; i < cmpN; i++) {
+						const gr = Math.round(g.data[i * 4]);
+						const gb = Math.round(g.data[i * 4 + 1]);
+						if (!Number.isFinite(g.data[i * 4]) || !Number.isFinite(g.data[i * 4 + 2])) finite = false;
+						if (gr === cpu.reason[i] && gb === cpu.body[i]) sameOutcome++;
+					}
+					const pct = 100 * sameOutcome / cmpN;
+					parityNote = ' | f32==f64 ' + pct.toFixed(1) + '%';
+					ctx.assert(finite, cfg.name + ' N=' + n + ' finite GPU outcomes');
+					ctx.assert(pct >= cfg.minParity, cfg.name + ' GPU outcome parity >= ' + cfg.minParity + '%',
+						pct.toFixed(1) + '% (' + sameOutcome + '/' + cmpN + ')');
+					parityChecked = true;
+				}
+				ctx.log('    N=' + String(n).padStart(4) + ' (' + d.w + 'x' + d.h + '): ' +
+					'cpu' + (n === refN ? '   ' : 'Est') + '=' + cpuEst.toFixed(1).padStart(6) + 'ms | ' +
+					'gpu=' + g.totalMs.toFixed(2).padStart(6) + 'ms [' +
+					g.uploadMs.toFixed(2) + '/' + g.submitMs.toFixed(2) + '/' + g.readbackMs.toFixed(2) + '] | ' +
+					'timer=' + fmtMs(g.gpuTimerMs).padStart(7) + ' | ' +
+					speedup.toFixed(2).padStart(5) + 'x' + parityNote);
+			}
+
+			if (addBasin && cfg.name === 'classic-26 precalc') {
+				const bw = isSoftware ? 32 : 128;
+				const bh = isSoftware ? 16 : 64;
+				const bRays = new Array(bw * bh);
+				for (let y = 0; y < bh; y++) {
+					const speed = GravitySim.SPEED_MIN + (GravitySim.SPEED_MAX - GravitySim.SPEED_MIN) * ((y + 0.5) / bh);
+					for (let x = 0; x < bw; x++) {
+						bRays[y * bw + x] = { p: 0, angle: ((x + 0.5) / bw) * Math.PI * 2, speed };
+					}
+				}
+				const bInit = packInitial(world, bRays, bw, bh);
+				const bg = await runner.runBatch(world, bInit, bw, bh, maxSteps);
+				const small = document.createElement('canvas');
+				small.width = bw;
+				small.height = bh;
+				const sctx = small.getContext('2d');
+				const img = sctx.createImageData(bw, bh);
+				for (let i = 0; i < bw * bh; i++) {
+					const r = Math.round(bg.data[i * 4]);
+					const b = Math.round(bg.data[i * 4 + 1]);
+					const o = i * 4;
+					if (r === 1 && b >= 0) {
+						const hue = (b * 137.508) % 360;
+						const c = 0.78, x = c * (1 - Math.abs(((hue / 60) % 2) - 1)), m = 0.14;
+						let rr = 0, gg = 0, bb = 0;
+						if (hue < 60) { rr = c; gg = x; }
+						else if (hue < 120) { rr = x; gg = c; }
+						else if (hue < 180) { gg = c; bb = x; }
+						else if (hue < 240) { gg = x; bb = c; }
+						else if (hue < 300) { rr = x; bb = c; }
+						else { rr = c; bb = x; }
+						img.data[o] = Math.round((rr + m) * 255);
+						img.data[o + 1] = Math.round((gg + m) * 255);
+						img.data[o + 2] = Math.round((bb + m) * 255);
+					} else if (r === 2) {
+						img.data[o] = 10; img.data[o + 1] = 16; img.data[o + 2] = 28;
+					} else {
+						img.data[o] = 220; img.data[o + 1] = 228; img.data[o + 2] = 240;
+					}
+					img.data[o + 3] = 255;
+				}
+				sctx.putImageData(img, 0, 0);
+				const outC = document.createElement('canvas');
+				outC.width = 384;
+				outC.height = 192;
+				const octx = outC.getContext('2d');
+				octx.imageSmoothingEnabled = false;
+				octx.drawImage(small, 0, 0, outC.width, outC.height);
+				ctx.captureCanvas('traj-basin-classic26', outC,
+					bw + 'x' + bh + ' (' + (bw * bh) + ' shots) angle×speed · gpu=' + fmtMs(bg.totalMs));
+			}
+		}
+		const errs = WebGLHelper.drainErrors(runner.gl);
+		ctx.assert(errs.length === 0, label + ': zero WebGL2 errors', errs.join(', '));
+		runner.dispose();
+	}
+
+	const suites = [
+		{
+			id: 'readback',
+			label: 'Readback floor',
+			async run(ctx) {
+				const runner = createRunner();
+				if (!ctx.assert(runner !== null, 'WebGL2 + EXT_color_buffer_float available')) return;
+				const sizes = isSoftware ? [1, 34, 256, 1024] : [1, 34, 48, 128, 256, 1024, 4096];
+				for (const n of sizes) {
+					const d = dimsFor(n);
+					const bytes = d.w * d.h * 16;
+					const r = await runner.measureReadback(d.w, d.h);
+					ctx.log('  readPixels N=' + String(n).padStart(4) + ' (' + d.w + 'x' + d.h + ', ' +
+						fmtBytes(bytes).padStart(8) + '): median=' + fmtMs(r.medRb).padStart(7) +
+						' max=' + fmtMs(r.maxRb).padStart(7) + ' | gpuTimer=' + fmtMs(r.medGt));
+				}
+				const errs = WebGLHelper.drainErrors(runner.gl);
+				ctx.assert(errs.length === 0, 'readback: zero WebGL2 errors', errs.join(', '));
+				runner.dispose();
+			}
+		},
+		{
+			id: 'precalc',
+			label: 'Precalc gravity',
+			async run(ctx) {
+				const sz = isSoftware ? [34] : [34, 128, 256, 1024, 4096];
+				await runModeSuite(ctx, 'precalc', [
+					{ name: 'classic-26 precalc', count: 26, w: 1600, h: 1000, periodic: false, precalc: true, seed: 7, sizes: sz, refN: 128, minParity: 90 },
+					{ name: 'classic-48 precalc', count: 48, w: 1600, h: 1000, periodic: false, precalc: true, seed: 7, sizes: sz, refN: 128, minParity: 90 },
+					{ name: 'periodic-16 FFT', count: 16, w: 3200, h: 2000, periodic: true, precalc: true, seed: 7, sizes: isSoftware ? [34] : [34, 128, 256, 1024], refN: 128, minParity: 70 },
+					{ name: 'periodic-64 FFT', count: 64, w: 3200, h: 2000, periodic: true, precalc: true, seed: 7, sizes: sz, refN: 128, minParity: 75 },
+					{ name: 'periodic-104 FFT', count: 104, w: 3200, h: 2000, periodic: true, precalc: true, seed: 7, sizes: sz, refN: 128, minParity: 85 },
+					{ name: 'periodic-192 FFT', count: 192, w: 3200, h: 2000, periodic: true, precalc: true, seed: 7, sizes: sz, refN: 128, minParity: 85 }
+				], true);
+			}
+		},
+		{
+			id: 'direct',
+			label: 'Direct gravity (no precalc)',
+			async run(ctx) {
+				const szSmall = isSoftware ? [34] : [34, 128, 256, 1024];
+				const szBig = isSoftware ? [34] : [34, 128, 256, 1024, 4096];
+				await runModeSuite(ctx, 'direct', [
+					{ name: 'classic-26 direct', count: 26, w: 1600, h: 1000, periodic: false, precalc: false, seed: 7, sizes: szBig, refN: 128, minParity: 90 },
+					{ name: 'classic-48 direct', count: 48, w: 1600, h: 1000, periodic: false, precalc: false, seed: 7, sizes: szBig, refN: 128, minParity: 90 },
+					{ name: 'periodic-64 direct', count: 64, w: 3200, h: 2000, periodic: true, precalc: false, seed: 7, sizes: szSmall, refN: 64, minParity: 75 },
+					{ name: 'periodic-104 direct', count: 104, w: 3200, h: 2000, periodic: true, precalc: false, seed: 7, sizes: szSmall, refN: 48, minParity: 80 },
+					{ name: 'periodic-192 direct', count: 192, w: 3200, h: 2000, periodic: true, precalc: false, seed: 7, sizes: szSmall, refN: 32, minParity: 80 }
+				], false);
+			}
+		}
+	];
+
+	BrowserTest.mount({
+		name: 'gpu-traj-bench',
+		suites,
+		bannerEl: document.getElementById('banner'),
+		statusEl: document.getElementById('status'),
+		logEl: document.getElementById('log'),
+		thumbsEl: document.getElementById('thumbs'),
+		buttonsEl: document.getElementById('buttons'),
+		actionsEl: document.getElementById('actions'),
+		header() {
+			const q = BrowserTest.timerQuantumMs();
+			return [
+				'env: ' + Env.line({
+					gpu: probeInfo.gpu,
+					api: probeInfo.version ? 'webgl' + probeInfo.version : 'none',
+					isolated: Boolean(window.crossOriginIsolated),
+					timerQuantumMs: BrowserTest.formatQuantum(q),
+					note: (isSoftware ? 'software-rasterizer' : 'hardware') + ' | maxSteps=' + maxSteps + ' | chunk=' + CHUNK_STEPS
+				}),
+				BrowserTest.isolationLine()
+			];
+		}
+	});
+})();
+</script>
+</body>
+</html>

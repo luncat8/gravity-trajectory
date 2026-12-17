@@ -4168,6 +4168,38 @@ function protoOf(career, family, id) {
 	console.log('0.8.0 verified: periodic checkbox · full area hidden · max 48→192 · route lock · &fft=1 tour wrap');
 }
 
+/* 0.8.11 GPU engine: checkbox exists and is disabled without WebGL2, expTag
+ * carries · gpu when requested via &pg=1&gpu=1, and view toggles stay live. */
+{
+	const gEnv = loadPage({ search: '?seed=5' });
+	gEnv.runFrames(2, 16.0);
+	const expGpu = gEnv.elements.get('expGpu');
+	if (!expGpu || !expGpu.disabled) {
+		throw new Error('0.8.11: #expGpu missing or enabled without WebGL2');
+	}
+	if (gEnv.elements.get('expTag').textContent.includes('gpu')) {
+		throw new Error('0.8.11: expTag should omit gpu by default');
+	}
+	const gpEnv = loadPage({ search: '?seed=5&pg=1&gpu=1' });
+	gpEnv.runFrames(4, 16.0);
+	const gpTag = gpEnv.elements.get('expTag').textContent;
+	if (!gpTag.includes('gpu')) {
+		throw new Error('0.8.11: expTag did not carry gpu when requested: ' + gpTag);
+	}
+	gpEnv.choose('viewField');
+	gpEnv.runFrames(2, 16.0);
+	if (gpEnv.elements.get('viewTag').textContent === 'space') {
+		throw new Error('0.8.11: viewField did not activate with gpu requested');
+	}
+	gpEnv.choose('viewPotential');
+	gpEnv.runFrames(2, 16.0);
+	gpEnv.choose('viewMagnitude');
+	gpEnv.runFrames(2, 16.0);
+	gpEnv.choose('viewSpace');
+	gpEnv.runFrames(2, 16.0);
+	console.log('0.8.11 verified: #expGpu disabled without WebGL2 · expTag carries gpu · view toggles live');
+}
+
 console.log('paint calls', {
 	fillText: env.calls.fillText,
 	stroke: env.calls.stroke,

@@ -48,6 +48,7 @@ const FAST = [
 	['maxdist_test.js', 0.5],
 	['maxdist_rules_test.js', 0.1],
 	['fft_test.js', 2],
+	['gpu_engine_test.js', 0.5],
 	['gpu_fft_math_test.js', 0.5],
 	['gpu_view_test.js', 0.5],
 	['browser_harness_test.js', 0.5],
@@ -239,8 +240,8 @@ if (has('list')) {
 			console.log('\t' + label(entry) + '\t~' + entry[1] + ' s' + mark);
 		}
 	}
-	console.log('\nbrowser only (needs CHROME_PATH), never in a tier:');
-	console.log('\tfield_gl_test.js · sound_browser_test.js');
+	console.log('\nbrowser only (needs WebGL2 browser / CHROME_PATH), never in a tier:');
+	console.log('\trun_webgl-smoke.py · run_gpu-traj-bench.py · field_gl_test.js · sound_browser_test.js');
 	process.exit(0);
 }
 

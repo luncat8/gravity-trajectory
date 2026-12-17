@@ -329,7 +329,8 @@ function refreshExperimentUi() {
 				(rotScale !== 1 ? ' · rot ×' + rotScale.toFixed(2) : '') +
 				(payScale !== 1 ? ' · pay ×' + payScale.toFixed(2) : '') : '') +
 			(careerTicks ? ' · ticks' : '') +
-			(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : ''));
+			(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : '')) +
+			(gpuEngineMode ? ' · gpu' : '');
 	}
 	refreshGiftUi();
 }

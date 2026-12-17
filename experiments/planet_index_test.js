@@ -1,5 +1,5 @@
 /*
- * planet_index_test.js — validate the periodic planet proximity index.
+ * planet_index_test.js — validate the classic & periodic planet proximity index.
  *
  * The 0.8.0+ spatial index in gravity_sim.js replaces the per-step O(K) loops
  * in impact/stepInsideAt/markSystemsAt with a bucket lookup for periodic rosters
@@ -116,5 +116,125 @@ for (const K of [16, 26, 48, 64, 104, 192]) {
   if (global.gc) global.gc();
 }
 
-console.log(failures === 0 ? '\nPLANET INDEX OK — byte-identical to brute force, no low-K regression' : `\n${failures} CONFIG(S) FAILED`);
+console.log(failures === 0 ? '\nPLANET INDEX (periodic) OK — byte-identical to brute force' : `\n${failures} PERIODIC CONFIG(S) FAILED`);
+
+/* Classic (non-periodic, clamped AABB) CSR vs brute-force:
+ * covers standard counts, long-strip maxdist (4800×1000, 78), overlapping
+ * discs, masks, atmospheres (including atmosR > orbit major), off-screen
+ * planets, continuous & jumped stepInsideAt walks, NaN, and setEndless toggle. */
+function buildClassicSim(K, W, H, opts = {}) {
+  const sim = new GravitySim(W, H);
+  let s = (K * 7919 + (opts.seed || 17)) & 0x7fffffff;
+  const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const px = new Float64Array(192), py = new Float64Array(192), pr = new Float64Array(192);
+  const rx = new Float64Array(192), ry = new Float64Array(192), cos = new Float64Array(192), sin = new Float64Array(192);
+  for (let i = 0; i < K; i++) {
+    px[i] = opts.offscreen && i === 0 ? -180 : (opts.offscreen && i === 1 ? W + 160 : rnd() * W);
+    py[i] = opts.offscreen && i === 0 ? -120 : (opts.offscreen && i === 1 ? H + 90 : rnd() * H);
+    const r = 18 + rnd() * 34;
+    pr[i] = r;
+    rx[i] = opts.zeroOrbit && i === 2 ? 0 : r * (1.2 + rnd() * 0.9);
+    ry[i] = opts.zeroOrbit && i === 2 ? 0 : r * (1.2 + rnd() * 0.9);
+    const t = rnd() * Math.PI;
+    cos[i] = Math.cos(t); sin[i] = Math.sin(t);
+  }
+  if (opts.overlap && K >= 4) {
+    px[2] = px[0] + 5; py[2] = py[0] + 3;
+    px[3] = px[0] - 4; py[3] = py[0] + 2;
+  }
+  sim.setPlanets(K, px, py, pr, rx, ry, cos, sin);
+  const mask = new Uint8Array(192);
+  for (let i = 0; i < K; i++) mask[i] = (opts.masked && i % 3 === 1) ? 0 : 1;
+  sim.setPlanetMask(mask);
+  if (opts.atmos) {
+    const ar = new Float64Array(192);
+    for (let i = 0; i < K; i++) if (i % 4 === 0) ar[i] = pr[i] * 5 + 90;
+    sim.setAtmosphere(ar);
+  }
+  sim.setField(K, pr, new Float64Array(192).fill(1), (t, x, y, n) => {
+    for (let i = 0; i < n; i++) { x[i] = px[i]; y[i] = py[i]; }
+  }, true);
+  return { sim, px, py, pr, mask };
+}
+
+for (const cfg of [
+  { K: 16, W: 1600, H: 1000 },
+  { K: 26, W: 1600, H: 1000, atmos: true, masked: true },
+  { K: 48, W: 1600, H: 1000, atmos: true, overlap: true, offscreen: true, zeroOrbit: true },
+  { K: 78, W: 4800, H: 1000, atmos: true },
+]) {
+  const { sim, px, py, pr } = buildClassicSim(cfg.K, cfg.W, cfg.H, cfg);
+  if (!sim.planetIndexValid) { failures++; console.log(`classic K=${cfg.K} index unexpectedly off`); continue; }
+  const pts = [];
+  let s = 424242 + cfg.K;
+  const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  for (let i = 0; i < 6000; i++) pts.push([(rnd() * 1.6 - 0.3) * cfg.W, (rnd() * 1.6 - 0.3) * cfg.H]);
+  for (let i = 0; i < cfg.K; i++) {
+    const r = pr[i] + GravitySim.CARGO_R;
+    pts.push([px[i], py[i]], [px[i] + r, py[i]], [px[i] - r, py[i]], [px[i], py[i] + r], [px[i], py[i] - r]);
+  }
+  pts.push([NaN, 100], [100, NaN], [Infinity, 0], [-Infinity, 0]);
+  let impactDiff = 0, insideDiff = 0, markDiff = 0, atmosDiff = 0;
+  const insideI = new Uint8Array(192), insideB = new Uint8Array(192);
+  const entI = new Int32Array(192), entB = new Int32Array(192);
+  const maskI = new Uint8Array(192), maskB = new Uint8Array(192);
+  for (const [x, y] of pts) {
+    sim.planetIndexValid = true;
+    maskI.fill(0);
+    const ii = sim.impact(x, y);
+    const ei = sim.stepInsideAt(x, y, insideI, entI);
+    const mi = sim.markSystemsAt(x, y, maskI);
+    const ai = sim.atmosphereDensity(x, y, 40, -30, false);
+    const bi = sim._gasBody, wi = sim._gasInward;
+    sim.planetIndexValid = false;
+    maskB.fill(0);
+    const ib = sim.impact(x, y);
+    const eb = sim.stepInsideAt(x, y, insideB, entB);
+    const mb = sim.markSystemsAt(x, y, maskB);
+    const ab = sim.atmosphereDensity(x, y, 40, -30, false);
+    if (ii !== ib) impactDiff++;
+    if (ei !== eb) insideDiff++;
+    else {
+      for (let e = 0; e < ei; e++) if (entI[e] !== entB[e]) { insideDiff++; break; }
+      for (let p = 0; p < cfg.K; p++) if (insideI[p] !== insideB[p]) { insideDiff++; break; }
+    }
+    if (mi !== mb) markDiff++;
+    for (let p = 0; p < cfg.K; p++) if (maskI[p] !== maskB[p]) { markDiff++; break; }
+    if (!Object.is(ai, ab) || bi !== sim._gasBody || !Object.is(wi, sim._gasInward)) atmosDiff++;
+  }
+  // Full 120s trajectories (including atmosphere braking & predLog order)
+  let trajDiff = 0;
+  const from = 0;
+  for (let c = 0; c < 40; c++) {
+    const ang = (c / 40) * Math.PI * 2 + 0.13;
+    const sp = 90 + (c % 5) * 45;
+    sim.planetIndexValid = true;
+    sim.predictFast(from, ang, sp, 120);
+    const a = [sim.routeReason, sim.routeHit, sim.routeSteps, sim.routeLength, sim.predLogCount,
+      Array.from(sim.predLogPlanet.subarray(0, sim.predLogCount)),
+      Array.from(sim.predLogStep.subarray(0, sim.predLogCount)),
+      Array.from(sim.predLogDwell.subarray(0, sim.predLogCount))];
+    sim.planetIndexValid = false;
+    sim.predictFast(from, ang, sp, 120);
+    const b = [sim.routeReason, sim.routeHit, sim.routeSteps, sim.routeLength, sim.predLogCount,
+      Array.from(sim.predLogPlanet.subarray(0, sim.predLogCount)),
+      Array.from(sim.predLogStep.subarray(0, sim.predLogCount)),
+      Array.from(sim.predLogDwell.subarray(0, sim.predLogCount))];
+    if (JSON.stringify(a) !== JSON.stringify(b)) trajDiff++;
+  }
+  // Mask flip & endless toggle must keep planetIndexValid accurate
+  sim.setPlanetMask(new Uint8Array(192)); // all masked out -> invalid (no active discs)
+  if (sim.planetIndexValid) failures++;
+  sim.setPlanetMask(null);
+  if (!sim.planetIndexValid) failures++;
+  sim.setEndless(true, 1);
+  if (sim.planetIndexValid) failures++;
+  sim.setEndless(false, 0);
+  if (!sim.planetIndexValid) failures++;
+  const ok = impactDiff === 0 && insideDiff === 0 && markDiff === 0 && atmosDiff === 0 && trajDiff === 0;
+  if (!ok) failures++;
+  console.log(`classic K=${String(cfg.K).padStart(2)} ${cfg.W}x${cfg.H} impactDiff=${impactDiff} insideDiff=${insideDiff} markDiff=${markDiff} atmosDiff=${atmosDiff} trajDiff=${trajDiff} ${ok ? 'OK' : 'FAIL'}`);
+}
+
+console.log(failures === 0 ? '\nPLANET INDEX OK — periodic & classic byte-identical to brute force' : `\n${failures} CONFIG(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

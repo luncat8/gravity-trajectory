@@ -728,6 +728,41 @@
 					caption: 'tiled across (0,0) seam · step ' + seamDiff.toFixed(2) + '/255'
 				});
 
+				/* 3b. 26-body classic & 192-body periodic view frame cost (0.8.11 validation) */
+				const r26 = makeRoster(26, 1600, 1000, 26);
+				const s26 = makeSim(1600, 1000, false, r26);
+				field.setMode('field');
+				field.invalidate();
+				field.render(s26, fitView, W, H, false);
+				const t26Gpu = await formatGpuTimer(timerOn);
+				const s26Sub = GravityGPU.status().lastViewSubmitMs;
+				const s26Xfer = field.gpuStats().lastTransferMs;
+				const buf26 = new Uint8ClampedArray(W * H * 4);
+				const c26t0 = performance.now();
+				GravityField.renderBuffer(buf26, W, H, s26, fitView, W, H, 'field', { toneRef: 111.111, toneBase: 3 });
+				const c26Ms = performance.now() - c26t0;
+				ctx.log('  view-cost classic-26 ' + W + 'x' + H + ': cpu=' + fmtMs(c26Ms) +
+					' | gpu submit=' + fmtMs(s26Sub) + ' transfer=' + fmtMs(s26Xfer) + ' | ' + t26Gpu);
+
+				const r192 = makeRoster(192, 3200, 2000, 192);
+				const s192 = makeSim(3200, 2000, true, r192);
+				s192.setPrecalc(false, null, 'gpu');
+				field.setMode('field');
+				field.invalidate();
+				field.render(s192, perView, W, H, false);
+				await formatGpuTimer(timerOn);
+				const up192Before = GravityGPU.status().viewSnapUploads;
+				field.render(s192, { scale: W / 3200, offX: 40, offY: -20, dpr: 1, cameraMode: 'fft' }, W, H, false);
+				const t192Gpu = await formatGpuTimer(timerOn);
+				const s192Sub = GravityGPU.status().lastViewSubmitMs;
+				const s192Xfer = field.gpuStats().lastTransferMs;
+				const up192After = GravityGPU.status().viewSnapUploads;
+				ctx.assert(up192After === up192Before, 'periodic 192-body pan reuses uploaded snapshot',
+					'uploads=' + up192Before + '->' + up192After);
+				ctx.log('  view-cost periodic-192 ' + W + 'x' + H + ' (warm pan): gpu submit=' + fmtMs(s192Sub) +
+					' transfer=' + fmtMs(s192Xfer) + ' | ' + t192Gpu +
+					' | retained=' + fmtBytes(GravityGPU.status().retainedBytes));
+
 				/* 4. Turning GPU off returns to existing WebGL1 path */
 				field.setGpuEngine(false);
 				field.render(perSim, perView, W, H, false);
