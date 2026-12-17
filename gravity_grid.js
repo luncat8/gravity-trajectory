@@ -98,6 +98,7 @@
 		let snapshot = null;
 		let builtBy = 'cpu';
 		let gpuAttempted = false;
+		let buildMs = 0;
 		const requestedBuilder = options.builder === 'gpu' ? 'gpu' : 'cpu';
 
 		function sample(x, y, scale, out) {
@@ -123,7 +124,8 @@
 		function finish() {
 			snapshot = Object.freeze({
 				gridX, gridY, worldW, worldH, minX, minY, dx, dy, ax, ay,
-				revision: ++revisions, fieldRevision, builder: builtBy, sample,
+				revision: ++revisions, fieldRevision, builder: builtBy, buildMs,
+				sample,
 				bytes: ax.byteLength + ay.byteLength + sourceX.byteLength + sourceY.byteLength + sourceG.byteLength
 			});
 			return snapshot;
@@ -143,11 +145,14 @@
 				}, ax, ay)) {
 					cursor = ax.length;
 					builtBy = 'gpu';
+					const gpuStatus = gpu.status();
+					buildMs = gpuStatus.lastBuildMs || 0;
 					return finish();
 				}
 			}
 			const end = Math.min(ax.length, cursor + maxCells);
-			const deadline = performance.now() + budgetMs;
+			const cpuStart = performance.now();
+			const deadline = cpuStart + budgetMs;
 			let batch = 0;
 			while (cursor < end) {
 				if ((batch++ & 31) === 0 && performance.now() >= deadline) break;
@@ -160,6 +165,7 @@
 			}
 			if (cursor !== ax.length) return null;
 			// Arrays are read-only by ownership, like GravityFFT's snapshots.
+			buildMs = performance.now() - cpuStart;
 			return finish();
 		}
 

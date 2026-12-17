@@ -47,6 +47,19 @@ void main() {
 	let readBuffer = new Float32Array(0);
 	let status = { available: false, reason: 'not probed', lost: false };
 
+	/* Cached uniform locations — avoids string hash lookups per build. */
+	let locSources = null;
+	let locCount = null;
+	let locOrigin = null;
+	let locCell = null;
+	let locSoft2 = null;
+
+	/* Diagnostics: cumulative build count and last measured build time. */
+	let buildCount = 0;
+	let lastBuildMs = 0;
+	let transientErrors = 0;
+	const TRANSIENT_ERROR_LIMIT = 3;
+
 	function compile(type, source) {
 		const shader = gl.createShader(type);
 		gl.shaderSource(shader, source);
@@ -55,6 +68,14 @@ void main() {
 		const error = gl.getShaderInfoLog(shader) || 'shader compile failed';
 		gl.deleteShader(shader);
 		throw new Error(error);
+	}
+
+	function cacheUniformLocations() {
+		locSources = gl.getUniformLocation(program, 'uSources');
+		locCount = gl.getUniformLocation(program, 'uCount');
+		locOrigin = gl.getUniformLocation(program, 'uOrigin');
+		locCell = gl.getUniformLocation(program, 'uCell');
+		locSoft2 = gl.getUniformLocation(program, 'uSoft2');
 	}
 
 	function disposeObjects() {
@@ -70,6 +91,11 @@ void main() {
 		sourceCapacity = 0;
 		targetW = 0;
 		targetH = 0;
+		locSources = null;
+		locCount = null;
+		locOrigin = null;
+		locCell = null;
+		locSoft2 = null;
 	}
 
 	function lost(event) {
@@ -82,6 +108,11 @@ void main() {
 		sourceCapacity = 0;
 		targetW = 0;
 		targetH = 0;
+		locSources = null;
+		locCount = null;
+		locOrigin = null;
+		locCell = null;
+		locSoft2 = null;
 		status = { available: false, reason: 'WebGL2 context lost', lost: true };
 	}
 
@@ -94,6 +125,11 @@ void main() {
 		sourceCapacity = 0;
 		targetW = 0;
 		targetH = 0;
+		locSources = null;
+		locCount = null;
+		locOrigin = null;
+		locCell = null;
+		locSoft2 = null;
 		status = { available: false, reason: 'context restored; probe again', lost: false };
 		probe();
 	}
@@ -128,6 +164,7 @@ void main() {
 			if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
 				throw new Error(gl.getProgramInfoLog(program) || 'program link failed');
 			}
+			cacheUniformLocations();
 			framebuffer = gl.createFramebuffer();
 			sourceTexture = gl.createTexture();
 			targetTexture = gl.createTexture();
@@ -135,6 +172,7 @@ void main() {
 			textureParams();
 			gl.bindTexture(gl.TEXTURE_2D, targetTexture);
 			textureParams();
+			transientErrors = 0;
 			status = { available: true, reason: '', lost: false, maxTexture: maxTexture };
 			return status;
 		} catch (error) {
@@ -181,6 +219,17 @@ void main() {
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, count, 1, 0, gl.RGBA, gl.FLOAT, packed);
 	}
 
+	/* Bind the offscreen GL state we depend on: no depth test, no blending,
+	 * no face culling. Keeps the engine independent of whatever the host
+	 * canvas context may have set on the same driver. */
+	function bindState() {
+		gl.disable(gl.DEPTH_TEST);
+		gl.disable(gl.BLEND);
+		gl.disable(gl.CULL_FACE);
+		gl.disable(gl.STENCIL_TEST);
+		gl.colorMask(true, true, true, true);
+	}
+
 	function fillClassic(options, ax, ay) {
 		if (!probe().available) return false;
 		const { gridX, gridY, worldW, worldH, minX, minY, sourceX, sourceY, sourceG, count } = options;
@@ -189,6 +238,7 @@ void main() {
 			ay.fill(0);
 			return true;
 		}
+		const started = typeof performance !== 'undefined' ? performance.now() : 0;
 		try {
 			const packed = new Float32Array(count * 4);
 			for (let i = 0; i < count; i++) {
@@ -196,27 +246,38 @@ void main() {
 				packed[k] = sourceX[i];
 				packed[k + 1] = sourceY[i];
 				packed[k + 2] = sourceG[i];
-				packed[k + 3] = 0;
 			}
 			resizeSources(count, packed);
 			resizeTarget(gridX, gridY);
 			gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
 			gl.viewport(0, 0, gridX, gridY);
+			bindState();
 			gl.useProgram(program);
 			gl.activeTexture(gl.TEXTURE0);
 			gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
-			gl.uniform1i(gl.getUniformLocation(program, 'uSources'), 0);
-			gl.uniform1i(gl.getUniformLocation(program, 'uCount'), count);
-			gl.uniform2f(gl.getUniformLocation(program, 'uOrigin'), minX, minY);
-			gl.uniform2f(gl.getUniformLocation(program, 'uCell'), worldW / gridX, worldH / gridY);
-			gl.uniform1f(gl.getUniformLocation(program, 'uSoft2'), 3600.0);
+			gl.uniform1i(locSources, 0);
+			gl.uniform1i(locCount, count);
+			gl.uniform2f(locOrigin, minX, minY);
+			gl.uniform2f(locCell, worldW / gridX, worldH / gridY);
+			gl.uniform1f(locSoft2, 3600.0);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			gl.readPixels(0, 0, gridX, gridY, gl.RGBA, gl.FLOAT, readBuffer);
-			if (gl.getError() !== gl.NO_ERROR) throw new Error('WebGL error during field readback');
-			for (let i = 0; i < ax.length; i++) {
-				ax[i] = readBuffer[i * 4];
-				ay[i] = readBuffer[i * 4 + 1];
+			const err = gl.getError();
+			if (err !== gl.NO_ERROR) {
+				transientErrors++;
+				if (transientErrors >= TRANSIENT_ERROR_LIMIT) {
+					status = { available: false, reason: 'WebGL error during field readback (code ' + err + ')', lost: false };
+				}
+				return false;
 			}
+			transientErrors = 0;
+			/* Strided copy: RGBA float pixels → separate ax/ay arrays. */
+			for (let i = 0, p = 0; i < ax.length; i++, p += 4) {
+				ax[i] = readBuffer[p];
+				ay[i] = readBuffer[p + 1];
+			}
+			buildCount++;
+			lastBuildMs = started ? performance.now() - started : 0;
 			return true;
 		} catch (error) {
 			status = { available: false, reason: String(error && error.message || error), lost: false };
@@ -224,13 +285,35 @@ void main() {
 		}
 	}
 
+	/* FFT GPU build stub — to be filled in by step 4 of the GPU plan.
+	 * Returns false so the caller falls through to the CPU FFT path.
+	 * The signature mirrors fillClassic: options carries { gridX, gridY,
+	 * worldW, worldH, density, ... } and (kAx, kAy, kPhi) are the output
+	 * Float32Arrays; the pass must produce the same contract as
+	 * GravityFFT's solve (unnormalized forward, single normalization on
+	 * inverse, DC bins zeroed). */
+	function fillFFT(_options, _kAx, _kAy, _kPhi) {
+		return false;
+	}
+
 	const GravityGPU = Object.freeze({
 		probe,
-		status: () => status,
+		status: () => ({
+			available: status.available,
+			reason: status.reason,
+			lost: status.lost,
+			maxTexture: status.maxTexture || 0,
+			buildCount,
+			lastBuildMs
+		}),
 		fillClassic,
+		fillFFT,
 		reset() {
 			if (gl) disposeObjects();
 			gl = null;
+			buildCount = 0;
+			lastBuildMs = 0;
+			transientErrors = 0;
 			status = { available: false, reason: 'reset', lost: false };
 		},
 		get supported() { return probe().available; }
