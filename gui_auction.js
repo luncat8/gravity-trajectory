@@ -17,11 +17,14 @@
 
 let explorerScanState = null;
 const AUCTION_SCAN_BUDGET_MS = 3.5;
+const AUCTION_SETTLE_BUDGET_MS = 30;
 const careerAuctionEl = $('careerAuction');
 /* the opening's real time not yet worth a whole auction tick */
 let auctionTickCarry = 0;
 /* a career step changed the board; the next frame redraws it */
 let auctionDirty = false;
+/* deferred pass/settle waiting for open-lot scans at 30 ms/frame */
+let pendingAuctionSettle = null;
 const auctionStepOpts = { scan: null, strengths: null, botMask: 0, humanMask: 0 };
 
 function auctionEnabledForRun() {
@@ -113,6 +116,7 @@ function focusAuctionPanel() {
 function initCareerAuction() {
 	explorerScanState = null;
 	auctionTickCarry = 0;
+	pendingAuctionSettle = null;
 	if (!careerAdvRule() && !game.explorerRoster && !auctionEnabledForRun()) return;
 	const scan = ensureExplorerScan(true);
 	/* Run one fast synchronous slice so top low-G lots already carry reach
@@ -148,10 +152,11 @@ function openLotsScanned() {
 }
 
 /* one budgeted scan slice, open lots then next queued lot; true when an open lot completed */
-function stepExplorerScan() {
+function stepExplorerScan(budgetMs) {
 	const scan = explorerScanState;
 	if (!scan || scan.done) return false;
-	const deadline = performance.now() + AUCTION_SCAN_BUDGET_MS;
+	const budget = budgetMs === undefined ? AUCTION_SCAN_BUDGET_MS : budgetMs;
+	const deadline = performance.now() + budget;
 	const auction = game.galaxy.auction;
 	let completed = false;
 	for (let i = 0; auction && auction.active && i < auction.lots.length; i++) {
@@ -174,18 +179,55 @@ function stepExplorerScan() {
 	return completed;
 }
 
+function executePendingAuctionSettle(pending) {
+	const auction = game.galaxy && game.galaxy.auction;
+	if (!auction || !auction.active || auction.lots.length === 0) return false;
+	const opts = auctionOptions();
+	if (pending.act === 'auctionPass') {
+		const career = game.galaxy.actors[pending.careerIndex];
+		if (!career || !GravityGame.passAuctionPlayer(career, opts)) {
+			careerNotice('settle your leading bids before passing the remaining auction');
+			return false;
+		}
+		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
+		recordCareerAction('act', { act: 'auctionPass' });
+		careerNotice(careerAuctionActive() ? 'passed remaining auction' : 'auction complete · clock ready');
+		careerChanged();
+		return true;
+	}
+	if (!GravityGame.settleCurrentAuctionBoard(game.galaxy, opts)) return false;
+	if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
+	recordCareerAction('act', { act: 'auctionSettle' });
+	careerNotice(careerAuctionActive() ? 'settled open lot(s)' : 'auction complete · clock ready');
+	careerChanged();
+	return true;
+}
+
 /* The frame's share of the auction: the opening runs on real seconds while
  * the career clock holds at 0 (a replay advances it to the recorded ticks
  * instead), tick by tick and only while its open lots are scanned; the
  * running career steps it in advanceCareerWorld. */
 function tickExplorerAuction(dtSec) {
 	if (!careerRule()) return;
-	let changed = stepExplorerScan();
+	const budget = pendingAuctionSettle !== null ? AUCTION_SETTLE_BUDGET_MS : AUCTION_SCAN_BUDGET_MS;
+	let changed = stepExplorerScan(budget);
+	if (pendingAuctionSettle !== null) {
+		const auction = game.galaxy && game.galaxy.auction;
+		if (!auction || !auction.active || auction.lots.length === 0) {
+			pendingAuctionSettle = null;
+			changed = true;
+		} else if (openLotsScanned()) {
+			const pending = pendingAuctionSettle;
+			pendingAuctionSettle = null;
+			executePendingAuctionSettle(pending);
+			changed = true;
+		}
+	}
 	/* A halted action replay freezes its board: the recording ended inside the
 	 * opening, and the idle lot countdown would otherwise keep ticking in real
 	 * seconds under a finished verdict */
 	const haltedReplay = careerActionReplay.active || careerActionReplay.halted;
-	if (careerAuctionActive() && !replay.on && !haltedReplay) {
+	if (pendingAuctionSettle === null && careerAuctionActive() && !replay.on && !haltedReplay) {
 		auctionTickCarry += dtSec * GravityGame.AUCTION_TICKS_PER_SEC;
 		let ticks = Math.floor(auctionTickCarry);
 		auctionTickCarry -= ticks;
@@ -249,9 +291,10 @@ function auctionBlockHtml(career) {
 
 	const avail = GravityGame.auctionAvailablePurse(career);
 	const committed = GravityGame.auctionCommitted(galaxy, career.index);
+	const settling = pendingAuctionSettle !== null;
 	const scanPct = scan && !scan.done ? ' · scan ' + Math.round(scan.progress() * 100) + '%' : '';
 	let html = '<div class="careerHead">planet rights auction · ' +
-		(auction.opening ? 'clock paused' : 'career live') + scanPct + '</div>';
+		(settling ? 'settling…' : (auction.opening ? 'clock paused' : 'career live')) + scanPct + '</div>';
 	if (!auction.opening && auction.lots.length === 0) {
 		html += '<div class="careerLine dim">next planet in <span id="auctionNextTimer">' +
 			auctionSeconds(auction.nextLotTicks) + 's</span></div>';
@@ -261,14 +304,14 @@ function auctionBlockHtml(career) {
 		' · HQ ' + (career.hq >= 0 ? planetName(career.hq) : 'unassigned') + '</div>';
 
 	const isBotSeat = slotIsBot(career.index);
-	const canPass = !isBotSeat && !(auction.withdrawn && auction.withdrawn[career.index]) &&
+	const canPass = !settling && !isBotSeat && !(auction.withdrawn && auction.withdrawn[career.index]) &&
 		!auction.lots.some(lot => lot.highBidder === career.index);
 	for (let i = 0; i < auction.lots.length; i++) {
 		const lot = auction.lots[i];
 		const entry = scan ? scan.entryFor(lot.planet) : null;
 		const minBid = GravityGame.auctionMinNextBid(lot);
-		const canBid = !isBotSeat && GravityGame.auctionBidRefusal(career, lot.planet, minBid) === '';
-		const canBuy = !isBotSeat &&
+		const canBid = !settling && !isBotSeat && GravityGame.auctionBidRefusal(career, lot.planet, minBid) === '';
+		const canBuy = !settling && !isBotSeat &&
 			GravityGame.auctionBidRefusal(career, lot.planet, lot.buyNowPrice) === '';
 		const leader = lot.highBidder >= 0
 			? auctionSeatTag(lot.highBidder) + ' @ ' + lot.highBid.toFixed(2)
@@ -298,11 +341,11 @@ function auctionBlockHtml(career) {
 
 	if (auction.opening) html += '<div class="actions">' +
 		'<button class="miniBtn" data-act="auctionSettle" title="pass on current lot(s) and resolve bot bids immediately"' +
-		(isBotSeat ? ' disabled' : '') + '>pass / settle lot</button>' +
+		(settling || isBotSeat ? ' disabled' : '') + '>' + (settling && pendingAuctionSettle.act === 'auctionSettle' ? 'settling…' : 'pass / settle lot') + '</button>' +
 		'<button class="miniBtn" data-act="auctionPass" title="withdraw from remaining lots; settle your leading bids first"' +
-		(canPass ? '' : ' disabled') + '>pass remaining auction</button>' +
-		'<button class="miniBtn" data-act="auctionClose" title="award current high bids and start career clock">' +
-		'finish auction</button></div>';
+		(canPass ? '' : ' disabled') + '>' + (settling && pendingAuctionSettle.act === 'auctionPass' ? 'settling…' : 'pass remaining auction') + '</button>' +
+		'<button class="miniBtn" data-act="auctionClose" title="award current high bids and start career clock"' +
+		(settling ? ' disabled' : '') + '>finish auction</button></div>';
 
 	if (auction.history.length > 0) {
 		const recent = auction.history.slice(-4).map(h =>
@@ -356,17 +399,32 @@ function auctionNextEventGoal() {
 	return null;
 }
 
+function requestAuctionSettle(act, career) {
+	const auction = game.galaxy && game.galaxy.auction;
+	if (!auction || !auction.active || auction.lots.length === 0) return false;
+	if (act === 'auctionPass') {
+		if (auction.withdrawn && auction.withdrawn[career.index]) return false;
+		if (auction.lots.some(lot => lot.highBidder === career.index)) {
+			careerNotice('settle your leading bids before passing the remaining auction');
+			return false;
+		}
+	}
+	if (careerActionReplay.active || openLotsScanned()) {
+		return executePendingAuctionSettle({ act, careerIndex: career.index });
+	}
+	pendingAuctionSettle = { act, careerIndex: career.index };
+	careerNotice('settling auction once open lot scan finishes…');
+	refreshGameUi();
+	return true;
+}
+
 /* the human releases the auction board and the bots finish the lots; the
  * board's own `pass remaining auction` finishes its lots at once, so this
  * fallback (no lot timer left to wait for) always settles them */
 function finishAuctionByPass() {
-	const opts = auctionOptions();
-	if (!GravityGame.settleCurrentAuctionBoard(game.galaxy, opts)) return false;
-	if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
-	recordCareerAction('act', { act: 'auctionSettle' });
-	careerNotice(careerAuctionActive() ? 'settled open lot(s)' : 'auction complete · clock ready');
-	careerChanged();
-	return true;
+	const career = activeCareer();
+	if (!career) return false;
+	return requestAuctionSettle('auctionSettle', career);
 }
 
 /* The eased auction fast-forward a firing frame runs; `wait · auction` starts
@@ -445,23 +503,10 @@ function handleAuctionAct(career, data) {
 		return true;
 	}
 	if (act === 'auctionPass') {
-		if (!GravityGame.passAuctionPlayer(career, opts)) {
-			careerNotice('settle your leading bids before passing the remaining auction');
-			return false;
-		}
-		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
-		recordCareerAction('act', { act: 'auctionPass' });
-		careerNotice(careerAuctionActive() ? 'passed remaining auction' : 'auction complete · clock ready');
-		careerChanged();
-		return true;
+		return requestAuctionSettle('auctionPass', career);
 	}
 	if (act === 'auctionSettle') {
-		if (!GravityGame.settleCurrentAuctionBoard(game.galaxy, opts)) return false;
-		if (!careerAuctionActive()) syncAuctionFreezeAfterClose();
-		recordCareerAction('act', { act: 'auctionSettle' });
-		careerNotice(careerAuctionActive() ? 'settled open lot(s)' : 'auction complete · clock ready');
-		careerChanged();
-		return true;
+		return requestAuctionSettle('auctionSettle', career);
 	}
 	if (act === 'auctionClose') {
 		if (!GravityGame.closeAuction(game.galaxy, opts.strengths, opts.humanMask)) return false;

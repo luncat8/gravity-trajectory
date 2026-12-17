@@ -434,6 +434,7 @@ function applyRunRecord(record) {
 	}
 	if (careerAdvRule() || game.explorerRoster || careerAuctionActive()) {
 		/* The saved field can differ from the fresh run that was started to load it. */
+		pendingAuctionSettle = null;
 		explorerScanState = null;
 		ensureExplorerScan(false);
 		focusAuctionPanel();

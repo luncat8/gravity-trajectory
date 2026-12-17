@@ -682,4 +682,45 @@ function buildExplorerWorld(seed, universe = 32) {
 	assert.strictEqual(vm.runInContext('careerPaused', rCtx), true, 'the verdict stands on a frozen world');
 }
 
+/* Non-blocking pass/settle: waits for unscanned open lots at 30 ms/frame,
+ * holds the opening auction clock while pending, and executes immediately once
+ * open lots are scanned or during replay. */
+{
+	const settlePage = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const sCtx = settlePage.context;
+	const get = code => vm.runInContext(code, sCtx);
+	get('ensureExplorerScan(true)');
+	assert.strictEqual(get('AUCTION_SETTLE_BUDGET_MS'), 30, 'non-blocking settle uses 30 ms/frame budget');
+	assert.strictEqual(get('openLotsScanned()'), false, 'fresh opening has unscanned open lots');
+	const beforeTick = get('game.galaxy.auction.clockTicks');
+	const beforeLots = get('game.galaxy.auction.lots.map(l => l.planet).join(",")');
+	assert.strictEqual(get("careerAct({ act: 'auctionSettle' })"), true, 'auctionSettle queues while open lots are unscanned');
+	assert.strictEqual(get('pendingAuctionSettle && pendingAuctionSettle.act'), 'auctionSettle');
+	assert.strictEqual(get('game.galaxy.auction.lots.map(l => l.planet).join(",")'), beforeLots,
+		'unscanned settle does not resolve synchronously');
+	assert.strictEqual(get('game.galaxy.auction.clockTicks'), beforeTick, 'clock held while settling');
+	assert.match(settlePage.elements.get('careerAuction').innerHTML, /settling…/);
+	assert.match(settlePage.elements.get('careerAuction').innerHTML, /data-act="auctionSettle"[^>]*disabled/);
+	for (let i = 0; i < 60 && get('pendingAuctionSettle !== null'); i++) settlePage.runFrames(1, 50);
+	assert.strictEqual(get('pendingAuctionSettle'), null, 'pending settle finishes once open lots are scanned');
+	assert.strictEqual(get('careerActionsPayload().actions.filter(a => a.act === "auctionSettle").length'), 1,
+		'deferred settle records exactly one auctionSettle action');
+	/* Already-scanned open lots settle synchronously */
+	assert.strictEqual(get('openLotsScanned()'), true);
+	if (get('careerAuctionActive()')) {
+		assert.strictEqual(get("careerAct({ act: 'auctionPass' })"), true);
+		assert.strictEqual(get('pendingAuctionSettle'), null, 'scanned auctionPass executes synchronously');
+	}
+	/* Leading-bid refusal on auctionPass still refuses immediately while unscanned */
+	const passPage = loadPage({ search: '?mode=careerAdv&seed=42' });
+	const pCtx = passPage.context;
+	const pGet = code => vm.runInContext(code, pCtx);
+	pGet('ensureExplorerScan(true)');
+	const firstLot = pGet('game.galaxy.auction.lots[0].planet');
+	assert.strictEqual(pGet('careerAct({ act: "auctionBid", planet: ' + firstLot + ' })'), true);
+	assert.strictEqual(pGet('openLotsScanned()'), false);
+	assert.strictEqual(pGet("careerAct({ act: 'auctionPass' })"), false, 'leading lot still blocks auctionPass immediately');
+	assert.strictEqual(pGet('pendingAuctionSettle'), null);
+}
+
 console.log('EXPLORER AUCTION TEST OK');
