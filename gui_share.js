@@ -369,9 +369,13 @@ const PRACTICE_PANEL_FIELDS = {
 };
 
 function readUrlPracticePanel(params) {
+	/* the fog row rides the remembered gameplay settings: a link that names
+	 * fog keys wins, a plain open keeps what the player left set */
 	const out = { atmosR: 1, atmosD: 1, gasWorlds: 2, allAtmos: true,
 		impPower: 1, tankCap: 1, speedWear: false, uncappedSpeed: false, precalc: false, stars: true,
-		fog: 'off', fogR: 260, fogBrush: true, fogShow: false };
+		fog: readSetting('ffFog'), fogR: readSetting('ffFogR'),
+		fogBrush: readSetting('ffFogBrush'), fogShow: readSetting('ffFogShow'),
+		fogSat: readSetting('ffFogSat'), fogRefog: readSetting('ffFogRefog') };
 	for (const key in PRACTICE_PANEL_BOUNDS) {
 		if (!params.has(key)) continue;
 		const value = Number(params.get(key));
@@ -403,18 +407,24 @@ function readUrlPracticePanel(params) {
 	if (fog !== null && fog !== 'object' && fog !== 'mask') return null;
 	if (fog === 'mask' && !(readUrlBool(params, 'pg', false) &&
 			!readUrlBool(params, 'fft', false) && !readUrlBool(params, 'endless', false))) return null;
-	out.fog = fog === null ? 'off' : fog;
+	if (fog !== null) out.fog = fog;
 	if (params.has('ffr')) {
 		const radius = Number(params.get('ffr'));
 		if (!Number.isFinite(radius) || radius < 60 || radius > 600) return null;
 		out.fogR = Math.round(radius / 10) * 10;
 	}
-	const fogBrush = readUrlBool(params, 'ffbs', true);
+	const fogBrush = readUrlBool(params, 'ffbs', out.fogBrush);
 	if (fogBrush === null) return null;
 	out.fogBrush = fogBrush;
-	const fogShow = readUrlBool(params, 'ffhs', false);
+	const fogShow = readUrlBool(params, 'ffhs', out.fogShow);
 	if (fogShow === null) return null;
 	out.fogShow = fogShow;
+	const fogSat = readUrlBool(params, 'ffsat', out.fogSat);
+	if (fogSat === null) return null;
+	out.fogSat = fogSat;
+	const fogRefog = readUrlBool(params, 'ffrf', out.fogRefog);
+	if (fogRefog === null) return null;
+	out.fogRefog = fogRefog;
 	return out;
 }
 
@@ -548,9 +558,13 @@ function loadSearchParams() {
 		/* no career on this link: the practice profile is inert with the rest */
 		GravityGame.setFreeFly(false);
 		game.freeFly = false;
-		/* a lab boot carries no practice: the panel goes with the profile */
+		/* a lab boot carries no practice: the panel goes with the profile —
+		 * the fog row keeps the remembered state for the next practice */
 		setPracticePanel(1, 1, 2, true, false);
-		setPracticeFog('off', 260, true, false, false);
+		setPracticeFog(readSetting('ffFog'), readSetting('ffFogR'), readSetting('ffFogBrush'),
+			readSetting('ffFogShow'), readSetting('ffFogSat'), false);
+		fogRefogOn = Boolean(readSetting('ffFogRefog'));
+		if (ffFogRefogEl) ffFogRefogEl.checked = fogRefogOn;
 		if (expExplorerEl) expExplorerEl.checked = false;
 		game.explorerRoster = false;
 		if (expAuctionEl) expAuctionEl.checked = false;
@@ -701,7 +715,9 @@ function loadSearchParams() {
 	setPracticePanel(ffPanel.atmosR, ffPanel.atmosD, ffPanel.gasWorlds,
 		ffPanel.stars, false, ffPanel.allAtmos,
 		ffPanel.impPower, ffPanel.tankCap, ffPanel.precalc, ffPanel.speedWear, ffPanel.uncappedSpeed);
-	setPracticeFog(ffPanel.fog, ffPanel.fogR, ffPanel.fogBrush, ffPanel.fogShow, false);
+	setPracticeFog(ffPanel.fog, ffPanel.fogR, ffPanel.fogBrush, ffPanel.fogShow, ffPanel.fogSat, false);
+	fogRefogOn = Boolean(ffPanel.fogRefog);
+	if (ffFogRefogEl) ffFogRefogEl.checked = fogRefogOn;
 	if (expExplorerEl) expExplorerEl.checked = ruleStr === RULE_CAREER && erFlag;
 	game.explorerRoster = ruleStr === RULE_CAREER && erFlag;
 	const auFlag = ruleStr === RULE_CAREER_ADV

@@ -136,6 +136,9 @@ const SETTINGS_DEFS = {
 	ffFogR: numField('gravity.ffFogR', 260, 60, 600, 10),
 	ffFogBrush: boolField('gravity.ffFogBrush', true),
 	ffFogShow: boolField('gravity.ffFogShow', false),
+	ffFogSat: boolField('gravity.ffFogSat', false),
+	/* prototype re-fog (0.8.22 follow-up): old cleared zones refill gradually */
+	ffFogRefog: boolField('gravity.ffFogRefog', false),
 	/* the A/B preview switch (0.8.22 §5 item 5): a viewer preference like the
 	 * trail checkboxes — local only, never a gameplay key or a link code */
 	ffPreview: enumField('gravity.ffPreview', 'fogged', ['fogged', 'true']),
@@ -202,7 +205,7 @@ const GAMEPLAY_KEYS = [
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
 	'ffAtmosR', 'ffAtmosD', 'ffEngine', 'ffGasWorlds', 'ffAllAtmos', 'ffImpPower', 'ffTankCap', 'ffSpeedWear', 'ffUncappedSpeed', 'ffPrecalc',
-	'ffStars', 'ffFog', 'ffFogR', 'ffFogBrush', 'ffFogShow', 'fleet', 'explorerRoster',
+	'ffStars', 'ffFog', 'ffFogR', 'ffFogBrush', 'ffFogShow', 'ffFogSat', 'ffFogRefog', 'fleet', 'explorerRoster',
 	'auction', 'auctionAdv', 'fog', 'fogAdv',
 	'atmos', 'atmosAdv', 'atmosDrag', 'obsDt', 'obsDtAdv',
 	'giftAll', 'giftBot', 'giftHuman', 'tradeSpeed'
@@ -213,7 +216,7 @@ const URL_GAME_HINT_KEYS = [
 	'src', 'source', 'player', 'you', 'shots', 'universe', 'players', 'start',
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
 	'fengine', 'fdrag', 'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fwear', 'fcap', 'fpc', 'fst',
-	'ffog', 'ffr', 'ffbs', 'ffhs',
+	'ffog', 'ffr', 'ffbs', 'ffhs', 'ffsat',
 	'fft', 'endless', 'bt',
 	'ga', 'gb', 'gh', 'pg', 'gpu', 'chars'
 ];
@@ -598,6 +601,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		else params.delete('ffbs');
 		if (practiceFogShow) params.set('ffhs', '1');
 		else params.delete('ffhs');
+		if (practiceFogSat) params.set('ffsat', '1');
+		else params.delete('ffsat');
+		if (fogRefogOn) params.set('ffrf', '1');
+		else params.delete('ffrf');
 	} else {
 		params.delete('ff');
 		params.delete('far');
@@ -614,6 +621,7 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		params.delete('ffr');
 		params.delete('ffbs');
 		params.delete('ffhs');
+		params.delete('ffsat');
 	}
 	const rosterCustom = Boolean(expExplorerEl && expExplorerEl.checked);
 	if (game.on && game.rule === RULE_CAREER && rosterCustom) params.set('er', '1');
@@ -738,7 +746,10 @@ function applyGameplaySettings(values, options = {}) {
 			target.ffStars !== false, false, target.ffAllAtmos !== false,
 			target.ffImpPower, target.ffTankCap, Boolean(target.ffPrecalc), Boolean(target.ffSpeedWear),
 			Boolean(target.ffUncappedSpeed));
-		setPracticeFog(target.ffFog, target.ffFogR, target.ffFogBrush, target.ffFogShow, false);
+		setPracticeFog(target.ffFog, target.ffFogR, target.ffFogBrush, target.ffFogShow,
+			Boolean(target.ffFogSat), false);
+		fogRefogOn = Boolean(target.ffFogRefog);
+		if (ffFogRefogEl) ffFogRefogEl.checked = fogRefogOn;
 		if (expFleetEl) expFleetEl.checked = target.fleet !== false;
 		if (expExplorerEl) expExplorerEl.checked = Boolean(target.explorerRoster);
 		game.explorerRoster = Boolean(target.explorerRoster);
@@ -910,7 +921,10 @@ function primeStoredGameplay() {
 			stored.ffStars, false, stored.ffAllAtmos !== false,
 			stored.ffImpPower, stored.ffTankCap, Boolean(stored.ffPrecalc), Boolean(stored.ffSpeedWear),
 			Boolean(stored.ffUncappedSpeed));
-		setPracticeFog(stored.ffFog, stored.ffFogR, stored.ffFogBrush, stored.ffFogShow, false);
+		setPracticeFog(stored.ffFog, stored.ffFogR, stored.ffFogBrush, stored.ffFogShow,
+			Boolean(stored.ffFogSat), false);
+		fogRefogOn = Boolean(stored.ffFogRefog);
+		if (ffFogRefogEl) ffFogRefogEl.checked = fogRefogOn;
 	} finally {
 		applyingSettings = prevApplying;
 	}

@@ -564,39 +564,27 @@ function setTruePredictionField(sim) {
 
 /*
  * Rebuild the weight-wrapped truth (0.8.22 §3): readable discs around every
- * visible body (revealRadius × 1.6), the ship (brush-scaled) and the
+ * visible body (revealRadius × 1.6), the ship (brush-scaled) and the static
  * satellite (× 0.7), minus each hidden body's system reach — the hidden disc
- * wins even inside a brush. Keyed outside by (base revision, fogRevision), so
- * this runs on a reveal or a field rebuild, never on a frame; while the true
- * grid is still building it returns null and the key-check retries.
+ * wins even inside a brush. The discs come from `collectPracticeFogDiscs`, the
+ * one source the noise holes and the `show hidden` circles read too, so mask
+ * and view can never drift apart. Keyed outside by (base revision,
+ * fogRevision), so this runs on a reveal or a field rebuild, never on a frame;
+ * while the true grid is still building it returns null and the key-check
+ * retries.
  */
 function buildFogMaskedSnapshot() {
 	const base = fogMaskBase_;
 	if (!base) return null;
-	const career = fogViewCareer();
-	if (!career) return null;
-	const cap = tradeSim.planetCount || PLANETS;
-	const radius = practiceFogRadius;
+	if (!fogViewCareer()) return null;
+	collectPracticeFogDiscs(fogPredMask);
 	const cleared = [];
-	const hidden = [];
-	for (let p = 0; p < cap; p++) {
-		if (!planetMask[p]) continue;
-		const disc = { x: tradeSim.planetX[p], y: tradeSim.planetY[p], r: 0 };
-		if (fogPredMask && fogPredMask[p]) {
-			disc.r = radius * 1.6;
-			cleared.push(disc);
-		} else {
-			/* the body's system reach, at least the reveal radius */
-			disc.r = Math.max(tradeSim.planetR[p] +
-				Math.max(tradeSim.orbitRX[p], tradeSim.orbitRY[p]), radius);
-			hidden.push(disc);
-		}
+	for (let i = 0; i < fogClearedCount; i++) {
+		cleared.push({ x: fogDiscCleared[i * 3], y: fogDiscCleared[i * 3 + 1], r: fogDiscCleared[i * 3 + 2] });
 	}
-	const ship = activeSim().cargo;
-	cleared.push({ x: ship.x, y: ship.y, r: practiceShipRevealRadius() });
-	const sat = career.satellite;
-	if (sat && sat.sim) {
-		cleared.push({ x: sat.sim.cargo.x, y: sat.sim.cargo.y, r: radius * 0.7 });
+	const hidden = [];
+	for (let i = 0; i < fogHiddenCount; i++) {
+		hidden.push({ x: fogDiscHidden[i * 3], y: fogDiscHidden[i * 3 + 1], r: fogDiscHidden[i * 3 + 2] });
 	}
 	const geometry = GravityGrid.maskGeometry(base, base.builder);
 	return GravityGrid.maskedSnapshot(base, GravityGrid.buildMask(geometry, cleared, hidden));

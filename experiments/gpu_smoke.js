@@ -133,6 +133,11 @@ function solveBoth(xs, ys, ss, count) {
 		lineWidth: 1.2, key: 'smoke:1'
 	});
 	assert(wCanvas !== null, 'renderWeather returned offscreen canvas');
+	/* one fog-noise frame (0.8.22 §8): animated static, same canvas transfer */
+	const nCanvas = GravityGPU.renderFogNoise({
+		width: 64, height: 48, step: 3, period: 8, lit: 0.31, floor: 40, span: 215
+	});
+	assert(nCanvas !== null, 'renderFogNoise returned offscreen canvas');
 	const errs = GravityGPU.drainErrors();
 	assert.strictEqual(errs.length, 0, 'GL errors after smoke: ' + errs.join(', '));
 }
@@ -141,6 +146,7 @@ const status = GravityGPU.status();
 assert(status.fftBuildCount >= 3, 'FFT builds counted: ' + status.fftBuildCount);
 assert(status.viewDraws >= 1, 'view draws counted');
 assert(status.weatherDraws >= 1, 'weather draws counted');
+assert(status.noiseDraws >= 1, 'fog-noise draws counted');
 assert(status.lastFFTBuildMs >= 0, 'FFT build time reported');
 console.log('GPU SMOKE OK: FFT solve 64², view + weather pass, zero GL errors · fftBuildCount=' +
 	status.fftBuildCount + ' lastFFTBuildMs=' + status.lastFFTBuildMs.toFixed(2) +

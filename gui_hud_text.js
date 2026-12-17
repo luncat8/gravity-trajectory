@@ -181,6 +181,9 @@ function draw(now) {
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.clearRect(0, 0, canvas.width, canvas.height);
 	ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+	/* the practice fog's hidden-area texture (0.8.22 §8): under every world
+	 * layer, over the trade canvas, so predictions and the ship read on top */
+	drawFogNoise(now);
 	if (fieldRenderer) {
 		fieldRenderer.stepFarBorder(fogFieldSim(), view, window.innerWidth, window.innerHeight, 6, fogViewCareer());
 		fieldRenderer.drawFarBorder(ctx, window.innerWidth, window.innerHeight);

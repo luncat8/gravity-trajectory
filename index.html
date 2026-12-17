@@ -184,7 +184,9 @@
 			<output id="ffFogRLabel">260 px</output>
 		</label>
 		<label class="ctl" title="free-fly only · the ship's own reveal circle: whole = the full reveal radius, off = a small sensor at 0.4 × it (mask cells clear only where the brush reaches)"><input id="ffFogBrush" type="checkbox" checked> ship brush</label>
+		<label class="ctl" title="free-fly only · a static sensor at the world centre (0.7 × reveal radius): it reveals bodies in its circle, clears mask cells and noise texture there, and is drawn by show hidden"><input id="ffFogSat" type="checkbox"> satellite</label>
 		<label class="ctl" title="free-fly only · debug paint: faint circles for every hidden body and every brush disc, so the mask geometry can be checked by eye; the predictor and the view mask never read it"><input id="ffFogShow" type="checkbox"> show hidden</label>
+		<label class="ctl" title="free-fly only · prototype: the noise gradually fills old cleared zones again (about a 46 s half-life) while the planets and the ship's current position stay clear; off = the cleared path stays open forever"><input id="ffFogRefog" type="checkbox"> re-fog</label>
 		<div class="ctl radioRow previewModeRow" role="radiogroup" aria-label="practice preview field">
 			<span title="free-fly only · A/B of the two candidate previews while an aim is up (0.8.22 §5): the named field's prediction is drawn gold, the other field's trace of the same aim dims under it; the live ship and the flight itself never change">preview</span>
 			<label title="free-fly only · gold = the fogged field's prediction (what the fog shows), dimmed = the true field's trace of the same aim"><input id="ffPrevFogged" type="radio" name="ffPreviewMode" value="fogged" checked> fogged</label>

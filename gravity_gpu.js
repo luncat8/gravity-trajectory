@@ -16,6 +16,8 @@
  *    transfer (texImage2D / drawImage) with zero frame-loop readPixels.
  *  - renderWeather: smooth bilinear band fill and fwidth-antialiased contours
  *    over the sampled 0.8.8 weather/debris grid (R32F, uploaded once per build).
+ *  - renderFogNoise: animated white static for the practice fog's hidden area
+ *    (0.8.22 §8), hash per device pixel re-rolled at the preset's cadence.
  */
 (function (root) {
 	'use strict';
@@ -439,6 +441,36 @@ void main() {
 	outColor = premul;
 }`;
 
+	/* Fog-noise pass (0.8.22 §8): white static over the hidden area. Each
+	 * pixel keeps its value until its own churn step — phase picks a slot in
+	 * the period, so ~1/period of the pixels re-roll per step, matching the
+	 * CPU texture's partial update instead of a full-frame blizzard. */
+	const FS_FOG_NOISE = `#version 300 es
+precision highp float;
+precision highp int;
+uniform float uStep;
+uniform float uPeriod;
+uniform float uLit;
+uniform float uFloor;
+uniform float uSpan;
+layout(location = 0) out vec4 outColor;
+uint hashu(uint x) {
+	x ^= x >> 16; x *= 0x7feb352du;
+	x ^= x >> 15; x *= 0x846ca68bu;
+	x ^= x >> 16; return x;
+}
+void main() {
+	uint seed = hashu(uint(gl_FragCoord.x) * 73856093u ^ uint(gl_FragCoord.y) * 19349663u);
+	float phase = floor(float(hashu(seed ^ 0x9e3779b9u) >> 8) * (1.0 / 16777216.0) * uPeriod);
+	float t = max(uStep - mod(uStep - phase, uPeriod), 0.0);
+	uint churn = hashu(seed ^ hashu(uint(t) + 0x85ebca6bu));
+	float lit = float(churn >> 8) * (1.0 / 16777216.0);
+	float value = lit < uLit
+		? uFloor + uSpan * float(hashu(churn) >> 8) * (1.0 / 16777216.0)
+		: 0.0;
+	outColor = vec4(vec3(value / 255.0), 1.0);
+}`;
+
 	let gl = null;
 	let canvas = null;
 	let canvasW = 0;
@@ -493,6 +525,8 @@ void main() {
 	let locZone = null;
 	let progWeather = null;
 	let locWeather = null;
+	let progFogNoise = null;
+	let locFogNoise = null;
 	let viewSnapTex = null;
 	let viewSnapW = 0;
 	let viewSnapH = 0;
@@ -542,6 +576,7 @@ void main() {
 	let lastWeatherMs = 0;
 	let lastWeatherUploadMs = 0;
 	let lastWeatherSubmitMs = 0;
+	let noiseDraws = 0;
 	let transientErrors = 0;
 	const TRANSIENT_ERROR_LIMIT = 3;
 
@@ -627,6 +662,8 @@ void main() {
 		locZone = null;
 		progWeather = null;
 		locWeather = null;
+		progFogNoise = null;
+		locFogNoise = null;
 		viewSnapTex = null;
 		viewSnapW = 0;
 		viewSnapH = 0;
@@ -650,7 +687,7 @@ void main() {
 	function disposeObjects() {
 		if (!gl) return;
 		const progs = [program, progBitrev, progButterfly, progKernel, progMultiply, progPack,
-			progView, progZone, progWeather];
+			progView, progZone, progWeather, progFogNoise];
 		for (let i = 0; i < progs.length; i++) if (progs[i]) gl.deleteProgram(progs[i]);
 		if (framebuffer) gl.deleteFramebuffer(framebuffer);
 		if (fboDraw) gl.deleteFramebuffer(fboDraw);
@@ -1665,6 +1702,59 @@ void main() {
 		}
 	}
 
+	function ensureFogNoiseProgram() {
+		if (progFogNoise) return false;
+		progFogNoise = linkProgram(FS_FOG_NOISE);
+		locFogNoise = {
+			step: gl.getUniformLocation(progFogNoise, 'uStep'),
+			period: gl.getUniformLocation(progFogNoise, 'uPeriod'),
+			lit: gl.getUniformLocation(progFogNoise, 'uLit'),
+			floor: gl.getUniformLocation(progFogNoise, 'uFloor'),
+			span: gl.getUniformLocation(progFogNoise, 'uSpan')
+		};
+		return true;
+	}
+
+	/* One full-viewport fog-noise frame (0.8.22 §8): `step` is the caller's
+	 * quantized animation clock, `period` the churn cadence in steps, `lit`
+	 * the probability a fresh value is a gray pixel and `floor`/`span` its
+	 * 0…255 range. Returns the offscreen canvas for the same-task drawImage
+	 * transfer the view and weather passes use. */
+	function renderFogNoise(options) {
+		if (!probe().available) return null;
+		const w = options.width | 0;
+		const h = options.height | 0;
+		if (w < 1 || h < 1 || w > status.maxTexture || h > status.maxTexture || !resizeCanvas(w, h)) return null;
+		try {
+			const compiled = ensureFogNoiseProgram();
+			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+			gl.viewport(0, 0, w, h);
+			bindState();
+			gl.useProgram(progFogNoise);
+			gl.uniform1f(locFogNoise.step, options.step);
+			gl.uniform1f(locFogNoise.period, options.period);
+			gl.uniform1f(locFogNoise.lit, options.lit);
+			gl.uniform1f(locFogNoise.floor, options.floor);
+			gl.uniform1f(locFogNoise.span, options.span);
+			const timer = beginGpuTimer('fogNoise');
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			endGpuTimer(timer);
+			if (compiled) {
+				const err = drainError();
+				if (err !== gl.NO_ERROR) {
+					recordTransientError('fog noise pass', err);
+					return null;
+				}
+			}
+			transientErrors = 0;
+			noiseDraws++;
+			return canvas;
+		} catch (error) {
+			status = { available: false, reason: String(error && error.message || error), lost: false, maxTexture: 0 };
+			return null;
+		}
+	}
+
 	function resetStats() {
 		buildCount = 0;
 		lastBuildMs = 0;
@@ -1689,6 +1779,7 @@ void main() {
 		lastWeatherMs = 0;
 		lastWeatherUploadMs = 0;
 		lastWeatherSubmitMs = 0;
+		noiseDraws = 0;
 	}
 
 	const GravityGPU = Object.freeze({
@@ -1724,12 +1815,14 @@ void main() {
 			weatherUploads,
 			lastWeatherMs,
 			lastWeatherUploadMs,
-			lastWeatherSubmitMs
+			lastWeatherSubmitMs,
+			noiseDraws
 		}),
 		fillClassic,
 		fillFFT,
 		renderFieldView,
 		renderWeather,
+		renderFogNoise,
 		setGpuTimerEnabled,
 		collectGpuTimer,
 		waitGpuTimer,

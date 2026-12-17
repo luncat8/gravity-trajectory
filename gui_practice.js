@@ -47,6 +47,8 @@ const ffFogREl = $('ffFogR');
 const ffFogRLabelEl = $('ffFogRLabel');
 const ffFogBrushEl = $('ffFogBrush');
 const ffFogShowEl = $('ffFogShow');
+const ffFogSatEl = $('ffFogSat');
+const ffFogRefogEl = $('ffFogRefog');
 const ffPrevFoggedEl = $('ffPrevFogged');
 const ffPrevTrueEl = $('ffPrevTrue');
 const ffAtmosRLabelEl = $('ffAtmosRLabel');
@@ -76,6 +78,12 @@ let practiceFogMode = readSetting('ffFog');
 let practiceFogRadius = readSetting('ffFogR');
 let practiceFogBrush = readSetting('ffFogBrush');
 let practiceFogShow = readSetting('ffFogShow');
+/* §5 item 7: a static sensor at the world centre, 0.7 × reveal radius */
+let practiceFogSat = readSetting('ffFogSat');
+/* the prototype re-fog (0.8.22 follow-up): the noise gradually fills old
+ * cleared zones again; one global switch for the shared cleared-mask —
+ * off by default, persists with the rest of the fog row */
+let fogRefogOn = Boolean(readSetting('ffFogRefog'));
 /* the A/B preview switch (0.8.22 §5 item 5): which candidate field's
  * prediction is drawn active (gold) while the other one dims */
 let practicePreviewMode = readSetting('ffPreview');
@@ -135,6 +143,95 @@ function practiceShipRevealRadius() {
 	return practiceFogRadius * (practiceFogBrush ? 1 : 0.4);
 }
 
+function practiceFogSatRadius() {
+	return practiceFogRadius * 0.7;
+}
+
+/* ── fog disc geometry (one source) ── the cleared and hidden discs the mask
+ * weights, the hidden area's noise holes and the `show hidden` debug circles
+ * all read: revealed bodies at 1.6 × reveal radius, the ship's brush, the
+ * static satellite, and each hidden body's system reach. Fills the pooled
+ * buffers and leaves the counts in the two lets — call, then read; no
+ * allocation, so the per-frame noise punch may call it too. The career fog's
+ * collector shares the buffers (room for the fleet's ship circles). */
+const fogDiscCleared = new Float64Array((PLANETS + 12) * 3);
+const fogDiscHidden = new Float64Array(PLANETS * 3);
+let fogClearedCount = 0;
+let fogHiddenCount = 0;
+
+function collectPracticeFogDiscs(mask) {
+	const cap = tradeSim.planetCount || PLANETS;
+	const radius = practiceFogRadius;
+	let cleared = 0;
+	let hidden = 0;
+	for (let p = 0; p < cap; p++) {
+		if (!planetMask[p]) continue;
+		if (mask && mask[p]) {
+			const i = cleared * 3;
+			fogDiscCleared[i] = tradeSim.planetX[p];
+			fogDiscCleared[i + 1] = tradeSim.planetY[p];
+			fogDiscCleared[i + 2] = radius * 1.6;
+			cleared++;
+		} else {
+			const i = hidden * 3;
+			fogDiscHidden[i] = tradeSim.planetX[p];
+			fogDiscHidden[i + 1] = tradeSim.planetY[p];
+			fogDiscHidden[i + 2] = Math.max(tradeSim.planetR[p] +
+				Math.max(tradeSim.orbitRX[p], tradeSim.orbitRY[p]), radius);
+			hidden++;
+		}
+	}
+	const ship = activeSim().cargo;
+	const i = cleared * 3;
+	fogDiscCleared[i] = ship.x;
+	fogDiscCleared[i + 1] = ship.y;
+	fogDiscCleared[i + 2] = practiceShipRevealRadius();
+	cleared++;
+	if (practiceFogSat) {
+		const j = cleared * 3;
+		fogDiscCleared[j] = tradeSim.worldW * 0.5;
+		fogDiscCleared[j + 1] = tradeSim.worldH * 0.5;
+		fogDiscCleared[j + 2] = practiceFogSatRadius();
+		cleared++;
+	}
+	fogClearedCount = cleared;
+	fogHiddenCount = hidden;
+}
+
+/* Career fog (0.8.21 §4) fills the same buffers with the geometry
+ * `revealExplorerCareer` actually grants: every revealed body at R_BASE (the
+ * HQ's own body at R_RADAR), then each of the company's flying ships' sensor
+ * circles — main first, then the fleet, no per-frame closure — so the noise
+ * holes match the reveal. The hidden list stays empty: only the practice row
+ * draws debug circles. */
+function collectCareerFogDiscs(career) {
+	const cap = tradeSim.planetCount || PLANETS;
+	const slots = fogDiscCleared.length / 3;
+	let cleared = 0;
+	for (let p = 0; p < cap && cleared < slots; p++) {
+		if (!planetMask[p] || !career.revealed[p]) continue;
+		const i = cleared * 3;
+		fogDiscCleared[i] = tradeSim.planetX[p];
+		fogDiscCleared[i + 1] = tradeSim.planetY[p];
+		fogDiscCleared[i + 2] = career.hq === p ? ExplorerFog.R_RADAR : ExplorerFog.R_BASE;
+		cleared++;
+	}
+	const fleet = career.fleet;
+	const fleetCount = fleet ? fleet.length : 0;
+	for (let s = -1; s < fleetCount; s++) {
+		const sim = s < 0 ? career.sim : fleet[s].sim;
+		if (!sim || sim.status !== STATUS_FLYING || cleared >= slots) continue;
+		const gear = s < 0 ? career.ship : fleet[s].ship;
+		const i = cleared * 3;
+		fogDiscCleared[i] = sim.cargo.x;
+		fogDiscCleared[i + 1] = sim.cargo.y;
+		fogDiscCleared[i + 2] = ExplorerFog.R_BASE * OrbitTech.obsReach(gear);
+		cleared++;
+	}
+	fogClearedCount = cleared;
+	fogHiddenCount = 0;
+}
+
 function practiceFogOn() {
 	return practiceRun() && practiceFogMode !== 'off';
 }
@@ -155,23 +252,38 @@ function resetPracticeFog() {
 	const field = syncExplorerFogField();
 	ExplorerFog.revealCircle(practiceFogKnown, field,
 		cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius());
+	if (practiceFogSat) {
+		ExplorerFog.revealCircle(practiceFogKnown, field,
+			tradeSim.worldW * 0.5, tradeSim.worldH * 0.5, practiceFogSatRadius());
+	}
+}
+
+/* the reveal is the teaching moment: the preview jumps to the true well on
+ * the next sync, and the notice row says which body did it. Consumes the
+ * shared fresh buffer immediately, so two reveal passes can follow. */
+function announcePracticeFogFresh(count) {
+	for (let i = count - 1; i >= 0; i--) {
+		careerNotice('revealed ' + planetName(practiceFogFresh[i]) + ' · preview changed');
+	}
+	return count;
 }
 
 /* one reveal pass per career clock step: the ship's live position is the
- * trail, so this is also the "trail passes it" reveal; a change re-keys the
- * fog view exactly like a career discovery */
+ * trail, so this is also the "trail passes it" reveal; the static satellite
+ * re-checks its fixed circle in the same pass. A change re-keys the fog view
+ * exactly like a career discovery */
 function stepPracticeFog() {
 	if (!practiceFogOn()) return;
 	if (!practiceFogKnown) resetPracticeFog();
 	const field = syncExplorerFogField();
-	const fresh = ExplorerFog.revealCircle(practiceFogKnown, field,
-		cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius(), practiceFogFresh);
-	if (fresh === 0) return;
-	/* the reveal is the teaching moment: the preview jumps to the true well
-	 * on the next sync, and the notice row says which body did it */
-	for (let i = fresh - 1; i >= 0; i--) {
-		careerNotice('revealed ' + planetName(practiceFogFresh[i]) + ' · preview changed');
+	let fresh = 0;
+	if (practiceFogSat) {
+		fresh += announcePracticeFogFresh(ExplorerFog.revealCircle(practiceFogKnown, field,
+			tradeSim.worldW * 0.5, tradeSim.worldH * 0.5, practiceFogSatRadius(), practiceFogFresh));
 	}
+	fresh += announcePracticeFogFresh(ExplorerFog.revealCircle(practiceFogKnown, field,
+		cargoSim.cargo.x, cargoSim.cargo.y, practiceShipRevealRadius(), practiceFogFresh));
+	if (fresh === 0) return;
 	fogRevision++;
 	syncFogView();
 }
@@ -475,27 +587,34 @@ function onPracticeStarsChange() {
 /* the link, the preset and the settings restore all come through here: state
  * first, then the controls. Turning the row on mid-run seeds `known` from the
  * ship's circle (reveals are permanent, so turning it off never un-reveals) */
-function setPracticeFog(mode, radius, brush, show, persist) {
+function setPracticeFog(mode, radius, brush, show, sat, persist) {
 	const nextMode = mode === 'object' || mode === 'mask' ? mode : 'off';
 	const nextRadius = Number.isFinite(radius)
 		? Math.max(60, Math.min(600, Math.round(radius / 10) * 10)) : 260;
 	const nextBrush = brush === undefined ? true : Boolean(brush);
 	const nextShow = show === undefined ? false : Boolean(show);
+	const nextSat = sat === undefined ? false : Boolean(sat);
 	const modeChanged = nextMode !== practiceFogMode;
+	const satChanged = nextSat !== practiceFogSat;
 	const lawChanged = modeChanged || nextRadius !== practiceFogRadius ||
-		nextBrush !== practiceFogBrush;
+		nextBrush !== practiceFogBrush || satChanged;
 	const showChanged = nextShow !== practiceFogShow;
 	practiceFogMode = nextMode;
 	practiceFogRadius = nextRadius;
 	practiceFogBrush = nextBrush;
 	practiceFogShow = nextShow;
+	practiceFogSat = nextSat;
 	if (persist !== false) {
 		saveSetting('ffFog', nextMode);
 		saveSetting('ffFogR', nextRadius);
 		saveSetting('ffFogBrush', nextBrush);
 		saveSetting('ffFogShow', nextShow);
+		saveSetting('ffFogSat', nextSat);
 	}
 	if (modeChanged && nextMode !== 'off' && game.on) resetPracticeFog();
+	/* a satellite switched on mid-run reveals its circle at once (its disc
+	 * joins the mask and the noise holes through lawChanged either way) */
+	if (satChanged && game.on) stepPracticeFog();
 	if (lawChanged) fogRevision++;
 	refreshPracticePanelUi();
 	return modeChanged || lawChanged || showChanged;
@@ -509,7 +628,7 @@ function onPracticeFogModeChange(el) {
 	/* the fired radio names the mode; the group's other radios follow in the
 	 * refresh below (a real browser unchecks them itself) */
 	const mode = el && el.checked && el.value ? el.value : practiceFogMode;
-	if (setPracticeFog(mode, practiceFogRadius, practiceFogBrush, practiceFogShow)) {
+	if (setPracticeFog(mode, practiceFogRadius, practiceFogBrush, practiceFogShow, practiceFogSat)) {
 		syncSeedUrl();
 	}
 }
@@ -521,7 +640,7 @@ function onPracticeFogRadiusInput() {
 	}
 	const value = Math.max(60, Math.min(600, Math.round(Number(ffFogREl.value) / 10) * 10));
 	if (value === practiceFogRadius) return;
-	if (setPracticeFog(practiceFogMode, value, practiceFogBrush, practiceFogShow)) syncSeedUrl();
+	if (setPracticeFog(practiceFogMode, value, practiceFogBrush, practiceFogShow, practiceFogSat)) syncSeedUrl();
 }
 
 function onPracticeFogBrushChange() {
@@ -530,7 +649,7 @@ function onPracticeFogBrushChange() {
 		return;
 	}
 	const brush = Boolean(ffFogBrushEl && ffFogBrushEl.checked);
-	if (setPracticeFog(practiceFogMode, practiceFogRadius, brush, practiceFogShow)) syncSeedUrl();
+	if (setPracticeFog(practiceFogMode, practiceFogRadius, brush, practiceFogShow, practiceFogSat)) syncSeedUrl();
 }
 
 function onPracticeFogShowChange() {
@@ -539,7 +658,26 @@ function onPracticeFogShowChange() {
 		return;
 	}
 	const show = Boolean(ffFogShowEl && ffFogShowEl.checked);
-	if (setPracticeFog(practiceFogMode, practiceFogRadius, practiceFogBrush, show)) syncSeedUrl();
+	if (setPracticeFog(practiceFogMode, practiceFogRadius, practiceFogBrush, show, practiceFogSat)) syncSeedUrl();
+}
+
+function onPracticeFogSatChange() {
+	if (replay.on || careerActionReplay.active) {
+		if (ffFogSatEl) ffFogSatEl.checked = practiceFogSat;
+		return;
+	}
+	const sat = Boolean(ffFogSatEl && ffFogSatEl.checked);
+	if (setPracticeFog(practiceFogMode, practiceFogRadius, practiceFogBrush, practiceFogShow, sat)) syncSeedUrl();
+}
+
+function onPracticeFogRefogChange() {
+	if (replay.on || careerActionReplay.active) {
+		if (ffFogRefogEl) ffFogRefogEl.checked = fogRefogOn;
+		return;
+	}
+	fogRefogOn = Boolean(ffFogRefogEl && ffFogRefogEl.checked);
+	saveSetting('ffFogRefog', fogRefogOn);
+	syncSeedUrl();
 }
 
 /* ── the A/B preview switch (0.8.22 §5 item 5) ── a viewer preference like
@@ -680,6 +818,8 @@ function refreshPracticePanelUi() {
 	if (ffFogREl) ffFogREl.value = String(practiceFogRadius);
 	if (ffFogBrushEl) ffFogBrushEl.checked = practiceFogBrush;
 	if (ffFogShowEl) ffFogShowEl.checked = practiceFogShow;
+	if (ffFogSatEl) ffFogSatEl.checked = practiceFogSat;
+	if (ffFogRefogEl) ffFogRefogEl.checked = fogRefogOn;
 	if (ffFogRLabelEl) ffFogRLabelEl.textContent = practiceFogRadiusLabel(practiceFogRadius);
 	if (ffPrevFoggedEl) ffPrevFoggedEl.checked = practicePreviewMode !== 'true';
 	if (ffPrevTrueEl) ffPrevTrueEl.checked = practicePreviewMode === 'true';

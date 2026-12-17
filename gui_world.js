@@ -69,6 +69,9 @@ function activePlanetExtent() {
 }
 
 function initPlanetUniverse(n) {
+	/* a regenerated universe starts from full fog: the cleared-mask belongs
+	 * to the world it was cut for (0.8.22 follow-up) */
+	if (typeof fogMaskReset === 'function') fogMaskReset();
 	const cap = planetUniverseCap();
 	const count = Math.max(PLANET_UNIVERSE_MIN, Math.min(n, cap));
 	planetMask.fill(0);

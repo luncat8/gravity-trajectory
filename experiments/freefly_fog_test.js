@@ -61,7 +61,7 @@ const env = loadPage({ search: '?mode=freefly&seed=7' });
 env.runFrames(2, 16);
 
 check('the fog row exists and starts off', () => {
-	for (const id of ['ffFogOff', 'ffFogObj', 'ffFogMask', 'ffFogR', 'ffFogBrush', 'ffFogShow']) {
+	for (const id of ['ffFogOff', 'ffFogObj', 'ffFogMask', 'ffFogR', 'ffFogBrush', 'ffFogShow', 'ffFogRefog']) {
 		assert.ok(get(env, `document.getElementById('${id}')`), id + ' exists');
 	}
 	assert.strictEqual(get(env, 'practiceFogMode'), 'off');
@@ -202,11 +202,16 @@ check('the ship coasting past a hidden body logs the reveal', () => {
 check('the address carries the fog row and round-trips', () => {
 	const url = get(env, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
 	assert.ok(url.includes('ffog=object'), 'ffog in ' + url);
-	const linked = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffr=300' });
+	/* the prototype re-fog rides the address with the rest of the row */
+	env.choose('ffFogRefog');
+	const url2 = get(env, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
+	assert.ok(url2.includes('ffrf=1'), 'ffrf in ' + url2);
+	const linked = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffr=300&ffrf=1' });
 	linked.runFrames(2, 16);
 	assert.strictEqual(get(linked, 'practiceFogMode'), 'object');
 	assert.strictEqual(get(linked, 'practiceFogRadius'), 300);
 	assert.strictEqual(get(linked, 'practiceFogOn()'), true);
+	assert.strictEqual(get(linked, 'fogRefogOn'), true, 'the link sets re-fog');
 });
 
 check('links that cannot fly the law are refused whole', () => {
@@ -341,6 +346,172 @@ check('mask fog cannot change the live flight (pg=1)', () => {
 	assert.strictEqual(get(on, 'fogPredSim === cargoSim'), true, 'the fresh mask is re-swapped when ready');
 	assert.strictEqual(get(on, 'cargoSim.maskedGrid_ === fogMaskedSnapshot'), true,
 		'the parked sim carries the new wrapper');
+});
+
+/* --- 3. the hidden area's noise view (0.8.22 §8) ------------------------ */
+
+const noise = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+noise.runFrames(3, 16);
+
+check('the fog row paints the white-noise texture over the hidden area', () => {
+	const plain = loadPage({ search: '?mode=freefly&seed=7' });
+	plain.runFrames(3, 16);
+	assert.strictEqual(get(plain, 'fogNoiseDraws'), 0, 'no noise with the row off');
+	assert.strictEqual(plain.calls.putImageData, 0, 'no noise tile either');
+	assert.ok(get(noise, 'fogNoiseDraws') >= 3, 'the texture blits every frame: ' +
+		get(noise, 'fogNoiseDraws'));
+	assert.ok(noise.calls.putImageData >= 2, 'the tile bakes and takes its churn steps: ' +
+		noise.calls.putImageData);
+	const image = noise.calls.lastImageData;
+	assert.strictEqual(image.width, 256, 'preset resolution 256×256');
+	assert.strictEqual(image.height, 256);
+	let lit = 0;
+	for (let i = 0; i < image.data.length; i += 4) if (image.data[i] > 0) lit++;
+	const fraction = lit / (256 * 256);
+	assert.ok(fraction > 0.27 && fraction < 0.35, 'about 31 % lit: ' + fraction);
+	/* the cleared discs are punched out of the texture, then the composite
+	 * goes back to source-over for the world layers */
+	assert.ok(noise.calls.gComposite.includes('destination-out'), 'the discs are punched');
+	assert.strictEqual(noise.calls.gComposite[noise.calls.gComposite.length - 1],
+		'source-over', 'composite restored for the layers above');
+	/* the GPU engine animates the noise; with no WebGL2 headless the static
+	 * CPU texture keeps the view alive through the same call */
+	const draws = get(noise, 'fogNoiseDraws');
+	get(noise, 'gpuEngineMode = true');
+	noise.runFrames(2, 16);
+	assert.ok(get(noise, 'fogNoiseDraws') > draws, 'the CPU texture is the fallback');
+	get(noise, 'gpuEngineMode = false');
+});
+
+check('the cleared mask persists: stamps accumulate, re-fog is off by default', () => {
+	/* the re-architected punch (0.8.22 follow-up): the brush discs stamp
+	 * into a world-space chunk mask every frame, so the ship's traveled
+	 * path stays permanently unhidden instead of re-fogging behind it */
+	assert.strictEqual(get(noise, 'fogRefogOn'), false, 're-fog defaults off');
+	const stamped = get(noise, 'fogMaskStamps');
+	assert.ok(stamped >= 8, 'the discs stamp into the mask: ' + stamped);
+	assert.ok(get(noise, 'fogMaskChunks.size') >= 1, 'a mask chunk exists');
+	noise.runFrames(4, 16);
+	assert.ok(get(noise, 'fogMaskStamps') > stamped,
+		'stamps keep accumulating — the trail is permanent: ' +
+		stamped + ' → ' + get(noise, 'fogMaskStamps'));
+	/* the composite still erases the noise with its own paint */
+	assert.ok(noise.calls.gComposite.includes('destination-out'), 'the mask is punched');
+	assert.strictEqual(noise.calls.gComposite[noise.calls.gComposite.length - 1],
+		'source-over', 'composite restored for the layers above');
+	/* prototype re-fog: enabled, the fade runs — the stamps right after it
+	 * keep the planets and the ship's current disc at full alpha */
+	get(noise, 'fogRefogOn = true; fogMaskNextFadeAt = 0;');
+	noise.runFrames(1, 16);
+	assert.ok(get(noise, 'fogMaskFades') >= 1, 'the fade runs when enabled: ' +
+		get(noise, 'fogMaskFades'));
+	get(noise, 'fogRefogOn = false');
+});
+
+check('show hidden draws the brush discs and the hidden systems', () => {
+	const before = noise.calls.gArc;
+	noise.choose('ffFogShow');
+	noise.runFrames(1, 16);
+	assert.strictEqual(get(noise, 'practiceFogShow'), true, 'the checkbox reaches the state');
+	assert.ok(noise.calls.gArc - before >= 2, 'a circle per cleared and hidden disc: +' +
+		(noise.calls.gArc - before));
+	assert.ok(get(noise, 'fogHiddenCount') >= 1, 'something stays hidden to draw');
+});
+
+check('the static satellite point rides the fog row', () => {
+	const sat = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffsat=1' });
+	sat.runFrames(2, 16);
+	assert.strictEqual(get(sat, 'practiceFogSat'), true, 'the link sets the satellite');
+	const disc = get(sat, `(() => {
+		collectPracticeFogDiscs(fogPredMask);
+		const i = (fogClearedCount - 1) * 3;
+		return { n: fogClearedCount, x: fogDiscCleared[i], y: fogDiscCleared[i + 1],
+			r: fogDiscCleared[i + 2] };
+	})()`);
+	assert.strictEqual(disc.x, get(sat, 'tradeSim.worldW * 0.5'), 'at the world centre');
+	assert.strictEqual(disc.y, get(sat, 'tradeSim.worldH * 0.5'));
+	assert.strictEqual(disc.r, get(sat, 'practiceFogRadius * 0.7'), '0.7 × reveal radius');
+	/* every body inside its circle is known from the start */
+	assert.strictEqual(get(sat, `(() => {
+		const cx = tradeSim.worldW * 0.5, cy = tradeSim.worldH * 0.5;
+		const r = practiceFogRadius * 0.7;
+		for (let p = 0; p < planetCount; p++) {
+			const dx = tradeSim.planetX[p] - cx, dy = tradeSim.planetY[p] - cy;
+			if (dx * dx + dy * dy <= r * r && !practiceFogKnown[p]) return false;
+		}
+		return true;
+	})()`), true, 'the circle revealed its bodies');
+	/* and the address carries it both ways */
+	const url = get(sat, '(() => { syncSeedUrl(); return buildShareUrl(false, false); })()');
+	assert.ok(url.includes('ffsat=1'), 'ffsat in ' + url);
+	const back = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffsat=1&ffr=300' });
+	back.runFrames(1, 16);
+	assert.strictEqual(get(back, 'practiceFogSat'), true, 'round-trip keeps it on');
+	assert.strictEqual(get(back, 'practiceFogRadius'), 300);
+});
+
+check('the texture follows the fog into every view mode', () => {
+	const before = get(noise, 'fogNoiseDraws');
+	get(noise, "viewMode = 'potential'; viewDesired = 'potential';");
+	noise.runFrames(2, 16);
+	assert.ok(get(noise, 'fogNoiseDraws') > before, 'field views keep the texture: ' +
+		get(noise, 'fogNoiseDraws') + ' > ' + before);
+	get(noise, "viewMode = 'space'; viewDesired = 'space';");
+	noise.runFrames(1, 16);
+	assert.ok(get(noise, 'fogNoiseDraws') > before, 'and back in space view');
+});
+
+check('career fog punches its own reveal geometry', () => {
+	const discs = get(noise, `(() => {
+		let first = -1;
+		for (let p = 0; p < PLANETS; p++) if (planetMask[p]) { first = p; break; }
+		const fake = { revealed: new Uint8Array(PLANETS), hq: -1, fleet: [], ship: null, sim: null };
+		fake.revealed[first] = 1;
+		collectCareerFogDiscs(fake);
+		return { first, n: fogClearedCount, hidden: fogHiddenCount,
+			x: fogDiscCleared[0], y: fogDiscCleared[1], r: fogDiscCleared[2] };
+	})()`);
+	assert.strictEqual(discs.n, 1, 'one revealed body, no flying ship');
+	assert.strictEqual(discs.hidden, 0, 'the hidden list stays empty outside the practice row');
+	assert.strictEqual(discs.r, get(noise, 'ExplorerFog.R_BASE'), 'R_BASE around the body');
+	assert.strictEqual(discs.x, get(noise, 'tradeSim.planetX[' + discs.first + ']'),
+		'punched at the body itself');
+	assert.strictEqual(discs.y, get(noise, 'tradeSim.planetY[' + discs.first + ']'));
+});
+
+check('a career with the Explorer fog gets the texture too', () => {
+	const careerPage = loadPage({ search: '?mode=career&seed=7&fg=1' });
+	careerPage.runFrames(3, 16);
+	assert.strictEqual(get(careerPage, 'Boolean(fogViewCareer())'), true,
+		'the career fog boundary is on');
+	const draws = get(careerPage, 'fogNoiseDraws');
+	assert.ok(draws >= 2, 'the texture draws on the career page: ' + draws);
+	const revealed = get(careerPage,
+		'fogViewCareer().revealed.reduce((a, b) => a + b, 0)');
+	assert.ok(revealed >= 1, 'something is revealed to punch: ' + revealed);
+	const discs = get(careerPage,
+		'(() => { collectCareerFogDiscs(fogViewCareer()); return fogClearedCount; })()');
+	assert.ok(discs >= 1, 'the punched discs match the reveal: ' + discs);
+});
+
+check('the fog row remembers its state across a plain reload', () => {
+	const shared = {};
+	const first = loadPage({ search: '?mode=freefly&seed=7', storage: shared });
+	first.runFrames(1, 16);
+	first.choose('ffFogObj');
+	first.choose('ffFogSat');
+	first.choose('ffFogRefog');
+	first.runFrames(1, 16);
+	assert.strictEqual(get(first, 'practiceFogMode'), 'object', 'the toggle took');
+	assert.strictEqual(get(first, 'practiceFogSat'), true, 'the satellite took');
+	assert.strictEqual(get(first, 'fogRefogOn'), true, 'the re-fog took');
+	const again = loadPage({ search: '?mode=freefly&seed=7', storage: shared });
+	again.runFrames(2, 16);
+	assert.strictEqual(get(again, 'practiceFogMode'), 'object', 'mode restored from storage');
+	assert.strictEqual(get(again, 'practiceFogSat'), true, 'satellite restored from storage');
+	assert.strictEqual(get(again, 'fogRefogOn'), true, 're-fog restored from storage');
+	assert.strictEqual(get(again, 'practiceFogRadius'), get(first, 'practiceFogRadius'),
+		'radius restored too');
 });
 
 console.log('FREE FLY FOG TEST OK · ' + passed + ' checks');

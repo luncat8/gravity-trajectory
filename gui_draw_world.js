@@ -667,6 +667,300 @@ function drawPreviewAlternate() {
 	}
 }
 
+/*
+ * ── the hidden area's white-noise texture (0.8.22 §8) ── opaque static over
+ * every cell the fog has not cleared, so unknown space reads as unknown at a
+ * glance (the `tools/noise-white-settings.html` default preset). The CPU path
+ * tiles the preset once and only blits; the GPU engine (0.8.11) re-rolls the
+ * noise through `renderFogNoise` at the preset's speed, so the texture
+ * shimmers while the engine is on. The cleared discs — revealed bodies, the
+ * ship's brush, the satellite — are punched out live every frame, so they
+ * follow the ship without rebuilding the texture. Every view mode: the field
+ * views fog the same boundary (the practice row's reveal set or the career's,
+ * 0.8.21), so the texture follows it there too — wherever a planet is hidden,
+ * the static is what says so.
+ */
+const FOG_NOISE = Object.freeze({
+	tile: 256,                 /* preset resolution 256×256 */
+	lit: 0.31,                 /* non-black probability */
+	floor: 40,                 /* gray floor … */
+	span: 215,                 /* … to floor + span */
+	upd: 0.12,                 /* the preset's 12 % of pixels re-rolled per step */
+	period: 8,                 /* GPU: a pixel re-rolls every 8 steps ≈ 12 % */
+	stepMs: 1000 / (60 * 0.36) /* preset animation speed 36 % */
+});
+let fogNoiseTile = null;      /* { canvas, ctx, image } — the churned tile */
+let fogNoiseLayer = null;
+let fogNoiseLayerW = 0;
+let fogNoiseLayerH = 0;
+let fogNoiseStepAt = -Infinity; /* last CPU churn step */
+let fogNoiseDirty = true;       /* the layer needs a re-tile */
+let fogNoiseGpuSeen = null;
+let fogNoiseGpuOk = false;
+let fogNoiseDraws = 0;
+/* reused across frames: the hot path never allocates */
+const fogNoiseGpuOpts = {
+	width: 0, height: 0, step: 0,
+	period: FOG_NOISE.period, lit: FOG_NOISE.lit,
+	floor: FOG_NOISE.floor, span: FOG_NOISE.span
+};
+
+/* the example's `randomPixel` (tools/noise-white-settings.html) */
+function fogNoisePixel(data, i) {
+	const value = Math.random() < FOG_NOISE.lit
+		? FOG_NOISE.floor + Math.random() * FOG_NOISE.span : 0;
+	data[i] = value;
+	data[i + 1] = value;
+	data[i + 2] = value;
+	data[i + 3] = 255;
+}
+
+/* the 256² tile — opaque black with lit gray pixels — kept as its ImageData
+ * so a step can re-roll pixels in place */
+function fogNoiseTileCanvas() {
+	if (fogNoiseTile) return fogNoiseTile;
+	const canvas = document.createElement('canvas');
+	canvas.width = FOG_NOISE.tile;
+	canvas.height = FOG_NOISE.tile;
+	const ctx = canvas.getContext('2d');
+	const image = ctx.createImageData(FOG_NOISE.tile, FOG_NOISE.tile);
+	for (let i = 0; i < image.data.length; i += 4) fogNoisePixel(image.data, i);
+	ctx.putImageData(image, 0, 0);
+	fogNoiseTile = { canvas, ctx, image };
+	return fogNoiseTile;
+}
+
+/* one animation step: re-roll upd (12 %) of the tile's pixels at random
+ * positions — the shimmer the example's Default preset is built on */
+function fogNoiseChurn() {
+	const tile = fogNoiseTileCanvas();
+	const pixels = FOG_NOISE.tile * FOG_NOISE.tile;
+	const updates = Math.max(1, Math.floor(pixels * FOG_NOISE.upd));
+	for (let k = 0; k < updates; k++) {
+		fogNoisePixel(tile.image.data, ((Math.random() * pixels) | 0) * 4);
+	}
+	tile.ctx.putImageData(tile.image, 0, 0);
+	fogNoiseDirty = true;
+}
+
+function fogNoiseLayerFor(w, h) {
+	if (!fogNoiseLayer) fogNoiseLayer = document.createElement('canvas');
+	if (fogNoiseLayerW !== w || fogNoiseLayerH !== h) {
+		fogNoiseLayer.width = w;
+		fogNoiseLayer.height = h;
+		fogNoiseLayerW = w;
+		fogNoiseLayerH = h;
+		fogNoiseDirty = true;
+	}
+	if (fogNoiseDirty) {
+		fogNoiseDirty = false;
+		const lctx = fogNoiseLayer.getContext('2d');
+		lctx.clearRect(0, 0, w, h);
+		const tile = fogNoiseTileCanvas();
+		for (let y = 0; y < h; y += FOG_NOISE.tile) {
+			for (let x = 0; x < w; x += FOG_NOISE.tile) lctx.drawImage(tile.canvas, x, y);
+		}
+	}
+	return fogNoiseLayer;
+}
+
+/* the engine is probed once per toggle: a refused probe must not re-run every
+ * frame; a context that later fails reaches us through renderFogNoise's own
+ * null return, and that frame falls back to the static texture */
+function fogNoiseGpuOn() {
+	if (fogNoiseGpuSeen !== gpuEngineMode) {
+		fogNoiseGpuSeen = gpuEngineMode;
+		fogNoiseGpuOk = Boolean(gpuEngineMode && typeof GravityGPU !== 'undefined' &&
+			GravityGPU && typeof GravityGPU.renderFogNoise === 'function' &&
+			GravityGPU.probe && GravityGPU.probe().available);
+	}
+	return fogNoiseGpuOk;
+}
+
+function fogNoiseFrame(now) {
+	const w = canvas.width;
+	const h = canvas.height;
+	if (fogNoiseGpuOn()) {
+		fogNoiseGpuOpts.width = w;
+		fogNoiseGpuOpts.height = h;
+		fogNoiseGpuOpts.step = Math.floor(now / FOG_NOISE.stepMs) % 1048576;
+		const src = GravityGPU.renderFogNoise(fogNoiseGpuOpts);
+		if (src) return src;
+	}
+	/* CPU: the example's animated static — a churn step every stepMs */
+	if (now - fogNoiseStepAt >= FOG_NOISE.stepMs) {
+		fogNoiseStepAt = now;
+		fogNoiseChurn();
+	}
+	return fogNoiseLayerFor(w, h);
+}
+
+/* ── the persistent cleared-mask (0.8.22 follow-up: measured, re-architected) ──
+ * The old punch erased the CURRENT discs straight off the noise layer every
+ * frame, so the trail re-fogged behind the ship and no history could ever
+ * accumulate. The mask is a lazy grid of 256² world-space chunks (the same
+ * unit endless_world chunks the map at): each frame stamps the brush discs
+ * into it — the canvas remembers, so the traveled path stays permanently
+ * unhidden — and the frame composites the noise through the chunks that
+ * touch the viewport. Measured in experiments/fog_mask_bench.js (skia CPU
+ * raster): stamping 44 discs costs 0.05 ms/frame against 42–755 ms for a
+ * full-screen per-pixel pass, while a path rebuilt every frame grows with
+ * its length (0.96 → 54 ms from 1k to 50k points); the stamp stays O(1).
+ * Optional re-fog (`ffFogRefog`, off by default, prototype): every second
+ * each chunk's alpha shrinks a notch — the planet discs and the ship's
+ * current disc are re-stamped right after, so they stay clear, while the
+ * abandoned trail gradually fills with noise again. */
+const FOG_MASK_CHUNK = 256;
+const FOG_MASK_REFOG_STEP_MS = 1000;
+const FOG_MASK_REFOG_ALPHA = 0.985;   /* ~46 s half-life: gradual, prototype */
+const fogMaskChunks = new Map();      /* "cx,cy" → { cx, cy, canvas, ctx } */
+let fogMaskOwner = null;              /* the fog object the mask was cut for */
+let fogMaskStamps = 0;                /* discs stamped — tests and tuning */
+let fogMaskFades = 0;                 /* re-fog steps applied — tests */
+let fogMaskNextFadeAt = 0;
+
+function fogMaskReset() {
+	fogMaskChunks.clear();
+	fogMaskStamps = 0;
+	fogMaskFades = 0;
+	fogMaskNextFadeAt = 0;
+}
+
+function fogMaskChunk(cx, cy) {
+	const key = cx + ',' + cy;
+	let chunk = fogMaskChunks.get(key);
+	if (!chunk) {
+		const canvas = document.createElement('canvas');
+		canvas.width = FOG_MASK_CHUNK;
+		canvas.height = FOG_MASK_CHUNK;
+		chunk = { cx, cy, canvas, ctx: canvas.getContext('2d') };
+		fogMaskChunks.set(key, chunk);
+	}
+	return chunk;
+}
+
+/* one brush disc into every chunk it overlaps — the canvas clips, so the
+ * disc is drawn once per chunk in chunk-local coordinates (no transforms) */
+function fogMaskStamp(x, y, r) {
+	const x0 = Math.floor((x - r) / FOG_MASK_CHUNK);
+	const x1 = Math.floor((x + r) / FOG_MASK_CHUNK);
+	const y0 = Math.floor((y - r) / FOG_MASK_CHUNK);
+	const y1 = Math.floor((y + r) / FOG_MASK_CHUNK);
+	for (let cy = y0; cy <= y1; cy++) {
+		for (let cx = x0; cx <= x1; cx++) {
+			const m = fogMaskChunk(cx, cy).ctx;
+			const lx = x - cx * FOG_MASK_CHUNK;
+			const ly = y - cy * FOG_MASK_CHUNK;
+			m.fillStyle = '#ffffff';
+			m.beginPath();
+			m.moveTo(lx + r, ly);
+			m.arc(lx, ly, r, 0, TAU);
+			m.fill();
+			fogMaskStamps++;
+		}
+	}
+}
+
+/* prototype re-fog: shrink every chunk's alpha a notch — stamps from the
+ * frame right after restore full alpha where the brush currently is, so
+ * only the abandoned trail fades back into the noise */
+function fogMaskRefog(now) {
+	if (!fogRefogOn || now < fogMaskNextFadeAt) return;
+	fogMaskNextFadeAt = now + FOG_MASK_REFOG_STEP_MS;
+	fogMaskFades++;
+	for (const chunk of fogMaskChunks.values()) {
+		const m = chunk.ctx;
+		m.save();
+		m.globalCompositeOperation = 'destination-in';
+		m.globalAlpha = FOG_MASK_REFOG_ALPHA;
+		m.fillStyle = '#ffffff';
+		m.fillRect(0, 0, FOG_MASK_CHUNK, FOG_MASK_CHUNK);
+		m.restore();
+	}
+}
+
+/* noise layer ∩ mask = the holes: every chunk that touches the viewport,
+ * placed by the same camera mapping the punch used (CSS px, dpr transform) */
+function fogMaskComposite() {
+	const scale = view.scale;
+	const size = FOG_MASK_CHUNK;
+	const w = canvas.width / view.dpr;
+	const h = canvas.height / view.dpr;
+	ctx.save();
+	ctx.globalCompositeOperation = 'destination-out';
+	ctx.globalAlpha = 1;
+	for (const chunk of fogMaskChunks.values()) {
+		const dx = cameraImageX(chunk.cx * size) * scale + view.offX;
+		const dy = cameraImageY(chunk.cy * size) * scale + view.offY;
+		const dw = size * scale;
+		if (dx + dw < 0 || dy + dw < 0 || dx > w || dy > h) continue;
+		ctx.drawImage(chunk.canvas, dx, dy, dw, dw);
+	}
+	ctx.restore();
+}
+
+/* called first on the cargo canvas, before every world layer: the texture
+ * covers the unknown, the cleared discs are punched out of it, and the debug
+ * circles of `show hidden` land on top of it */
+function drawFogNoise(now) {
+	/* wherever the fog boundary hides planets — the practice row's reveal or
+	 * the career's — the texture says so, in every view mode */
+	const fogCareer = fogViewCareer();
+	if (!fogCareer || !fogPredMask) return;
+	const src = fogNoiseFrame(now);
+	if (!src) return;
+	fogNoiseDraws++;
+	/* blit at natural device pixels, then back to the css-pixel transform
+	 * the disc coordinates below are expressed in */
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.drawImage(src, 0, 0);
+	ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+	if (fogCareer === practiceFogViewObj) collectPracticeFogDiscs(fogPredMask);
+	else collectCareerFogDiscs(fogCareer);
+	/* the mask follows the fog object it was cut for: a new career (or a
+	 * universe regeneration through fogMaskReset) starts from full fog */
+	if (fogMaskOwner !== fogCareer) {
+		fogMaskReset();
+		fogMaskOwner = fogCareer;
+	}
+	/* re-fog first (it shrinks the old stamps; the stamps right after
+	 * restore full alpha where the brush is right now), then stamp the
+	 * current brush discs — the accumulation IS the permanent trail —
+	 * then composite the noise through the chunks in view */
+	fogMaskRefog(now);
+	for (let i = 0; i < fogClearedCount; i++) {
+		fogMaskStamp(fogDiscCleared[i * 3], fogDiscCleared[i * 3 + 1],
+			fogDiscCleared[i * 3 + 2]);
+	}
+	fogMaskComposite();
+	const scale = view.scale;
+	/* §1 debug paint is the practice row's instrument (the career has no
+	 * checkbox): every brush disc and every hidden system's reach, so the
+	 * mask geometry can be checked by eye against the noise boundary */
+	if (!practiceFogOn() || !practiceFogShow) return;
+	ctx.lineWidth = 1;
+	ctx.strokeStyle = 'rgba(103, 224, 255, 0.35)';
+	ctx.beginPath();
+	for (let i = 0; i < fogClearedCount; i++) {
+		const x = cameraScreenX(fogDiscCleared[i * 3]);
+		const y = cameraScreenY(fogDiscCleared[i * 3 + 1]);
+		const r = fogDiscCleared[i * 3 + 2] * scale;
+		ctx.moveTo(x + r, y);
+		ctx.arc(x, y, r, 0, TAU);
+	}
+	ctx.stroke();
+	ctx.strokeStyle = 'rgba(255, 106, 92, 0.45)';
+	ctx.beginPath();
+	for (let i = 0; i < fogHiddenCount; i++) {
+		const x = cameraScreenX(fogDiscHidden[i * 3]);
+		const y = cameraScreenY(fogDiscHidden[i * 3 + 1]);
+		const r = fogDiscHidden[i * 3 + 2] * scale;
+		ctx.moveTo(x + r, y);
+		ctx.arc(x, y, r, 0, TAU);
+	}
+	ctx.stroke();
+}
+
 function drawPrediction() {
 	const slot = activeSlotIndex();
 	const sim = slotSim(slot);

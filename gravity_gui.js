@@ -870,6 +870,8 @@ for (const el of [ffPrevFoggedEl, ffPrevTrueEl]) {
 if (ffFogREl) ffFogREl.addEventListener('input', onPracticeFogRadiusInput);
 if (ffFogBrushEl) ffFogBrushEl.addEventListener('change', onPracticeFogBrushChange);
 if (ffFogShowEl) ffFogShowEl.addEventListener('change', onPracticeFogShowChange);
+if (ffFogSatEl) ffFogSatEl.addEventListener('change', onPracticeFogSatChange);
+if (ffFogRefogEl) ffFogRefogEl.addEventListener('change', onPracticeFogRefogChange);
 if (ffReseedBtn) ffReseedBtn.addEventListener('click', practiceNewField);
 if (ffNewSeedBtn) ffNewSeedBtn.addEventListener('click', practiceNewSeed);
 if (expObsDtEl) expObsDtEl.addEventListener('change', onObsDtToggleChange);

@@ -75,9 +75,19 @@ function makeClassList() {
 }
 
 function makePaint(calls, overlay) {
+	/* the fog-noise punch flips this to destination-out and restores it with
+	 * save/restore; the overlay context records the sequence so a test can
+	 * see the holes and the restore */
+	let composite = 'source-over';
+	const stack = [];
 	return {
 		fillStyle: '', strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineCap: 'butt',
 		font: '', textAlign: '', textBaseline: '',
+		get globalCompositeOperation() { return composite; },
+		set globalCompositeOperation(value) {
+			composite = String(value);
+			if (overlay && calls.gComposite.length < 64) calls.gComposite.push(composite);
+		},
 		beginPath() {}, moveTo() {}, lineTo() {},
 		arc() {
 			calls.arc += 1;
@@ -89,8 +99,20 @@ function makePaint(calls, overlay) {
 			if (overlay) calls.gEllipse += 1;
 		},
 		closePath() {}, strokeRect() {}, fillRect() {},
-		clearRect() {}, drawImage() {}, setTransform() {}, save() {},
-		restore() {}, translate() {}, scale() {}, setLineDash() {},
+		clearRect() {},
+		drawImage() {
+			calls.drawImage += 1;
+			if (overlay) calls.gDrawImage += 1;
+		},
+		setTransform() {},
+		save() { stack.push({ composite, alpha: this.globalAlpha }); },
+		restore() {
+			const state = stack.pop();
+			if (!state) return;
+			this.globalCompositeOperation = state.composite;
+			this.globalAlpha = state.alpha;
+		},
+		translate() {}, scale() {}, setLineDash() {},
 		fillText(text, x, y) {
 			calls.fillText += 1;
 			const idx = calls.texts.length;
@@ -176,7 +198,8 @@ function makeElement(spec, paint, webglFactory) {
 function loadPage(options = {}) {
 	const calls = {
 		fillText: 0, stroke: 0, fill: 0, arc: 0, ellipse: 0,
-		gStroke: 0, gArc: 0, gEllipse: 0, gStrokeStyles: [],
+		drawImage: 0, gDrawImage: 0,
+		gStroke: 0, gArc: 0, gEllipse: 0, gStrokeStyles: [], gComposite: [],
 		putImageData: 0, lastImageData: null,
 		texts: [], textColors: [], textXY: []
 	};

@@ -902,6 +902,65 @@
 				ctx.assert(errs.length === 0, 'zero WebGL2 errors in weather suite', errs.join(', '));
 				ctx.log('  retainedBytes=' + fmtBytes(GravityGPU.status().retainedBytes));
 			}
+		},
+		{
+			id: 'fogNoise',
+			label: 'Fog noise',
+			async run(ctx) {
+				const caps = GravityGPU.probe();
+				if (!ctx.assert(caps.available, 'GravityGPU available for fog-noise suite', caps.reason)) return;
+				const W = 320;
+				const H = 200;
+				const total = W * H;
+				const opts = { width: W, height: H, step: 7, period: 8, lit: 0.31, floor: 40, span: 215 };
+				const src = GravityGPU.renderFogNoise(opts);
+				if (!ctx.assert(src !== null, 'renderFogNoise returned offscreen canvas')) return;
+				const bmp = document.createElement('canvas');
+				bmp.width = W;
+				bmp.height = H;
+				const bctx = bmp.getContext('2d');
+				const grab = () => {
+					bctx.clearRect(0, 0, W, H);
+					bctx.drawImage(GravityGPU.renderFogNoise(opts), 0, 0, W, H);
+					return bctx.getImageData(0, 0, W, H).data;
+				};
+				const first = grab();
+				let lit = 0;
+				let dark = 0;
+				let badAlpha = 0;
+				let badValue = 0;
+				for (let i = 0; i < first.length; i += 4) {
+					const v = first[i];
+					if (first[i + 3] !== 255) badAlpha++;
+					if (v === 0) dark++;
+					else lit++;
+					if (v !== 0 && (v < 40 || v > 255 || first[i + 1] !== v || first[i + 2] !== v)) badValue++;
+				}
+				ctx.assert(badAlpha === 0, 'fog noise is opaque (the texture hides the scene)', 'badAlpha=' + badAlpha);
+				ctx.assert(badValue === 0, 'grayscale in the 40…255 preset range', 'bad=' + badValue);
+				const litFrac = lit / total;
+				ctx.assert(litFrac > 0.2 && litFrac < 0.42, 'about 31 % lit pixels',
+					(100 * litFrac).toFixed(1) + '%');
+				ctx.assert(dark > 0, 'some pixels stay black');
+				/* one step later only its churn slice re-rolls (period 8 ⇒ ~12 %) */
+				opts.step = 8;
+				const second = grab();
+				let changed = 0;
+				for (let i = 0; i < first.length; i += 4) if (first[i] !== second[i]) changed++;
+				const churn = changed / total;
+				ctx.assert(churn > 0.02 && churn < 0.35, 'partial churn per step (~12 %)',
+					(100 * churn).toFixed(1) + '%');
+				/* the pass is a pure function of (pixel, step): re-rendering a
+				 * step reproduces the exact frame */
+				opts.step = 7;
+				const again = grab();
+				let diff = 0;
+				for (let i = 0; i < first.length; i += 4) if (first[i] !== again[i]) diff++;
+				ctx.assert(diff === 0, 'the same step renders identical noise', 'diff=' + diff);
+				ctx.captureCanvas('fog-noise', bmp, 'step 8 · partial churn', '#000000');
+				const errs = GravityGPU.drainErrors();
+				ctx.assert(errs.length === 0, 'zero WebGL2 errors in fog-noise suite', errs.join(', '));
+			}
 		}
 	];
 
