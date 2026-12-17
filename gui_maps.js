@@ -102,7 +102,9 @@ function recordMatchesTopology(record) {
 	const recEndless = Boolean(record.endless);
 	const recFft = Boolean(record.fft);
 	const recPg = Boolean(record.pg);
-	return recEndless === endlessMode && recFft === periodicMode && recPg === effectivePrecalc();
+	const recGpu = Boolean(record.gpu);
+	return recEndless === endlessMode && recFft === periodicMode && recPg === effectivePrecalc() &&
+		(!recPg || recGpu === gpuEngineMode);
 }
 
 function endlessRunRecord(record) {
@@ -152,10 +154,10 @@ function refreshMapPick() {
 	const keep = mapPickEl.value;
 	/* every notice refreshes this panel: rebuild the list only when the registry
 	 * or topology changed, so an open dropdown is not closed under the pointer */
-	const signature = (endlessMode ? 'endless|' : (periodicMode ? 'fft|' : (effectivePrecalc() ? 'pg|' : 'std|'))) + records.length + '|' +
-		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0)).join('|') + '||' +
+	const signature = (endlessMode ? 'endless|' : (periodicMode ? 'fft|' : (effectivePrecalc() ? (gpuEngineMode ? 'gpu|' : 'pg|') : 'std|'))) + records.length + '|' +
+		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0) + ':' + (record.gpu ? 1 : 0)).join('|') + '||' +
 		fields.length + '|' +
-		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0)).join('|');
+		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0) + ':' + (record.gpu ? 1 : 0)).join('|');
 	if (signature !== mapPickSignature) {
 		mapPickSignature = signature;
 		while (mapPickEl.firstChild) mapPickEl.removeChild(mapPickEl.firstChild);
@@ -233,6 +235,7 @@ function mapRunInfo() {
 		at: Boolean(game.atmos),
 		od: Boolean(game.obsDt),
 		pg: cargoSim.precalc,
+		gpu: cargoSim.precalc && cargoSim.precalcBuilder === 'gpu',
 		startMode: game.startMode,
 		rate: scene.trade.speed,
 		gs: gravityScale,
@@ -281,7 +284,8 @@ function mapsReady(what, allowUnseated = false) {
 /* two records of the same world and seats are the same start map */
 function mapSameStart(a, b) {
 	if (a.seed !== b.seed || a.universe !== b.universe ||
-		Boolean(a.fft) !== Boolean(b.fft) || Boolean(a.pg) !== Boolean(b.pg)) return false;
+		Boolean(a.fft) !== Boolean(b.fft) || Boolean(a.pg) !== Boolean(b.pg) ||
+		Boolean(a.gpu) !== Boolean(b.gpu)) return false;
 	if (!sameRecordField(a, b)) return false;
 	if (a.seats.length !== b.seats.length) return false;
 	for (let i = 0; i < a.seats.length; i++) {
@@ -477,7 +481,7 @@ function planFieldOpening(record, wantedSeats, gs, fs, ps, ys) {
 	GravityGame.resetGalaxy(galaxy, record.seed);
 	const probe = new GravitySim(sim.worldW, sim.worldH);
 	probe.setPeriodic(periodic);
-	probe.setPrecalc(record.pg === true && !periodic);
+	probe.setPrecalc(record.pg === true && !periodic, null, record.gpu === true ? 'gpu' : 'cpu');
 	probe.setScales(gs, fs);
 	const prevPs = GravityGame.padScaleOf();
 	const prevYs = GravityGame.payScaleOf();
@@ -531,7 +535,7 @@ function validateFairSave(record) {
 	sim.setPlanetLimit(record.universe);
 	const probe = new GravitySim(sim.worldW, sim.worldH);
 	probe.setPeriodic(periodic);
-	probe.setPrecalc(record.pg === true && !periodic);
+	probe.setPrecalc(record.pg === true && !periodic, null, record.gpu === true ? 'gpu' : 'cpu');
 	const gs = record.gs === undefined ? 1 : record.gs;
 	const fs = record.fs === undefined ? 1 : record.fs;
 	probe.setScales(gs, fs);
@@ -589,13 +593,16 @@ function startMapRecord(record) {
 		mapNotice('no saved map to load');
 		return false;
 	}
-	if (record.pg !== undefined && typeof record.pg !== 'boolean') {
-		mapNotice('invalid saved map precalc flag');
+	if ((record.pg !== undefined && typeof record.pg !== 'boolean') ||
+		(record.gpu !== undefined && typeof record.gpu !== 'boolean') ||
+		(record.gpu === true && record.pg !== true)) {
+		mapNotice('invalid saved map field-builder flag');
 		return false;
 	}
 	const recordPeriodic = record.fft === true;
 	const recordEndless = record.endless === true;
 	const recordPrecalc = record.pg === true;
+	const recordGpu = record.gpu === true;
 	if (recordPrecalc && (recordPeriodic || recordEndless || (RULES[rule] && RULES[rule].maxDist))) {
 		mapNotice('precalc field is only available on classic open maps');
 		return false;
@@ -679,6 +686,7 @@ function startMapRecord(record) {
 		GravityMaps.arm(record);
 	}
 	setTopologyMode(recordEndless ? 'endless' : (recordPeriodic ? 'fft' : 'normal'), false);
+	setGpuEngineMode(recordGpu, false);
 	setPrecalcMode(recordPrecalc, false);
 	activeFieldMap = fieldParamKey(record);
 	if (record.rate) scene.setSpeed(record.rate);

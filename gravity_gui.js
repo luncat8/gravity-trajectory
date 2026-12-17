@@ -194,6 +194,8 @@ const expTopologyDefaultTitle = expTopologyEl ? expTopologyEl.title : '';
 const expPrecalcEl = $('expPrecalc');
 const expPrecalcLabelEl = $('expPrecalcLabel');
 const expPrecalcDefaultTitle = expPrecalcLabelEl ? expPrecalcLabelEl.title : '';
+const expGpuEl = $('expGpu');
+const expGpuLabelEl = $('expGpuLabel');
 const expTagEl = $('expTag');
 const giftBlockEl = $('giftBlock');
 const giftAllEl = $('giftAll');
@@ -866,6 +868,7 @@ for (const el of [topologyNormalEl, topologyFftEl, topologyEndlessEl]) {
 	if (el) el.addEventListener('change', onTopologyChange);
 }
 if (expPrecalcEl) expPrecalcEl.addEventListener('change', onPrecalcToggleChange);
+if (expGpuEl) expGpuEl.addEventListener('change', onGpuToggleChange);
 for (const el of [giftAllEl, giftBotEl, giftHumanEl]) if (el) el.addEventListener('input', onGiftInput);
 if (giftPeekEl) {
 	giftPeekEl.addEventListener('change', () => {

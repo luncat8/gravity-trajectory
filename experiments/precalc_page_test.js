@@ -1,7 +1,8 @@
 /*
- * 0.8.10 browser stage — the expPrecalc checkbox, budgeted precalc readiness
+ * 0.8.10/0.8.11 browser stage — expPrecalc, GPU capability gating and budgeted precalc readiness
  * pump, and topology mutual exclusion:
  *
+ *  0. WebGL2 capability absence disables the optional GPU builder control;
  *  1. off: the pump never prepares anything and reports ready;
  *  2. on: toggling #expPrecalc enables the law across live/bot/probe sims,
  *     slices every live grid per frame, reports progress in the status line,
@@ -55,6 +56,11 @@ function tryFire() {
 		return { flying: sim.status === STATUS_FLYING, shots: game.shots.length - shots };
 	})()`);
 }
+
+check('GPU toggle probes capability and stays disabled without WebGL2', () => {
+	assert.strictEqual(get("document.getElementById('expGpu').disabled"), true);
+	assert.ok(get("document.getElementById('expGpuLabel').title").includes('unavailable'));
+});
 
 check('off: the pump prepares nothing and the page is ready', () => {
 	assert.strictEqual(get('typeof GravityGrid'), 'object', 'index.html loads gravity_grid.js');

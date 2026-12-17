@@ -114,14 +114,17 @@
 	/* the classic precalc law (0.8.10): the probe borrows the source's grid
 	 * snapshot, every other bot sim borrows the probe's, exactly like the
 	 * periodic chain. Adoption validates the field at the next preparation. */
-	GravityBot.prototype.setPrecalc = function (precalc, gridSource) {
+	GravityBot.prototype.setPrecalc = function (precalc, gridSource, builder) {
 		const next = !!precalc;
 		const source = next && gridSource ? gridSource : null;
+		const nextBuilder = builder === 'gpu' ||
+			(builder === undefined && source && source.precalcBuilder === 'gpu') ? 'gpu' : 'cpu';
 		this.precalc = next;
+		this.precalcBuilder = nextBuilder;
 		this.precalcSource = source;
-		this.probe.setPrecalc(next, source);
-		this.exitProbe.setPrecalc(next, this.probe);
-		this.burnShotSim.setPrecalc(next, this.probe);
+		this.probe.setPrecalc(next, source, nextBuilder);
+		this.exitProbe.setPrecalc(next, this.probe, nextBuilder);
+		this.burnShotSim.setPrecalc(next, this.probe, nextBuilder);
 		for (let i = 0; i < this.rivals.length; i++) {
 			this.rivals[i].sim.setPrecalc(next, this.probe);
 		}

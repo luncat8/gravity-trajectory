@@ -167,6 +167,7 @@ function copyCareerReplay() {
 		player: game.player, cheat: game.cheat,
 		periodic: Boolean(shared.start && shared.start.fft),
 		precalc: Boolean(shared.start && shared.start.pg),
+		gpu: Boolean(shared.start && shared.start.gpu),
 		endless: Boolean(shared.start && shared.start.endless),
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale, spaceWearScale: game.spaceWearScale,
@@ -203,6 +204,7 @@ function careerOpening(start) {
 		...(practiceRecordOpening() || {}),
 		...(start.fft ? { fft: true } : {}),
 		...(start.pg ? { pg: true } : {}),
+		...(start.gpu ? { gpu: true } : {}),
 		...(start.endless ? { endless: true } : {}),
 		players: start.state.run.slots.slice(0, start.seats.length),
 		mask: start.state.mask, seats: start.seats, targetPay: start.targetPay,
@@ -365,7 +367,9 @@ function validCareerActions(data) {
 		!Array.isArray(data.actions) || !Array.isArray(data.events)) return false;
 	const replayPeriodic = data.fft === true;
 	if ((data.fft !== undefined && typeof data.fft !== 'boolean') ||
-		(data.pg !== undefined && typeof data.pg !== 'boolean') || (data.fft && data.pg)) return false;
+		(data.pg !== undefined && typeof data.pg !== 'boolean') ||
+		(data.gpu !== undefined && typeof data.gpu !== 'boolean') ||
+		(data.gpu && data.pg !== true) || (data.fft && data.pg)) return false;
 	const cap = replayPeriodic ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (!data.seats.every(p => p < cap)) return false;
 	let maxActive = -1;
@@ -420,6 +424,7 @@ function startCareerActionsReplay(data) {
 	const replayPrecalc = data.pg === true && !replayPeriodic;
 	careerActionReplayReset();
 	setPeriodicMode(replayPeriodic, false);
+	setGpuEngineMode(data.gpu === true, false);
 	setPrecalcMode(replayPrecalc, false);
 	GravityMaps.applyField(data);
 	activeFieldMap = fieldParamKey(data);
@@ -429,6 +434,7 @@ function startCareerActionsReplay(data) {
 	GravityMaps.arm({ seed: data.seed, seats: data.seats, universe: universe,
 		...(replayPeriodic ? { fft: true } : {}),
 		...(replayPrecalc ? { pg: true } : {}),
+		...(data.gpu === true ? { gpu: true } : {}),
 		gs: data.g, fs: data.f, ps: pScale, ys: yScale, targetPay: data.targetPay,
 		...(Array.isArray(data.gravity) ? { gravity: data.gravity } : {}),
 		state: { mask: data.mask } });

@@ -108,6 +108,16 @@ function pumpPrecalc(budgetMs) {
 	}
 	precalcFieldReady = ready;
 	precalcFieldProgress = progress;
+	if (ready && game.on && gpuEngineMode && cargoSim.precalc) {
+		const snapshot = cargoSim.precalcGrid();
+		if (snapshot && snapshot.builder !== 'gpu') {
+			const note = 'GPU grid unavailable; CPU builder active';
+			if (linkNote !== note) {
+				linkNote = note;
+				if (modeTagEl) modeTagEl.textContent = note;
+			}
+		}
+	}
 	return ready;
 }
 

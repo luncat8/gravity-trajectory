@@ -147,6 +147,8 @@
 			(snapshot.au !== undefined && typeof snapshot.au !== 'boolean') ||
 			(snapshot.od !== undefined && typeof snapshot.od !== 'boolean') ||
 			(snapshot.pg !== undefined && typeof snapshot.pg !== 'boolean') ||
+			(snapshot.gpu !== undefined && typeof snapshot.gpu !== 'boolean') ||
+			(snapshot.gpu && snapshot.pg !== true) ||
 			(snapshot.fft && snapshot.pg)) return false;
 		const periodic = snapshot.fft === true;
 		const cap = periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS;
@@ -276,12 +278,14 @@
 			let current = copy(record.start);
 			const startPeriodic = record.start.fft === true;
 			const startPrecalc = record.start.pg === true;
+			const startGpu = record.start.gpu === true;
 			let last = 0;
 			for (const frame of record.frames) {
 				if (!frame || !Number.isFinite(frame.t) || frame.t < last || !Array.isArray(frame.d)) return false;
 				current = apply(current, frame.d);
 				if ((current.fft === true) !== startPeriodic ||
-					(current.pg === true) !== startPrecalc || !validSnapshot(current)) return false;
+					(current.pg === true) !== startPrecalc ||
+					(current.gpu === true) !== startGpu || !validSnapshot(current)) return false;
 				last = frame.t;
 			}
 			return true;

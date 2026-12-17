@@ -235,7 +235,10 @@
 			fields.at = true;
 		}
 		if (!fields.fft && !fields.endless && (info.pg === true || info.precalc === true ||
-			(info.cargo && info.cargo.precalc))) fields.pg = true;
+			(info.cargo && info.cargo.precalc))) {
+			fields.pg = true;
+			if (info.gpu === true || (info.cargo && info.cargo.precalcBuilder === 'gpu')) fields.gpu = true;
+		}
 		/* start-gift budgets [all, bot, human]; absent = no gifts */
 		const gift = info.gift;
 		if (gift && (gift[0] > 0 || gift[1] > 0 || gift[2] > 0)) fields.gift = gift.slice(0, 3);
@@ -257,7 +260,7 @@
 
 	function mapLabel(fields) {
 		return 'seed ' + fields.seed + ' · ' + fields.universe + ' planets · ' +
-			fields.seats.length + ' seats' + (fields.endless ? ' · endless' : fields.fft ? ' · fft' : fields.pg ? ' · pg' : '');
+			fields.seats.length + ' seats' + (fields.endless ? ' · endless' : fields.fft ? ' · fft' : fields.pg ? (fields.gpu ? ' · gpu grid' : ' · pg') : '');
 	}
 
 	function startRecord(info) {
@@ -374,10 +377,13 @@
 	function matchesLaw(record, sim) {
 		if ((record.fft !== undefined && typeof record.fft !== 'boolean') ||
 			(record.pg !== undefined && typeof record.pg !== 'boolean') ||
+			(record.gpu !== undefined && typeof record.gpu !== 'boolean') ||
+			(record.gpu === true && record.pg !== true) ||
 			(record.endless !== undefined && typeof record.endless !== 'boolean') ||
 			(record.fft && record.pg) || (record.endless && record.fft) || (record.endless && record.pg)) return false;
 		return Boolean(record.fft) === Boolean(sim && sim.periodic) &&
 			Boolean(record.pg) === Boolean(sim && !sim.periodic && sim.precalc) &&
+			Boolean(record.gpu) === Boolean(sim && sim.precalc && sim.precalcBuilder === 'gpu') &&
 			Boolean(record.endless) === Boolean(sim && sim.endless);
 	}
 

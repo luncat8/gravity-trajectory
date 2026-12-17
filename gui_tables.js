@@ -32,6 +32,7 @@ let endlessMode = false;
 /* classic precalculated force grid (0.8.10): mutually exclusive with periodic
  * FFT, endless maps and max-distance trials */
 let precalcMode = false;
+let gpuEngineMode = false;
 function effectivePrecalc() {
 	return !periodicMode && !endlessMode && !maxDistMode &&
 		(typeof maxDistRule !== 'function' || !maxDistRule()) &&

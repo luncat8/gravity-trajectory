@@ -265,27 +265,39 @@ function setTopologyMode(next, rebuild = true) {
 }
 
 function syncPrecalcUi() {
-	if (!expPrecalcEl) return;
 	const blocked = periodicMode || endlessMode || maxDistMode || maxDistRule();
-	expPrecalcEl.checked = precalcMode && !blocked;
+	if (expPrecalcEl) expPrecalcEl.checked = precalcMode && !blocked;
+	if (!expGpuEl) return;
+	const gpu = GravityGPU.probe();
+	expGpuEl.checked = gpuEngineMode;
+	expGpuEl.disabled = !gpu.available;
+	if (expGpuLabelEl) {
+		expGpuLabelEl.title = gpu.available
+			? 'experimental · use the optional WebGL2 builder for classic precalculated gravity grids. Requires precalc field; restarts the run (&gpu=1).'
+			: 'experimental · GPU grid builder unavailable: ' + gpu.reason + '. GPU runs fall back to CPU.';
+	}
+	if (gpuEngineMode && precalcMode && !gpu.available && game.on) {
+		linkNote = 'GPU grid unavailable; this run is building on CPU (' + gpu.reason + ')';
+	}
 }
 
 function syncPrecalcSims(override) {
 	const want = (override === undefined ? effectivePrecalc() : Boolean(override)) &&
 		!periodicMode && !endlessMode && !maxDistMode && !maxDistRule();
-	const changed = cargoSim.precalc !== want;
-	cargoSim.setPrecalc(want);
-	helperProbe.setPrecalc(want, cargoSim);
-	bot.setPrecalc(want, cargoSim);
+	const builder = gpuEngineMode && precalcMode ? 'gpu' : 'cpu';
+	const changed = cargoSim.precalc !== want || cargoSim.precalcBuilder !== builder;
+	cargoSim.setPrecalc(want, null, builder);
+	helperProbe.setPrecalc(want, cargoSim, builder);
+	bot.setPrecalc(want, cargoSim, builder);
 	const career = game.career;
 	if (career && career.fleet) {
 		for (let i = 0; i < career.fleet.length; i++) {
 			if (career.fleet[i] && career.fleet[i].sim) {
-				career.fleet[i].sim.setPrecalc(want, cargoSim);
+				career.fleet[i].sim.setPrecalc(want, cargoSim, builder);
 			}
 		}
 	}
-	if (typeof fogViewSim !== 'undefined' && fogViewSim) fogViewSim.setPrecalc(want, null);
+	if (typeof fogViewSim !== 'undefined' && fogViewSim) fogViewSim.setPrecalc(want, null, builder);
 	syncPrecalcUi();
 	if (changed && fieldRenderer) fieldRenderer.invalidate();
 	return want;
@@ -332,6 +344,39 @@ function onPrecalcToggleChange() {
 	}
 	const want = Boolean(expPrecalcEl && expPrecalcEl.checked);
 	if (setPrecalcMode(want, true)) saveSetting('precalc', precalcMode);
+}
+
+function setGpuEngineMode(next, rebuild = true) {
+	const want = Boolean(next);
+	const changed = gpuEngineMode !== want;
+	gpuEngineMode = want;
+	if (!want && linkNote.startsWith('GPU grid unavailable')) linkNote = '';
+	syncPrecalcUi();
+	if (!changed) return true;
+	cancelHelperForChange('GPU grid builder');
+	cancelCareerPlanning();
+	syncPrecalcSims();
+	if (rebuild && game.on) {
+		startGame(game.seed, game.fixedRate, game.rule, game.bot, game.player, game.cheat);
+	}
+	if (rebuild) {
+		refreshGameUi();
+		refreshMapsUi();
+		syncSeedUrl();
+		refreshPresetUi();
+		dirty = true;
+		hudAt = -Infinity;
+	}
+	return true;
+}
+
+function onGpuToggleChange() {
+	if (careerInputLocked() || replay.on) {
+		syncPrecalcUi();
+		return;
+	}
+	const want = Boolean(expGpuEl && expGpuEl.checked);
+	if (setGpuEngineMode(want, true)) saveSetting('gpu', gpuEngineMode);
 }
 
 function setPeriodicMode(next, rebuild = true) {

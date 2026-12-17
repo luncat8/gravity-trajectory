@@ -92,6 +92,7 @@ const SETTINGS_DEFS = {
 	periodic: boolField('gravity.periodic', false),
 	endless: boolField('gravity.endless', false),
 	precalc: boolField('gravity.precalc', false),
+	gpu: boolField('gravity.gpu', false),
 	source: {
 		storageKey: 'gravity.source',
 		def: MODE_PLANETS,
@@ -188,7 +189,7 @@ const SETTINGS_DEFS = {
 };
 
 const GAMEPLAY_KEYS = [
-	'mode', 'periodic', 'endless', 'precalc', 'source', 'universe', 'players', 'startMode',
+	'mode', 'periodic', 'endless', 'precalc', 'gpu', 'source', 'universe', 'players', 'startMode',
 	'bot', 'player', 'permanentCorruption', 'cheat',
 	'gravityScale', 'forceScale', 'spaceWearScale', 'padScale', 'rotScale', 'payScale',
 	'harvestTick', 'negativeBalance', 'randomCommercial', 'freeFly',
@@ -205,7 +206,7 @@ const URL_GAME_HINT_KEYS = [
 	'cheat', 'gs', 'fs', 'ws', 'ps', 'rs', 'ys', 'ht', 'pc', 'nb', 'rc', 'ff', 'af', 'er', 'au', 'fg', 'at', 'od',
 	'fengine', 'fdrag', 'far', 'fad', 'fgw', 'faa', 'fim', 'ftc', 'fwear', 'fcap', 'fpc', 'fst',
 	'fft', 'endless', 'bt',
-	'ga', 'gb', 'gh', 'pg', 'chars'
+	'ga', 'gb', 'gh', 'pg', 'gpu', 'chars'
 ];
 
 /* Built-in presets: mode + gameplay settings (omitted keys revert to factory gameplay defaults). */
@@ -362,7 +363,7 @@ function presetMatchesLive(preset) {
 	const currentMode = game.on ? game.rule : PLAY_LAB;
 	const want = Object.assign(gameplayDefaultsObj(), preset.values);
 	if (currentMode !== want.mode || periodicMode !== want.periodic || endlessMode !== want.endless ||
-		Boolean(precalcMode) !== Boolean(want.precalc) || mode !== want.source) return false;
+		Boolean(precalcMode) !== Boolean(want.precalc) || Boolean(gpuEngineMode) !== Boolean(want.gpu) || mode !== want.source) return false;
 	const rawUniverse = game.on
 		? planetCount
 		: (game.planetUniverse > 0 ? game.planetUniverse : planetUniverseDefault(PLAY_LAB));
@@ -526,6 +527,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('endless');
 	if (precalcMode && !periodicMode && !endlessMode && !maxDistMode) params.set('pg', '1');
 	else params.delete('pg');
+	if (precalcMode && gpuEngineMode && !periodicMode && !endlessMode && !maxDistMode) params.set('gpu', '1');
+	else params.delete('gpu');
 	params.delete('bt');
 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));
 	else params.delete('ws');
@@ -690,6 +693,7 @@ function applyGameplaySettings(values, options = {}) {
 		const wantPrecalc = Boolean(target.precalc) && wantTopology === 'normal' &&
 			!(RULES[target.mode] && RULES[target.mode].maxDist);
 		setPrecalcMode(wantPrecalc, false);
+		setGpuEngineMode(Boolean(target.gpu), false);
 		setExperimentScales(
 			target.gravityScale, target.forceScale,
 			GravityGame.ruleIsCareer(target.mode) && Boolean(target.harvestTick),
@@ -827,11 +831,13 @@ function primeStoredGameplay() {
 	applyingSettings = true;
 	try {
 		if (stored.periodic !== periodicMode || stored.endless !== endlessMode ||
-			Boolean(stored.precalc) !== precalcMode) {
+			Boolean(stored.precalc) !== precalcMode || Boolean(stored.gpu) !== gpuEngineMode) {
 			periodicMode = Boolean(stored.periodic);
 			endlessMode = Boolean(stored.endless);
 			precalcMode = Boolean(stored.precalc);
+			gpuEngineMode = Boolean(stored.gpu);
 			syncPeriodicSims();
+			syncPrecalcSims();
 		}
 		gravityScale = stored.gravityScale;
 		forceScale = stored.forceScale;

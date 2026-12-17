@@ -29,6 +29,14 @@ check('links pin the classic grid law without changing ordinary encodings', () =
 		assert(decoded && decoded.precalc && !decoded.periodic, rule);
 		assert.strictEqual(Game.encodeLink(decoded), text, rule + ' round trip');
 	}
+	const gpu = Game.encodeLink({ ...original, precalc: true, gpu: true });
+	assert(gpu.includes('&pg=1&gpu=1'));
+	const gpuDecoded = Game.decodeLink(gpu);
+	assert(gpuDecoded && gpuDecoded.precalc && gpuDecoded.gpu);
+	assert.strictEqual(Game.encodeLink(gpuDecoded), gpu);
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&gpu=1'), null);
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&pg=1&gpu=2'), null);
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&fft=1&pg=1&gpu=1'), null);
 	const direct = Game.decodeLink('game=1&seed=7&rate=1&pg=0');
 	assert.strictEqual(direct.precalc, false);
 	assert.strictEqual(Game.decodeLink(Game.encodeLink(original)).precalc, false);
@@ -46,6 +54,12 @@ check('bot replay links carry the probe law', () => {
 	bot.setPrecalc(true);
 	const link = Game.decodeLink(bot.rivalLink(7, 1, 0));
 	assert(link && link.precalc);
+	bot.setPrecalc(true, null, 'gpu');
+	assert.strictEqual(bot.probe.precalcBuilder, 'gpu');
+	assert.strictEqual(bot.exitProbe.precalcBuilder, 'gpu');
+	assert.strictEqual(bot.player.sim.precalcBuilder, 'gpu');
+	const gpuLink = Game.decodeLink(bot.rivalLink(7, 1, 0));
+	assert(gpuLink.precalc && gpuLink.gpu);
 	bot.setPrecalc(false);
 	assert.strictEqual(Game.decodeLink(bot.rivalLink(7, 1, 0)).precalc, false);
 });
@@ -56,12 +70,12 @@ const directStart = Maps.startRecord(baseInfo);
 
 /* Use real Node sims so these tests do not load/enable the unintegrated grid
  * in the page. The saved page supplies the career/market fixture only. */
-function nodeInfo(precalc) {
+function nodeInfo(precalc, builder = 'cpu') {
 	const sims = [];
 	for (const src of baseInfo.sims) {
 		const sim = new Sim(src.worldW, src.worldH);
 		sim.setPeriodic(src.periodic);
-		sim.setPrecalc(precalc, sims[0]);
+		sim.setPrecalc(precalc, sims[0], builder);
 		sim.setPlanets(src.planetCapacity, src.planetX, src.planetY, src.planetR,
 			src.orbitRX, src.orbitRY, src.tiltCos, src.tiltSin, src.sysScale2);
 		sim.setPlanetMask(src.planetMask);
@@ -70,9 +84,11 @@ function nodeInfo(precalc) {
 		Sim.readyPrecalc(sim);
 		sims.push(sim);
 	}
-	return { ...baseInfo, cargo: sims[0], sims };
+	return { ...baseInfo, cargo: sims[0], sims, gpu: precalc && builder === 'gpu' };
 }
 const gridInfo = nodeInfo(true);
+const gpuInfo = nodeInfo(true, 'gpu');
+const gpuStart = Maps.startRecord(gpuInfo);
 const gridStart = Maps.startRecord(gridInfo);
 
 check('start and file records carry pg, never grid buffers', () => {
@@ -85,6 +101,8 @@ check('start and file records carry pg, never grid buffers', () => {
 	const encoded = JSON.stringify(gridStart);
 	assert(!encoded.includes('precalcGrid') && !encoded.includes('Float32Array'));
 	assert.strictEqual(Maps.startRecord({ ...gridInfo, fft: true }).pg, undefined);
+	assert.strictEqual(gpuStart.gpu, true, 'builder request is part of a saved start identity');
+	assert(gpuStart.name.endsWith(' · gpu grid'));
 });
 
 check('saved seats cannot cross numerical laws; mismatch does not consume the record', () => {
@@ -108,6 +126,7 @@ check('full saves reject mismatches before mutation and resume grid flight exact
 	assert(sim.liveSteps > 0);
 	const record = Maps.runRecord(gridInfo);
 	assert.strictEqual(record.pg, true);
+	assert.strictEqual(Maps.runRecord(gpuInfo).gpu, true);
 	const direct = nodeInfo(false);
 	const before = JSON.stringify(Maps.captureState(direct));
 	assert.strictEqual(Maps.applyState(direct, record), false);
@@ -134,6 +153,12 @@ check('full saves reject mismatches before mutation and resume grid flight exact
 const snapshot = plain(page.context.careerRecordingSnapshot());
 check('recording codec preserves pg and refuses changes of law between frames', () => {
 	const start = { ...snapshot, pg: true };
+	const gpuStart = { ...snapshot, pg: true, gpu: true };
+	assert(Replay.valid(Replay.create(gpuStart)));
+	assert.strictEqual(Replay.decode(Replay.encode(Replay.create(gpuStart))).start.gpu, true);
+	const switchedBuilder = Replay.create(gpuStart);
+	switchedBuilder.frames.push({ t: 1, d: Replay.difference(gpuStart, { ...gpuStart, gpu: false }) });
+	assert(!Replay.valid(switchedBuilder), 'builder identity cannot change mid-recording');
 	const movie = Replay.create(start);
 	assert(Replay.valid(movie));
 	assert.strictEqual(Replay.decode(Replay.encode(movie)).start.pg, true);
@@ -153,8 +178,9 @@ check('recording codec preserves pg and refuses changes of law between frames', 
 });
 
 check('compact opening data carries pg; browser imports adopt pg and isolate laws', () => {
-	const opening = page.context.careerOpening({ ...snapshot, pg: true });
+	const opening = page.context.careerOpening({ ...snapshot, pg: true, gpu: true });
 	assert.strictEqual(opening.pg, true);
+	assert.strictEqual(opening.gpu, true);
 	const actions = { v: page.context.CareerActions.FORMAT, ...opening,
 		steps: 0, watch: 0, actions: [], events: [] };
 	assert(page.context.validCareerActions(actions));
@@ -167,6 +193,7 @@ check('compact opening data carries pg; browser imports adopt pg and isolate law
 	/* malformed or conflicting law combinations are refused without mutation */
 	const before = JSON.stringify(page.context.careerRecordingSnapshot());
 	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=2'), false);
+	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&gpu=1'), false);
 	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&fft=1&pg=1'), false);
 	const directMovie = Replay.encode(Replay.create(snapshot));
 	assert.strictEqual(page.context.loadLink('game=1&seed=7&rate=1&pg=1&replay=' + directMovie), false,
@@ -195,6 +222,22 @@ check('compact opening data carries pg; browser imports adopt pg and isolate law
 	const linkPage = loadPage({ search: '?mode=lab&seed=5' });
 	assert.strictEqual(linkPage.context.loadLink('game=1&seed=7&rate=1&pg=1'), true);
 	assert.strictEqual(vm.runInContext('cargoSim.precalc', linkPage.context), true);
+	const gpuPage = loadPage({ search: '?rule=career&seed=7&pg=1&gpu=1' });
+	assert.strictEqual(vm.runInContext('gpuEngineMode', gpuPage.context), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', gpuPage.context), 'gpu');
+	assert(gpuPage.context.document.getElementById('modeTag').textContent.includes('CPU'),
+		'unsupported requested GPU mode is visible as a CPU fallback');
+	const gpuLinkPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(gpuLinkPage.context.loadLink('game=1&seed=7&rate=1&pg=1&gpu=1'), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', gpuLinkPage.context), 'gpu');
+	const gpuMapPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(gpuMapPage.context.startMapRecord(gpuStart), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', gpuMapPage.context), 'gpu');
+	const gpuMoviePage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(gpuMoviePage.context.startCareerReplay(Replay.create({ ...snapshot, pg: true, gpu: true })), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', gpuMoviePage.context), 'gpu');
+	const gpuActionsPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(gpuActionsPage.context.startCareerActionsReplay(actions), true);
 });
 
 console.log('PRECALC PERSISTENCE OK (' + checks + ' checks)');

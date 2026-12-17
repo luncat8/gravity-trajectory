@@ -53,6 +53,7 @@ function copyLink() {
 		endless: game.endless,
 		freeFly: game.freeFly,
 		precalc: cargoSim.precalc,
+		gpu: cargoSim.precalc && cargoSim.precalcBuilder === 'gpu',
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale,
 		spaceWearScale: game.spaceWearScale,
@@ -107,7 +108,7 @@ function botLogHeader(actors) {
 			' · pads ×' + padScale.toFixed(2) + ' · rot ×' + rotScale.toFixed(2) +
 			' · pay ×' + payScale.toFixed(2) : '') +
 		' · ' + (cargoSim.fieldStatic ? 'planets · static · lists on' : 'ports · moving · lists off') +
-		(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : (cargoSim.precalc ? ' · pg' : ''))) +
+		(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : (cargoSim.precalc ? (gpuEngineMode ? ' · gpu grid' : ' · pg') : ''))) +
 		(careerRule() && careerPaused ? ' · world clock paused' : '') +
 		' · checked bots: ' + (names.length ? names.join(', ') : 'none');
 }
@@ -151,7 +152,7 @@ function careerLogText(actors) {
 			(start.ps ?? 1) + '/' + (start.rs ?? 1) + '/' + (start.ys ?? 1) +
 		(start.ht ? ' · stay-pay' : '') +
 		(start.fft ? ' · fft' : '') +
-		(start.pg ? ' · pg' : '') +
+		(start.pg ? (start.gpu ? ' · gpu grid' : ' · pg') : '') +
 		(start.state.market.permanentCorruption ? ' · entrenched corruption' : '') +
 		(start.cheat ? ' · ' + start.cheat : ''));
 	for (const slot of slots) {
@@ -189,11 +190,24 @@ function loadLink(hash = location.hash) {
 		return false;
 	}
 	const wantPg = pgParam === '1';
+	const gpuParam = params.has('gpu') ? params.get('gpu') : null;
+	if (gpuParam !== null && gpuParam !== '0' && gpuParam !== '1') {
+		linkNote = 'invalid GPU builder flag';
+		refreshGameUi();
+		return false;
+	}
+	const wantGpu = gpuParam === '1';
+	if (wantGpu && !wantPg) {
+		linkNote = 'GPU builder requires the precalc field';
+		refreshGameUi();
+		return false;
+	}
 	const movieText = params.get('replay');
 	if (movieText !== null) {
 		const movie = CareerReplay.decode(movieText);
 		loadingUrl = true;
 		const ok = Boolean(movie && (pgParam === null || Boolean(movie.start.pg) === wantPg) &&
+			(gpuParam === null || Boolean(movie.start.gpu) === wantGpu) &&
 			startCareerReplay(movie, true));
 		loadingUrl = false;
 		if (!ok) {
@@ -235,6 +249,7 @@ function loadLink(hash = location.hash) {
 	loadingUrl = true;
 	clearMapField();
 	setTopologyMode(link.endless ? 'endless' : (link.periodic ? 'fft' : 'normal'), false);
+	setGpuEngineMode(Boolean(link.gpu), false);
 	setPrecalcMode(Boolean(link.precalc), false);
 	game.planetUniverse = 0;
 	game.playerCount = 0;
@@ -397,8 +412,14 @@ function loadSearchParams() {
 		loadingUrl = false;
 	}
 	const pgFlag = readUrlBool(params, 'pg', false);
+	const gpuFlag = readUrlBool(params, 'gpu', false);
 	if (pgFlag === null) {
 		linkNote = 'invalid precalc field flag';
+		refreshGameUi();
+		return false;
+	}
+	if (gpuFlag === null || (gpuFlag && !pgFlag && !params.has('map'))) {
+		linkNote = 'invalid GPU builder flag';
 		refreshGameUi();
 		return false;
 	}
@@ -580,6 +601,7 @@ function loadSearchParams() {
 	const prevPeriodic = periodicMode;
 	const prevEndless = endlessMode;
 	const prevPrecalc = precalcMode;
+	const prevGpu = gpuEngineMode;
 	const wantPeriodic = !effectiveEndless && (((RULES[ruleStr] && RULES[ruleStr].maxDist) || ruleStr === RULE_CAREER_ADV) &&
 		!params.has('fft') && !params.has('endless') ? true : topoFft);
 	const wantEndless = effectiveEndless;
@@ -596,11 +618,13 @@ function loadSearchParams() {
 	game.freeFly = isCareerUrl && (ffFlag || freeFlyParam);
 	GravityGame.setFreeFly(game.freeFly);
 	setTopologyMode(wantEndless ? 'endless' : (wantPeriodic ? 'fft' : 'normal'), false);
+	setGpuEngineMode(gpuFlag, false);
 	setPrecalcMode(pgFlag, false);
 	if (!params.has('universe')) {
 		game.planetUniverse = 0;
 	} else if (!readUniverseParam(params)) {
 		setTopologyMode(prevEndless ? 'endless' : (prevPeriodic ? 'fft' : 'normal'), false);
+		setGpuEngineMode(prevGpu, false);
 		setPrecalcMode(prevPrecalc, false);
 		loadingUrl = false;
 		return false;
@@ -609,6 +633,7 @@ function loadSearchParams() {
 	game.playerCount = 0;
 	if (!readPlayersParam(params, ruleStr) || !readStartParam(params, ruleStr)) {
 		setTopologyMode(prevEndless ? 'endless' : (prevPeriodic ? 'fft' : 'normal'), false);
+		setGpuEngineMode(prevGpu, false);
 		setPrecalcMode(prevPrecalc, false);
 		loadingUrl = false;
 		return false;
@@ -682,7 +707,7 @@ function loadSearchParams() {
 	if (shotsParam) {
 		const fakeHash = '#game=1&seed=' + seedNum + '&rate=' + rateNum +
 			'&rule=' + ruleStr + (botStr ? '&bot=' + botStr : '') +
-			(fftFlag ? '&fft=1' : '') + (pgFlag ? '&pg=1' : '') +
+			(fftFlag ? '&fft=1' : '') + (pgFlag ? '&pg=1' : '') + (gpuFlag ? '&gpu=1' : '') +
 			'&shots=' + shotsParam + (endParam ? '&end=' + endParam : '') + (lenParam ? '&len=' + lenParam : '');
 		const link = GravityGame.decodeLink(fakeHash);
 		if (link && link.shots.length > 0) startReplay(link.shots, link.end, link.length);

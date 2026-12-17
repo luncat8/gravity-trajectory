@@ -762,8 +762,9 @@
 
 	GravitySim.prototype.setPrecalc = function (precalc, gridSource, builder) {
 		const next = !!(precalc && !this.endless);
-		const nextBuilder = builder === 'gpu' ? 'gpu' : 'cpu';
 		const source = next && gridSource ? gridSource : null;
+		const nextBuilder = builder === 'gpu' ||
+			(builder === undefined && source && source.precalcBuilder === 'gpu') ? 'gpu' : 'cpu';
 		for (let owner = source; owner; owner = owner.precalcSource_) {
 			if (owner === this) throw new Error('GravitySim: cyclic precalc source');
 		}

@@ -255,6 +255,7 @@ const STATS_SAMPLES = 256;
 			? '&fft=' + (game.periodic ? '1' : '0')
 			: (game.periodic ? '&fft=1' : ''));
 		const pgPart = (!game.periodic && !game.endless && game.precalc) ? '&pg=1' : '';
+		const gpuPart = (!game.periodic && !game.endless && game.precalc && game.gpu) ? '&gpu=1' : '';
 		const botPart = game.bot && game.bot !== BOT_OFF ? '&bot=' + game.bot : '';
 		const playerPart = game.player === PLAYER_BOT ? '&you=' + PLAYER_BOT : '';
 		const cheatPart = isCareer && game.cheat ? '&cheat=' + game.cheat : '';
@@ -285,7 +286,7 @@ const STATS_SAMPLES = 256;
 		/* the practice profile is a career-only flag: `ff=1` */
 		const practicePart = isCareer && game.freeFly ? '&ff=1' : '';
 		const head = 'game=' + FORMAT + '&seed=' + game.seed + '&rate=' + game.rate +
-			rulePart + fftPart + endlessPart + pgPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
+			rulePart + fftPart + endlessPart + pgPart + gpuPart + botPart + playerPart + cheatPart + auctionPart + fogPart +
 			atmosPart + obsDtPart + economyPart + practicePart +
 			scalePart('gs', game.gravityScale) + scalePart('fs', game.forceScale) +
 			(isCareer
@@ -372,6 +373,10 @@ const STATS_SAMPLES = 256;
 		const pgText = params.get('pg');
 		if (pgText !== null && pgText !== '1' && pgText !== '0') return null;
 		const precalc = pgText === '1';
+		const gpuText = params.get('gpu');
+		if (gpuText !== null && gpuText !== '1' && gpuText !== '0') return null;
+		const gpu = gpuText === '1';
+		if (gpu && !precalc) return null;
 		if (periodic && (precalc || rule.name === RULE_ROUTE)) return null;
 		if (endless && (precalc || rule.name === RULE_ROUTE || rule.maxDist)) return null;
 		const botText = params.get('bot');
@@ -449,7 +454,7 @@ const STATS_SAMPLES = 256;
 		const endMatch = END_FORM.exec(params.get('end') || '');
 		const end = endMatch ? { visited: Number(endMatch[1]), steps: Number(endMatch[2]) } : null;
 		if (end && end.visited > GravitySim.MAX_BODIES) return null;
-		return { seed: seed, rate: rate, rule: rule.name, periodic: periodic, endless: endless, precalc: precalc,
+		return { seed: seed, rate: rate, rule: rule.name, periodic: periodic, endless: endless, precalc: precalc, gpu: gpu,
 			bot: bot, player: player, cheat: cheat,
 			gravityScale: gravityScale, forceScale: forceScale, spaceWearScale: spaceWearScale,
 			padScale: padScale, rotScale: rotScale, payScale: payScale, harvestTick: harvestTick,
