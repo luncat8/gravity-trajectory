@@ -10,5 +10,3 @@ photos/generator/output/
 
 photos/generator/projects.json
 
-experiments/logs/*.log
-experiments/logs/*-frames/
