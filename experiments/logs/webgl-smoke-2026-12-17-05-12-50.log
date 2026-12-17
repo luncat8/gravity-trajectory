@@ -1,0 +1,76 @@
+05:11:35.201 env: Chrome 151 | win x86_64 | gpu=hardware nvidia | api=webgl2 | view=2048x970 | dpr=1.25 | coi=yes | timer=5.0us | hardware
+05:11:35.207 isolation: crossOriginIsolated=true | timerQuantum=5.0us
+05:11:35.207 === suite: capability (Capability) ===
+05:11:35.217   gpuLabel=hardware nvidia webglVersion=2 maxTexture=16384 timerQuery=true
+05:11:35.218   OK   GravityGPU WebGL2 + EXT_color_buffer_float available (ok)
+05:11:35.219   OK   MAX_TEXTURE_SIZE >= 2048 (16384)
+05:11:35.220   OK   crossOriginIsolated enabled (COOP/COEP) (ok)
+05:11:35.228   OK   GravityField owns separate WebGL1 context (backend=webgl)
+05:11:35.229   OK   zero WebGL2 errors after probe
+05:11:35.230 --- capability: PASS (5/5 checks, 22.5 ms) ---
+05:11:35.231 === suite: classic (Classic grid) ===
+05:11:35.231   OK   GravityGPU available for classic suite
+05:11:35.257   classic 128x128 (48 bodies): cpu=7.91ms | gpuTotal=4.98ms [upload=0.46ms submit=0.33ms syncReadback=4.19ms] | gpuTimer=0.03ms | relErr=4.28e-7
+05:11:35.258   OK   classic 128² built on GPU (builder=gpu)
+05:11:35.259   OK   classic 128² finite readback
+05:11:35.260   OK   classic 128² relErr <= 1e-3 vs CPU (4.28e-7)
+05:11:35.301   classic 256x256 (48 bodies): cpu=26.64ms | gpuTotal=3.63ms [upload=0.55ms submit=0.23ms syncReadback=2.84ms] | gpuTimer=0.02ms | relErr=7.73e-7
+05:11:35.301   OK   classic 256² built on GPU (builder=gpu)
+05:11:35.302   OK   classic 256² finite readback
+05:11:35.302   OK   classic 256² relErr <= 1e-3 vs CPU (7.73e-7)
+05:11:35.347   OK   alternating FFT(128²) -> classic(32²) -> FFT(128²) readBuffer intact (ok=true/gpu/true diff=0)
+05:11:35.348   OK   zero WebGL2 errors in classic suite
+05:11:35.349 --- classic: PASS (9/9 checks, 117.9 ms) ---
+05:11:35.349 === suite: fft (Periodic FFT) ===
+05:11:35.350   OK   GravityGPU available for FFT suite
+05:11:35.377   OK   FFT 64² single source built on GPU
+05:11:35.377   OK   FFT 64² self-force < 1e-3 * A_REF (3.45e-7)
+05:11:35.378   OK   FFT 64² mean(phi) removed (2.49e-10)
+05:11:35.457   FFT 256x256 (104 bodies): cpu=43.93ms
+05:11:35.458     cold (kernelHit=false): gpuTotal=8.24ms [upload=3.06ms submit=1.69ms syncReadback=3.49ms] | gpuTimer=1.37ms
+05:11:35.458     warm (kernelHit=true): gpuTotal=4.32ms [upload=0.28ms submit=0.16ms syncReadback=3.87ms] | gpuTimer=0.26ms | relErr ax=3.17e-7 ay=2.94e-7 phi=3.58e-7
+05:11:35.459   OK   FFT 256² cold & warm built on GPU
+05:11:35.460   OK   FFT 256² warm solve hits kernel spectrum cache
+05:11:35.460   OK   FFT 256² per-channel relErr <= 1e-3 vs CPU (3.58e-7)
+05:11:35.701   FFT 512x512 (104 bodies): cpu=174.13ms | warm gpuTotal=14.37ms [upload=1.04ms submit=0.17ms syncReadback=13.16ms] | gpuTimer=0.86ms | relErr=3.96e-7
+05:11:35.702   OK   FFT 512² relErr <= 2e-3 vs CPU (3.96e-7)
+05:11:35.702   OK   zero WebGL2 errors in FFT suite
+05:11:35.703 --- fft: PASS (9/9 checks, 354.2 ms) ---
+05:11:35.704 === suite: views (Field views) ===
+05:11:35.705   OK   GravityGPU available for views suite
+05:11:35.713   OK   visible field canvas uses WebGL1
+05:11:35.922   OK   GravityField activated GPU view pass
+05:11:35.928   OK   vertical/horizontal orientation not flipped (peak in top-left) (got (47,31) expected (48,32))
+05:11:35.929   OK   WebGL2 -> WebGL1 premultiplied alpha round-trip accurate (peak=(43,141,83,153) exp=(43,141,83,153) cornerA=0)
+05:11:36.003   classic field 320x200: submit=4.00ms transfer=0.05ms | gpuTimer=0.03ms | meanDiff=0.18 maxDiff=11 nonZero=100.0%
+05:11:36.004   OK   classic field matches CPU renderBuffer (meanDiff=0.18 overFrac=0.25%)
+05:11:36.052   classic potential 320x200: submit=0.07ms transfer=0.04ms | gpuTimer=0.01ms | meanDiff=0.10 maxDiff=1 nonZero=99.7%
+05:11:36.053   OK   classic potential matches CPU renderBuffer (meanDiff=0.10 overFrac=0.00%)
+05:11:36.101   OK   classic precalc snapshot uploaded once across pan (uploads=1)
+05:11:36.102   OK   classic precalc GPU field matches exact sampleColor(snap.sample) (meanDiff=0.03 maxDiff=1 overFrac=0.00%)
+05:11:36.180   OK   periodic FFT snapshot uploaded once on first draw (delta=1)
+05:11:36.182   OK   periodic field/potential skips body upload (delta=0)
+05:11:36.184   OK   zero snapshot uploads across 5 pans + zoom + mode switch (before=2 after=2)
+05:11:36.186   periodic pan submit median=0.07ms transfer=0.05ms
+05:11:36.212   OK   periodic magnitude zone texture built once and reused on pan (builds=0->1->1)
+05:11:36.214   periodic magnitude: cold gpuTimer=0.01ms | warm gpuTimer=0.01ms | retained=27.13 MiB
+05:11:36.235   OK   periodic tiled field wraps smoothly across x=0 seam (seamDiff=0.72 interiorDiff=0.69)
+05:11:36.251   OK   setGpuEngine(false) cleanly returns to WebGL1 path
+05:11:36.256   OK   zero GL errors on WebGL2 and WebGL1 contexts
+05:11:36.258 --- views: PASS (16/16 checks, 553.6 ms) ---
+05:11:36.259 === suite: weather (Space weather) ===
+05:11:36.260   OK   GravityGPU available for weather suite
+05:11:36.319   OK   renderWeather returned offscreen canvas
+05:11:36.347   OK   weather R32F texture uploaded once per key (uploads=0->1->1)
+05:11:36.356   OK   flat zero region stays transparent (alpha=0)
+05:11:36.359   OK   interior band 2 matches OrbitWeather.FILL + alpha (got=(52,65,152,102) exp=(52,66,152,102))
+05:11:36.361   OK   weather peak rendered in top-left (not flipped) (alpha=153)
+05:11:36.363   OK   anti-aliased fwidth contour lines rendered above fill alpha (maxAlpha=255)
+05:11:36.419   weather-interference 160x100 -> 640x400: cpuSample=14.30ms | gpu [upload=0.04ms submit=0.62ms drawImage=0.09ms] | gpuTimer=0.01ms | covered=8.5%
+05:11:36.420   OK   weather-interference rendered non-empty overlay
+05:11:36.458   weather-wear 160x100 -> 640x400: cpuSample=6.73ms | gpu [upload=0.04ms submit=9.14ms drawImage=0.54ms] | gpuTimer=0.01ms | covered=9.4%
+05:11:36.459   OK   weather-wear rendered non-empty overlay
+05:11:36.465   OK   zero WebGL2 errors in weather suite
+05:11:36.467   retainedBytes=27.92 MiB
+05:11:36.468 --- weather: PASS (10/10 checks, 209.5 ms) ---
+05:11:36.470 SUMMARY: PASS | suites 5/5 | frames 6 | elapsed 1274.0 ms
