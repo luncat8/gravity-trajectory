@@ -11,6 +11,16 @@
 	const CELL_MAX_PX = 5;
 	const GRID_MIN = 256;
 	let revisions = 0;
+	let gpuBackend = null;
+
+	function getGpuBackend() {
+		if (gpuBackend) return gpuBackend;
+		if (root.GravityGPU) gpuBackend = root.GravityGPU;
+		else if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+			try { gpuBackend = require('./gravity_gpu.js'); } catch (err) { gpuBackend = null; }
+		}
+		return gpuBackend;
+	}
 
 	function checkExtent(worldW, worldH) {
 		if (!Number.isFinite(worldW) || !Number.isFinite(worldH) || worldW <= 0 || worldH <= 0) {
@@ -86,6 +96,9 @@
 		const fieldRevision = options.fieldRevision === undefined ? 0 : options.fieldRevision;
 		let cursor = 0;
 		let snapshot = null;
+		let builtBy = 'cpu';
+		let gpuAttempted = false;
+		const requestedBuilder = options.builder === 'gpu' ? 'gpu' : 'cpu';
 
 		function sample(x, y, scale, out) {
 			// The exit step may overrun one cell; beyond that the law is direct.
@@ -107,10 +120,31 @@
 			return out;
 		}
 
+		function finish() {
+			snapshot = Object.freeze({
+				gridX, gridY, worldW, worldH, minX, minY, dx, dy, ax, ay,
+				revision: ++revisions, fieldRevision, builder: builtBy, sample,
+				bytes: ax.byteLength + ay.byteLength + sourceX.byteLength + sourceY.byteLength + sourceG.byteLength
+			});
+			return snapshot;
+		}
+
 		function step(maxCells = 256, budgetMs = 4) {
 			if (snapshot) return snapshot;
 			if (!Number.isInteger(maxCells) || maxCells < 1 || !Number.isFinite(budgetMs) || budgetMs < 0) {
 				throw new RangeError('GravityGrid: positive cell budget and nonnegative finite time budget required');
+			}
+			if (!gpuAttempted && requestedBuilder === 'gpu') {
+				gpuAttempted = true;
+				const gpu = getGpuBackend();
+				if (gpu && gpu.fillClassic({
+					worldW, worldH, minX, minY, gridX, gridY,
+					sourceX, sourceY, sourceG, count
+				}, ax, ay)) {
+					cursor = ax.length;
+					builtBy = 'gpu';
+					return finish();
+				}
 			}
 			const end = Math.min(ax.length, cursor + maxCells);
 			const deadline = performance.now() + budgetMs;
@@ -126,12 +160,7 @@
 			}
 			if (cursor !== ax.length) return null;
 			// Arrays are read-only by ownership, like GravityFFT's snapshots.
-			snapshot = Object.freeze({
-				gridX, gridY, worldW, worldH, minX, minY, dx, dy, ax, ay,
-				revision: ++revisions, fieldRevision, sample,
-				bytes: ax.byteLength + ay.byteLength + sourceX.byteLength + sourceY.byteLength + sourceG.byteLength
-			});
-			return snapshot;
+			return finish();
 		}
 
 		return Object.freeze({

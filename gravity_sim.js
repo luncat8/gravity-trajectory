@@ -296,6 +296,7 @@
 		this.periodicGrid_ = null;
 		this.periodicSource_ = null;
 		this.precalc = false;
+		this.precalcBuilder = 'cpu';
 		this.precalcGrid_ = null;
 		this.precalcJob_ = null;
 		this.precalcSource_ = null;
@@ -759,15 +760,18 @@
 	 * implicit build or direct-law fallback from a physics query. Sources are
 	 * candidate snapshot owners; adoption validates the actual static field. */
 
-	GravitySim.prototype.setPrecalc = function (precalc, gridSource) {
+	GravitySim.prototype.setPrecalc = function (precalc, gridSource, builder) {
 		const next = !!(precalc && !this.endless);
+		const nextBuilder = builder === 'gpu' ? 'gpu' : 'cpu';
 		const source = next && gridSource ? gridSource : null;
 		for (let owner = source; owner; owner = owner.precalcSource_) {
 			if (owner === this) throw new Error('GravitySim: cyclic precalc source');
 		}
-		if (this.precalc === next && this.precalcSource_ === source) return;
+		if (this.precalc === next && this.precalcSource_ === source &&
+			this.precalcBuilder === nextBuilder) return;
 		this.invalidatePrecalc(true);
 		this.precalc = next;
+		this.precalcBuilder = nextBuilder;
 		this.precalcSource_ = source;
 		this.routeActive = false;
 		this.predCount = 0;
@@ -887,6 +891,7 @@
 
 	GravitySim.prototype.precalcMatches = function (source) {
 		if (!source.precalc || source.periodic || !source.fieldStatic ||
+			source.precalcBuilder !== this.precalcBuilder ||
 			source.worldW !== this.worldW || source.worldH !== this.worldH ||
 			source.bodyCount !== this.bodyCount) return false;
 		for (let i = 0; i < this.bodyCount; i++) {
@@ -916,7 +921,8 @@
 				worldH: this.worldH + 2 * this.padY,
 				minX: -this.padX, minY: -this.padY,
 				xs: this.bodyX, ys: this.bodyY, strengths: this.strength,
-				count: this.bodyCount, fieldRevision: this.precalcRevision_
+				count: this.bodyCount, fieldRevision: this.precalcRevision_,
+				builder: this.precalcBuilder
 			});
 			this.precalcBuilds++;
 		}

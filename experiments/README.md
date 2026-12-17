@@ -86,6 +86,11 @@ opening fixtures separately from cache hits, in-grid field samples, retained
 (not peak) opening buffers and a real periodic-FFT context. `precalc_perf_fixture_test.js`
 guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 
+`gpu_engine_test.js` checks the optional classic-grid builder request and exact
+CPU fallback; `gpu_smoke.js` runs a loose finite/symmetry readback check when a
+browser WebGL2 context with `EXT_color_buffer_float` exists, otherwise reports
+`SKIP` (Node/headless CI is not a GPU contract).
+
 | touched | start with |
 |---|---|
 | `orbit_world`, `orbit_sim`, `orbit_econ` trade laws | `special_planets_test`, `orbit_clock_test`, `politics_test` |
