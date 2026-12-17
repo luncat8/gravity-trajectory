@@ -225,6 +225,9 @@
 		/* null = every configured planet is in play; a Uint8Array marks the
 		 * subset a run may visit / crash on, so the world size can change live */
 		this.planetMask = null;
+		/* the mask fog's wrapped snapshot (0.8.22 §3): prediction sims only —
+		 * the live sim never carries one, so the live advance never reads it */
+		this.maskedGrid_ = null;
 		this.planetX = null;
 		this.planetY = null;
 		this.planetR = null;
@@ -785,6 +788,23 @@
 	 * implicit build or direct-law fallback from a physics query. Sources are
 	 * candidate snapshot owners; adoption validates the actual static field. */
 
+	/*
+	 * The mask fog's second snapshot (0.8.22 §3): a weight-wrapped copy of a
+	 * *true* grid that `fieldAt`/`advance` prefer while it is set. Only
+	 * prediction sims ever carry it — the parked aim swap and `fogViewSim` —
+	 * and the live flight keeps the true one. Periodic and endless sims have
+	 * no per-cell mask; that refusal *is* the torus rule the panel follows.
+	 */
+	GravitySim.prototype.setMaskedGrid = function (snapshot) {
+		if (!snapshot) {
+			this.maskedGrid_ = null;
+			return true;
+		}
+		if (this.periodic || this.endless) return false;
+		this.maskedGrid_ = snapshot;
+		return true;
+	};
+
 	GravitySim.prototype.setPrecalc = function (precalc, gridSource, builder) {
 		const next = !!(precalc && !this.endless);
 		const source = next && gridSource ? gridSource : null;
@@ -1135,7 +1155,10 @@
 			return out;
 		}
 		if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) {
-			return this.requirePrecalcGrid().sample(x, y, this.gravityScale, out);
+			/* the mask fog's wrapped truth wins while a prediction sim carries
+			 * it (0.8.22 §3); the live sim never sets one */
+			const snap = this.maskedGrid_ || this.requirePrecalcGrid();
+			return snap.sample(x, y, this.gravityScale, out);
 		}
 		const px = this.bodyX;
 		const py = this.bodyY;
@@ -1879,7 +1902,9 @@
 			ay = out.ay;
 		} else if (this.precalc && !this.periodic && !this.endless && this.fieldStatic) {
 			const out = this._accOut;
-			this.requirePrecalcGrid().sample(state.x, state.y, this.gravityScale, out);
+			/* the same masked preference as fieldAt: prediction sims carry the
+			 * weight-wrapped truth, the live flight's mask stays null */
+			(this.maskedGrid_ || this.requirePrecalcGrid()).sample(state.x, state.y, this.gravityScale, out);
 			ax = out.ax;
 			ay = out.ay;
 		} else if (this.periodic) {

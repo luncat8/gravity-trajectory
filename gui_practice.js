@@ -119,7 +119,9 @@ function practiceFogRadiusLabel(value) {
 /* mask fog reads the classic precalc grid; without it the law is object fog
  * (the radio is disabled and a live toggle downgrades with a notice) */
 function practiceFogMaskAllowed() {
-	return practiceRun() && effectivePrecalc() && !endlessMode;
+	/* moving port fields have no completed classic snapshot to wrap */
+	return practiceRun() && mode === MODE_PLANETS && cargoSim.fieldStatic &&
+		effectivePrecalc() && !endlessMode;
 }
 
 function practiceShipRevealRadius() {
@@ -601,13 +603,13 @@ function refreshPracticePanelUi() {
 		ffEndlessEl.disabled = !shown || periodicMode;
 	}
 	if (!shown) return;
-	/* mask fog needs the classic grid: a topology or precalc toggle that took
-	 * it away downgrades the law once, with the reason in the notice row */
+	/* mask fog needs a static planet grid: a topology, source or precalc
+	 * toggle that takes it away downgrades the law once with the reason */
 	if (practiceFogMode === 'mask' && !practiceFogMaskAllowed()) {
 		practiceFogMode = 'object';
 		saveSetting('ffFog', 'object');
 		fogRevision++;
-		careerNotice('mask fog · precalc grid gone · object fog');
+		careerNotice('mask fog · static planet grid gone · object fog');
 	}
 	if (ffAtmosREl) ffAtmosREl.value = String(practiceAtmosRadius);
 	if (ffAtmosDEl) ffAtmosDEl.value = String(practiceAtmosDensity);
@@ -644,6 +646,11 @@ function practiceFieldTag() {
 	if (cargoSim.periodic) return 'torus';
 	if (!cargoSim.precalc) return 'direct';
 	if (!precalcFieldReady) return 'grid ' + Math.floor(precalcFieldProgress * 100) + ' %';
+	/* mask fog reports its weight map beside the field law (0.8.22 §4):
+	 * the coarse cpu grid or the force grid's own full resolution */
+	if (practiceRun() && practiceFogMode === 'mask' && fogMaskedSnapshot) {
+		return 'grid · mask ' + fogMaskedSnapshot.maskX + '×' + fogMaskedSnapshot.maskY;
+	}
 	return 'grid';
 }
 

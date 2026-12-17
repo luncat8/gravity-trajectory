@@ -226,6 +226,14 @@ check('the mask radio waits for the classic precalc grid', () => {
 	assert.strictEqual(get(masked, 'game.freeFly'), true, 'the valid link boots');
 	assert.strictEqual(get(masked, 'practiceFogMode'), 'mask');
 	assert.strictEqual(get(masked, `document.getElementById('ffFogMask').disabled`), false);
+	/* moving ports never expose a static precalc snapshot: the valid shared
+	 * link downgrades its mask request to object fog instead of waiting forever */
+	const ports = loadPage({ search: '?mode=freefly&seed=7&pg=1&src=ports&ffog=mask' });
+	ports.runFrames(2, 16);
+	assert.strictEqual(get(ports, 'mode'), get(ports, 'MODE_PORTS'));
+	assert.strictEqual(get(ports, 'practiceFogMode'), 'object');
+	assert.strictEqual(get(ports, `document.getElementById('ffFogMask').disabled`), true);
+	assert.strictEqual(get(ports, 'fogMaskedSnapshot'), null);
 });
 
 check('turning the row off hands the world back', () => {
@@ -297,6 +305,42 @@ check('the live flight is bit-identical with fog on and off', () => {
 	 * state above stayed identical */
 	assert.ok(get(on, 'practiceFogKnown !== null') && get(on, 'fogViewCareer() !== null'),
 		'the fog was on during the flight');
+});
+
+check('mask fog cannot change the live flight (pg=1)', () => {
+	const off = loadPage({ search: '?mode=freefly&seed=7&pg=1' });
+	const on = loadPage({ search: '?mode=freefly&seed=7&pg=1&ffog=mask' });
+	const state = e => get(e, `JSON.stringify([cargoSim.cargo.x, cargoSim.cargo.y,
+		cargoSim.cargo.vx, cargoSim.cargo.vy, cargoSim.status])`);
+	let frames = 0;
+	while (get(off, 'cargoSim.status === STATUS_FLYING')) {
+		off.runFrames(1, 16);
+		on.runFrames(1, 16);
+		assert.strictEqual(state(on), state(off), 'masked opening diverged at frame ' + frames);
+		assert.ok(++frames < 4000, 'the opening ends (bounded ' + frames + ')');
+	}
+	assert.strictEqual(get(on, 'cargoSim.status === STATUS_FLYING'), false, 'both parked');
+	/* the tag proves that this was a real mask-mode run, not an unsupported
+	 * URL that silently fell back to object fog; only the preview sim may hold
+	 * the wrapper — the live ship remains on its own true grid */
+	assert.match(get(on, 'practiceFieldTag()'), /mask \d+×\d+/);
+	assert.strictEqual(get(on, 'fogViewSim.maskedGrid_ === fogMaskedSnapshot'), true,
+		'the masked wrapper is installed on the preview sim');
+	assert.strictEqual(get(on, 'cargoSim.maskedGrid_'), null, 'the live sim never carries the wrapper');
+	/* parked aim swaps may outlive a field refresh. Invalidate its true field
+	 * without a forced sync: the stale base must be dropped, the grid pumped
+	 * again, then wrapped at its new revision before the preview swap returns */
+	on.runFrames(2, 16);
+	assert.strictEqual(get(on, 'fogPredSim === cargoSim'), true, 'parked preview carries its swap');
+	const oldRevision = get(on, 'fogMaskBase_.revision');
+	get(on, 'planetStrength[0] += 0.5; cargoSim.invalidatePrecalc(false); syncFogView()');
+	assert.strictEqual(get(on, 'fogPredSim'), null, 'force drops the parked swap');
+	assert.strictEqual(get(on, 'fogMaskBase_'), null, 'and drops its base');
+	for (let i = 0; i < 20 && get(on, 'fogMaskedSnapshot === null'); i++) on.runFrames(1, 16);
+	assert.notStrictEqual(get(on, 'fogMaskBase_.revision'), oldRevision, 'the refreshed true grid has a new revision');
+	assert.strictEqual(get(on, 'fogPredSim === cargoSim'), true, 'the fresh mask is re-swapped when ready');
+	assert.strictEqual(get(on, 'cargoSim.maskedGrid_ === fogMaskedSnapshot'), true,
+		'the parked sim carries the new wrapper');
 });
 
 console.log('FREE FLY FOG TEST OK · ' + passed + ' checks');

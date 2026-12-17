@@ -624,6 +624,8 @@ function setSource(next, restartRoute = true) {
 	refreshHoverLabel();
 	setSelected(-1);
 	applyMode();
+	if (typeof practiceRun === 'function' && practiceRun() &&
+		typeof refreshPracticePanelUi === 'function') refreshPracticePanelUi();
 	syncFogView(true);
 	syncFogPrediction();
 	refreshViewUi();

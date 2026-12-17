@@ -538,6 +538,68 @@ let fogPredMask = null;   /* Uint8Array: planetMask && revealed — sim predicti
 let fogStrength = null;   /* Float64Array: prediction gravity, 0 at unrevealed bodies */
 let fogAtmosphereR = null; /* Float64Array: atmosphere radii, 0 at unrevealed bodies */
 let fogPredSim = null;    /* the parked sim currently carrying the fog prediction field */
+let fogMaskBase_ = null;      /* the completed *true* snapshot the mask wraps (0.8.22 §3) */
+let fogMaskedSnapshot = null; /* base × weight; null outside mask fog */
+let fogMaskViewKey = '';      /* base revision the current mask was built from */
+
+/* mask fog is the practice row's third mode (0.8.22 §3): a static classic
+ * planet grid only — moving port fields, the torus and endless maps have no
+ * per-cell mask; the panel keeps `mask` disabled there (practiceFogMaskAllowed) */
+function fogMaskViewOn() {
+	const career = fogViewCareer();
+	return career !== null && career === practiceFogViewObj &&
+		practiceFogMode === 'mask' && practiceFogMaskAllowed();
+}
+
+/* restore the active true source; mask fog keeps its planet strengths, the
+ * weight map is the only lie */
+function setTruePredictionField(sim) {
+	if (mode === MODE_PORTS) {
+		sim.setField(tradeSim.portCount, portRadius, portStrength, fillPorts, false);
+		return;
+	}
+	sim.setField(activePlanetExtent(), tradeSim.planetR, planetStrength, fillPlanets, true);
+}
+
+/*
+ * Rebuild the weight-wrapped truth (0.8.22 §3): readable discs around every
+ * visible body (revealRadius × 1.6), the ship (brush-scaled) and the
+ * satellite (× 0.7), minus each hidden body's system reach — the hidden disc
+ * wins even inside a brush. Keyed outside by (base revision, fogRevision), so
+ * this runs on a reveal or a field rebuild, never on a frame; while the true
+ * grid is still building it returns null and the key-check retries.
+ */
+function buildFogMaskedSnapshot() {
+	const base = fogMaskBase_;
+	if (!base) return null;
+	const career = fogViewCareer();
+	if (!career) return null;
+	const cap = tradeSim.planetCount || PLANETS;
+	const radius = practiceFogRadius;
+	const cleared = [];
+	const hidden = [];
+	for (let p = 0; p < cap; p++) {
+		if (!planetMask[p]) continue;
+		const disc = { x: tradeSim.planetX[p], y: tradeSim.planetY[p], r: 0 };
+		if (fogPredMask && fogPredMask[p]) {
+			disc.r = radius * 1.6;
+			cleared.push(disc);
+		} else {
+			/* the body's system reach, at least the reveal radius */
+			disc.r = Math.max(tradeSim.planetR[p] +
+				Math.max(tradeSim.orbitRX[p], tradeSim.orbitRY[p]), radius);
+			hidden.push(disc);
+		}
+	}
+	const ship = activeSim().cargo;
+	cleared.push({ x: ship.x, y: ship.y, r: practiceShipRevealRadius() });
+	const sat = career.satellite;
+	if (sat && sat.sim) {
+		cleared.push({ x: sat.sim.cargo.x, y: sat.sim.cargo.y, r: radius * 0.7 });
+	}
+	const geometry = GravityGrid.maskGeometry(base, base.builder);
+	return GravityGrid.maskedSnapshot(base, GravityGrid.buildMask(geometry, cleared, hidden));
+}
 
 function fogViewCareer() {
 	if (!careerRule() || !game.on) return null;
@@ -604,7 +666,15 @@ function syncFogViewSim() {
 	fogViewSim.setPlanetMask(fogPredMask);
 	fogViewSim.setAtmosphere(fogAtmosphereR);
 	fogViewSim.setGas(worldGasRadii());
-	setFogPredictionField(fogViewSim);
+	if (fogMaskViewOn() && fogMaskedSnapshot) {
+		/* mask fog: true strengths on the in-flight sim, the weight-wrapped
+		 * truth is the field its traces step through */
+		setTruePredictionField(fogViewSim);
+		fogViewSim.setMaskedGrid(fogMaskedSnapshot);
+	} else {
+		fogViewSim.setMaskedGrid(null);
+		setFogPredictionField(fogViewSim);
+	}
 	fogViewSim.setScales(cargoSim.gravityScale, cargoSim.forceScale);
 	fogViewSim.setCollector(cargoSim.collector, cargoSim.atmosDrag, cargoSim.atmosProfile,
 		cargoSim.atmosDensity);
@@ -628,10 +698,49 @@ function syncFogView(force) {
 	 * revision counter happens to match */
 	const source = career ? (career === practiceFogViewObj ? 'p' : 'c') + activeSlotIndex() : 'off';
 	const key = source + '/' + fogRevision;
-	if (!force && key === fogViewKey) return;
+	/* A field edit may invalidate cargoSim while its parked aim swap is in.
+	 * Its saved stamp excludes our own fog-side setters; a mismatch is an
+	 * unsignalled true-world rebuild, so force a clean base capture now. */
+	if (!force && fogMaskViewOn()) {
+		if (fogPredSim === cargoSim) {
+			const saved = cargoSim._fogSaved;
+			if (saved && saved.precalcStamp !== cargoSim.precalcRevision_) force = true;
+		} else if (fogMaskBase_ && fogMaskBase_.fieldRevision !== cargoSim.precalcRevision_) {
+			force = true;
+		}
+	}
+	/* a forced re-key means the world under the fog changed: drop the parked
+	 * swap and the mask's base together — both are re-derived below (the base
+	 * once the new true grid is ready) and re-swapped by the next
+	 * syncFogPrediction, so a stale snapshot can never wrap a new field */
+	if (force) {
+		if (fogPredSim) {
+			const sim = fogPredSim;
+			fogSwapOut(sim);
+			fogPredSim = null;
+			/* the swap's saved body count may predate a universe edit; put the
+			 * current true source back before asking it for a fresh snapshot */
+			if (sim === cargoSim) setTruePredictionField(sim);
+		}
+		fogMaskBase_ = null;
+		fogMaskedSnapshot = null;
+	}
+	/* capture only while the parked fog swap is out. A practice world may
+	 * already have its own planetMask (the valid-body roster), so that is not
+	 * a reliable test for whether the sim's field has been swapped. */
+	if (fogPredSim !== cargoSim) {
+		const grid = cargoSim.precalcGrid();
+		if (grid) fogMaskBase_ = grid;
+	}
+	const maskKey = fogMaskViewOn() ? (fogMaskBase_ ? fogMaskBase_.revision : 'wait') : 'off';
+	if (!force && key === fogViewKey && maskKey === fogMaskViewKey) return;
 	fogViewKey = key;
+	fogMaskViewKey = maskKey;
 	const on = syncFogMasks();
 	if (scene.setFogMask) scene.setFogMask(on ? career.revealed : null);
+	/* mask fog builds its weight-wrapped truth before any layer reads it */
+	if (fogMaskViewOn()) fogMaskedSnapshot = buildFogMaskedSnapshot();
+	else fogMaskedSnapshot = null;
 	if (on) syncFogViewSim();
 	/* the picker re-lists every in-play body when fog lifts too */
 	if (game.on && careerRule()) fillCareerPlanets(activeCareer());
@@ -639,7 +748,22 @@ function syncFogView(force) {
 	if (fogPredSim && on) {
 		fogPredSim.setPlanetMask(fogPredMask);
 		fogPredSim.setAtmosphere(fogAtmosphereR);
-		setFogPredictionField(fogPredSim);
+		if (fogMaskViewOn() && fogMaskedSnapshot) {
+			/* upgrading a parked sim that fell back to the object lie: the
+			 * true strengths come back, the weight map is the only lie */
+			const saved = fogPredSim._fogSaved;
+			if (saved && fogPredSim.strength !== saved.strength) {
+				fogPredSim.setField(saved.count, saved.bodyR, saved.strength,
+					saved.fill, saved.stat);
+			}
+			fogPredSim.setMaskedGrid(fogMaskedSnapshot);
+		} else {
+			fogPredSim.setMaskedGrid(null);
+			setFogPredictionField(fogPredSim);
+		}
+		if (fogPredSim._fogSaved) {
+			fogPredSim._fogSaved.precalcStamp = fogPredSim.precalcRevision_;
+		}
 	}
 	/* a discovery widens what the flight preview may read: the mask is the
 	 * same array the aim swap uses, so it just has to be re-pointed */
@@ -670,13 +794,22 @@ function fogSwapIn(sim) {
 	fogPredSim = sim;
 	sim.setPlanetMask(fogPredMask);
 	sim.setAtmosphere(fogAtmosphereR);
-	setFogPredictionField(sim);
+	if (fogMaskViewOn() && fogMaskedSnapshot) {
+		/* mask fog: the true strengths stay, the weight-wrapped grid is the
+		 * only lie (0.8.22 §3) */
+		sim.setMaskedGrid(fogMaskedSnapshot);
+	} else {
+		sim.setMaskedGrid(null);
+		setFogPredictionField(sim);
+	}
+	sim._fogSaved.precalcStamp = sim.precalcRevision_;
 }
 
 function fogSwapOut(sim) {
 	const saved = sim._fogSaved;
 	if (!saved) return;
 	sim._fogSaved = null;
+	sim.setMaskedGrid(null);
 	sim.setPlanetMask(saved.mask);
 	sim.setAtmosphere(saved.atmosphere);
 	sim.setField(saved.count, saved.bodyR, saved.strength, saved.fill, saved.stat);
@@ -784,7 +917,11 @@ function syncFogAimMask() {
 
 function syncFogPrediction() {
 	syncFogAimMask();
-	const want = fogPredictActive();
+	let want = fogPredictActive();
+	/* mask fog waits for its wrapped truth: swapping in early would trade the
+	 * object fallback for a base the sim's own planetMask then invalidates —
+	 * the unswapped window is exactly what keeps the base capture alive */
+	if (want && fogMaskViewOn() && !fogMaskedSnapshot) want = false;
 	const sim = activeSim();
 	if (want && fogPredSim === sim) return;
 	if (!want && fogPredSim === null) return;
