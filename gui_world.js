@@ -273,10 +273,10 @@ function syncPrecalcUi() {
 	expGpuEl.disabled = !gpu.available;
 	if (expGpuLabelEl) {
 		expGpuLabelEl.title = gpu.available
-			? 'experimental · use the optional WebGL2 builder for classic precalculated gravity grids. Requires precalc field; restarts the run (&gpu=1).'
+			? 'experimental · use the optional WebGL2 builder for classic precalculated grids and periodic FFT solves. Requires precalc field or periodic FFT; restarts the run (&gpu=1).'
 			: 'experimental · GPU grid builder unavailable: ' + gpu.reason + '. GPU runs fall back to CPU.';
 	}
-	if (gpuEngineMode && precalcMode && !gpu.available && game.on) {
+	if (gpuEngineMode && (precalcMode || periodicMode) && !gpu.available && game.on) {
 		linkNote = 'GPU grid unavailable; this run is building on CPU (' + gpu.reason + ')';
 	}
 }
@@ -284,7 +284,10 @@ function syncPrecalcUi() {
 function syncPrecalcSims(override) {
 	const want = (override === undefined ? effectivePrecalc() : Boolean(override)) &&
 		!periodicMode && !endlessMode && !maxDistMode && !maxDistRule();
-	const builder = gpuEngineMode && precalcMode ? 'gpu' : 'cpu';
+	/* the builder serves the classic precalc law *and* the periodic FFT solve
+	 * (0.8.11 step 4); endless and max-distance runs never request GPU */
+	const builder = gpuEngineMode && !endlessMode && !maxDistMode && !maxDistRule() &&
+		(precalcMode || periodicMode) ? 'gpu' : 'cpu';
 	const changed = cargoSim.precalc !== want || cargoSim.precalcBuilder !== builder;
 	cargoSim.setPrecalc(want, null, builder);
 	helperProbe.setPrecalc(want, cargoSim, builder);

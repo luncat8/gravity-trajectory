@@ -87,9 +87,12 @@ opening fixtures separately from cache hits, in-grid field samples, retained
 guards those workload fixtures against cache-hit/fallback/frame-count mistakes.
 
 `gpu_engine_test.js` checks the optional classic-grid builder request and exact
-CPU fallback; `gpu_smoke.js` runs a loose finite/symmetry readback check when a
-browser WebGL2 context with `EXT_color_buffer_float` exists, otherwise reports
-`SKIP` (Node/headless CI is not a GPU contract).
+CPU fallback for both passes (classic fill and periodic FFT, plus the sim's
+per-request snapshot cache); `gpu_fft_math_test.js` (fast tier) transcribes the
+FFT shader math headlessly and checks it against `GravityFFT`; `gpu_smoke.js`
+runs loose finite/symmetry/round-trip readback checks when a browser WebGL2
+context with `EXT_color_buffer_float` exists, otherwise reports `SKIP`
+(Node/headless CI is not a GPU contract).
 
 | touched | start with |
 |---|---|

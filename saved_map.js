@@ -215,6 +215,8 @@
 	}
 	if (!fields.endless && (info.fft === true || info.periodic === true || (info.trade && info.trade.periodic === true))) {
 		fields.fft = true;
+		/* the builder identity rides either field law (0.8.11 step 4) */
+		if (info.gpu === true || (info.cargo && info.cargo.precalcBuilder === 'gpu')) fields.gpu = true;
 	}
 		if (info.rule === GravityGame.RULE_CAREER && info.er === true) {
 			fields.er = true;
@@ -260,7 +262,9 @@
 
 	function mapLabel(fields) {
 		return 'seed ' + fields.seed + ' · ' + fields.universe + ' planets · ' +
-			fields.seats.length + ' seats' + (fields.endless ? ' · endless' : fields.fft ? ' · fft' : fields.pg ? (fields.gpu ? ' · gpu grid' : ' · pg') : '');
+			fields.seats.length + ' seats' + (fields.endless ? ' · endless'
+				: fields.fft ? ' · fft' + (fields.gpu ? ' · gpu grid' : '')
+					: fields.pg ? (fields.gpu ? ' · gpu grid' : ' · pg') : '');
 	}
 
 	function startRecord(info) {
@@ -378,12 +382,12 @@
 		if ((record.fft !== undefined && typeof record.fft !== 'boolean') ||
 			(record.pg !== undefined && typeof record.pg !== 'boolean') ||
 			(record.gpu !== undefined && typeof record.gpu !== 'boolean') ||
-			(record.gpu === true && record.pg !== true) ||
+			(record.gpu === true && record.pg !== true && record.fft !== true) ||
 			(record.endless !== undefined && typeof record.endless !== 'boolean') ||
 			(record.fft && record.pg) || (record.endless && record.fft) || (record.endless && record.pg)) return false;
 		return Boolean(record.fft) === Boolean(sim && sim.periodic) &&
 			Boolean(record.pg) === Boolean(sim && !sim.periodic && sim.precalc) &&
-			Boolean(record.gpu) === Boolean(sim && sim.precalc && sim.precalcBuilder === 'gpu') &&
+			Boolean(record.gpu) === Boolean(sim && sim.precalcBuilder === 'gpu') &&
 			Boolean(record.endless) === Boolean(sim && sim.endless);
 	}
 

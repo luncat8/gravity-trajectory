@@ -318,12 +318,25 @@
 
 	/* ── solve ── one forward rho transform, one inverse per output grid;
 	 * work buffers are module-level and grown once, outputs belong to the
-	 * snapshot and are never rewritten, so matching sims can share them */
+	 * snapshot and are never rewritten, so matching sims can share them.
+	 * The optional GPU backend (0.8.11 step 4) sits behind the same entry
+	 * point: builder 'gpu' tries GravityGPU.fillFFT with the deposited rho
+	 * and falls through to this CPU path on any refusal. */
 
 	let workReal = new Float64Array(0);
 	let workRho = new Float64Array(0);
 	let workMul = new Float64Array(0);
 	let revisions = 0;
+	let gpuBackend = null;
+
+	function getGpuBackend() {
+		if (gpuBackend) return gpuBackend;
+		if (root.GravityGPU) gpuBackend = root.GravityGPU;
+		else if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+			try { gpuBackend = require('./gravity_gpu.js'); } catch (err) { gpuBackend = null; }
+		}
+		return gpuBackend;
+	}
 
 	function ensureWork(n) {
 		if (workReal.length < n) workReal = new Float64Array(n);
@@ -346,7 +359,7 @@
 		for (let i = 0; i < n; i++) out[i] = workMul[i << 1];
 	}
 
-	function makeSnapshot(gridX, gridY, worldW, worldH, ax, ay, phi) {
+	function makeSnapshot(gridX, gridY, worldW, worldH, ax, ay, phi, builder, buildMs) {
 		const dx = worldW / gridX;
 		const dy = worldH / gridY;
 		const spanW = dx * gridX;
@@ -364,6 +377,10 @@
 			ay: ay,
 			phi: phi,
 			revision: ++revisions,
+			/* who built it and how long it took — run identity (0.8.11 #4)
+			 * and the bench readout; float rounding differs per builder */
+			builder: builder,
+			buildMs: buildMs,
 			/* CIC gather scaled by MU * gravityScale; PERIODIC_STRENGTH is
 			 * already inside the deposited mass */
 			sample: function (x, y, scale, outField) {
@@ -400,16 +417,34 @@
 
 	/* Solve the static field of `count` bodies at (xs[i], ys[i]) with signed
 	 * strengths[i]. Returns a fresh immutable snapshot; geometry-keyed kernel
-	 * spectra and the transform workspace are shared with every other solve. */
-	function solve(gridX, gridY, worldW, worldH, xs, ys, strengths, count) {
+	 * spectra and the transform workspace are shared with every other solve.
+	 * `builder` requests the GPU pass ('gpu') or the CPU reference ('cpu',
+	 * default); the snapshot reports who actually built it. */
+	function solve(gridX, gridY, worldW, worldH, xs, ys, strengths, count, builder) {
 		checkGrid(gridX, gridY);
 		const n = gridX * gridY;
+		const started = typeof performance !== 'undefined' ? performance.now() : 0;
 		ensureWork(n);
 		workReal.fill(0, 0, n);
 		for (let i = 0; i < count; i++) {
 			const mass = strengths[i] * PERIODIC_STRENGTH;
 			if (mass === 0) continue;
 			deposit(workReal, gridX, gridY, worldW, worldH, xs[i], ys[i], mass);
+		}
+		if (builder === 'gpu') {
+			const gpu = getGpuBackend();
+			if (gpu) {
+				const gpuAx = new Float32Array(n);
+				const gpuAy = new Float32Array(n);
+				const gpuPhi = new Float32Array(n);
+				if (gpu.fillFFT({ gridX: gridX, gridY: gridY, worldW: worldW, worldH: worldH, rho: workReal },
+					gpuAx, gpuAy, gpuPhi)) {
+					const buildMs = typeof performance !== 'undefined' ? performance.now() - started : 0;
+					GravityFFT.solves += 1;
+					return makeSnapshot(gridX, gridY, worldW, worldH, gpuAx, gpuAy, gpuPhi, 'gpu', buildMs);
+				}
+			}
+			/* requested GPU, refused: build on the CPU and report 'cpu' */
 		}
 		for (let i = 0; i < n; i++) {
 			workRho[i << 1] = workReal[i];
@@ -423,8 +458,9 @@
 		multiplyInverse(workRho, spec.ax, ax, gridX, gridY);
 		multiplyInverse(workRho, spec.ay, ay, gridX, gridY);
 		multiplyInverse(workRho, spec.phi, phi, gridX, gridY);
+		const buildMs = typeof performance !== 'undefined' ? performance.now() - started : 0;
 		GravityFFT.solves += 1;
-		return makeSnapshot(gridX, gridY, worldW, worldH, ax, ay, phi);
+		return makeSnapshot(gridX, gridY, worldW, worldH, ax, ay, phi, 'cpu', buildMs);
 	}
 
 	const GravityFFT = {

@@ -117,8 +117,10 @@
 	GravityBot.prototype.setPrecalc = function (precalc, gridSource, builder) {
 		const next = !!precalc;
 		const source = next && gridSource ? gridSource : null;
+		/* same inheritance rule as GravitySim.setPrecalc: a periodic chain
+		 * (precalc off) still carries the requested builder from its source */
 		const nextBuilder = builder === 'gpu' ||
-			(builder === undefined && source && source.precalcBuilder === 'gpu') ? 'gpu' : 'cpu';
+			(builder === undefined && gridSource && gridSource.precalcBuilder === 'gpu') ? 'gpu' : 'cpu';
 		this.precalc = next;
 		this.precalcBuilder = nextBuilder;
 		this.precalcSource = source;

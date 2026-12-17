@@ -255,7 +255,9 @@ const STATS_SAMPLES = 256;
 			? '&fft=' + (game.periodic ? '1' : '0')
 			: (game.periodic ? '&fft=1' : ''));
 		const pgPart = (!game.periodic && !game.endless && game.precalc) ? '&pg=1' : '';
-		const gpuPart = (!game.periodic && !game.endless && game.precalc && game.gpu) ? '&gpu=1' : '';
+		/* the builder identity rides either field law: the classic grid
+		 * (&pg=1) or the periodic FFT solve (&fft=1) */
+		const gpuPart = (!game.endless && game.gpu && (game.precalc || game.periodic)) ? '&gpu=1' : '';
 		const botPart = game.bot && game.bot !== BOT_OFF ? '&bot=' + game.bot : '';
 		const playerPart = game.player === PLAYER_BOT ? '&you=' + PLAYER_BOT : '';
 		const cheatPart = isCareer && game.cheat ? '&cheat=' + game.cheat : '';
@@ -376,7 +378,8 @@ const STATS_SAMPLES = 256;
 		const gpuText = params.get('gpu');
 		if (gpuText !== null && gpuText !== '1' && gpuText !== '0') return null;
 		const gpu = gpuText === '1';
-		if (gpu && !precalc) return null;
+		/* the builder identity rides the classic grid or the periodic FFT */
+		if (gpu && !precalc && !periodic) return null;
 		if (periodic && (precalc || rule.name === RULE_ROUTE)) return null;
 		if (endless && (precalc || rule.name === RULE_ROUTE || rule.maxDist)) return null;
 		const botText = params.get('bot');

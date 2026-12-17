@@ -103,8 +103,10 @@ function recordMatchesTopology(record) {
 	const recFft = Boolean(record.fft);
 	const recPg = Boolean(record.pg);
 	const recGpu = Boolean(record.gpu);
+	/* a record carrying a builder identity matches only the same request —
+	 * on either law (the classic grid or the periodic FFT) */
 	return recEndless === endlessMode && recFft === periodicMode && recPg === effectivePrecalc() &&
-		(!recPg || recGpu === gpuEngineMode);
+		(!(recPg || recFft) || recGpu === gpuEngineMode);
 }
 
 function endlessRunRecord(record) {
@@ -154,7 +156,7 @@ function refreshMapPick() {
 	const keep = mapPickEl.value;
 	/* every notice refreshes this panel: rebuild the list only when the registry
 	 * or topology changed, so an open dropdown is not closed under the pointer */
-	const signature = (endlessMode ? 'endless|' : (periodicMode ? 'fft|' : (effectivePrecalc() ? (gpuEngineMode ? 'gpu|' : 'pg|') : 'std|'))) + records.length + '|' +
+	const signature = (endlessMode ? 'endless|' : (periodicMode ? (gpuEngineMode ? 'fft-gpu|' : 'fft|') : (effectivePrecalc() ? (gpuEngineMode ? 'gpu|' : 'pg|') : 'std|'))) + records.length + '|' +
 		records.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0) + ':' + (record.gpu ? 1 : 0)).join('|') + '||' +
 		fields.length + '|' +
 		fields.map(record => record.name + ':' + record.kind + ':' + (record.fft ? 1 : 0) + ':' + (record.endless ? 1 : 0) + ':' + (record.pg ? 1 : 0) + ':' + (record.gpu ? 1 : 0)).join('|');
@@ -235,7 +237,7 @@ function mapRunInfo() {
 		at: Boolean(game.atmos),
 		od: Boolean(game.obsDt),
 		pg: cargoSim.precalc,
-		gpu: cargoSim.precalc && cargoSim.precalcBuilder === 'gpu',
+		gpu: cargoSim.precalcBuilder === 'gpu',
 		startMode: game.startMode,
 		rate: scene.trade.speed,
 		gs: gravityScale,
@@ -595,7 +597,9 @@ function startMapRecord(record) {
 	}
 	if ((record.pg !== undefined && typeof record.pg !== 'boolean') ||
 		(record.gpu !== undefined && typeof record.gpu !== 'boolean') ||
-		(record.gpu === true && record.pg !== true)) {
+		(record.gpu === true && record.pg !== true && record.fft !== true) ||
+		(record.gpu === true && (record.endless === true ||
+			(RULES[rule] && RULES[rule].maxDist)))) {
 		mapNotice('invalid saved map field-builder flag');
 		return false;
 	}

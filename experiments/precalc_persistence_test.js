@@ -240,4 +240,69 @@ check('compact opening data carries pg; browser imports adopt pg and isolate law
 	assert.strictEqual(gpuActionsPage.context.startCareerActionsReplay(actions), true);
 });
 
+check('periodic FFT links, records and replays carry the GPU builder identity', () => {
+	/* codec: &fft=1&gpu=1 round-trips; gpu without either law stays refused */
+	const fftGpu = Game.encodeLink({ seed: 7, rate: 1, shots: [], periodic: true, gpu: true });
+	assert(fftGpu.includes('&fft=1&gpu=1'));
+	const decoded = Game.decodeLink(fftGpu);
+	assert(decoded && decoded.periodic && decoded.gpu && !decoded.precalc);
+	assert.strictEqual(Game.encodeLink(decoded), fftGpu);
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&gpu=1'), null);
+	assert.strictEqual(Game.decodeLink('game=1&seed=7&rate=1&fft=1&pg=1&gpu=1'), null);
+	/* a periodic bot link carries the same identity */
+	const fbot = new Bot(1600, 1000);
+	fbot.setPeriodic(true);
+	fbot.setPrecalc(false, null, 'gpu');
+	const botFft = Game.decodeLink(fbot.rivalLink(7, 1, 0));
+	assert(botFft && botFft.periodic && botFft.gpu && !botFft.precalc);
+	/* hash link: periodic builder adopted, CPU fallback note visible */
+	const fftLinkPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(fftLinkPage.context.loadLink(fftGpu), true);
+	assert.strictEqual(vm.runInContext('periodicMode', fftLinkPage.context), true);
+	assert.strictEqual(vm.runInContext('gpuEngineMode', fftLinkPage.context), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', fftLinkPage.context), 'gpu');
+	assert(fftLinkPage.context.document.getElementById('modeTag').textContent.includes('CPU'),
+		'unsupported requested GPU FFT mode is visible as a CPU fallback');
+	/* search link: same identity through ?fft=1&gpu=1 */
+	const fftSearchPage = loadPage({ search: '?rule=career&seed=7&fft=1&gpu=1' });
+	assert.strictEqual(vm.runInContext('periodicMode', fftSearchPage.context), true);
+	assert.strictEqual(vm.runInContext('gpuEngineMode', fftSearchPage.context), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', fftSearchPage.context), 'gpu');
+	/* refused: gpu with neither law, and gpu on a max-distance trial */
+	const refusePage = loadPage({ search: '?mode=lab&seed=5' });
+	refusePage.context.location.search = '?rule=career&seed=7&gpu=1';
+	assert.strictEqual(refusePage.context.loadSearchParams(), false,
+		'gpu without precalc or periodic FFT is refused');
+	refusePage.context.location.search = '?rule=' + Game.RULE_MAXDIST_EMC + '&seed=7&gpu=1';
+	assert.strictEqual(refusePage.context.loadSearchParams(), false,
+		'gpu in max-distance trials is refused');
+	/* career replay: fft+gpu valid and restored; fft+pg still refused */
+	const fftStart = { ...snapshot, fft: true, gpu: true };
+	assert(Replay.valid(Replay.create(fftStart)));
+	assert(!Replay.valid(Replay.create({ ...snapshot, fft: true, pg: true, gpu: true })));
+	const fftMoviePage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(fftMoviePage.context.startCareerReplay(Replay.create(fftStart)), true);
+	assert.strictEqual(vm.runInContext('periodicMode', fftMoviePage.context), true);
+	assert.strictEqual(vm.runInContext('gpuEngineMode', fftMoviePage.context), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', fftMoviePage.context), 'gpu');
+	/* saved map: a periodic record with builder identity restores it, and the
+	 * picker only matches it against the same request */
+	const fftStartMap = { ...gpuStart, fft: true, pg: false, gpu: true };
+	const fftMapPage = loadPage({ search: '?mode=lab&seed=5' });
+	assert.strictEqual(fftMapPage.context.startMapRecord(fftStartMap), true);
+	assert.strictEqual(vm.runInContext('periodicMode', fftMapPage.context), true);
+	assert.strictEqual(vm.runInContext('gpuEngineMode', fftMapPage.context), true);
+	assert.strictEqual(vm.runInContext('cargoSim.precalcBuilder', fftMapPage.context), 'gpu');
+	assert.strictEqual(fftMapPage.context.recordMatchesTopology(fftStartMap), true);
+	const plainFftPage = loadPage({ search: '?rule=career&seed=7&fft=1' });
+	assert.strictEqual(vm.runInContext('gpuEngineMode', plainFftPage.context), false);
+	assert.strictEqual(plainFftPage.context.recordMatchesTopology(fftStartMap), false,
+		'a builder identity does not match a CPU-only periodic session');
+	/* capture: a periodic session with the engine on records the identity */
+	const fftCapture = Maps.startRecord({ ...baseInfo, fft: true, gpu: true });
+	assert.strictEqual(fftCapture.fft, true);
+	assert.strictEqual(fftCapture.gpu, true);
+	assert(fftCapture.name.endsWith(' · gpu grid'));
+});
+
 console.log('PRECALC PERSISTENCE OK (' + checks + ' checks)');

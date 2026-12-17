@@ -148,7 +148,7 @@
 			(snapshot.od !== undefined && typeof snapshot.od !== 'boolean') ||
 			(snapshot.pg !== undefined && typeof snapshot.pg !== 'boolean') ||
 			(snapshot.gpu !== undefined && typeof snapshot.gpu !== 'boolean') ||
-			(snapshot.gpu && snapshot.pg !== true) ||
+			(snapshot.gpu && snapshot.pg !== true && snapshot.fft !== true) ||
 			(snapshot.fft && snapshot.pg)) return false;
 		const periodic = snapshot.fft === true;
 		const cap = periodic ? OrbitWorld.PLANETS : OrbitWorld.CLASSIC_PLANETS;

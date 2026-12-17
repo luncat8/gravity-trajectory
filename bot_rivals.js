@@ -543,7 +543,7 @@
 			player: GravityGame.PLAYER_USER,
 			periodic: this.periodic,
 			precalc: this.precalc,
-			gpu: this.precalc && this.precalcBuilder === 'gpu',
+			gpu: this.precalcBuilder === 'gpu',
 			gravityScale: gravityScale,
 			forceScale: forceScale,
 			spaceWearScale: spaceWearScale,

@@ -108,8 +108,10 @@ function pumpPrecalc(budgetMs) {
 	}
 	precalcFieldReady = ready;
 	precalcFieldProgress = progress;
-	if (ready && game.on && gpuEngineMode && cargoSim.precalc) {
-		const snapshot = cargoSim.precalcGrid();
+	const gpuReady = gpuEngineMode && (cargoSim.precalc ||
+		(periodicMode && cargoSim.periodicGrid()));
+	if (ready && game.on && gpuReady) {
+		const snapshot = cargoSim.precalc ? cargoSim.precalcGrid() : cargoSim.periodicGrid();
 		if (snapshot && snapshot.builder !== 'gpu') {
 			const note = 'GPU grid unavailable; CPU builder active';
 			if (linkNote !== note) {

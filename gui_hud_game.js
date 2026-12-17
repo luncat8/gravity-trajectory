@@ -19,8 +19,8 @@ function refreshGameUi() {
 		? activeFlying || turret.pending || replay.on || playback
 		: anyFlying || replay.on);
 	const activeSlotNow = activeSlotIndex();
-	const gpuSnapshot = cargoSim.precalcGrid();
-	const gpuFallback = game.on && gpuEngineMode && effectivePrecalc() &&
+	const gpuSnapshot = periodicMode ? cargoSim.periodicGrid() : cargoSim.precalcGrid();
+	const gpuFallback = game.on && gpuEngineMode && (periodicMode || effectivePrecalc()) &&
 		(gpuSnapshot ? gpuSnapshot.builder !== 'gpu' : !GravityGPU.status().available)
 		? 'GPU grid unavailable; CPU builder active' : '';
 	/* "run" matches the run box: the rule itself is named in its caption */

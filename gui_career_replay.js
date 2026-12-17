@@ -369,7 +369,7 @@ function validCareerActions(data) {
 	if ((data.fft !== undefined && typeof data.fft !== 'boolean') ||
 		(data.pg !== undefined && typeof data.pg !== 'boolean') ||
 		(data.gpu !== undefined && typeof data.gpu !== 'boolean') ||
-		(data.gpu && data.pg !== true) || (data.fft && data.pg)) return false;
+		(data.gpu && data.pg !== true && data.fft !== true) || (data.fft && data.pg)) return false;
 	const cap = replayPeriodic ? PLANETS : PLANET_UNIVERSE_MAX;
 	if (!data.seats.every(p => p < cap)) return false;
 	let maxActive = -1;

@@ -292,8 +292,12 @@
 		this.stepStale = true;
 		/* 0.8.0 periodic snapshot cache: a solved immutable grid (or a borrowed
 		 * one from a source sim), invalidated on any field identity/count/
-		 * topology/strength change. null until the first solve or adoption. */
+		 * topology/strength change. null until the first solve or adoption.
+		 * periodicGridBuilder_ is the *requested* builder the cache was built
+		 * under (0.8.11): switching cpu|gpu re-solves, a refused GPU build
+		 * keeps the request so it is not retried every sample. */
 		this.periodicGrid_ = null;
+		this.periodicGridBuilder_ = null;
 		this.periodicSource_ = null;
 		this.precalc = false;
 		this.precalcBuilder = 'cpu';
@@ -731,28 +735,37 @@
 	};
 
 	GravitySim.prototype.ensurePeriodicGrid = function () {
+		const requested = this.precalcBuilder === 'gpu' ? 'gpu' : 'cpu';
 		const source = this.periodicSource_;
-		if (this.periodicGrid_ !== null &&
+		if (this.periodicGrid_ !== null && this.periodicGridBuilder_ === requested &&
 			(!source || this.periodicGrid_ === source.periodicGrid_)) {
 			return this.periodicGrid_;
 		}
 		if (source) {
+			/* borrow only from a source that requested the same builder:
+			 * float rounding differs between builders, so a mixed chain must
+			 * not pretend one identity */
 			if (source.periodic && source.fieldStatic && this.fieldStatic &&
-				source.worldW === this.worldW && source.worldH === this.worldH) {
+				source.worldW === this.worldW && source.worldH === this.worldH &&
+				source.precalcBuilder === requested) {
 				const shared = source.ensurePeriodicGrid();
 				this.periodicGrid_ = shared;
+				this.periodicGridBuilder_ = requested;
 				return shared;
 			}
 			this.periodicGrid_ = null;
 			this.periodicSource_ = null;
 		}
-		if (this.periodicGrid_ !== null) return this.periodicGrid_;
+		if (this.periodicGrid_ !== null && this.periodicGridBuilder_ === requested) {
+			return this.periodicGrid_;
+		}
 		const W = this.worldW, H = this.worldH;
 		const g = GravityFFT.gridFor(W, H);
 		const snap = GravityFFT.solve(
 			g.gridX, g.gridY, W, H,
-			this.bodyX, this.bodyY, this.strength, this.bodyCount);
+			this.bodyX, this.bodyY, this.strength, this.bodyCount, requested);
 		this.periodicGrid_ = snap;
+		this.periodicGridBuilder_ = requested;
 		return snap;
 	};
 
@@ -763,8 +776,11 @@
 	GravitySim.prototype.setPrecalc = function (precalc, gridSource, builder) {
 		const next = !!(precalc && !this.endless);
 		const source = next && gridSource ? gridSource : null;
+		/* inherit the requested builder from the borrowed source even when the
+		 * law itself is off (the periodic chain shares grids without precalc),
+		 * unless the caller states one explicitly */
 		const nextBuilder = builder === 'gpu' ||
-			(builder === undefined && source && source.precalcBuilder === 'gpu') ? 'gpu' : 'cpu';
+			(builder === undefined && gridSource && gridSource.precalcBuilder === 'gpu') ? 'gpu' : 'cpu';
 		for (let owner = source; owner; owner = owner.precalcSource_) {
 			if (owner === this) throw new Error('GravitySim: cyclic precalc source');
 		}

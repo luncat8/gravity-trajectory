@@ -527,7 +527,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	else params.delete('endless');
 	if (precalcMode && !periodicMode && !endlessMode && !maxDistMode) params.set('pg', '1');
 	else params.delete('pg');
-	if (precalcMode && gpuEngineMode && !periodicMode && !endlessMode && !maxDistMode) params.set('gpu', '1');
+	/* &gpu=1 rides either field law: the classic grid (&pg=1) or the periodic
+	 * FFT solve (&fft=1); endless and max-distance runs never request it */
+	if (gpuEngineMode && !endlessMode && !maxDistMode && !maxDistRule() &&
+		(precalcMode || periodicMode)) params.set('gpu', '1');
 	else params.delete('gpu');
 	params.delete('bt');
 	if (game.on && careerRule() && spaceWearScale !== 1) params.set('ws', String(spaceWearScale));

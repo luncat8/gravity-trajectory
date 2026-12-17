@@ -53,7 +53,7 @@ function copyLink() {
 		endless: game.endless,
 		freeFly: game.freeFly,
 		precalc: cargoSim.precalc,
-		gpu: cargoSim.precalc && cargoSim.precalcBuilder === 'gpu',
+		gpu: cargoSim.precalcBuilder === 'gpu',
 		gravityScale: game.gravityScale,
 		forceScale: game.forceScale,
 		spaceWearScale: game.spaceWearScale,
@@ -108,7 +108,9 @@ function botLogHeader(actors) {
 			' · pads ×' + padScale.toFixed(2) + ' · rot ×' + rotScale.toFixed(2) +
 			' · pay ×' + payScale.toFixed(2) : '') +
 		' · ' + (cargoSim.fieldStatic ? 'planets · static · lists on' : 'ports · moving · lists off') +
-		(endlessMode ? ' · endless' : (periodicMode ? ' · fft' : (cargoSim.precalc ? (gpuEngineMode ? ' · gpu grid' : ' · pg') : ''))) +
+		(endlessMode ? ' · endless'
+			: (periodicMode ? ' · fft' + (gpuEngineMode ? ' · gpu grid' : '')
+				: (cargoSim.precalc ? (gpuEngineMode ? ' · gpu grid' : ' · pg') : ''))) +
 		(careerRule() && careerPaused ? ' · world clock paused' : '') +
 		' · checked bots: ' + (names.length ? names.join(', ') : 'none');
 }
@@ -152,7 +154,7 @@ function careerLogText(actors) {
 			(start.ps ?? 1) + '/' + (start.rs ?? 1) + '/' + (start.ys ?? 1) +
 		(start.ht ? ' · stay-pay' : '') +
 		(start.fft ? ' · fft' : '') +
-		(start.pg ? (start.gpu ? ' · gpu grid' : ' · pg') : '') +
+		(start.gpu ? ' · gpu grid' : (start.pg ? ' · pg' : '')) +
 		(start.state.market.permanentCorruption ? ' · entrenched corruption' : '') +
 		(start.cheat ? ' · ' + start.cheat : ''));
 	for (const slot of slots) {
@@ -196,12 +198,9 @@ function loadLink(hash = location.hash) {
 		refreshGameUi();
 		return false;
 	}
+	/* the gpu/pg/fft coupling is validated by GravityGame.decodeLink below
+	 * (the builder rides the classic grid or the periodic FFT) */
 	const wantGpu = gpuParam === '1';
-	if (wantGpu && !wantPg) {
-		linkNote = 'GPU builder requires the precalc field';
-		refreshGameUi();
-		return false;
-	}
 	const movieText = params.get('replay');
 	if (movieText !== null) {
 		const movie = CareerReplay.decode(movieText);
@@ -221,8 +220,9 @@ function loadLink(hash = location.hash) {
 	}
 	const endlessText = params.get('esave');
 	if (endlessText !== null) {
-		if (wantPg) {
-			linkNote = 'precalc field unavailable with endless map';
+		if (wantPg || wantGpu) {
+			linkNote = wantPg ? 'precalc field unavailable with endless map'
+				: 'GPU builder unavailable with endless map';
 			refreshGameUi();
 			return false;
 		}
@@ -242,6 +242,12 @@ function loadLink(hash = location.hash) {
 	const link = GravityGame.decodeLink(hash);
 		if (!link || (link.endless && link.precalc)) {
 			linkNote = game.on ? 'invalid game link' : 'invalid link · back to lab';
+			refreshGameUi();
+			refreshPresetUi();
+			return false;
+		}
+		if (link.gpu && RULES[link.rule] && RULES[link.rule].maxDist) {
+			linkNote = 'GPU builder unavailable in max-distance trials';
 			refreshGameUi();
 			refreshPresetUi();
 			return false;
@@ -418,11 +424,12 @@ function loadSearchParams() {
 		refreshGameUi();
 		return false;
 	}
-	if (gpuFlag === null || (gpuFlag && !pgFlag && !params.has('map'))) {
+	if (gpuFlag === null) {
 		linkNote = 'invalid GPU builder flag';
 		refreshGameUi();
 		return false;
 	}
+	/* the gpu/pg/fft coupling is checked with the resolved topology below */
 	/* a saved map is a local file, not a shareable seed: it wins over the rest */
 	if (params.has('map')) return loadSavedMapParam(params);
 	if (!hasUrlGameHint(search)) return false;
@@ -610,6 +617,14 @@ function loadSearchParams() {
 			: (RULES[ruleStr] && RULES[ruleStr].maxDist)
 				? 'precalc field unavailable in max-distance trials'
 				: 'precalc field unavailable with periodic FFT';
+		refreshGameUi();
+		return false;
+	}
+	/* &gpu=1 rides the classic grid (&pg=1) or the periodic FFT (&fft=1);
+	 * endless and max-distance runs never request the builder */
+	if (gpuFlag && !pgFlag && (wantEndless || !wantPeriodic ||
+		(RULES[ruleStr] && RULES[ruleStr].maxDist))) {
+		linkNote = 'invalid GPU builder flag';
 		refreshGameUi();
 		return false;
 	}
