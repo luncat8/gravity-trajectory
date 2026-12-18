@@ -14,6 +14,12 @@ brush to uncover
 
 - rgb noise. 
 
+### Non-black pixels probability
+
+- checkbox : Non-black pixels probability defined by 3d noise (good without blocky, seed input) smooth map: some region dense, some rare | same flat probability.
+- slider Non-black pixels probability amplitude mul
+- slider 3d noise scale
+- sliders 3d noise animation speed xyz - 0 is off. should not cause move all or rebuild. it only change probability of new
 
 ## presets
 
