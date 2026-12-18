@@ -7,7 +7,7 @@
   body { background:#111; color:#ddd; font-family:system-ui,sans-serif; margin:0; padding:16px; }
   canvas#view { display:block; background:#000; cursor:crosshair; border:1px solid #333; }
   .toolbar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; max-width:800px; margin-top:12px; }
-  .toolbar select, .toolbar input[type=text] { background:#222; color:#ddd; border:1px solid #444; padding:4px 6px; font-size:14px; }
+  .toolbar select, .toolbar input[type=text], .controls input[type=text] { background:#222; color:#ddd; border:1px solid #444; padding:4px 6px; font-size:14px; }
   .toolbar button { background:#2a5d34; color:#fff; border:0; padding:6px 12px; cursor:pointer; font-size:14px; }
   .toolbar button:hover { background:#34774a; }
   .controls { display:grid; grid-template-columns:200px 1fr 70px; gap:8px 12px; align-items:center; max-width:800px; margin-top:12px; }
@@ -50,8 +50,23 @@
 
   <label for="nonPersist">Non-persistent clear</label>
   <input id="nonPersist" type="checkbox"><span></span>
+
+  <label for="noiseProb">Use 2D noise for probability</label>
+  <input id="noiseProb" type="checkbox"><span></span>
+
+  <label for="probAmp">Probability amplitude multiplier</label>
+  <input id="probAmp" type="range" min="0" max="200" value="100"><span id="probAmpV">100%</span>
+
+  <label for="noiseScale">2D noise scale</label>
+  <input id="noiseScale" type="range" min="8" max="256" value="48"><span id="noiseScaleV">48 px</span>
+
+  <label for="noiseSpeed">2D noise animation speed</label>
+  <input id="noiseSpeed" type="range" min="0" max="100" value="0"><span id="noiseSpeedV">0%</span>
+
+  <label for="noiseSeed">2D noise seed</label>
+  <input id="noiseSeed" type="text" value="1" maxlength="40"><span></span>
 </div>
-<div class="hint">Drag to uncover the map. Press R to re-fog. With non-persistent clear, the noise pixels that regenerate re-fog the areas they land on.</div>
+<div class="hint">Drag to uncover the map. Press R to re-fog. With non-persistent clear, regenerated pixels re-fog the areas they land on. Enable 2D noise to create smooth, seeded dense and sparse regions; amplitude scales the local probability, scale sets region size, and noise speed moves the map (0 pauses it).</div>
 
 <h3>Settings preview</h3>
 <pre id="preview"></pre>
@@ -64,11 +79,11 @@ const RES_LABELS = ['8×8', '16×16', '32×32', '64×64', '128×128', '256×256'
 // Presets. Add new entries here.
 // res is the slider index: 0=8×8, 1=16×16, 2=32×32, 3=64×64, 4=128×128, 5=256×256, 6=512×512, 7=Whole
 const PRESETS = [
-  { name: 'Default',     speed: 36, prob: 31, upd: 12, res: 5, cell: 1, rgb: false, nonPersist: false },
-  { name: 'Heavy snow',  speed: 80, prob: 60, upd: 40, res: 6, cell: 1, rgb: false, nonPersist: false },
-  { name: 'Chunky RGB',  speed: 20, prob: 40, upd: 10, res: 2, cell: 4, rgb: true,  nonPersist: false },
-  { name: 'Slow fog',    speed: 10, prob: 25, upd: 5,  res: 5, cell: 1, rgb: false, nonPersist: true },
-  { name: 'Fine RGB',    speed: 50, prob: 31, upd: 30, res: 6, cell: 1, rgb: true,  nonPersist: false }
+  { name: 'Default',     speed: 36, prob: 31, upd: 12, res: 5, cell: 1, rgb: false, nonPersist: false, noiseProb: false, probAmp: 100, noiseScale: 48, noiseSpeed: 0, noiseSeed: '1' },
+  { name: 'Heavy snow',  speed: 80, prob: 60, upd: 40, res: 6, cell: 1, rgb: false, nonPersist: false, noiseProb: false, probAmp: 100, noiseScale: 48, noiseSpeed: 0, noiseSeed: '1' },
+  { name: 'Chunky RGB',  speed: 20, prob: 40, upd: 10, res: 2, cell: 4, rgb: true,  nonPersist: false, noiseProb: false, probAmp: 100, noiseScale: 48, noiseSpeed: 0, noiseSeed: '1' },
+  { name: 'Slow fog',    speed: 10, prob: 25, upd: 5,  res: 5, cell: 1, rgb: false, nonPersist: true, noiseProb: false, probAmp: 100, noiseScale: 48, noiseSpeed: 0, noiseSeed: '1' },
+  { name: 'Fine RGB',    speed: 50, prob: 31, upd: 30, res: 6, cell: 1, rgb: true,  nonPersist: false, noiseProb: false, probAmp: 100, noiseScale: 48, noiseSpeed: 0, noiseSeed: '1' }
 ];
 
 function makeCanvas() {
@@ -107,6 +122,11 @@ const resEl   = document.getElementById('res');
 const cellEl  = document.getElementById('cell');
 const rgbEl   = document.getElementById('rgb');
 const nonPersistEl = document.getElementById('nonPersist');
+const noiseProbEl = document.getElementById('noiseProb');
+const probAmpEl = document.getElementById('probAmp');
+const noiseScaleEl = document.getElementById('noiseScale');
+const noiseSpeedEl = document.getElementById('noiseSpeed');
+const noiseSeedEl = document.getElementById('noiseSeed');
 const presetSel  = document.getElementById('presetSel');
 const presetName = document.getElementById('presetName');
 const copyBtn    = document.getElementById('copyBtn');
@@ -123,12 +143,15 @@ function syncLabels() {
   document.getElementById('updV').textContent   = updEl.value + '%';
   document.getElementById('resV').textContent   = RES_LABELS[resEl.value];
   document.getElementById('cellV').textContent  = cellEl.value;
+  document.getElementById('probAmpV').textContent = probAmpEl.value + '%';
+  document.getElementById('noiseScaleV').textContent = noiseScaleEl.value + ' px';
+  document.getElementById('noiseSpeedV').textContent = noiseSpeedEl.value + '%';
   updatePreview();
 }
-[speedEl, probEl, updEl, resEl, cellEl].forEach(el => el.addEventListener('input', syncLabels));
-[probEl, resEl, rgbEl].forEach(el => el.addEventListener('input', () => { settingsDirty = true; }));
-rgbEl.addEventListener('change', () => { settingsDirty = true; syncLabels(); });
-nonPersistEl.addEventListener('change', syncLabels);
+[speedEl, probEl, updEl, resEl, cellEl, probAmpEl, noiseScaleEl, noiseSpeedEl, noiseSeedEl].forEach(el => el.addEventListener('input', syncLabels));
+[probEl, resEl, cellEl, rgbEl, noiseProbEl, probAmpEl, noiseScaleEl, noiseSeedEl].forEach(el => el.addEventListener('input', () => { settingsDirty = true; }));
+[rgbEl, nonPersistEl, noiseProbEl].forEach(el => el.addEventListener('change', () => { settingsDirty = true; syncLabels(); }));
+noiseSeedEl.addEventListener('change', () => { settingsDirty = true; syncLabels(); });
 
 // Presets
 PRESETS.forEach((p, i) => {
@@ -148,6 +171,11 @@ function applyPreset(p) {
   cellEl.value  = p.cell;
   rgbEl.checked = p.rgb;
   nonPersistEl.checked = !!p.nonPersist;
+  noiseProbEl.checked = !!p.noiseProb;
+  probAmpEl.value = p.probAmp ?? 100;
+  noiseScaleEl.value = p.noiseScale ?? 48;
+  noiseSpeedEl.value = p.noiseSpeed ?? 0;
+  noiseSeedEl.value = p.noiseSeed ?? '1';
   presetName.value = p.name;
   settingsDirty = true;   // resolution, probability and RGB may have changed
   syncLabels();
@@ -168,7 +196,12 @@ function currentSettings() {
     res: Number(resEl.value),
     cell: Number(cellEl.value),
     rgb: rgbEl.checked,
-    nonPersist: nonPersistEl.checked
+    nonPersist: nonPersistEl.checked,
+    noiseProb: noiseProbEl.checked,
+    probAmp: Number(probAmpEl.value),
+    noiseScale: Number(noiseScaleEl.value),
+    noiseSpeed: Number(noiseSpeedEl.value),
+    noiseSeed: noiseSeedEl.value
   };
 }
 
@@ -230,50 +263,140 @@ function getTile(size) {
       img: ctx.createImageData(size, size),
       eCanvas, eCtx,
       eImg: eCtx.createImageData(size, size),
-      touched: new Int32Array(size * size)
+      touched: new Int32Array(size * size),
+      rolls: new Float32Array(size * size),
+      colors: new Uint8Array(size * size * 3)
     };
     settingsDirty = true;
   }
   return tile;
 }
 
-function randomPixel(d, i, p, rgb) {
-  if (Math.random() < p) {
-    if (rgb) {
-      d[i]     = 40 + Math.random() * 215;
-      d[i + 1] = 40 + Math.random() * 215;
-      d[i + 2] = 40 + Math.random() * 215;
-    } else {
-      const v = 40 + Math.random() * 215;
-      d[i] = v; d[i + 1] = v; d[i + 2] = v;
+// Periodic, seeded value noise keeps the probability map seamless as the tile repeats.
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function latticeValue(x, y, seed) {
+  let h = seed ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
+
+function smoothNoise(x, y, size, seed, lattice) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const tx0 = x - x0, ty0 = y - y0;
+  const tx = tx0 * tx0 * (3 - 2 * tx0), ty = ty0 * ty0 * (3 - 2 * ty0);
+  const xw = ((x0 % size) + size) % size;
+  const yw = ((y0 % size) + size) % size;
+  const x1 = (xw + 1) % size, y1 = (yw + 1) % size;
+  const a = lattice[yw * size + xw], b = lattice[yw * size + x1];
+  const c = lattice[y1 * size + xw], d = lattice[y1 * size + x1];
+  const top = a + (b - a) * tx, bottom = c + (d - c) * tx;
+  return top + (bottom - top) * ty;
+}
+
+let noiseElapsedMs = 0;
+let noiseLatticeCache = null;
+function getNoiseLattice(size, seed) {
+  const key = size + ':' + seed;
+  if (!noiseLatticeCache || noiseLatticeCache.key !== key) {
+    const values = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) values[y * size + x] = latticeValue(x, y, seed);
     }
+    noiseLatticeCache = { key, values };
+  }
+  return noiseLatticeCache.values;
+}
+
+function makeProbabilitySampler(base, size, cell) {
+  if (!noiseProbEl.checked) return () => base;
+  const scale = Number(noiseScaleEl.value);
+  const displaySize = size * cell;
+  // Frequencies above the source pixel resolution cannot be represented; cap
+  // the grid to prevent needless work for large cell sizes.
+  const n = Math.min(Math.max(1, Math.round(displaySize / scale)), Math.max(1, Math.floor(size / 2)));
+  const seed = hashSeed(noiseSeedEl.value);
+  const lattice = getNoiseLattice(n, seed);
+  const amplitude = Number(probAmpEl.value) / 100;
+  const shift = noiseElapsedMs * (Number(noiseSpeedEl.value) / 100) * 0.00035;
+  return pixelIndex => {
+    const px = pixelIndex % size, py = Math.floor(pixelIndex / size);
+    const field = smoothNoise(px * n / size + shift, py * n / size + shift * 0.63,
+      n, seed, lattice);
+    const multiplier = 1 + (field * 2 - 1) * amplitude;
+    return Math.max(0, Math.min(1, base * multiplier));
+  };
+}
+
+function rerollPixel(t, pixel) {
+  t.rolls[pixel] = Math.random();
+  const c = pixel * 3;
+  const value = 40 + Math.random() * 215;
+  t.colors[c] = value;
+  t.colors[c + 1] = value;
+  t.colors[c + 2] = value;
+  if (rgbEl.checked) {
+    t.colors[c] = 40 + Math.random() * 215;
+    t.colors[c + 1] = 40 + Math.random() * 215;
+    t.colors[c + 2] = 40 + Math.random() * 215;
+  }
+}
+
+function writeTilePixel(t, pixel, sampleProbability, d = t.img.data) {
+  const i = pixel * 4, c = pixel * 3;
+  const rgb = rgbEl.checked;
+  if (t.rolls[pixel] < sampleProbability(pixel)) {
+    d[i] = t.colors[c];
+    d[i + 1] = rgb ? t.colors[c + 1] : t.colors[c];
+    d[i + 2] = rgb ? t.colors[c + 2] : t.colors[c];
   } else {
     d[i] = 0; d[i + 1] = 0; d[i + 2] = 0;
   }
   d[i + 3] = 255;
 }
 
-function buildNoise() {
+function drawTilePixels(t, size, sampleProbability, visibleCols, visibleRows) {
+  for (let y = 0; y < visibleRows; y++) {
+    for (let x = 0; x < visibleCols; x++) {
+      writeTilePixel(t, y * size + x, sampleProbability);
+    }
+  }
+}
+
+function buildNoise(advancePixels = true) {
   const size = RES_STEPS[resEl.value];
   const t = getTile(size);
-  const d = t.img.data;
   const p = probEl.value / 100;
-  const rgb = rgbEl.checked;
-  const pixelCount = size * size;
   const cell = Number(cellEl.value);
+  const sampleProbability = makeProbabilitySampler(p, size, cell);
   const step = size * cell;
+  // Only pixels that can appear inside the viewport need updating. This matters
+  // for Whole resolution, whose 800px tile is clipped by the 500px-high canvas.
+  const visibleCols = Math.min(size, Math.ceil(W / cell));
+  const visibleRows = Math.min(size, Math.ceil(H / cell));
+  const visibleCount = visibleCols * visibleRows;
   const erase = nonPersistEl.checked;
 
   if (settingsDirty) {
-    for (let i = 0; i < d.length; i += 4) randomPixel(d, i, p, rgb);
+    for (let y = 0; y < visibleRows; y++) {
+      for (let x = 0; x < visibleCols; x++) rerollPixel(t, y * size + x);
+    }
+    drawTilePixels(t, size, sampleProbability, visibleCols, visibleRows);
     settingsDirty = false;
-  } else {
-    // Regenerate only the chosen share of pixels at random positions
-    const updates = Math.max(1, Math.floor(pixelCount * (updEl.value / 100)));
+  } else if (advancePixels) {
+    // Regenerate only the chosen share of visible pixels at random positions.
+    const updates = Math.max(1, Math.floor(visibleCount * (updEl.value / 100)));
     const ed = t.eImg.data;
     for (let k = 0; k < updates; k++) {
-      const idx = (Math.random() * pixelCount) | 0;
-      randomPixel(d, idx * 4, p, rgb);
+      const pos = (Math.random() * visibleCount) | 0;
+      const idx = (Math.floor(pos / visibleCols) * size) + (pos % visibleCols);
+      rerollPixel(t, idx);
+      writeTilePixel(t, idx, sampleProbability);
       if (erase) {
         ed[idx * 4 + 3] = 255;   // mark this tile pixel for re-fogging
         t.touched[k] = idx;
@@ -295,6 +418,9 @@ function buildNoise() {
       mctx.globalCompositeOperation = 'source-over';
       maskDirty = true;
     }
+  } else {
+    // Re-evaluate existing random samples only while the probability field moves.
+    drawTilePixels(t, size, sampleProbability, visibleCols, visibleRows);
   }
   t.ctx.putImageData(t.img, 0, 0);
 
@@ -365,12 +491,20 @@ window.addEventListener('keydown', e => {
 
 // Render loop
 let lastNoiseTime = -Infinity;
+let lastFieldTime = -Infinity;
 function frame(now) {
   const s = speedEl.value / 100;
   const interval = s > 0 ? 1000 / (60 * s) : Infinity;
-  if (now - lastNoiseTime >= interval) {
-    buildNoise();
-    lastNoiseTime = now;
+  const advancePixels = s > 0 && now - lastNoiseTime >= interval;
+  const fieldPixels = Math.min(RES_STEPS[resEl.value], Math.ceil(W / Number(cellEl.value))) *
+    Math.min(RES_STEPS[resEl.value], Math.ceil(H / Number(cellEl.value)));
+  const fieldFps = fieldPixels > 250000 ? 10 : fieldPixels > 65536 ? 18 : 30;
+  const animateField = noiseProbEl.checked && Number(noiseSpeedEl.value) > 0 && now - lastFieldTime >= 1000 / fieldFps;
+  if (settingsDirty || advancePixels || animateField) {
+    noiseElapsedMs = now;
+    buildNoise(advancePixels);
+    if (advancePixels) lastNoiseTime = now;
+    if (animateField) lastFieldTime = now;
   }
 
   // Recomposite and redraw only when something visible changed
