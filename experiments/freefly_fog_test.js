@@ -250,6 +250,59 @@ check('turning the row off hands the world back', () => {
 	assert.strictEqual(get(env, `fogHidden(0)`), false, 'bodies visible again');
 });
 
+check('endless fog keeps a short human preview beyond the finite window edge', () => {
+	const endless = loadPage({ search: '?mode=freefly&seed=7&endless=1&ffog=object' });
+	endless.runFrames(3, 16);
+	assert.strictEqual(get(endless, 'slotIsBot(0)'), true, 'free-fly starts with the explorer bot');
+	endless.toggle('playerBot');
+	assert.strictEqual(get(endless, 'slotIsBot(0)'), false, 'unchecking bot hands the ship to the player');
+	endless.runFrames(1, 16);
+	const open = get(endless, `({ known: practiceFogKnown.reduce((a, b) => a + b, 0),
+		count: cargoSim.predCount, time: cargoSim.predTime })`);
+	assert.strictEqual(open.known, 0, 'the opening view has no visible gravity sources');
+	assert.ok(open.count >= 2, 'the player still gets a path with no visible sources');
+	assert.ok(open.time >= 4, 'the no-source forecast shows a few seconds: ' + open.time);
+	/* The ship travels beyond the old finite sim's 800-unit edge padding.
+	 * A fog preview must keep tracing a few seconds instead of ending there. */
+	endless.runFrames(320, 16);
+	const trace = get(endless, `({ known: practiceFogKnown.reduce((a, b) => a + b, 0),
+		endless: fogViewSim.endless, seed: fogViewSim.endlessSeed,
+		count: cargoSim.predCount, time: cargoSim.predTime, reason: cargoSim.predReason })`);
+	assert.ok(trace.known < get(endless, 'planetCount'), 'some gravity sources remain hidden');
+	assert.strictEqual(trace.endless, true, 'fog sim follows the endless topology');
+	assert.strictEqual(trace.seed, get(endless, 'tradeSim.seed'), 'fog sim uses the run seed');
+	assert.ok(trace.count >= 2, 'a visible path remains: ' + trace.count);
+	assert.ok(trace.time >= 4, 'the fogged path covers a few seconds: ' + trace.time);
+	assert.notStrictEqual(trace.reason, get(endless, 'END_EXIT'), 'endless space has no fake map edge');
+});
+
+check('a fog-hidden well suppresses an untrustworthy leaves-map burn warning', () => {
+	const fog = loadPage({ search: '?mode=freefly&seed=7&endless=1&ffog=object&you=user' });
+	fog.runFrames(2, 16);
+	assert.ok(get(fog, 'fogPredMask.reduce((a, b) => a + b, 0) < planetCount'),
+		'a source is hidden by fog');
+	get(fog, `cargoSim.predCount = 2;
+		cargoSim.predReason = END_EXIT;
+		burnArmed = true;
+		burnDv = 25;
+		updateLiveHud();`);
+	assert.doesNotMatch(fog.elements.get('launch').textContent, /leaves map/,
+		'a masked forecast cannot claim the burn leaves the map');
+	assert.strictEqual(fog.elements.get('launch').classList.contains('exitWarning'), false,
+		'the unreliable warning style is also suppressed');
+
+	const clear = loadPage({ search: '?mode=freefly&seed=7&you=user' });
+	clear.runFrames(2, 16);
+	get(clear, `cargoSim.predCount = 2;
+		cargoSim.predReason = END_EXIT;
+		burnArmed = true;
+		burnDv = 25;
+		updateLiveHud();`);
+	assert.match(clear.elements.get('launch').textContent, /leaves map/,
+		'a clear trajectory still warns about a real map exit');
+	assert.strictEqual(clear.elements.get('launch').classList.contains('exitWarning'), true);
+});
+
 /* --- 2. the live flight never reads the mask ---------------------------- */
 
 check('the live flight is bit-identical with fog on and off', () => {

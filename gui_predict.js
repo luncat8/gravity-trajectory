@@ -655,6 +655,19 @@ function aimAheadSeconds() {
 	return Math.max(FOG_AHEAD_MIN, Math.min(half, earned));
 }
 
+/* A map-edge forecast on the masked law is not a warning if a hidden active
+ * well could bend that path. Keep warnings when the active sources are all
+ * visible (or when the selected pilot is using the true field). */
+function predictionExitWarning(sim) {
+	if (sim.predReason !== END_EXIT) return false;
+	const mask = sim.aimMask;
+	if (fogViewCareer() === null || mask === null || mask !== fogPredMask) return true;
+	for (let p = 0; p < planetCount; p++) {
+		if (planetMask[p] && !mask[p] && planetStrength[p] !== 0) return false;
+	}
+	return true;
+}
+
 /* a flown slot stops when the purse cannot cover a launch; a career when it ended */
 function slotBroke(slot) {
 	if (careerRule()) return slotCareer(slot).ended !== GravityGame.CAREER_OPEN;

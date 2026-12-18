@@ -401,7 +401,7 @@ function updateLiveHud() {
 		(!armed && !(impulseOk && burnArmed) && (game.on || selected < 0));
 	if (trimSlider.disabled !== trimOff) trimSlider.disabled = trimOff;
 	const exitWarning = !routeRule() && (aiming || armed || burnAiming || burnArmed) &&
-		sim.predCount >= 2 && sim.predReason === END_EXIT;
+		sim.predCount >= 2 && predictionExitWarning(sim);
 	setLaunchState(locked || !armed || !canAimFrom(aimBody), exitWarning);
 	updateFlightHud();
 }

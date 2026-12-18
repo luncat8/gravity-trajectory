@@ -648,6 +648,8 @@ function syncFogViewSim() {
 	const cap = tradeSim.planetCount || PLANETS;
 	fogViewSim.setWorldSize(tradeSim.worldW, tradeSim.worldH);
 	fogViewSim.setPeriodic(periodicMode, null);
+	/* An endless chunk window is not a finite map edge. */
+	fogViewSim.setEndless(endlessMode, tradeSim.seed);
 	fogViewSim.setPrecalc(cargoSim.precalc, null);
 	fogViewSim.setPlanets(cap, tradeSim.planetX, tradeSim.planetY, tradeSim.planetR,
 		tradeSim.orbitRX, tradeSim.orbitRY, tradeSim.orbitTiltCos, tradeSim.orbitTiltSin,
