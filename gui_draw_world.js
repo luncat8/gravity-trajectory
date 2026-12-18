@@ -361,8 +361,8 @@ function drawBlockedTooltipScreen(src) {
 		const height = 22;
 		let x = sx + 14;
 		let y = sy + 14;
-		if (x + width > window.innerWidth - 8) x = window.innerWidth - width - 8;
-		if (y + height > window.innerHeight - 10) y = sy - height - 16;
+		if (x + width > view.stageW - 8) x = view.stageW - width - 8;
+		if (y + height > view.stageH - 10) y = sy - height - 16;
 		plate(x, y, width, height, 'rgba(255, 148, 120, 0.55)');
 		ctx.fillStyle = WARN;
 		ctx.textAlign = 'left';
@@ -383,8 +383,8 @@ function drawBlockedTooltipScreen(src) {
 	const height = 22;
 	let x = sx + 14;
 	let y = sy + 14;
-	if (x + width > window.innerWidth - 8) x = window.innerWidth - width - 8;
-	if (y + height > window.innerHeight - 10) y = sy - height - 16;
+	if (x + width > view.stageW - 8) x = view.stageW - width - 8;
+	if (y + height > view.stageH - 10) y = sy - height - 16;
 	plate(x, y, width, height, 'rgba(255, 148, 120, 0.55)');
 
 	/* inline directional arrow pointing directly toward the landed planet */
@@ -1395,8 +1395,8 @@ function drawRadarLabels() {
 	ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	const maxX = window.innerWidth - 30;
-	const maxY = window.innerHeight - 14;
+	const maxX = view.stageW - 30;
+	const maxY = view.stageH - 14;
 	let flyCount = 0;
 	for (let i = 0; i < radarOutCount; i++) {
 		const record = radarOut[i];
@@ -1628,7 +1628,7 @@ function drawLabel(text, wx, wy, colour, below) {
 	const width = 18 + text.length * 6.4;
 	let x = sx;
 	let y = sy - 16;
-	if (x + width > window.innerWidth - 8) x = window.innerWidth - width - 8;
+	if (x + width > view.stageW - 8) x = view.stageW - width - 8;
 	if (y < 8) y = 8;
 	plate(x, y, width, 18);
 	ctx.fillStyle = colour;
@@ -1647,7 +1647,7 @@ function drawGripLabel() {
 	let x = sx;
 	let y = sy - 18;
 	if (y < 8) y = sy + 22;
-	if (x + width > window.innerWidth - 8 || rectUnderHud(x, y, width, 20)) {
+	if (x + width > view.stageW - 8 || rectUnderHud(x, y, width, 20)) {
 		x = sx - width - 32;
 		for (let i = 0; i < hudRectEls.length; i++) {
 			const o = i * 4;

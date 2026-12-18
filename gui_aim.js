@@ -669,8 +669,8 @@ function hudPadPress(event) {
 	const inFoot = Boolean(flightHudEl && typeof flightHudEl.contains === 'function' && flightHudEl.contains(node));
 	if (!inCargo && !inLeft && !inFoot) return false;
 	if (node.closest && node.closest('button, input, select, label, textarea, summary, .scoreEntry')) return false;
-	const wx = worldX(event.clientX);
-	const wy = worldY(event.clientY);
+	const wx = worldX(event.clientX - view.stageX);
+	const wy = worldY(event.clientY - view.stageY);
 	if (isBurnPaused() && shipAt(wx, wy)) return true;
 	const planet = planetAt(wx, wy);
 	return planet >= 0 && canAimFrom(planet);
@@ -679,8 +679,8 @@ function hudPadPress(event) {
 function onPointerDown(event) {
 	sound.unlock();
 	if (event.button !== 0 || (event.target !== tradeCanvas && !hudPadPress(event))) return;
-	const wx = worldX(event.clientX);
-	const wy = worldY(event.clientY);
+	const wx = worldX(event.clientX - view.stageX);
+	const wy = worldY(event.clientY - view.stageY);
 	/* the radar reveal (0.7.50): pressing another ship holds its radar mark */
 	radarPressSim = event.target === tradeCanvas ? radarShipAt(wx, wy) : null;
 	/* the practice's `alt` chord: an impulse on a coasting ship */
@@ -717,8 +717,8 @@ function onPointerDown(event) {
 }
 
 function onPointerMove(event) {
-	const wx = worldX(event.clientX);
-	const wy = worldY(event.clientY);
+	const wx = worldX(event.clientX - view.stageX);
+	const wy = worldY(event.clientY - view.stageY);
 	fine = event.shiftKey;
 	if (burnAiming) {
 		const prevAngle = burnAngle;

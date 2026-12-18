@@ -1420,6 +1420,7 @@ window.addEventListener('keyup', event => {
 	predRivals: () => predRivalsOn,
 	liteMode: () => liteMode,
 	fieldRenderer: () => fieldRenderer,
+	resizeLayout: resizeOverlay,
 	playMode: () => (game.on ? game.rule : PLAY_LAB),
 	sourceMode: () => (mode === MODE_PORTS ? 'ports' : 'planets'),
 	setPlayMode,

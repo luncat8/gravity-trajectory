@@ -88,9 +88,9 @@
 
 	function updateWorldBounds() {
 		view.worldLeft = -view.offX / view.scale;
-		view.worldRight = (window.innerWidth - view.offX) / view.scale;
+		view.worldRight = (view.stageW - view.offX) / view.scale;
 		view.worldTop = -view.offY / view.scale;
-		view.worldBottom = (window.innerHeight - view.offY) / view.scale;
+		view.worldBottom = (view.stageH - view.offY) / view.scale;
 	}
 
 	function projectCamera() {
@@ -227,12 +227,49 @@
 	const ctx = canvas.getContext('2d');
 	const backdrop = document.createElement('canvas');
 	const backCtx = backdrop.getContext('2d');
+	/* the stage is the canvas rect in window CSS px: the whole window in the
+	 * classic layout, only the free area between the docked panels otherwise.
+	 * All projection coords are stage-local, so a docked canvas renders (and
+	 * costs) exactly its visible size instead of the hidden full-window one */
 	const view = {
 		dpr: 1, scale: 1, baseScale: 1, offX: 0, offY: 0, frame: FRAME_MAIN,
 		zoom: 1, follow: false, cameraMode: 'fixed', cameraX: 0, cameraY: 0,
 		cameraTargetX: 0, cameraTargetY: 0, centerX: 0, centerY: 0, usableW: 0, usableH: 0,
-		worldLeft: 0, worldRight: 0, worldTop: 0, worldBottom: 0
+		worldLeft: 0, worldRight: 0, worldTop: 0, worldBottom: 0,
+		stageX: 0, stageY: 0, stageW: window.innerWidth, stageH: window.innerHeight,
+		stageDocked: false
 	};
+
+	function setStageLayout(docked) {
+		let left = 0;
+		let right = 0;
+		if (docked) {
+			if (window.innerWidth <= 599) {
+				left = 158;
+				right = 264;
+			} else {
+				left = right = window.innerWidth <= 820
+					? Math.min(270, Math.max(210, window.innerWidth * 0.33))
+					: Math.min(364, Math.max(292, window.innerWidth * 0.26));
+			}
+		}
+		setStage(left, 0, window.innerWidth - left - right, window.innerHeight, docked);
+	}
+
+	function setStage(x, y, width, height, docked) {
+		const w = Math.max(1, Math.round(width));
+		const h = Math.max(1, Math.round(height));
+		const nextDocked = Boolean(docked);
+		if (view.stageX === x && view.stageY === y && view.stageW === w &&
+			view.stageH === h && view.stageDocked === nextDocked) return false;
+		view.stageX = x;
+		view.stageY = y;
+		view.stageW = w;
+		view.stageH = h;
+		view.stageDocked = nextDocked;
+		resize();
+		return true;
+	}
 	let cameraReady = false;
 	let cameraWasActive = false;
 	let cameraOwner = null;
@@ -642,29 +679,35 @@
 	}
 
 	function resize() {
-		const width = window.innerWidth;
-		const height = window.innerHeight;
+		const width = view.stageW;
+		const height = view.stageH;
 		const dpr = Math.min(2, window.devicePixelRatio || 1);
 		canvas.width = Math.round(width * dpr);
 		canvas.height = Math.round(height * dpr);
+		canvas.style.left = view.stageX + 'px';
+		canvas.style.top = view.stageY + 'px';
 		canvas.style.width = width + 'px';
 		canvas.style.height = height + 'px';
 		view.dpr = dpr;
-		/* keep the chosen frame above the control bar without wasting height */
-		const foot = Math.min(VIEW_FOOT_MAX, Math.max(VIEW_FOOT_MIN, height * 0.08));
-		const availW = width - VIEW_INSET * 2;
-		const availH = height - VIEW_INSET - foot;
+		/* classic: keep the chosen frame above the control bar (and below the
+		 * view bar) without wasting height; a docked stage already excludes
+		 * both bars, so it only keeps a small breathing inset */
+		const inset = view.stageDocked ? 8 : VIEW_INSET;
+		const foot = view.stageDocked ? inset
+			: Math.min(VIEW_FOOT_MAX, Math.max(VIEW_FOOT_MIN, height * 0.08));
+		const availW = Math.max(1, width - inset * 2);
+		const availH = Math.max(1, height - inset - foot);
 		const box = view.cameraMode === 'fixed' && view.frame === FRAME_FULL && !sim.periodic
 			? areaBox() : fieldBox();
 		view.usableW = availW;
 		view.usableH = availH;
-		view.centerX = VIEW_INSET + availW * 0.5;
-		view.centerY = VIEW_INSET + availH * 0.5;
+		view.centerX = inset + availW * 0.5;
+		view.centerY = inset + availH * 0.5;
 		view.baseScale = Math.min(availW / box.w, availH / box.h);
 		view.scale = view.baseScale * (view.cameraMode === 'fixed' ? 1 : view.zoom);
 		if (view.cameraMode === 'fixed') {
-			view.offX = VIEW_INSET + (availW - box.w * view.scale) / 2 - box.x * view.scale;
-			view.offY = VIEW_INSET + (availH - box.h * view.scale) / 2 - box.y * view.scale;
+			view.offX = inset + (availW - box.w * view.scale) / 2 - box.x * view.scale;
+			view.offY = inset + (availH - box.h * view.scale) / 2 - box.y * view.scale;
 			view.cameraX = (view.centerX - view.offX) / view.scale;
 			view.cameraY = (view.centerY - view.offY) / view.scale;
 		} else {
@@ -1965,6 +2008,7 @@
 		FRAME_MAIN,
 		FRAME_FULL,
 		setFrame,
+		setStageLayout,
 		setCameraMode,
 		setCameraFollow,
 		setCameraZoom,

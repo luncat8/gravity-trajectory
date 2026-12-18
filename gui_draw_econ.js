@@ -168,7 +168,7 @@ const PILL_H = 28;
 
 function pillTopY(planet) {
 	let y = cameraScreenY(tradeSim.planetY[planet] + tradeSim.planetR[planet]) + 11 - 7;
-	const maxY = window.innerHeight - 18;
+	const maxY = view.stageH - 18;
 	if (y < 4) y = 4;
 	else if (y > maxY - PILL_H + 14) y = maxY - PILL_H + 14;
 	return y;
@@ -179,7 +179,7 @@ function overPill(planet, x, y, width, height) {
 	if (planet < 0 || !planetMask[planet] || fogHidden(planet)) return false;
 	let x0 = cameraScreenX(tradeSim.planetX[planet]) - PILL_W * 0.5;
 	if (x0 < 4) x0 = 4;
-	else if (x0 > window.innerWidth - 42 - PILL_W + 38) x0 = window.innerWidth - 42 - PILL_W + 38;
+	else if (x0 > view.stageW - 42 - PILL_W + 38) x0 = view.stageW - 42 - PILL_W + 38;
 	const y0 = pillTopY(planet);
 	return x < x0 + PILL_W && x + width > x0 && y < y0 + PILL_H && y + height > y0;
 }
@@ -189,7 +189,7 @@ function drawPlanetProfits() {
 	ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	const maxX = window.innerWidth - 42;
+	const maxX = view.stageW - 42;
 	const capital = careerRule() ? game.career.capitalPlanet : -1;
 	const arf = careerRule() ? game.career.arfPlanet : -1;
 	/* OBS-dt (0.8.21 §7): the pill prints what a second of observation earns on
@@ -398,8 +398,8 @@ function drawPadPlate(planet, info) {
 	const sx = cameraScreenX(tradeSim.planetX[planet]);
 	const sy = cameraScreenY(tradeSim.planetY[planet]);
 	const radius = tradeSim.planetR[planet] * view.scale + 8;
-	const maxX = window.innerWidth - width - 6;
-	const maxY = window.innerHeight - height - 6;
+	const maxX = view.stageW - width - 6;
+	const maxY = view.stageH - height - 6;
 	/* below, above, right, left of the planet: the first slot clear of both HUD
 	 * panels and of the profit pill the same planet draws under itself — the
 	 * pill is always below, so drawing the plate there hid the visit profit
@@ -445,8 +445,8 @@ function drawRivalTags() {
 	ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	const maxX = window.innerWidth - 26;
-	const maxY = window.innerHeight - 18;
+	const maxX = view.stageW - 26;
+	const maxY = view.stageH - 18;
 	for (let rIdx = 0; rIdx < bot.count; rIdx++) {
 		const r = bot.rivals[rIdx];
 		const flying = r.sim.status === STATUS_FLYING;
@@ -599,9 +599,9 @@ function drawCareerSatellite() {
 	let sx = cameraScreenX(x) + 7;
 	let sy = cameraScreenY(y) - 16;
 	if (sx < 4) sx = 4;
-	else if (sx > window.innerWidth - 40) sx = window.innerWidth - 40;
+	else if (sx > view.stageW - 40) sx = view.stageW - 40;
 	if (sy < 4) sy = 4;
-	else if (sy > window.innerHeight - 18) sy = window.innerHeight - 18;
+	else if (sy > view.stageH - 18) sy = view.stageH - 18;
 	ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
@@ -617,8 +617,8 @@ function drawFleetTags() {
 	ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	const maxX = window.innerWidth - 26;
-	const maxY = window.innerHeight - 18;
+	const maxX = view.stageW - 26;
+	const maxY = view.stageH - 18;
 	for (let i = 0; i < fleet.length; i++) {
 		const f = fleet[i];
 		if (f.at < 0 && f.sim.status !== STATUS_FLYING && !f.evacuating) continue;

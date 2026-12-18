@@ -107,8 +107,8 @@ console.log('colonies at t+07:00:', sim.portCount,
 
 function screenOfPlanet(index) {
 	return {
-		x: sim.planetX[index] * view.scale + view.offX,
-		y: sim.planetY[index] * view.scale + view.offY
+		x: sim.planetX[index] * view.scale + view.offX + view.stageX,
+		y: sim.planetY[index] * view.scale + view.offY + view.stageY
 	};
 }
 

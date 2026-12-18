@@ -162,6 +162,7 @@ const SETTINGS_DEFS = {
 	/* local-only view, comfort, audio & panel settings (localStorage only, out of URL) */
 	largeText: boolField('gravity.largeText', true),
 	texturedHud: boolField('gravity.texturedHud', true),
+	dockedLayout: boolField('gravity.dockedLayout', true),
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
 	viewToneBase: numField('gravity.viewToneBase', 3, 1.5, 200),
 	farBorder: boolField('gravity.farBorder', true),
@@ -296,6 +297,18 @@ function saveSetting(id, value, force = false) {
 function setLargeText(enabled) {
 	largeTextEl.checked = enabled;
 	document.body.classList.toggle('compactText', !enabled);
+}
+
+function setDockedLayout(enabled, persist = true) {
+	const docked = Boolean(enabled);
+	const checkbox = $('dockedLayout');
+	if (checkbox) checkbox.checked = docked;
+	if (document.body && document.body.classList) {
+		document.body.classList.toggle('dockedLayout', docked);
+	}
+	if (scene.setStageLayout) scene.setStageLayout(docked);
+	if (root.GravityScene && root.GravityScene.resizeLayout) root.GravityScene.resizeLayout();
+	if (persist) saveSetting('dockedLayout', docked);
 }
 
 function setTexturedHud(enabled, persist = true) {
@@ -961,6 +974,7 @@ function applyStoredLocalSettings() {
 	try {
 		setLargeText(readSetting('largeText'));
 		setTexturedHud(readSetting('texturedHud'), false);
+		setDockedLayout(readSetting('dockedLayout'), false);
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
 		setViewMagnitudePrefs(readSetting('viewToneBase'), readSetting('farBorder'), false);
@@ -1016,6 +1030,7 @@ function resetAllSettings() {
 		resetLiteToDefault();
 		setLargeText(settingDefault('largeText'));
 		setTexturedHud(settingDefault('texturedHud'), false);
+		setDockedLayout(settingDefault('dockedLayout'), false);
 		cameraFollowOn = settingDefault('cameraFollow');
 		cameraZoom = settingDefault('cameraZoom');
 		if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
@@ -1100,4 +1115,8 @@ largeTextEl.addEventListener('change', () => {
 
 if (texturedHudEl) {
 	texturedHudEl.addEventListener('change', () => setTexturedHud(texturedHudEl.checked));
+}
+const dockedLayoutEl = $('dockedLayout');
+if (dockedLayoutEl) {
+	dockedLayoutEl.addEventListener('change', () => setDockedLayout(dockedLayoutEl.checked));
 }

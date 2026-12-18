@@ -39,6 +39,10 @@ function pickPreset(page, value) {
 	assert.strictEqual(scene.activePreset(), 'lab', 'plain boot matches lab preset');
 	assert.strictEqual(page.elements.get('presetPick').value, 'lab');
 	assert.strictEqual(page.elements.get('texturedHud').checked, true, 'textured HUD is the default appearance');
+	assert.strictEqual(page.elements.get('dockedLayout').checked, true, 'docked layout is enabled by default');
+	assert.strictEqual(page.context.OrbitScene.view.stageDocked, true, 'default map stage excludes both side rails');
+	assert.strictEqual(page.context.OrbitScene.view.stageX, 332.8, 'default map stage begins at the left rail');
+	assert.strictEqual(page.context.OrbitScene.view.stageW, 614, 'default map stage spans the free space between rails');
 	assert.strictEqual(page.context.document.body.classList.contains('classicHud'), false,
 		'default appearance uses the textured HUD');
 	assert.deepStrictEqual(storage, {}, 'plain boot writes zero keys to localStorage');
@@ -75,6 +79,7 @@ console.log('1. factory boot & markup invariants ok');
 	/* Change local-only view, comfort, background, sound & fold settings */
 	p1.choose('viewPotential');
 	p1.toggle('texturedHud');
+	p1.toggle('dockedLayout');
 	p1.setValue('viewToneBase', 470);
 	p1.toggle('viewFarBorder');
 	p1.toggle('viewFull');
@@ -106,6 +111,7 @@ console.log('1. factory boot & markup invariants ok');
 	const savedSnapshot = Object.assign({}, storage);
 	assert.strictEqual(savedSnapshot['gravity.lastMode'], 'career');
 	assert.strictEqual(savedSnapshot['gravity.texturedHud'], '0');
+	assert.strictEqual(savedSnapshot['gravity.dockedLayout'], '0');
 	assert.strictEqual(savedSnapshot['gravity.source'], 'ports');
 	assert.strictEqual(savedSnapshot['gravity.bot'], 'hard');
 	assert.strictEqual(savedSnapshot['gravity.startMode'], 'space');
@@ -148,6 +154,9 @@ console.log('1. factory boot & markup invariants ok');
 	assert.strictEqual(p2.elements.get('viewToneBaseLabel').textContent, 'b 15');
 	assert.strictEqual(p2.elements.get('viewFarBorder').checked, false);
 	assert.strictEqual(p2.elements.get('texturedHud').checked, false);
+	assert.strictEqual(p2.elements.get('dockedLayout').checked, false);
+	assert.strictEqual(p2.context.document.body.classList.contains('dockedLayout'), false,
+		'classic layout preference restores on plain open');
 	assert.strictEqual(p2.context.document.body.classList.contains('classicHud'), true,
 		'classic HUD preference restores on plain open');
 	assert.strictEqual(s2.frame(), 'full');

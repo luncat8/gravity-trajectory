@@ -65,6 +65,12 @@ body {
 	height: 100%;
 }
 
+body.dockedLayout #f,
+body.dockedLayout #c,
+body.dockedLayout #g {
+	inset: auto;
+}
+
 #f {
 	z-index: 0;
 	pointer-events: none;
@@ -258,6 +264,16 @@ button.primary::before {
 	right: var(--rail-edge);
 	overflow: hidden;
 }
+
+	body.dockedLayout .hudStack {
+	top: 0;
+	bottom: 0;
+	max-height: 100dvh;
+	border-radius: 0;
+}
+body.dockedLayout #rightHud { right: 0; }
+body.dockedLayout #leftHud { left: 0; }
+body.dockedLayout .hudStack > .panel { border-radius: 0; }
 
 #leftHud {
 	left: var(--rail-edge);

@@ -194,6 +194,7 @@ disagree; see [problem terms](#problem-terms)).
 - **preset** — a built-in `mode + settings` combination · 16 presets; reset strips URL overrides and clears saved settings · `gui_settings.js` `PRESETS`, `PRESET_RESET` · `code`
 - **lite** — a performance profile with saved-map boot, still backdrop, muted sound and no postcards; it never changes the run · `&lite=1` · `gui_lite.js` `applyLite` · `code` · `drafts/lite-version.md`
 - **settings registry** — `localStorage` persistence for gameplay and viewer settings; a world URL overrides gameplay settings for that session only · `gui_settings.js` `SETTINGS_DEFS` · `code`
+- **docked layout / classic layout** — local `dockedLayout` setting (on by default) pins HUD rails flush to the viewport edges and sizes/centers canvases in the free space between them; off restores the full-window classic canvas layout · `gui_settings.js` `SETTINGS_DEFS.dockedLayout`, `orbit_view.js` `setStageLayout` · `code`
 - **cheat** — `communism` makes everything free, `endgame` gives top-tier pads and a 99 cr purse; cheat runs never complete · `&cheat=` · `gravity_game.js` `CHEATS`, `CAREER.endgamePurse` · `code`
 
 ## views, weather & sound

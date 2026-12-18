@@ -257,14 +257,24 @@ function changeCameraZoom(factor, anchorX, anchorY) {
 }
 
 function resizeOverlay() {
-	const width = window.innerWidth;
-	const height = window.innerHeight;
+	const docked = Boolean(root.document.body && root.document.body.classList.contains('dockedLayout'));
+	if (scene.setStageLayout) scene.setStageLayout(docked);
+	const width = view.stageW || window.innerWidth;
+	const height = view.stageH || window.innerHeight;
+	const left = view.stageX || 0;
+	const top = view.stageY || 0;
 	const dpr = view.dpr;
 	canvas.width = Math.round(width * dpr);
 	canvas.height = Math.round(height * dpr);
+	canvas.style.left = left + 'px';
+	canvas.style.top = top + 'px';
 	canvas.style.width = width + 'px';
 	canvas.style.height = height + 'px';
 	if (fieldCanvas) {
+		fieldCanvas.width = Math.round(width * dpr);
+		fieldCanvas.height = Math.round(height * dpr);
+		fieldCanvas.style.left = left + 'px';
+		fieldCanvas.style.top = top + 'px';
 		fieldCanvas.style.width = width + 'px';
 		fieldCanvas.style.height = height + 'px';
 	}
@@ -283,10 +293,10 @@ function measureHudRects() {
 		const el = hudRectEls[i];
 		const r = el && !el.hidden ? el.getBoundingClientRect() : null;
 		const o = i * 4;
-		hudRects[o] = r ? r.left : 0;
-		hudRects[o + 1] = r ? r.top : 0;
-		hudRects[o + 2] = r ? r.right : 0;
-		hudRects[o + 3] = r ? r.bottom : 0;
+		hudRects[o] = r ? r.left - view.stageX : 0;
+		hudRects[o + 1] = r ? r.top - view.stageY : 0;
+		hudRects[o + 2] = r ? r.right - view.stageX : 0;
+		hudRects[o + 3] = r ? r.bottom - view.stageY : 0;
 	}
 }
 
@@ -320,12 +330,12 @@ function reserveGameFooter() {
 	style.setProperty('--rail-bottom', Math.ceil(Math.max(bottom, overlaps ? reserve : right.top)) + 'px');
 }
 
-function worldX(clientX) {
-	return (clientX - view.offX) / view.scale;
+function worldX(screenX) {
+	return (screenX - view.offX) / view.scale;
 }
 
-function worldY(clientY) {
-	return (clientY - view.offY) / view.scale;
+function worldY(screenY) {
+	return (screenY - view.offY) / view.scale;
 }
 
 function cameraPeriodic() {

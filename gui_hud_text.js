@@ -160,7 +160,7 @@ function draw(now) {
 			const prevGpuView = Boolean(fieldRenderer.gpuViewActive && fieldRenderer.gpuViewActive());
 			/* 0.8.21 §4: while fog is on the gravity overlay renders the
 			 * fog-masked copy, so hidden wells never paint */
-			fieldRenderer.render(fogFieldSim(), view, window.innerWidth, window.innerHeight,
+			fieldRenderer.render(fogFieldSim(), view, view.stageW, view.stageH,
 				emaFrameMs > FPS_DROP_MS);
 			const nextGpuView = Boolean(fieldRenderer.gpuViewActive && fieldRenderer.gpuViewActive());
 			if (fieldRenderer.scaleDiv() !== prevDiv || nextGpuView !== prevGpuView) refreshViewUi();
@@ -185,8 +185,8 @@ function draw(now) {
 	 * layer, over the trade canvas, so predictions and the ship read on top */
 	drawFogNoise(now);
 	if (fieldRenderer) {
-		fieldRenderer.stepFarBorder(fogFieldSim(), view, window.innerWidth, window.innerHeight, 6, fogViewCareer());
-		fieldRenderer.drawFarBorder(ctx, window.innerWidth, window.innerHeight);
+		fieldRenderer.stepFarBorder(fogFieldSim(), view, view.stageW, view.stageH, 6, fogViewCareer());
+		fieldRenderer.drawFarBorder(ctx, view.stageW, view.stageH);
 	}
 	ctx.save();
 	ctx.translate(view.offX, view.offY);
