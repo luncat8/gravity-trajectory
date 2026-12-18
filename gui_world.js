@@ -836,18 +836,20 @@ function captureEndlessDeltas(ids) {
 	const EW = (typeof EndlessWorld !== 'undefined') ? EndlessWorld : null;
 	if (!EW || !EW.setPlanetDelta) return;
 	const career = game.career;
+	const practice = typeof practiceFogKnown !== 'undefined' ? practiceFogKnown : null;
 	const sims = endlessLiveSims();
 	for (let i = 0; i < ids.length; i++) {
 		const id = ids[i];
 		const old = EW.planetDelta(id) || {};
 		const patch = {};
 		for (const key of Object.keys(old)) {
-			if (key !== 'visited' && key !== 'revealed') patch[key] = old[key];
+			if (key !== 'visited' && key !== 'revealed' && key !== 'practiceRevealed') patch[key] = old[key];
 		}
 		for (let s = 0; s < sims.length; s++) {
 			if (sims[s] && sims[s].visited && sims[s].visited[i]) patch.visited = true;
 		}
 		if (career && career.revealed && career.revealed[i]) patch.revealed = true;
+		if (practice && practice[i]) patch.practiceRevealed = true;
 		EW.setPlanetDelta(id, patch);
 	}
 }
@@ -857,6 +859,7 @@ function applyEndlessDeltas() {
 	if (!EW || !EW.planetDelta) return;
 	const sims = endlessLiveSims();
 	const career = game.career;
+	const practice = typeof practiceFogKnown !== 'undefined' ? practiceFogKnown : null;
 	for (let s = 0; s < sims.length; s++) {
 		if (sims[s] && sims[s].visited) {
 			sims[s].visited.fill(0);
@@ -864,6 +867,7 @@ function applyEndlessDeltas() {
 		}
 	}
 	if (career && career.revealed) career.revealed.fill(0);
+	if (practice) practice.fill(0);
 	for (let i = 0; i < endlessPlanetIds.length; i++) {
 		const delta = EW.planetDelta(endlessPlanetIds[i]);
 		if (!delta) continue;
@@ -879,6 +883,7 @@ function applyEndlessDeltas() {
 		if (delta.revealed && career && career.revealed && i < career.revealed.length) {
 			career.revealed[i] = 1;
 		}
+		if (delta.practiceRevealed && practice && i < practice.length) practice[i] = 1;
 	}
 }
 
@@ -964,6 +969,10 @@ function applyEndlessWorld(centerChunkX, centerChunkY, homeId) {
 	planetCount = n;
 	game.planetUniverse = n;
 	tradeSim.setPlanetMask(planetMask);
+	/* the scene has its own mask reference as well as the trade/sim masks.
+	 * Re-push it on every endless roster rebuild, not just on a bounded
+	 * universe edit, or a slide can leave the renderer filtering an old run. */
+	if (scene.setPlanetMask) scene.setPlanetMask(planetMask);
 	if (tradeSim.setPlanetLimit) tradeSim.setPlanetLimit(n);
 	GravityGame.setCareerUniverse(game.career, planetMask, n);
 	GravityGame.applyMarketUniverse(game.market, planetMask, n);
@@ -1436,6 +1445,11 @@ function startEndlessRunRecord(record) {
 		helperUpdateUi();
 		applyExperiment();
 		applyTradeView();
+		/* applyEndlessDeltas restores the reveal arrays after the fresh run's
+		 * initial fog sync. Rebuild every derived mask now: otherwise the saved
+		 * flags and the renderer disagree until an unrelated fog event happens. */
+		if (typeof syncFogView === 'function') syncFogView(true);
+		if (typeof syncFogPrediction === 'function') syncFogPrediction();
 		refreshMapsUi();
 		syncSeedUrl(true);
 		refreshPresetUi();
@@ -1476,6 +1490,10 @@ function attachWorld() {
 			() => cargoSim.gravityScale
 		);
 		applyTradeView();
+		/* attachWorld can rebuild the endless roster without a seam remap. Keep
+		 * the same derived-mask invariant as a slide and a save restore. */
+		if (typeof syncFogView === 'function') syncFogView(true);
+		if (typeof syncFogPrediction === 'function') syncFogPrediction();
 		return;
 	}
 	const capacity = tradeSim.planetCount || PLANETS;

@@ -957,7 +957,7 @@
 	 * stable planet id so it survives an unload/reload and can be saved as a
 	 * compact list instead of a snapshot of the infinite world. */
 	const DELTA_TYPES = {
-		visited: 'boolean', revealed: 'boolean', developed: 'boolean',
+		visited: 'boolean', revealed: 'boolean', practiceRevealed: 'boolean', developed: 'boolean',
 		owner: 'string', stock: 'number', price: 'number', harvested: 'number'
 	};
 	const PLANET_ID = /^(\d+):(-?\d+),(-?\d+):(\d+),(\d+):(\d+)$/;

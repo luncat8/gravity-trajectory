@@ -361,4 +361,38 @@ check('fcap (remove 320 px/s ceiling) round-trips in endless saves', () => {
 	assert.strictEqual(get(fresh, 'cargoSim.removeSpeedCeiling'), true);
 });
 
+check('practice fog reveals and renderer masks survive an endless save restore', () => {
+	const source = loadPage({ search: '?mode=freefly&seed=193847&endless=1&ffog=object' });
+	source.runFrames(2, 16);
+	const expected = get(source, `(() => {
+		practiceFogKnown.fill(0);
+		for (let i = 0; i < planetCount; i++) practiceFogKnown[i] = i % 3 === 0 ? 1 : 0;
+		fogRevision++;
+		syncFogView(true);
+		return { ids: endlessPlanetIds.slice(), known: Array.from(practiceFogKnown),
+			record: endlessRunRecord() };
+	})()`);
+	assert.ok(expected.record.deltas.some(row => row[1].practiceRevealed === true),
+		'the compact record contains the practice reveal deltas');
+	const restored = loadPage({ search: '?mode=freefly&seed=193847&endless=1&ffog=object' });
+	restored.runFrames(1, 16);
+	assert.strictEqual(get(restored, 'startEndlessRunRecord(' + JSON.stringify(expected.record) + ')'), true);
+	const actual = get(restored, `({
+		ids: endlessPlanetIds.slice(), known: Array.from(practiceFogKnown),
+		pred: Array.from(fogPredMask),
+		scene: Array.from({ length: planetCount }, (_, i) => OrbitScene.planetInPlay(i))
+	})`);
+	let checked = 0;
+	for (let old = 0; old < expected.ids.length; old++) {
+		const i = actual.ids.indexOf(expected.ids[old]);
+		if (i < 0) continue;
+		const wanted = expected.known[old] ? 1 : 0;
+		assert.strictEqual(actual.known[i], wanted, 'restored reveal for ' + expected.ids[old]);
+		assert.strictEqual(actual.pred[i], wanted, 'restored prediction mask for ' + expected.ids[old]);
+		assert.strictEqual(actual.scene[i], wanted === 1, 'restored renderer mask for ' + expected.ids[old]);
+		checked++;
+	}
+	assert.ok(checked > 20, 'the restored window has planets to compare');
+});
+
 console.log('ENDLESS SAVE OK · ' + passed + ' checks');

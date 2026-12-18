@@ -494,6 +494,118 @@ check('a career with the Explorer fog gets the texture too', () => {
 	assert.ok(discs >= 1, 'the punched discs match the reveal: ' + discs);
 });
 
+check('periodic fog masks repeat across the torus seam', () => {
+	const wrapped = loadPage({ search: '?mode=freefly&seed=7&fft=1&ffog=object' });
+	wrapped.runFrames(1, 16);
+	const result = get(wrapped, `(() => {
+		fogMaskReset();
+		fogMaskStamp(100, 500, 100);
+		view.dpr = 1;
+		canvas.width = 1000;
+		canvas.height = 500;
+		view.scale = 0.1;
+		view.offX = 0;
+		view.offY = 0;
+		view.cameraX = 100;
+		view.cameraY = 500;
+		view.cameraMode = 'fft';
+		window.__fogDraws = [];
+		const original = ctx.drawImage;
+		ctx.drawImage = function () {
+			if (arguments.length === 5) window.__fogDraws.push(Array.from(arguments).slice(1));
+			return original.apply(this, arguments);
+		};
+		fogMaskComposite();
+		ctx.drawImage = original;
+		return { chunks: fogMaskChunks.size, draws: window.__fogDraws.length,
+			repeat: window.__fogDraws.some(draw => draw[0] === 320) };
+	})()`);
+	assert.ok(result.draws > result.chunks,
+		'a zoomed-out torus view draws repeated chunk images: ' + result.draws + ' > ' + result.chunks);
+	assert.strictEqual(result.repeat, true, 'a repeated image is present at the next world width');
+});
+
+check('the fog mask cache evicts old chunks but protects a current reveal', () => {
+	const cached = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	cached.runFrames(1, 16);
+	const result = get(cached, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 0;
+		for (let i = 0; i < FOG_MASK_CHUNK_CAP + 40; i++) fogMaskChunk(i, 0, false);
+		fogMaskTrim();
+		const capped = fogMaskChunks.size;
+		fogMaskFrame++;
+		fogMaskStamp(128, 128, 100, true);
+		fogMaskTrim();
+		return { capped, cap: FOG_MASK_CHUNK_CAP, current: fogMaskChunks.has('0,0') };
+	})()`);
+	assert.strictEqual(result.capped, result.cap, 'old offscreen chunks are bounded');
+	assert.strictEqual(result.current, true, 'the current reveal survives the trim');
+});
+
+check('visible trail yields before an active reveal under cache pressure', () => {
+	const stressed = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	stressed.runFrames(1, 16);
+	const result = get(stressed, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 1;
+		for (let i = 0; i < FOG_MASK_CHUNK_CAP + 40; i++) {
+			const chunk = fogMaskChunk(i, 0, false);
+			chunk.frame = fogMaskFrame;
+		}
+		fogMaskStamp(128, 128, 100, true);
+		fogMaskTrim();
+		return { size: fogMaskChunks.size, cap: FOG_MASK_CHUNK_CAP,
+			current: fogMaskChunks.has('0,0') };
+	})()`);
+	assert.strictEqual(result.size, result.cap, 'visible history is bounded by the cache cap');
+	assert.strictEqual(result.current, true, 'the active reveal survives visible-history eviction');
+});
+
+check('resetting practice reveals starts a fresh noise mask', () => {
+	const reset = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	reset.runFrames(1, 16);
+	const result = get(reset, `(() => {
+		fogMaskChunk(50, 50, false);
+		const owner = practiceFogKnown;
+		resetPracticeFog();
+		syncFogView(true);
+		drawFogNoise(1000);
+		return { freshArray: practiceFogKnown !== owner,
+			ownerTracked: fogMaskRevealOwner === practiceFogKnown,
+			oldChunk: fogMaskChunks.has('50,50') };
+	})()`);
+	assert.strictEqual(result.freshArray, true, 'the reset replaces the reveal array');
+	assert.strictEqual(result.ownerTracked, true, 'the noise mask tracks the replacement array');
+	assert.strictEqual(result.oldChunk, false, 'the previous painted history is not reused');
+});
+
+check('fog mask replacement and in-place reveals invalidate the scene', () => {
+	const masked = loadPage({ search: '?mode=freefly&seed=7' });
+	masked.runFrames(1, 16);
+	const result = get(masked, `(() => {
+		const first = new Uint8Array(PLANETS);
+		const second = new Uint8Array(PLANETS);
+		first[0] = 1;
+		second[0] = 1;
+		scene.setFogMask(first);
+		scene.setFogMask(second);
+		second[0] = 0;
+		second[1] = 1;
+		const replaced = [OrbitScene.planetInPlay(0), OrbitScene.planetInPlay(1)];
+		scene.setStill(true);
+		scene.paintFrame(1000);
+		const before = scene.paints();
+		second[0] = 1;
+		scene.setFogMask(second);
+		scene.paintFrame(1016);
+		return { replaced, repainted: scene.paints() > before };
+	})()`);
+	assert.strictEqual(result.replaced[0], false, 'the replacement hides its first body');
+	assert.strictEqual(result.replaced[1], true, 'the scene reads the replacement array');
+	assert.strictEqual(result.repainted, true, 'an in-place reveal repaints a still frame');
+});
+
 check('the fog row remembers its state across a plain reload', () => {
 	const shared = {};
 	const first = loadPage({ search: '?mode=freefly&seed=7', storage: shared });

@@ -366,9 +366,12 @@
 	}
 	function setFogMask(mask) {
 		const next = mask || null;
-		if (sameMask(fogMask, next)) return;
+		const sameReference = fogMask === next;
+		const unchanged = sameMask(fogMask, next);
+		/* Reveal arrays are mutated in place. Always adopt a replacement array,
+		 * even when its current contents match, and repaint a same-array push. */
 		fogMask = next;
-		stillDirty = true;
+		if (!unchanged || (sameReference && next !== null)) stillDirty = true;
 	}
 	/* the scoop subset of `atmosR` (a practice with the all-atmospheres box
 	 * ticked): the discs a ram scoop fills in, painted darker than the rest of

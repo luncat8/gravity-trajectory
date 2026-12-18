@@ -377,4 +377,68 @@ check('capacity fallback keeps the center and pinned home at four planets per ch
 	get(page, `EndlessWorld.fastChunkPlanets = ${original};`);
 });
 
+check('practice fog reveals follow stable planet ids across slides', () => {
+	const fog = loadPage({ search: '?mode=freefly&seed=193847&endless=1&ffog=object' });
+	fog.runFrames(2, 16);
+	const before = get(fog, `(() => {
+		practiceFogKnown.fill(0);
+		for (let i = 0; i < planetCount; i++) practiceFogKnown[i] = i % 3 === 0 ? 1 : 0;
+		fogRevision++;
+		syncFogView(true);
+		return { ids: endlessPlanetIds.slice(), known: Array.from(practiceFogKnown) };
+	})()`);
+	const slide = (dx, dy) => get(fog, `(() => {
+		cargoSim.cargo.x += ${dx} * EndlessWorld.CHUNK_SIZE;
+		cargoSim.cargo.y += ${dy} * EndlessWorld.CHUNK_SIZE;
+		slideEndlessWorldIfMoved();
+	})()`);
+	slide(1, 0);
+	const after = get(fog, `({ ids: endlessPlanetIds.slice(), known: Array.from(practiceFogKnown),
+		pred: Array.from(fogPredMask) })`);
+	let checked = 0;
+	for (let old = 0; old < before.ids.length; old++) {
+		const id = before.ids[old];
+		const index = after.ids.indexOf(id);
+		if (index < 0) continue;
+		const expected = before.known[old] ? 1 : 0;
+		assert.strictEqual(after.known[index], expected, 'reveal follows ' + id);
+		assert.strictEqual(after.pred[index], expected, 'prediction mask follows ' + id);
+		checked++;
+	}
+	assert.ok(checked > 20, 'the slide has surviving planets to check: ' + checked);
+	const departedKnown = before.ids.find((id, i) => before.known[i] && !after.ids.includes(id));
+	assert.ok(departedKnown, 'a revealed planet leaves the window');
+	slide(-1, 0);
+	const back = get(fog, `({ ids: endlessPlanetIds.slice(), known: Array.from(practiceFogKnown) })`);
+	for (let old = 0; old < before.ids.length; old++) {
+		const index = back.ids.indexOf(before.ids[old]);
+		if (index < 0) continue;
+		assert.strictEqual(back.known[index], before.known[old] ? 1 : 0,
+			'reveal survives unload/reload for ' + before.ids[old]);
+	}
+	const restored = back.ids.indexOf(departedKnown);
+	assert.ok(restored >= 0, 'the departed planet returns');
+	assert.strictEqual(back.known[restored], 1, 'its reveal was not lost while unloaded');
+	fog.runFrames(1, 16);
+	const paint = get(fog, `(() => {
+		collectPracticeFogDiscs(fogPredMask);
+		let missing = 0;
+		for (let i = 0; i < fogClearedCount; i++) {
+			const x = fogDiscCleared[i * 3], y = fogDiscCleared[i * 3 + 1];
+			const r = fogDiscCleared[i * 3 + 2];
+			const x0 = Math.floor((x - r) / FOG_MASK_CHUNK);
+			const x1 = Math.floor((x + r) / FOG_MASK_CHUNK);
+			const y0 = Math.floor((y - r) / FOG_MASK_CHUNK);
+			const y1 = Math.floor((y + r) / FOG_MASK_CHUNK);
+			for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+				if (!fogMaskChunks.has(cx + ',' + cy)) missing++;
+			}
+		}
+		return { missing, cleared: fogClearedCount };
+	})()`);
+	assert.ok(paint.cleared > 0, 'the paint check has current brush discs');
+	assert.strictEqual(paint.missing, 0,
+		'every current reveal retains its mask chunks after the seam and trim');
+});
+
 console.log('ENDLESS SLIDE OK · ' + passed + ' checks');

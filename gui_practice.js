@@ -248,6 +248,8 @@ function practiceFogView() {
 /* starting set: the ship's opening circle; from here on reveals are permanent */
 function resetPracticeFog() {
 	practiceFogKnown = new Uint8Array(PLANETS);
+	/* replacing the reveal array must re-key every fog consumer */
+	fogRevision++;
 	if (practiceFogMode === 'off') return;
 	const field = syncExplorerFogField();
 	ExplorerFog.revealCircle(practiceFogKnown, field,
