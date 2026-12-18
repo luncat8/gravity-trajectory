@@ -445,16 +445,34 @@ function executeBurn() {
 	return true;
 }
 
-/* The game bar and keyboard both control the shared career clock. */
+/* The game bar and keyboard both control the shared career clock. A human seat
+ * holds its own pause; a bot seat holds none, so a press from a bot row holds
+ * (or releases) the world clock for every seat. */
 function toggleFlightPause() {
 	if (careerActionReplay.halted) {
 		careerActionReplay.halted = false;
+		worldHold = false;
 		for (let s = 0; s < slotCount(); s++) slotPaused[s] = false;
 		syncCareerPause();
 		return true;
 	}
-	if (!pauseAllowed() || careerInputLocked() || playerIsBot()) return false;
-	setCareerPaused(!slotPaused[activeSlotIndex()]);
+	if (!pauseAllowed() || careerInputLocked()) return false;
+	const slot = activeSlotIndex();
+	if (slotIsBot(slot)) {
+		if (worldHold || otherPlayerPaused(-1)) {
+			setWorldHold(false);
+			for (let s = 0; s < slotCount(); s++) {
+				if (!slotIsBot(s) && slotPaused[s]) setCareerPaused(false, s);
+			}
+		} else setWorldHold(true);
+		return true;
+	}
+	if (worldHold) {
+		setWorldHold(false);
+		if (slotPaused[slot]) setCareerPaused(false, slot);
+		return true;
+	}
+	setCareerPaused(!slotPaused[slot]);
 	return true;
 }
 

@@ -569,8 +569,9 @@ body:not(.classicHud) .hudStack > .panel::after {
 #scoreHud.folded .scoreMeta,
 #scoreHud.folded .statsStrip,
 #careerHud.folded #careerBox,
-#tradeHud.folded #tradeBody,
-#gameHud.folded #gameBody {
+#tradeHud.folded :is(#tradeBody, .panelTabs, #photoCard),
+#gameHud.folded #gameBody,
+#flightHud.folded > :not(.panelHead) {
 	display: none;
 }
 
@@ -2913,15 +2914,64 @@ polyline.sciKnownHull {
 	}
 }
 
-/* Planet photography is an instrument in the left rail. */
+/* The background trade and the planet photography share one fixed box in the
+ * left rail (two tabs): a postcard must never resize the column. */
+#tradeHud:not(.folded) {
+	height: clamp(240px, 44dvh, 340px);
+	display: flex;
+	flex-direction: column;
+}
+
+#tradeHud:not(.folded) :is(#tradeBody, #photoCard) {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.panelTabs {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 6px;
+}
+
+.panelTab {
+	padding: 2px 8px;
+	border-color: rgba(126, 180, 230, 0.24);
+	border-radius: 6px;
+	font-size: var(--type-9);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--dim);
+}
+
+.panelTab.on {
+	border-color: rgba(255, 207, 110, 0.24);
+	background: rgba(255, 207, 110, 0.12);
+	color: var(--text);
+}
+
+.tabFlag {
+	margin-left: auto;
+	font-size: var(--type-9);
+	color: var(--dim);
+	white-space: nowrap;
+}
+
+/* Planet photography is the photo tab of the trade panel. */
 .photoCard {
-	padding: 10px 12px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	padding: 2px 0 0;
 }
 
 .photoCard img {
 	display: block;
+	flex: 1 1 auto;
+	min-height: 64px;
 	width: 100%;
-	max-height: min(26dvh, 240px);
 	object-fit: contain;
 	background: #030a14;
 }
@@ -2931,13 +2981,34 @@ polyline.sciKnownHull {
 	box-shadow: 0 -1px #000, 0 0 0 1px #a59979;
 }
 
+#photoCard .photoArt {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 64px;
+}
+
 .photoCard.compact :is(img, .photoArt) { max-height: 18dvh; }
 
 .photoCard.compact .photoCaption {
 	display: none;
 }
 
+.photoEmpty {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 64px;
+	padding: 10px;
+	border: 1px dashed rgba(126, 180, 230, 0.24);
+	border-radius: 4px;
+	color: var(--dim);
+	font-size: var(--type-10);
+	text-align: center;
+}
+
 .photoBody {
+	flex: none;
 	box-shadow: var(--socket);
 	border-radius: 0 0 4px 4px;
 	padding: 7px 11px 9px;

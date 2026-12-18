@@ -18,6 +18,7 @@ const soundSettingsEl = $('soundSettings');
 const backgroundSettingsEl = $('backgroundSettings');
 const largeTextEl = $('largeText');
 const texturedHudEl = $('texturedHud');
+const photoAutoSwitchEl = $('photoAutoSwitch');
 
 const PRESET_RESET = 'reset';
 const PRESET_CUSTOM = 'custom';
@@ -191,11 +192,14 @@ const SETTINGS_DEFS = {
 	statsOpen: boolField('gravity.statsOpen', false),
 	soundOpen: boolField('gravity.soundOpen', false),
 	bgOpen: boolField('gravity.bgOpen', false),
+	/* the trade panel's photo tab flips itself to a fresh postcard by default */
+	photoAutoSwitch: boolField('gravity.photoAutoSwitch', true),
 	'fold.cargoHud': boolField('gravity.fold.cargoHud', false),
 	'fold.scoreHud': boolField('gravity.fold.scoreHud', false),
 	'fold.careerHud': boolField('gravity.fold.careerHud', false),
 	'fold.gameHud': boolField('gravity.fold.gameHud', false),
 	'fold.tradeHud': boolField('gravity.fold.tradeHud', false),
+	'fold.flightHud': boolField('gravity.fold.flightHud', false),
 	'fold.freeflyPanel': boolField('gravity.fold.freeflyPanel', false)
 };
 
@@ -993,6 +997,7 @@ function applyStoredLocalSettings() {
 		if (statsStripEl) statsStripEl.open = statsOpen;
 		if (soundSettingsEl) soundSettingsEl.open = readSetting('soundOpen');
 		if (backgroundSettingsEl) backgroundSettingsEl.open = readSetting('bgOpen');
+		if (photoAutoSwitchEl) photoAutoSwitchEl.checked = readSetting('photoAutoSwitch');
 		applyStoredPanelFolds();
 	} finally {
 		applyingSettings = prevApplying;
@@ -1056,6 +1061,7 @@ function resetAllSettings() {
 		refreshStatsStrip();
 		if (soundSettingsEl) soundSettingsEl.open = false;
 		if (backgroundSettingsEl) backgroundSettingsEl.open = false;
+		if (photoAutoSwitchEl) photoAutoSwitchEl.checked = settingDefault('photoAutoSwitch');
 		resetAllPanelFolds();
 	} finally {
 		applyingSettings = prevApplying;

@@ -96,4 +96,34 @@ assert.strictEqual(noDriveScene.sim.liveSteps, noDriveSteps);
 assert.strictEqual(noDrive.elements.get('flightState').textContent, 'flight paused');
 noDrive.click('careerClock');
 assert(!noDriveScene.careerPaused());
-console.log('career pause: footer, keyboard, clocks, impulse and no-drive flight passed');
+
+/* a selected bot row still pauses: Space holds and releases the world clock */
+const botSeat = loadPage({ search: mapSearch(42) });
+botSeat.runFrames(2, 16);
+const botScene = botSeat.context.GravityScene;
+const botClock = botSeat.elements.get('careerClock');
+assert(!botClock.disabled, 'the time button stays live on a bot row');
+botScene.setCareerPaused(false);
+botScene.selectSlot(1);
+assert(key(botSeat, 'Space', botClock), 'Space is claimed from a bot row');
+assert(botScene.worldHold() && botScene.careerPaused(), 'Space from a bot row holds the world clock');
+const heldClock = botScene.game.clockSteps;
+botSeat.runFrames(5, 16);
+assert.strictEqual(botScene.game.clockSteps, heldClock, 'the held world clock does not step');
+assert.strictEqual(botClock.textContent, '▶ time');
+key(botSeat, 'Space', botClock);
+assert(!botScene.worldHold() && !botScene.careerPaused(), 'the second Space releases the world clock');
+key(botSeat, 'KeyP', botClock);
+assert(botScene.worldHold() && botScene.careerPaused(), 'P holds the world clock too');
+
+/* a pointer-ticked checkbox gives Space back to pause, a keyboard one keeps it */
+const focusEnv = loadPage({ search: mapSearch(42) });
+const box = focusEnv.elements.get('permanentCorruption');
+focusEnv.fireWindow('pointerdown', { target: box });
+focusEnv.fireWindow('change', { target: box });
+assert(box.blurred === true, 'a pointer change blurs the checkbox');
+box.blurred = false;
+focusEnv.advance(700);
+focusEnv.fireWindow('change', { target: box });
+assert(!box.blurred, 'a keyboard change keeps the focus for tabbing');
+console.log('career pause: footer, keyboard, clocks, impulse, no-drive flight, bot row and focus passed');

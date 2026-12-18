@@ -38,6 +38,12 @@ function refreshGameUi() {
 			: game.on ? (moneyRule() ? 'ten launches · visit profit' : 'visit every system')
 			: 'one ship · gravity only';
 	}
+	/* the panel caption names the mode in play */
+	if (cargoKickerEl) {
+		cargoKickerEl.textContent = !game.on ? RULE_HELP[PLAY_LAB].name
+			: game.freeFly ? RULE_HELP[MODE_FREEFLY].name
+			: (RULE_HELP[game.rule] || RULE_HELP[PLAY_LAB]).name;
+	}
 	runBoxEl.hidden = !game.on;
 	if (careerBoxEl) careerBoxEl.hidden = !career;
 	if (careerHudEl) careerHudEl.hidden = !career;

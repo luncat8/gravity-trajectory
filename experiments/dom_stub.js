@@ -46,10 +46,12 @@ function parseElements() {
 		const id = /\bid="([^"]+)"/.exec(attrs);
 		if (!id) continue;
 		const value = /\bvalue="([^"]*)"/.exec(attrs);
+		const type = /\btype="([^"]*)"/.exec(attrs);
 		list.push({
 			id: id[1],
 			tagName: match[1].toUpperCase(),
 			value: value ? value[1] : '',
+			type: type ? type[1] : '',
 			checked: /\bchecked\b/.test(attrs),
 			disabled: /\bdisabled\b/.test(attrs),
 			hidden: /\shidden\b/.test(attrs)
@@ -160,6 +162,7 @@ function makeElement(spec, paint, webglFactory) {
 		},
 		title: '',
 		value: spec.value,
+		type: spec.type || '',
 		checked: spec.checked,
 		disabled: spec.disabled,
 		hidden: spec.hidden,
@@ -184,6 +187,9 @@ function makeElement(spec, paint, webglFactory) {
 		appendChild() {},
 		setPointerCapture() {},
 		focus() {},
+		/* records the release the page's focus handoff performs, so a test can
+		 * assert that a pointer-ticked control gave Space back to pause */
+		blur() { this.blurred = true; },
 		select() {}
 	};
 }

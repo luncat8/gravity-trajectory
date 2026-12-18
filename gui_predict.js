@@ -718,16 +718,19 @@ function refreshCareerClockUi() {
 	const allowed = pauseAllowed();
 	const auctionOpen = careerAuctionActive();
 	const slot = activeSlotIndex();
-	const held = allowed && (slotPaused[slot] || auctionOpen);
+	const held = allowed && (slotPaused[slot] || worldHold || auctionOpen);
 	if (careerClockBtn) {
 		careerClockBtn.hidden = !allowed;
-		careerClockBtn.disabled = auctionOpen || careerActionReplay.active ||
-			(slotIsBot(slot) && !careerActionReplay.halted);
+		careerClockBtn.disabled = auctionOpen || careerActionReplay.active;
 		careerClockBtn.textContent = auctionOpen ? '❚❚ auction' : held || careerActionReplay.halted ? '▶ time' : '❚❚ time';
 		careerClockBtn.classList.toggle('on', held);
 		careerClockBtn.title = auctionOpen ? 'Clock holds until the planet rights auction settles or is passed'
-			: held ? 'Release this player’s pause (Space / P)'
-			: careerPaused ? 'Waiting for other players; click to pause this player too'
+			: held ? (slotPaused[slot]
+				? 'Release this player’s pause (Space / P)'
+				: 'Release the world clock (Space / P)')
+			: careerPaused ? (slotIsBot(slot) ? 'Release the world clock (Space / P)'
+				: 'Waiting for other players; click to pause this player too')
+			: slotIsBot(slot) ? 'Hold the world clock (Space / P)'
 			: 'Pause this player (Space / P)';
 	}
 	if (careerPauseLandLabelEl) careerPauseLandLabelEl.hidden = !allowed;
@@ -738,7 +741,7 @@ function refreshCareerClockUi() {
 }
 
 function syncCareerPause() {
-	const next = pauseAllowed() && (careerAuctionActive() ||
+	const next = pauseAllowed() && (worldHold || careerAuctionActive() ||
 		(!careerActionReplay.active && (careerActionReplay.halted || otherPlayerPaused(-1))));
 	if (careerPaused !== next) {
 		careerPaused = next;
@@ -759,6 +762,17 @@ function setCareerPaused(next, slot = activeSlotIndex()) {
 	if (!pauseAllowed()) return;
 	slotPaused[slot] = Boolean(next) && !slotIsBot(slot);
 	if (!next && slot === activeSlotIndex()) clearBurnAim();
+	syncCareerPause();
+	refreshAimLabel();
+	careerRecordingCapture(true);
+}
+
+/* the shared hold a bot seat toggles from its own row (Space / the time button) */
+function setWorldHold(next) {
+	const on = Boolean(next);
+	if (on === worldHold) return;
+	careerRecordingMark();
+	worldHold = on;
 	syncCareerPause();
 	refreshAimLabel();
 	careerRecordingCapture(true);

@@ -312,6 +312,7 @@ const statsStripEl = $('statsStrip');
 const statsPlotsEl = $('statsPlots');
 const scoreRuleTagEl = $('scoreRuleTag');
 const goalRoleEl = $('goalRole');
+const cargoKickerEl = $('cargoKicker');
 const playerScoreMetaEl = $('playerScoreMeta');
 const scoreBotEls = [$('playerBot')];
 const scoreBotLabelEls = [$('scoreBotLabel0')];
@@ -586,6 +587,9 @@ let careerPlanDecision = null;
 let precalcFieldReady = true;
 let precalcFieldProgress = 1;
 const slotPaused = new Array(MAX_PLAYERS).fill(false);
+/* a bot seat holds no pause of its own, so Space from a bot row holds the
+ * whole world clock here (read by syncCareerPause) */
+let worldHold = false;
 /* wall-clock instant the career clock was paused; draw ticks freeze on it
  * so nothing animates while the world clock holds still */
 let careerPauseNow = 0;
@@ -1134,6 +1138,7 @@ bindFold(scoreFoldBtn, scoreHudEl);
 bindFold(careerFoldBtn, careerHudEl);
 bindFold(tradeFoldBtn, $('tradeHud'));
 if (gameFoldBtn && gameHudEl) bindFold(gameFoldBtn, gameHudEl);
+if (flightHudEl && $('flightFoldBtn')) bindFold($('flightFoldBtn'), flightHudEl);
 if (helpClose) helpClose.addEventListener('click', () => setHelpOpen(false));
 if (statsStripEl) statsStripEl.addEventListener('toggle', () => {
 	statsOpen = statsStripEl.open === true;
@@ -1214,6 +1219,42 @@ if (typeof root.ResizeObserver === 'function' && gameControlsEl) {
 	footObserver.observe(gameControlsEl);
 	if (flightHudEl) footObserver.observe(flightHudEl);
 }
+/* Text entry and a keyboard-focused checkbox or radio keep Space for
+ * themselves; every other control lets it fall through to the pause below. */
+const SPACE_TEXT_INPUTS = ['text', 'search', 'url', 'tel', 'email', 'password', 'number',
+	'date', 'time', 'month', 'week', 'datetime-local'];
+function spaceHeldByTarget(target) {
+	const tag = target && target.tagName;
+	if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+	if (tag !== 'INPUT') return false;
+	const type = target.type || 'text';
+	return type === 'checkbox' || type === 'radio' || SPACE_TEXT_INPUTS.includes(type);
+}
+
+/* A pointer change releases the control: a focused input swallows Space for
+ * its own activation, so pause would die on the checkbox the player just
+ * ticked. A keyboard-driven change keeps its focus for tabbing. */
+let pointerChangeAt = -1e9;
+function markPointer() { pointerChangeAt = performance.now(); }
+window.addEventListener('pointerdown', markPointer, true);
+window.addEventListener('pointerup', markPointer, true);
+window.addEventListener('change', event => {
+	if (performance.now() - pointerChangeAt > 600) return;
+	const el = event.target;
+	if (el && typeof el.blur === 'function' &&
+		(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio')) el.blur();
+}, true);
+/* an already-checked radio fires no change: drop its focus after the click */
+window.addEventListener('click', event => {
+	if (!event.detail) return;
+	markPointer();
+	setTimeout(() => {
+		const el = document.activeElement;
+		if (el && typeof el.blur === 'function' &&
+			(el.type === 'checkbox' || el.type === 'radio')) el.blur();
+	}, 0);
+});
+
 window.addEventListener('keydown', event => {
 	sound.unlock();
 	if (event.key === 'Shift') {
@@ -1275,9 +1316,7 @@ window.addEventListener('keydown', event => {
 	}
 	if ((event.code === 'Space' || event.code === 'KeyP') &&
 		!event.ctrlKey && !event.metaKey && !event.altKey) {
-		const tag = event.target && event.target.tagName;
-		if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' &&
-			careerRule() && !replay.on) {
+		if (!spaceHeldByTarget(event.target) && careerRule() && !replay.on) {
 			if (event.preventDefault) event.preventDefault();
 			if (!event.repeat) toggleFlightPause();
 			return;
@@ -1363,6 +1402,7 @@ window.addEventListener('keyup', event => {
 	careerAct,
 	waitCareer,
 	careerPaused: () => careerPaused,
+	worldHold: () => worldHold,
 	slotPaused: slot => slotPaused[slot],
 	setCareerPaused,
 	pauseOnLanding: () => pauseOnLanding,

@@ -1,11 +1,13 @@
 /*
- * Photo deck: a postcard popup when the cargo enters a new planet system or
- * lands on a surface. Art is optional user-made files in photos/<kind>/ keyed
- * by planet type; when a file is absent a CSS postcard of the same type stands
- * in, so the deck is complete before any art exists.
+ * Photo deck: a postcard tab inside the orbital trade panel — trade and photo
+ * share one fixed-size panel with two tabs — when the cargo enters a new planet
+ * system or lands on a surface. Art is optional user-made files in photos/<kind>/
+ * keyed by planet type; when a file is absent a CSS postcard of the same type
+ * stands in, so the deck is complete before any art exists.
  *
- * Layout: bottom-left, aspect kept, scaled to the free space. On viewports
- * without room the card becomes a 256 px overlay above every panel.
+ * The `auto-switch to photo` box (on by default) flips the panel to the photo
+ * tab for the postcard's moment and back to trade after it; off, a postcard
+ * waits in its tab until the player opens it.
  */
 (function (root) {
 	'use strict';
@@ -25,7 +27,7 @@
 	];
 	const LANDED_CAPTIONS = [
 		'a cargo pad on a dust plain, twin moons overhead',
-		'grass, river haze, and a pad that has not been used in years',
+		'grass, river haze, and a pad that has not been used for years',
 		'basalt shore under crushing skies; the lander sits low',
 		'a crater-rim base squeezed under a swollen sun',
 		'standing on a world small enough to see both horizons',
@@ -58,13 +60,17 @@
 
 	/* element refs; null until attach() finds the markup */
 	const refs = { card: null, img: null, art: null, kicker: null, title: null,
-		caption: null, close: null };
+		caption: null, close: null, body: null, empty: null, tradePane: null,
+		tradeTab: null, photoTab: null, autoSwitch: null };
 	let timer = 0;
 	let pending = null;
 	let pendingAt = 0;
 	let loadingSrc = '';
 	let loadedSrc = '';
-	/* the money toast waiting for the open card to hide */
+	/* the deck put the player on the photo tab itself and owes a return */
+	let autoFlipped = false;
+	let hasContent = false;
+	/* the money toast waiting for the open postcard to end */
 	let toastPending = false;
 	let toastKicker = '';
 	let toastTitle = '';
@@ -121,6 +127,49 @@
 		return width < COMPACT_W || height < COMPACT_H;
 	}
 
+	function autoSwitchOn() {
+		return !refs.autoSwitch || refs.autoSwitch.checked;
+	}
+
+	/* one panel, two tabs: the card (photo pane) shows only on its own tab */
+	function setTab(which) {
+		const photo = which === 'photo';
+		if (refs.card) refs.card.hidden = !photo;
+		if (refs.tradePane) refs.tradePane.hidden = photo;
+		if (refs.tradeTab) {
+			refs.tradeTab.classList.toggle('on', !photo);
+			refs.tradeTab.setAttribute('aria-selected', photo ? 'false' : 'true');
+		}
+		if (refs.photoTab) {
+			refs.photoTab.classList.toggle('on', photo);
+			refs.photoTab.setAttribute('aria-selected', photo ? 'true' : 'false');
+		}
+		syncEmpty();
+	}
+
+	/* without a postcard the photo tab reads as an empty frame, not stale text */
+	function syncEmpty() {
+		if (!refs.card) return;
+		const empty = !hasContent;
+		if (refs.empty) refs.empty.hidden = !empty || refs.card.hidden;
+		if (refs.body) refs.body.hidden = empty;
+		if (empty) {
+			if (refs.img) refs.img.hidden = true;
+			if (refs.art) refs.art.hidden = true;
+		}
+	}
+
+	function clearContent() {
+		hasContent = false;
+		pending = null;
+		syncEmpty();
+	}
+
+	function startTimer(ms) {
+		if (timer) clearTimeout(timer);
+		timer = setTimeout(hide, ms);
+	}
+
 	function attach(doc) {
 		refs.card = $(doc, 'photoCard');
 		refs.img = $(doc, 'photoImg');
@@ -129,22 +178,34 @@
 		refs.title = $(doc, 'photoTitle');
 		refs.caption = $(doc, 'photoCaption');
 		refs.close = $(doc, 'photoClose');
+		refs.body = $(doc, 'photoBody');
+		refs.empty = $(doc, 'photoEmpty');
+		refs.tradePane = $(doc, 'tradeBody');
+		refs.tradeTab = $(doc, 'tradeTabBtn');
+		refs.photoTab = $(doc, 'photoTabBtn');
+		refs.autoSwitch = $(doc, 'photoAutoSwitch');
 		if (!refs.card || !refs.img || !refs.art) return false;
 		refs.img.addEventListener('load', onLoad);
 		refs.img.addEventListener('error', onError);
 		if (refs.close) refs.close.addEventListener('click', dismiss);
+		if (refs.tradeTab) refs.tradeTab.addEventListener('click', () => setTab('trade'));
+		if (refs.photoTab) refs.photoTab.addEventListener('click', () => setTab('photo'));
+		if (refs.autoSwitch) refs.autoSwitch.addEventListener('change', () => {
+			if (typeof saveSetting === 'function') saveSetting('photoAutoSwitch', refs.autoSwitch.checked);
+		});
+		syncEmpty();
 		return true;
 	}
 
 	function onLoad() {
 		loadedSrc = loadingSrc;
-		if (!refs.card || refs.card.hidden) return;
+		if (!hasContent) return;
 		refs.img.hidden = false;
 		refs.art.hidden = true;
 	}
 
 	function onError() {
-		if (!refs.img) return;
+		if (!refs.img || !hasContent) return;
 		refs.img.hidden = true;
 		refs.art.hidden = false;
 		if (pending) tryAt(pendingAt + 1);
@@ -152,7 +213,7 @@
 
 	/* a url that already loaded is shown without a second network/file request */
 	function tryAt(index) {
-		if (index >= pending.length) return;
+		if (!pending || index >= pending.length) return;
 		if (pending[index] === loadedSrc) {
 			refs.img.hidden = false;
 			refs.art.hidden = true;
@@ -163,20 +224,22 @@
 		refs.img.src = loadingSrc;
 	}
 
-	/* an open card follows the viewport when the free space changes */
+	/* an open photo follows the viewport when the free space changes */
 	function layout() {
 		if (!refs.card || refs.card.hidden) return;
 		refs.card.classList.toggle('compact',
 			needsCompact(window.innerWidth, window.innerHeight));
 	}
 
+	/* end the postcard's moment: back to the trade tab, its content cleared */
 	function hide() {
-		if (!refs.card) return;
-		refs.card.hidden = true;
 		if (timer) {
 			clearTimeout(timer);
 			timer = 0;
 		}
+		autoFlipped = false;
+		if (refs.card && !refs.card.hidden) setTab('trade');
+		clearContent();
 		if (toastPending) {
 			toastPending = false;
 			showToast();
@@ -189,7 +252,7 @@
 		hide();
 	}
 
-	/* the money toast: a text-only card, shorter stay, no art */
+	/* the money toast: a text-only postcard, shorter stay, no art */
 	function showToast() {
 		refs.kicker.textContent = toastKicker;
 		refs.title.textContent = toastTitle;
@@ -197,27 +260,31 @@
 		refs.art.hidden = true;
 		refs.img.hidden = true;
 		pending = null;
-		refs.card.hidden = false;
-		refs.card.classList.toggle('compact',
-			needsCompact(window.innerWidth, window.innerHeight));
-		if (timer) clearTimeout(timer);
-		timer = setTimeout(hide, TOAST_MS);
+		hasContent = true;
+		syncEmpty();
+		if (autoSwitchOn()) {
+			setTab('photo');
+			autoFlipped = true;
+			startTimer(TOAST_MS);
+		}
 	}
 
 	/*
-	 * The postcard slot doubles as the money toast. An open card keeps its
-	 * moment; the toast follows once it hides (a newer card then drops it).
+	 * The postcard slot doubles as the money toast. A running postcard keeps its
+	 * moment; the toast follows once it ends (a newer postcard then drops it).
+	 * With auto-switch off the deck never interrupts: the ledger already settled
+	 * the money, so the toast is dropped with the postcards.
 	 */
 	function toast(kicker, title, text) {
-		if (!refs.card || !enabled) return;
+		if (!refs.card || !enabled || !autoSwitchOn()) return;
 		toastKicker = kicker;
 		toastTitle = title;
 		toastText = text;
-		if (refs.card.hidden) {
-			showToast();
+		if (autoFlipped) {
+			toastPending = true;
 			return;
 		}
-		toastPending = true;
+		showToast();
 	}
 
 	function openCard(artClass, sources) {
@@ -227,12 +294,14 @@
 		refs.img.hidden = true;
 		pending = sources;
 		pendingAt = 0;
-		refs.card.hidden = false;
-		refs.card.classList.toggle('compact',
-			needsCompact(window.innerWidth, window.innerHeight));
+		hasContent = true;
+		syncEmpty();
+		if (autoSwitchOn()) {
+			setTab('photo');
+			autoFlipped = true;
+			startTimer(HIDE_MS);
+		}
 		tryAt(0);
-		if (timer) clearTimeout(timer);
-		timer = setTimeout(hide, HIDE_MS);
 	}
 
 	/* off (lite profile): no card, no art request; a money toast only
@@ -268,7 +337,7 @@
 	const PhotoDeck = {
 		SLUGS, LABELS, CAREER_SLUGS, VARIANTS, TOAST_MS,
 		slugOf, captionFor, titleFor, variantOf, candidates, careerCandidates, needsCompact,
-		attach, show, showCareer, layout, hide, toast, setEnabled,
+		attach, show, showCareer, layout, hide, dismiss, toast, setEnabled, setTab,
 		enabled: () => enabled,
 		toastQueued: () => toastPending,
 		visible: () => Boolean(refs.card) && !refs.card.hidden

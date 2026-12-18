@@ -1407,3 +1407,16 @@ measured ~35 px/s² drift at 95% of that span, while its established 192-unit
 check stays under 2 px/s². Keep the smaller validated span unless the test uses
 the actual loaded roster, checks held-vs-exact field at the proposed boundary,
 and validates trace outcomes as well as raw force error.
+
+## Space-pause dies on the control you just clicked
+
+A page-level hotkey and a focused form control both want Space. Blanket-removing
+focus after every interaction is the a11y-losing shortcut (a keyboard user tabs to a
+checkbox and it blurs out from under them); instead split by how the focus got there:
+mark `pointerdown`/`pointerup`, release only controls changed within a short window
+after a pointer mark (plus the already-checked radio case, which fires no `change` —
+a `detail > 0` click handler covers it), and keep keyboard-driven changes focused.
+On the keydown side, block Space only for text entry, SELECT, checkbox and radio —
+not every `INPUT` (a focused range slider then falls through to the hotkey). Also
+narrow the blocked keys per game mode: `KeyP` blocked everywhere is right for a
+paused replay but steals the pause hotkey from the lab, where `P` never pauses.

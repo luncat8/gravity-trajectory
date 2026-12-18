@@ -131,17 +131,6 @@
 			<div id="statsPlots" class="statsPlots"></div>
 		</details>
 </aside>
-<aside id="photoCard" class="panel panel-solid photoCard" hidden aria-live="polite">
-	<button id="photoClose" class="photoClose" title="close">×</button>
-	<div id="photoArt" class="photoArt" hidden></div>
-	<img id="photoImg" alt="planet photograph" hidden>
-	<div class="photoBody">
-		<div class="photoKicker" id="photoKicker">from space</div>
-		<div class="photoTitle" id="photoTitle">P0 · rock world</div>
-		<div class="photoCaption" id="photoCaption"></div>
-	</div>
-</aside>
-
 	<aside id="freeflyPanel" class="panel panel-solid freeflyPanel" hidden aria-label="free fly practice">
 		<div class="caption freeflyCaption"><span>free fly lab</span><span id="ffPanelTag">atmosphere · field</span>
 			<button id="freeflyFold" class="miniBtn" data-fold="freeflyPanel" title="minimize panel" aria-expanded="true">−</button>
@@ -266,7 +255,12 @@
 				<button id="tradeFoldBtn" class="miniBtn" data-fold="tradeHud" title="minimize panel" aria-expanded="true">−</button>
 			</div>
 		</div>
-		<div id="tradeBody">
+		<div class="panelTabs" role="tablist" aria-label="orbital trade and photo">
+			<button id="tradeTabBtn" class="panelTab on" type="button" role="tab" aria-selected="true" aria-controls="tradeBody">trade</button>
+			<button id="photoTabBtn" class="panelTab" type="button" role="tab" aria-selected="false" aria-controls="photoCard">photo</button>
+			<label class="tabFlag" title="show the photo tab by itself whenever a new postcard or purse toast arrives"><input id="photoAutoSwitch" type="checkbox" checked> auto-switch to photo</label>
+		</div>
+		<div id="tradeBody" role="tabpanel" aria-label="orbital trade">
 			<div class="stats">
 				<div class="stat"><span>ports</span><b id="tradePorts">—</b></div>
 				<div class="stat"><span>ships</span><b id="tradeShips">—</b></div>
@@ -280,6 +274,17 @@
 				<span class="good gas">gas</span>
 			</div>
 		</div>
+		<div id="photoCard" class="photoCard" role="tabpanel" aria-label="photo" hidden aria-live="polite">
+			<button id="photoClose" class="photoClose" title="close">×</button>
+			<div id="photoArt" class="photoArt" hidden></div>
+			<img id="photoImg" alt="planet photograph" hidden>
+			<div class="photoBody" id="photoBody">
+				<div class="photoKicker" id="photoKicker">from space</div>
+				<div class="photoTitle" id="photoTitle">P0 · rock world</div>
+				<div class="photoCaption" id="photoCaption"></div>
+			</div>
+			<div id="photoEmpty" class="photoEmpty" hidden>no postcard yet — a photo arrives with a new system or a landing</div>
+		</div>
 	</header>
 </div>
 
@@ -287,7 +292,7 @@
 <aside id="cargoHud" class="panel panel-glass">
 	<div class="panelHead">
 		<div>
-			<div class="kicker">gravity cargo</div>
+			<div class="kicker" id="cargoKicker">lab</div>
 			<div id="goalRole" class="roleTag">one ship · gravity only</div>
 		</div>
 		<div class="headBtns">
@@ -568,6 +573,9 @@
 			<div class="kicker">flight hud</div>
 			<div id="flightState" class="roleTag">landed</div>
 			<div id="flightWhy" class="roleTag" hidden></div>
+		</div>
+		<div class="headBtns">
+			<button id="flightFoldBtn" class="miniBtn" data-fold="flightHud" title="minimize panel" aria-expanded="true">−</button>
 		</div>
 	</div>
 	<div id="flightShip" class="group">

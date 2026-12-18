@@ -421,6 +421,10 @@ function applyRunRecord(record) {
 	for (let s = 0; s < slotCount(); s++) {
 		slotPaused[s] = Boolean(record.state.slotPaused && record.state.slotPaused[s]);
 	}
+	/* a held clock no human seat owns was held from a bot row (or an auction,
+	 * whose own freeze re-establishes itself) */
+	worldHold = careerPaused && !otherPlayerPaused(-1) &&
+		!careerAuctionActive() && !careerActionReplay.halted;
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
 	/* the restored pads and HQs decide the field, not the fresh run's defaults */

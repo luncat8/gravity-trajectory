@@ -804,6 +804,8 @@ function applyCareerReplaySnapshot(snapshot) {
 	for (let i = 0; i < slotCount(); i++) {
 		slotPaused[i] = Boolean(snapshot.state.slotPaused && snapshot.state.slotPaused[i]);
 	}
+	worldHold = careerPaused && !otherPlayerPaused(-1) &&
+		!careerAuctionActive() && !careerActionReplay.halted;
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
 	refreshPlanetUniverseUi();
 	if (careerRecording.follow >= 0 && careerRecording.follow < slotCount()) {

@@ -588,9 +588,14 @@ if (!ui.get('photoTitle').textContent.startsWith('P' + tour.end)) {
 	throw new Error('landing photo is for ' + ui.get('photoTitle').textContent + ', landed P' + tour.end);
 }
 if (ui.get('photoCaption').textContent === '') throw new Error('landing photo has no caption');
-env.click('photoClose');
-if (pagePhoto.visible()) throw new Error('photo card did not close');
-console.log('photo cards: space P' + photoPlanet, '-> landed', ui.get('photoTitle').textContent);
+	env.click('photoClose');
+	if (pagePhoto.visible()) throw new Error('photo card did not close');
+	/* trade and photo share one panel behind two tabs */
+	env.click('photoTabBtn');
+	if (!pagePhoto.visible()) throw new Error('photo tab did not open the photo pane');
+	env.click('tradeTabBtn');
+	if (pagePhoto.visible()) throw new Error('trade tab did not leave the photo pane');
+	console.log('photo cards: space P' + photoPlanet, '-> landed', ui.get('photoTitle').textContent);
 
 /* dragging from landed planet arms next hop and keeps prior visited markings */
 const landPt = screenOfPlanet(tour.end);
@@ -1468,9 +1473,11 @@ const charge0 = career.pads[career.hq].chargeKwh;
 const purse0 = kScene.game.money.purse;
 /* default pause on landing: the career starts landed, so the world clock
  * (rivals included) is frozen until the player launches or resumes it */
-check(kScene.careerPaused() && kScene.pauseOnLanding() && kui.get('careerPauseLand').checked &&
-	!kui.get('careerClock').hidden && !kui.get('careerPauseLandLabel').hidden,
-	'career clock must start landing-paused with its controls visible');
+	check(kScene.careerPaused() && kScene.pauseOnLanding() && kui.get('careerPauseLand').checked &&
+		!kui.get('careerClock').hidden && !kui.get('careerPauseLandLabel').hidden,
+		'career clock must start landing-paused with its controls visible');
+	check(kui.get('cargoKicker').textContent === 'career · catapult network',
+		'the cargo caption names the mode: ' + kui.get('cargoKicker').textContent);
 const clockAtAim = kScene.game.clockSteps;
 careerEnv.runFrames(30, 16.0);
 check(kScene.game.clockSteps === clockAtAim && kScene.bot.rivals[0].shots.length === 0,
@@ -2826,11 +2833,12 @@ function protoOf(career, family, id) {
 		tEnv.fireElement(tBox, 'click', { target: { dataset: data } });
 	}
 
-	/* all 4 HUD panels fold and unfold cleanly via their header buttons */
+	/* all 5 HUD panels fold and unfold cleanly via their header buttons */
 	for (const [btnId, panelId] of [
 		['scoreFoldBtn', 'scoreHud'],
 		['careerFoldBtn', 'careerHud'],
 		['tradeFoldBtn', 'tradeHud'],
+		['flightFoldBtn', 'flightHud'],
 		['foldBtn', 'cargoHud']
 	]) {
 		const btn = tUi.get(btnId);

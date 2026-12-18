@@ -1121,6 +1121,9 @@ function finishCareerStart(seed) {
 	for (let s = 0; s < slotCount(); s++) {
 		slotPaused[s] = pauseOnLanding && !slotIsBot(s) && opensLanded;
 	}
+	/* a fresh run starts with the landing pause alone: the previous run's
+	 * world hold must not freeze the opening */
+	worldHold = false;
 	careerPaused = otherPlayerPaused(-1);
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
@@ -1818,6 +1821,7 @@ function stopGame() {
 	cancelCareerWait();
 	for (let s = 0; s < slotTurrets.length; s++) cancelTurret(slotTurrets[s]);
 	slotPaused.fill(false);
+	worldHold = false;
 	stopReplay();
 	cancelTurret();
 	careerPaused = false;

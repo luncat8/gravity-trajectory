@@ -136,7 +136,7 @@ function syncAuctionFreezeAfterClose() {
 	if (pauseOnLanding && !careerActionReplay.active) {
 		for (let s = 0; s < slotCount(); s++) slotPaused[s] = !slotIsBot(s);
 	}
-	careerPaused = otherPlayerPaused(-1);
+	careerPaused = worldHold || otherPlayerPaused(-1);
 	if (careerPaused) careerPauseNow = performance.now();
 	if (scene.setFrozen) scene.setFrozen(careerPaused);
 	refreshCareerClockUi();

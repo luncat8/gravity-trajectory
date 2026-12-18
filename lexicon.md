@@ -64,7 +64,8 @@ disagree; see [problem terms](#problem-terms)).
 
 - **game second** — the time unit for flights, boards, barrels, arrests, pads and politics · `gravity_sim.js` `gameSeconds`, `padSeconds`, `padMinutes`, `tradeMinutes`, `stepsForGameSeconds`, `wallSeconds` · `code`
 - **pace (play ×N)** — playback speed in game seconds per real second · ×0.25…×32; career opens at ×4 · `gui_tables.js` `PLAY_SPEEDS`, `PLAY_INDEX_CAREER` · `code`
-- **game clock (world clock)** — the career's shared clock; it pauses for player holds and, by default, at each landing · `gui_game.js` `stepCareerGame`, `game_flight.js` `careerAdvance` · `code`
+- **game clock (world clock)** — the career's shared clock; it pauses for player holds, for the **world hold** below, and, by default, at each landing · `gui_game.js` `stepCareerGame`, `game_flight.js` `careerAdvance` · `code`
+- **world hold** — the pause a selected bot row toggles over the whole clock (a bot seat holds no pause of its own), from Space / `P` or the game-bar time button · on/off · `gravity_gui.js` `worldHold`, `gui_predict.js` `setWorldHold`, `syncCareerPause`, `gui_aim.js` `toggleFlightPause` · `code`
 - **orbit rate** — trade minutes per game second; it moves the trade sky and the moving ports · 0.125…12; `?rate=` in career/shared links, `?speed=` otherwise · `gravity_game.js` `RATE_MIN`/`RATE_MAX`, `gravity_sim.js` `tradeMinutes`, `gui_settings.js` `tradeSpeed` · `code`
 - **pad second** — the solar recharge clock · 30 pad seconds per game second · `gravity_sim.js` `SUN_SEC_PER_GAME_SEC` · `code`
 - **wait** — fast-forward control · 60 game seconds = 1800 pad seconds, eased over a nominal 2 real seconds; while the auction opening holds it fast-forwards the **auction** clock to the next lot event instead (`wait · auction`, career clock stays 0) · `gravity_sim.js` `WAIT_SEC`, `WAIT_PAD_SEC`, `gui_tables.js` `CAREER_WAIT_MS`, `gui_auction.js` `auctionWait` · `code` · `archive/0.8.21-plan-explorer-career.md` §3
@@ -204,7 +205,7 @@ disagree; see [problem terms](#problem-terms)).
 - **debris field (wear field)** — noisy rings that raise space wear in flight · ×(1 + 2·ρ), density capped at 2; source planets fill it, holds fade it, planets clear around them · `orbit_debris.js` `create`, `game_debris.js` `debrisWearAt`, `game_ship.js` `WEAR_DEBRIS_GAIN`, `WEAR_DEBRIS_RHO_CAP` · `code`
 - **interference** — the weather factor cutting OBS reach · ×(1 − 0.9·I) floored by the landing disc; jammers add to the natural field · `orbit_weather.js` `INTERFERENCE`, `game_market.js` `interferenceAt`, `REPORT_CUT` · `code`
 - **background trade** — the decorative trade sky · `off`, `port–port line`, `bent` or `flock`; visual only, the economy runs when it is hidden · `trade_visuals.js` `setMode`, `setPace` · `code` · `0.8.9-plan-trade-trajectories.md`
-- **postcards** — photo popup on the first system entry and landing, with CSS fallback art · `photo_deck.js` `showCareer` · `code`
+- **postcards** — photo of the first system entry and landing, with CSS fallback art; the `photo` tab of the fixed-size `orbital trade · background` panel behind two tabs, auto-switched to by default (`photoAutoSwitch`) · `photo_deck.js` `showCareer`, `setTab` · `code`
 - **sound generators** — selectable sound backends · `voronoi` (default), `trajectory`, `samples`, `fallback` · `gravity_sound.js` `ENGINES` · `code` · `drafts/sound-and-photos.md`
 
 ## draft-only ideas
