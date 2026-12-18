@@ -686,6 +686,20 @@ play its middle then crossfade its tail into its head; the end now meets the
 first middle sample. Keep the raw take and audition the seam—crossfading cannot
 repair a bad musical phrase.
 
+## vm.runInContext timings lie about global loads
+
+The white-noise fog tool's hot loop (640k `Math.random` calls, medians of 9 on one
+machine) measured 5.94 ms in the host realm, 7.34 ms inside `vm.runInContext` when
+`Math` was captured into a local `const` before the loop, and 80.71 ms when the
+loop read `Math.random` off the contextified global — 11× the host for identical
+work, and the tool's whole `buildNoise` reported 181 ms in vm against 15.78 ms in
+the host realm. A vm context's global object is a proxy, and every property read
+crosses it; the browser pays none of that, so the number times the harness, not
+the page. Extract the inline script with `new Function` (append a `return` of the
+state you need) and run it in the host realm instead — `experiments/noise_tool_bench.js`
+does this, which is why its Before/After table is trustworthy while the vm probe
+that motivated it was not.
+
 ## parallel agent branches with unrelated git histories
 
 When an agent works on a copy and pushes a branch with its own `first commit`

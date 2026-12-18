@@ -12,6 +12,8 @@
   .toolbar button:hover { background:#34774a; }
   .controls { display:grid; grid-template-columns:200px 1fr 70px; gap:8px 12px; align-items:center; max-width:800px; margin-top:12px; }
   .controls input[type=range] { width:100%; }
+  .controls input[type=number] { width:140px; background:#222; color:#ddd; border:1px solid #444; padding:4px 6px; font-size:14px; }
+  .controls input:disabled { opacity:.45; }
   .hint { color:#888; font-size:13px; margin-top:8px; }
   #copyMsg { color:#8c8; font-size:13px; }
   pre#preview { background:#1a1a1a; border:1px solid #333; padding:8px; max-width:800px; font-size:12px; color:#9cf; overflow:auto; }
@@ -50,25 +52,56 @@
 
   <label for="nonPersist">Non-persistent clear</label>
   <input id="nonPersist" type="checkbox"><span></span>
+
+  <label for="noise3d">Probability by 3d noise</label>
+  <input id="noise3d" type="checkbox"><span></span>
+
+  <label for="seed">3d noise seed</label>
+  <input id="seed" type="number" min="0" max="99999" step="1" value="0"><span></span>
+
+  <label for="amp">Probability amplitude mul</label>
+  <input id="amp" type="range" min="0" max="100" value="100"><span id="ampV">100%</span>
+
+  <label for="scale">3d noise scale</label>
+  <input id="scale" type="range" min="1" max="32" value="8"><span id="scaleV">8</span>
+
+  <label for="spdX">3d noise speed X</label>
+  <input id="spdX" type="range" min="0" max="100" value="0"><span id="spdXV">0</span>
+
+  <label for="spdY">3d noise speed Y</label>
+  <input id="spdY" type="range" min="0" max="100" value="0"><span id="spdYV">0</span>
+
+  <label for="spdZ">3d noise speed Z</label>
+  <input id="spdZ" type="range" min="0" max="100" value="0"><span id="spdZV">0</span>
 </div>
-<div class="hint">Drag to uncover the map. Press R to re-fog. With non-persistent clear, the noise pixels that regenerate re-fog the areas they land on.</div>
+<div class="hint">Drag to uncover the map. Press R to re-fog. With non-persistent clear, the noise pixels that regenerate re-fog the areas they land on. Probability by 3d noise replaces the flat chance with a smooth seeded density map (some regions dense, some rare, seamless across the tile); its speeds drift the map and only shape pixels as they re-roll.</div>
 
 <h3>Settings preview</h3>
 <pre id="preview"></pre>
 
 <script>
+const $ = id => document.getElementById(id);
 const W = 800, H = 500, BRUSH_R = 60;
-const RES_STEPS = [8, 16, 32, 64, 128, 256, 512, 800];
+// Square tile sizes; the last step (index 7, "Whole") is canvas-shaped so one
+// noise pixel maps to one screen pixel — a square 800×800 tile would roll and
+// upload 60 % of pixels that are never shown.
+const RES_STEPS = [8, 16, 32, 64, 128, 256, 512];
+const RES_WHOLE = 7;
 const RES_LABELS = ['8×8', '16×16', '32×32', '64×64', '128×128', '256×256', '512×512', 'Whole'];
+// Density lattice: z slices the drift wraps on, and pixels a settings pass may
+// re-roll per build (a whole-tile pass is sliced so a slider drag never blocks
+// a frame; a fresh tile still finishes in one build).
+const N3_Z = 64;
+const ROLL_BUDGET = 65536;
 
 // Presets. Add new entries here.
 // res is the slider index: 0=8×8, 1=16×16, 2=32×32, 3=64×64, 4=128×128, 5=256×256, 6=512×512, 7=Whole
 const PRESETS = [
-  { name: 'Default',     speed: 36, prob: 31, upd: 12, res: 5, cell: 1, rgb: false, nonPersist: false },
-  { name: 'Heavy snow',  speed: 80, prob: 60, upd: 40, res: 6, cell: 1, rgb: false, nonPersist: false },
-  { name: 'Chunky RGB',  speed: 20, prob: 40, upd: 10, res: 2, cell: 4, rgb: true,  nonPersist: false },
-  { name: 'Slow fog',    speed: 10, prob: 25, upd: 5,  res: 5, cell: 1, rgb: false, nonPersist: true },
-  { name: 'Fine RGB',    speed: 50, prob: 31, upd: 30, res: 6, cell: 1, rgb: true,  nonPersist: false }
+  { name: 'Default',     speed: 36, prob: 31, upd: 12, res: 5, cell: 1, rgb: false, nonPersist: false, noise3d: false, seed: 0, amp: 100, scale: 8, spdX: 0, spdY: 0, spdZ: 0 },
+  { name: 'Heavy snow',  speed: 80, prob: 60, upd: 40, res: 6, cell: 1, rgb: false, nonPersist: false, noise3d: false, seed: 0, amp: 100, scale: 8, spdX: 0, spdY: 0, spdZ: 0 },
+  { name: 'Chunky RGB',  speed: 20, prob: 40, upd: 10, res: 2, cell: 4, rgb: true,  nonPersist: false, noise3d: false, seed: 0, amp: 100, scale: 8, spdX: 0, spdY: 0, spdZ: 0 },
+  { name: 'Slow fog',    speed: 10, prob: 25, upd: 5,  res: 5, cell: 1, rgb: false, nonPersist: true,  noise3d: false, seed: 0, amp: 100, scale: 8, spdX: 0, spdY: 0, spdZ: 0 },
+  { name: 'Fine RGB',    speed: 50, prob: 31, upd: 30, res: 6, cell: 1, rgb: true,  nonPersist: false, noise3d: false, seed: 0, amp: 100, scale: 8, spdX: 0, spdY: 0, spdZ: 0 }
 ];
 
 function makeCanvas() {
@@ -83,7 +116,7 @@ const mask  = makeCanvas(), mctx = mask.getContext('2d');   // explored areas
 const noise = makeCanvas(), nctx = noise.getContext('2d');  // animated static
 const fog   = makeCanvas(), fctx = fog.getContext('2d');    // noise with mask cut out
 const eraseLayer = makeCanvas(), elctx = eraseLayer.getContext('2d'); // non-persistent re-fog layer
-const view  = document.getElementById('view'), vctx = view.getContext('2d');
+const view  = $('view'), vctx = view.getContext('2d');
 nctx.imageSmoothingEnabled = false;
 fctx.imageSmoothingEnabled = false;
 elctx.imageSmoothingEnabled = false;
@@ -100,34 +133,55 @@ function drawScene() {
 drawScene();
 
 // Controls
-const speedEl = document.getElementById('speed');
-const probEl  = document.getElementById('prob');
-const updEl   = document.getElementById('upd');
-const resEl   = document.getElementById('res');
-const cellEl  = document.getElementById('cell');
-const rgbEl   = document.getElementById('rgb');
-const nonPersistEl = document.getElementById('nonPersist');
-const presetSel  = document.getElementById('presetSel');
-const presetName = document.getElementById('presetName');
-const copyBtn    = document.getElementById('copyBtn');
-const copyMsg    = document.getElementById('copyMsg');
-const preview    = document.getElementById('preview');
+const speedEl = $('speed');
+const probEl  = $('prob');
+const updEl   = $('upd');
+const resEl   = $('res');
+const cellEl  = $('cell');
+const rgbEl   = $('rgb');
+const nonPersistEl = $('nonPersist');
+const noise3dEl = $('noise3d');
+const seedEl    = $('seed');
+const ampEl     = $('amp');
+const scaleEl   = $('scale');
+const spdXEl    = $('spdX');
+const spdYEl    = $('spdY');
+const spdZEl    = $('spdZ');
+const presetSel  = $('presetSel');
+const presetName = $('presetName');
+const copyBtn    = $('copyBtn');
+const copyMsg    = $('copyMsg');
+const preview    = $('preview');
 
-let settingsDirty = true;   // full regeneration of the noise tile needed
-let noiseDirty    = true;   // noise changed, fog must be recomposited
-let maskDirty     = true;   // explored area changed, fog must be recomposited
+let settingsDirty = true;   // full re-roll of the tile needed
+let fogDirty     = true;    // fog must be rebuilt from the noise and the mask
+let rolling = false;        // a settings pass is in flight (sliced across builds)
+let rollFrom = 0;
+let reroll = false;         // settings changed mid-pass: run one more pass after it
+let tileFresh = false;      // tile was just re-cut: finish its pass in this build
+let n3ox = 0, n3oy = 0, n3oz = 0;   // density-map drift, in lattice cells
 
 function syncLabels() {
-  document.getElementById('speedV').textContent = speedEl.value + '%';
-  document.getElementById('probV').textContent  = probEl.value + '%';
-  document.getElementById('updV').textContent   = updEl.value + '%';
-  document.getElementById('resV').textContent   = RES_LABELS[resEl.value];
-  document.getElementById('cellV').textContent  = cellEl.value;
+  $('speedV').textContent = speedEl.value + '%';
+  $('probV').textContent  = probEl.value + '%';
+  $('updV').textContent   = updEl.value + '%';
+  $('resV').textContent   = RES_LABELS[resEl.value];
+  $('cellV').textContent  = cellEl.value;
+  $('ampV').textContent   = ampEl.value + '%';
+  $('scaleV').textContent = scaleEl.value;
+  $('spdXV').textContent  = spdXEl.value;
+  $('spdYV').textContent  = spdYEl.value;
+  $('spdZV').textContent  = spdZEl.value;
+  const on = noise3dEl.checked;
+  [seedEl, ampEl, scaleEl, spdXEl, spdYEl, spdZEl].forEach(el => { el.disabled = !on; });
   updatePreview();
 }
-[speedEl, probEl, updEl, resEl, cellEl].forEach(el => el.addEventListener('input', syncLabels));
-[probEl, resEl, rgbEl].forEach(el => el.addEventListener('input', () => { settingsDirty = true; }));
-rgbEl.addEventListener('change', () => { settingsDirty = true; syncLabels(); });
+[speedEl, probEl, updEl, resEl, cellEl, ampEl, scaleEl, spdXEl, spdYEl, spdZEl, seedEl, noise3dEl, rgbEl]
+  .forEach(el => el.addEventListener('input', syncLabels));
+// probability-shaping settings re-roll the field; the drift speeds never do —
+// they only shape the probability of pixels as they re-roll
+[probEl, resEl, rgbEl, noise3dEl, seedEl, ampEl, scaleEl]
+  .forEach(el => el.addEventListener('input', () => { settingsDirty = true; }));
 nonPersistEl.addEventListener('change', syncLabels);
 
 // Presets
@@ -148,8 +202,15 @@ function applyPreset(p) {
   cellEl.value  = p.cell;
   rgbEl.checked = p.rgb;
   nonPersistEl.checked = !!p.nonPersist;
+  noise3dEl.checked = !!p.noise3d;
+  seedEl.value  = p.seed;
+  ampEl.value   = p.amp;
+  scaleEl.value = p.scale;
+  spdXEl.value  = p.spdX;
+  spdYEl.value  = p.spdY;
+  spdZEl.value  = p.spdZ;
   presetName.value = p.name;
-  settingsDirty = true;   // resolution, probability and RGB may have changed
+  settingsDirty = true;   // resolution, probability, rgb and the density map may have changed
   syncLabels();
 }
 
@@ -168,7 +229,14 @@ function currentSettings() {
     res: Number(resEl.value),
     cell: Number(cellEl.value),
     rgb: rgbEl.checked,
-    nonPersist: nonPersistEl.checked
+    nonPersist: nonPersistEl.checked,
+    noise3d: noise3dEl.checked,
+    seed: Number(seedEl.value),
+    amp: Number(ampEl.value),
+    scale: Number(scaleEl.value),
+    spdX: Number(spdXEl.value),
+    spdY: Number(spdYEl.value),
+    spdZ: Number(spdZEl.value)
   };
 }
 
@@ -210,31 +278,33 @@ copyBtn.addEventListener('click', async () => {
   setTimeout(() => { copyMsg.textContent = ''; }, 1500);
 });
 
-// Noise tile (reused buffer, rebuilt only when resolution changes)
+// Noise tile (reused buffer, rebuilt only when the resolution changes)
 let tile = null;
 
-function getTile(size) {
-  if (!tile || tile.size !== size) {
+function getTile(w, h) {
+  if (!tile || tile.w !== w || tile.h !== h) {
     const canvas = document.createElement('canvas');
-    canvas.width = size; canvas.height = size;
+    canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d');
-
-    // Alpha tile marking pixels rewritten this step (non-persistent clear)
-    const eCanvas = document.createElement('canvas');
-    eCanvas.width = size; eCanvas.height = size;
-    const eCtx = eCanvas.getContext('2d');
-    eCtx.imageSmoothingEnabled = false;
-
-    tile = {
-      size, canvas, ctx,
-      img: ctx.createImageData(size, size),
-      eCanvas, eCtx,
-      eImg: eCtx.createImageData(size, size),
-      touched: new Int32Array(size * size)
-    };
+    tile = { w, h, canvas, ctx, img: ctx.createImageData(w, h) };
     settingsDirty = true;
+    tileFresh = true;
   }
   return tile;
+}
+
+// Alpha buffers for the non-persistent re-fog, allocated on first use only
+function ensureErase(t) {
+  if (!t.eImg) {
+    const canvas = document.createElement('canvas');
+    canvas.width = t.w; canvas.height = t.h;
+    const ctx = canvas.getContext('2d');
+    t.eCanvas = canvas;
+    t.eCtx = ctx;
+    t.eImg = ctx.createImageData(t.w, t.h);
+    t.touched = new Int32Array(t.w * t.h);
+  }
+  return t;
 }
 
 function randomPixel(d, i, p, rgb) {
@@ -253,59 +323,166 @@ function randomPixel(d, i, p, rgb) {
   d[i + 3] = 255;
 }
 
+// --- density map: seeded 3d value noise over a precomputed lattice ---
+// The lattice is hashed once per settings change (seed/scale/tile), so a
+// sample is 8 array reads + interpolation instead of 8 hashes; z wraps on
+// N3_Z so the drift loops seamlessly.
+
+function hash3(i, j, k, seed) {
+  let h = (seed ^ Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) * 2.3283064365386963e-10;
+}
+
+function buildLattice(t) {
+  const nx = Math.max(1, Number(scaleEl.value) | 0);
+  const ny = Math.max(1, Math.round(nx * t.h / t.w));
+  const seed = Number(seedEl.value) | 0;
+  const tab = new Float32Array(nx * ny * N3_Z);
+  let o = 0;
+  for (let k = 0; k < N3_Z; k++) {
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) tab[o++] = hash3(i, j, k, seed);
+    }
+  }
+  t.lattice = tab;
+  t.nx = nx;
+  t.ny = ny;
+  t.nxPerPx = nx / t.w;
+  t.nyPerPx = ny / t.h;
+}
+
+function latticeAt(t, x, y, z) {
+  if (x >= t.nx) x -= t.nx;   // drift is pre-wrapped, one correction suffices
+  if (y >= t.ny) y -= t.ny;
+  const ix = x | 0, iy = y | 0, iz = z | 0;
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const ix1 = ix + 1 === t.nx ? 0 : ix + 1;
+  const iy1 = iy + 1 === t.ny ? 0 : iy + 1;
+  const iz1 = iz + 1 === N3_Z ? 0 : iz + 1;
+  const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10);   // quintic: no creases
+  const uy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+  const uz = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  const tab = t.lattice, nx = t.nx, ny = t.ny;
+  const r0 = iz * ny * nx, r1 = iz1 * ny * nx;
+  const a0 = r0 + iy * nx, a1 = r0 + iy1 * nx, b0 = r1 + iy * nx, b1 = r1 + iy1 * nx;
+  const t00 = tab[a0 + ix], t10 = tab[a0 + ix1], t01 = tab[a1 + ix], t11 = tab[a1 + ix1];
+  const u00 = tab[b0 + ix], u10 = tab[b0 + ix1], u01 = tab[b1 + ix], u11 = tab[b1 + ix1];
+  const n0 = t00 + (t10 - t00) * ux, n1 = t01 + (t11 - t01) * ux;
+  const m0 = u00 + (u10 - u00) * ux, m1 = u01 + (u11 - u01) * ux;
+  const p0 = n0 + (n1 - n0) * uy, p1 = m0 + (m1 - m0) * uy;
+  return p0 + (p1 - p0) * uz;
+}
+
+// Non-black probability of tile pixel i: the flat chance swung by the density
+// map (amp 0 = flat). x/y wrap with the lattice, so the map is seamless when
+// the tile repeats across the screen.
+function probAt(t, i, p, amp) {
+  const x = (i % t.w) * t.nxPerPx + n3ox;
+  const y = ((i / t.w) | 0) * t.nyPerPx + n3oy;
+  const n = latticeAt(t, x, y, n3oz);
+  const pl = p * (1 + amp * (2 * n - 1));
+  return pl > 1 ? 1 : pl;
+}
+
+function advanceOffsets(t) {
+  const sx = Number(spdXEl.value), sy = Number(spdYEl.value), sz = Number(spdZEl.value);
+  if (sx) n3ox = (n3ox + sx / 100) % t.nx;
+  if (sy) n3oy = (n3oy + sy / 100) % t.ny;
+  if (sz) n3oz = (n3oz + sz / 100) % N3_Z;
+}
+
+// Tile a layer across the canvas: each noise cell is stepX×stepY screen pixels.
+// With many tiles in both axes a precomposed row turns cols×rows draws into
+// cols+rows (8×8: 6300 draws → 163); a single instance draws directly.
+let rowCanvas = null, rowCtx = null, rowW = 0, rowH = 0;
+function tileLayer(ctx, src, stepX, stepY) {
+  const cols = Math.ceil(W / stepX), rows = Math.ceil(H / stepY);
+  if (cols > 1 && rows > 1) {
+    const rw = cols * stepX;
+    if (!rowCanvas || rowW !== rw || rowH !== stepY) {
+      rowCanvas = document.createElement('canvas');
+      rowCanvas.width = rw; rowCanvas.height = stepY;
+      rowCtx = rowCanvas.getContext('2d');
+      rowCtx.imageSmoothingEnabled = false;
+      rowW = rw; rowH = stepY;
+    }
+    rowCtx.clearRect(0, 0, rw, stepY);
+    for (let i = 0; i < cols; i++) rowCtx.drawImage(src, i * stepX, 0, stepX, stepY);
+    for (let j = 0; j < rows; j++) ctx.drawImage(rowCanvas, 0, j * stepY);
+    return;
+  }
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) ctx.drawImage(src, i * stepX, j * stepY, stepX, stepY);
+  }
+}
+
 function buildNoise() {
-  const size = RES_STEPS[resEl.value];
-  const t = getTile(size);
+  const whole = Number(resEl.value) === RES_WHOLE;
+  const tw = whole ? W : RES_STEPS[resEl.value];
+  const th = whole ? H : tw;
+  const t = getTile(tw, th);
   const d = t.img.data;
   const p = probEl.value / 100;
   const rgb = rgbEl.checked;
-  const pixelCount = size * size;
+  const pixelCount = tw * th;
   const cell = Number(cellEl.value);
-  const step = size * cell;
   const erase = nonPersistEl.checked;
+  const use3d = noise3dEl.checked;
+  const amp = Number(ampEl.value) / 100;
 
   if (settingsDirty) {
-    for (let i = 0; i < d.length; i += 4) randomPixel(d, i, p, rgb);
     settingsDirty = false;
+    if (use3d) buildLattice(t);
+    if (tileFresh) { rollFrom = 0; rolling = true; reroll = false; }
+    else if (!rolling) { rollFrom = 0; rolling = true; }
+    else reroll = true;   // mid-pass change: the finished pass is mixed, run another
+  }
+
+  if (rolling) {
+    // Settings pass, sliced: a fresh tile finishes at once (its blank bitmap
+    // must not show), a slider drag pays ROLL_BUDGET pixels per build. Mid-pass
+    // builds return without the upload/re-tile — the noise layer lands whole
+    // when the pass does, so a drag pays no per-chunk composite.
+    const end = Math.min(pixelCount, rollFrom + (tileFresh ? pixelCount : ROLL_BUDGET));
+    for (let i = rollFrom; i < end; i++) {
+      randomPixel(d, i * 4, use3d ? probAt(t, i, p, amp) : p, rgb);
+    }
+    rollFrom = end;
+    if (rollFrom < pixelCount) return;
+    rolling = false;
+    tileFresh = false;
+    if (reroll) { reroll = false; rollFrom = 0; rolling = true; }
   } else {
+    if (use3d) advanceOffsets(t);
     // Regenerate only the chosen share of pixels at random positions
     const updates = Math.max(1, Math.floor(pixelCount * (updEl.value / 100)));
-    const ed = t.eImg.data;
+    const eb = erase ? ensureErase(t) : null;
+    const ed = erase ? eb.eImg.data : null;
     for (let k = 0; k < updates; k++) {
       const idx = (Math.random() * pixelCount) | 0;
-      randomPixel(d, idx * 4, p, rgb);
+      randomPixel(d, idx * 4, use3d ? probAt(t, idx, p, amp) : p, rgb);
       if (erase) {
         ed[idx * 4 + 3] = 255;   // mark this tile pixel for re-fogging
-        t.touched[k] = idx;
+        eb.touched[k] = idx;
       }
     }
     if (erase) {
       // Re-fog: tile the marked pixels over the canvas, then cut them out of the explored mask
-      t.eCtx.putImageData(t.eImg, 0, 0);
-      for (let k = 0; k < updates; k++) ed[t.touched[k] * 4 + 3] = 0;
-
+      eb.eCtx.putImageData(eb.eImg, 0, 0);
+      for (let k = 0; k < updates; k++) ed[eb.touched[k] * 4 + 3] = 0;
       elctx.clearRect(0, 0, W, H);
-      for (let y = 0; y < H; y += step) {
-        for (let x = 0; x < W; x += step) {
-          elctx.drawImage(t.eCanvas, x, y, step, step);
-        }
-      }
+      tileLayer(elctx, eb.eCanvas, tw * cell, th * cell);
       mctx.globalCompositeOperation = 'destination-out';
       mctx.drawImage(eraseLayer, 0, 0);
       mctx.globalCompositeOperation = 'source-over';
-      maskDirty = true;
+      fogDirty = true;
     }
   }
   t.ctx.putImageData(t.img, 0, 0);
-
-  // Tile the noise across the canvas; each noise cell is cell×cell screen pixels
-  nctx.clearRect(0, 0, W, H);
-  for (let y = 0; y < H; y += step) {
-    for (let x = 0; x < W; x += step) {
-      nctx.drawImage(t.canvas, x, y, step, step);
-    }
-  }
-  noiseDirty = true;
+  tileLayer(nctx, t.canvas, tw * cell, th * cell);
+  fogDirty = true;
 }
 
 // Brush: radial gradient, interpolated between mouse positions
@@ -322,7 +499,12 @@ const brush = (() => {
 
 function stamp(x, y) {
   mctx.drawImage(brush, x - BRUSH_R, y - BRUSH_R);
-  maskDirty = true;
+  fogDirty = true;
+}
+
+function resetMask() {
+  mctx.clearRect(0, 0, W, H);
+  fogDirty = true;
 }
 
 let last = null;
@@ -357,38 +539,36 @@ view.addEventListener('mousemove', e => {
 });
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'r' || e.key === 'R') {
-    mctx.clearRect(0, 0, W, H);
-    maskDirty = true;
-  }
+  if (e.key === 'r' || e.key === 'R') resetMask();
 });
+
+// Fog + view. The noise layer is opaque, so rebuilding the fog over it needs
+// no clear; every change (noise step, brush, re-fog) rebuilds fog = noise −
+// mask from scratch — cutting the old fog again would compound the brush's
+// partial alpha — then re-blits scene + fog under it.
+function composite() {
+  if (!fogDirty) return;
+  fctx.drawImage(noise, 0, 0);
+  fctx.globalCompositeOperation = 'destination-out';
+  fctx.drawImage(mask, 0, 0);
+  fctx.globalCompositeOperation = 'source-over';
+  vctx.drawImage(scene, 0, 0);
+  vctx.drawImage(fog, 0, 0);
+  fogDirty = false;
+}
 
 // Render loop
 let lastNoiseTime = -Infinity;
 function frame(now) {
   const s = speedEl.value / 100;
   const interval = s > 0 ? 1000 / (60 * s) : Infinity;
-  if (now - lastNoiseTime >= interval) {
+  const due = now - lastNoiseTime >= interval;
+  // settings and an in-flight pass build even when the animation is still
+  if (settingsDirty || rolling || due) {
     buildNoise();
-    lastNoiseTime = now;
+    if (due) lastNoiseTime = now;
   }
-
-  // Recomposite and redraw only when something visible changed
-  if (noiseDirty || maskDirty) {
-    fctx.globalCompositeOperation = 'source-over';
-    fctx.clearRect(0, 0, W, H);
-    fctx.drawImage(noise, 0, 0);
-    fctx.globalCompositeOperation = 'destination-out';
-    fctx.drawImage(mask, 0, 0);
-    fctx.globalCompositeOperation = 'source-over';
-
-    vctx.drawImage(scene, 0, 0);
-    vctx.drawImage(fog, 0, 0);
-
-    noiseDirty = false;
-    maskDirty = false;
-  }
-
+  composite();
   requestAnimationFrame(frame);
 }
 syncLabels();
