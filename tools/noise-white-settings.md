@@ -1,9 +1,12 @@
 for of war white noise texture for hidden area.
 brush to uncover
 
-## sliders animation speed. 0 is still.
+## sliders
 
-- probability of non black pixels
+- animation speed. 0 is still.
+
+
+
 - resolution tiled from 8*8 to whole
 -  cell size
 - % of pixels update each step, so we save cpu without redraw all
@@ -14,6 +17,12 @@ brush to uncover
 
 - rgb noise. 
 
+### Non-black pixels probability
+
+- checkbox : Non-black pixels probability defined by 2d noise (good without blocky, seed input) smooth map: some region dense, some rare | same flat probability.
+- slider Non-black pixels probability amplitude mul
+- slider 2d noise scale
+- slider 2d noise animation speed - 0 is off
 
 ## presets
 
