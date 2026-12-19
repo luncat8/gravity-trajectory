@@ -1718,6 +1718,13 @@ body.periodicWorld #viewFullLabel {
 	color: var(--text);
 }
 
+.viewRadiusLaw label {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+}
+
 .viewRadiusMenu input[type="range"] {
 	width: 100%;
 	margin: 0 0 4px;

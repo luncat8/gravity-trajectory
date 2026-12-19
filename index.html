@@ -16,14 +16,24 @@
 	<div class="radioRow" role="radiogroup" aria-label="view mode">
 		<label title="starfield and gravity well rings (f)"><input id="viewSpace" type="radio" name="viewMode" value="space" checked> space</label>
 		<label title="hue = pull direction · lightness = potential gradient (f)"><input id="viewField" type="radio" name="viewMode" value="field"> gravity field</label>
-		<label title="gravity zones by size, not direction · blue repels, clear near zero, green pulls, red heavy (g ≥ +2) (f)"><input id="viewPotential" type="radio" name="viewMode" value="potential"> potential</label>
-		<label title="pull magnitude |a| · green light, amber strong, red at 111 px/s² · blue repels · f"><input id="viewMagnitude" type="radio" name="viewMode" value="magnitude"> magnitude</label>
+		<label title="gravity zones by size, not direction · blue repels, clear near zero, green pulls, red heavy at the anchor (g ≥ +2 by default) (f)"><input id="viewPotential" type="radio" name="viewMode" value="potential"> potential</label>
+		<label title="pull magnitude |a| at the tuned log scale · green light, amber strong, red at the anchor · blue repels · f"><input id="viewMagnitude" type="radio" name="viewMode" value="magnitude"> magnitude</label>
 	</div>
 	<div id="viewRadiusHost" class="viewRadiusHost">
 		<button id="viewRadiusBtn" class="miniBtn" type="button" aria-controls="viewRadiusMenu" aria-expanded="false" hidden>view ⚙</button>
 		<div id="viewRadiusMenu" class="viewRadiusMenu" hidden>
-			<label class="viewRadiusRow" for="viewToneBase">log parameter <output id="viewToneBaseLabel">b 3</output></label>
-			<input id="viewToneBase" type="range" min="0" max="1000" step="1" value="142" aria-label="magnitude log parameter">
+			<div class="viewRadiusRow viewRadiusLaw" role="radiogroup" aria-label="tone law">
+				<span>tone law</span>
+				<label title="base b: z = 2·log_b(1 + (b−1)·m); b 1 is the linear scale"><input id="viewToneLawBase" type="radio" name="viewToneLaw" value="base"> base</label>
+				<label title="factor k: z = 2·log(1 + k·m)/log(1 + k); k 2 is the reference curve"><input id="viewToneLawFactor" type="radio" name="viewToneLaw" value="factor" checked> factor</label>
+				<label title="blend w: z = 2·((2−w)·m + (w−1)·log₂(1 + m)); w 1 is the linear scale"><input id="viewToneLawBlend" type="radio" name="viewToneLaw" value="blend"> blend</label>
+			</div>
+			<label class="viewRadiusRow" for="viewToneParam">log parameter <output id="viewToneParamLabel">2.00</output></label>
+			<input id="viewToneParam" type="range" min="0" max="1000" step="1" value="1000" aria-label="tone log parameter">
+			<label class="viewRadiusRow" for="viewMagAnchor">red at |a| <output id="viewMagAnchorLabel">111 px/s²</output></label>
+			<input id="viewMagAnchor" type="range" min="0" max="1000" step="1" value="511" aria-label="magnitude red anchor">
+			<label class="viewRadiusRow" for="viewZoneAnchor">red at g <output id="viewZoneAnchorLabel">g 2.00</output></label>
+			<input id="viewZoneAnchor" type="range" min="0" max="1000" step="1" value="226" aria-label="potential red anchor">
 			<label class="viewRadiusCheck"><input id="viewFarBorder" type="checkbox" checked> far-gravity border</label>
 		</div>
 	</div>
@@ -47,11 +57,11 @@
 	<div id="potentialLegend" class="potentialLegend" hidden aria-label="gravity zone legend" title="each planet spreads its g around it and nearby planets add up · clear is about 0, solid from 1 up">
 		<div id="zoneBar" class="zoneBar"></div>
 		<div id="zonePotentialTicks" class="zoneTicks">
-			<span style="--z: -1">−1</span>
-			<span style="--z: 0">0</span>
-			<span style="--z: 1">+1</span>
-			<span style="--z: 2">+2</span>
-			<span style="--z: 5">+5</span>
+			<span id="zonePotTick0" style="--z: -1">−1</span>
+			<span id="zonePotTick1" style="--z: 0">0</span>
+			<span id="zonePotTick2" style="--z: 1">+1</span>
+			<span id="zonePotTick3" style="--z: 2">+2</span>
+			<span id="zonePotTick4" style="--z: 5">+5</span>
 		</div>
 		<div id="zoneMagnitudeTicks" class="zoneTicks" hidden>
 			<span id="zoneMagTick0" style="--z: 1">—</span>

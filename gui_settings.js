@@ -164,7 +164,10 @@ const SETTINGS_DEFS = {
 	texturedHud: boolField('gravity.texturedHud', true),
 	dockedLayout: boolField('gravity.dockedLayout', true),
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
-	viewToneBase: numField('gravity.viewToneBase', 3, 1.5, 200),
+	viewToneLaw: enumField('gravity.viewToneLaw', 'factor', ['base', 'factor', 'blend']),
+	viewToneParam: numField('gravity.viewToneParam', 2, 1, 2, 0.01),
+	viewMagAnchor: numField('gravity.viewMagAnchor', 111.111, 1, 10000, 0.01),
+	viewZoneAnchor: numField('gravity.viewZoneAnchor', 2, 0.25, 8, 0.05),
 	farBorder: boolField('gravity.farBorder', true),
 	viewFull: boolField('gravity.viewFull', false),
 	cameraFollow: boolField('gravity.cameraFollow', true),
@@ -540,6 +543,10 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 	if (cleanParams) {
 		params.delete('view');
 		params.delete('viewToneBase');
+		params.delete('viewToneLaw');
+		params.delete('viewToneParam');
+		params.delete('viewMagAnchor');
+		params.delete('viewZoneAnchor');
 		params.delete('zoneScale');
 		params.delete('farBorder');
 	}
@@ -977,7 +984,8 @@ function applyStoredLocalSettings() {
 		setDockedLayout(readSetting('dockedLayout'), false);
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
-		setViewMagnitudePrefs(readSetting('viewToneBase'), readSetting('farBorder'), false);
+		setViewTonePrefs(readSetting('viewToneLaw'), readSetting('viewToneParam'),
+			readSetting('viewMagAnchor'), readSetting('viewZoneAnchor'), readSetting('farBorder'), false);
 		cameraFollowOn = readSetting('cameraFollow');
 		cameraZoom = readSetting('cameraZoom');
 		if (scene.setCameraFollow) scene.setCameraFollow(cameraFollowOn);
@@ -1044,7 +1052,8 @@ function resetAllSettings() {
 		if (predViewEl) predViewEl.checked = predRivalsOn;
 		setPracticePreview(settingDefault('ffPreview'), false);
 		setViewMode(settingDefault('view'));
-		setViewMagnitudePrefs(settingDefault('viewToneBase'), settingDefault('farBorder'), false);
+		setViewTonePrefs(settingDefault('viewToneLaw'), settingDefault('viewToneParam'),
+			settingDefault('viewMagAnchor'), settingDefault('viewZoneAnchor'), settingDefault('farBorder'), false);
 		setWeatherView(settingDefault('weatherView'));
 		setViewFrame(FRAME_MAIN);
 		pauseOnLanding = settingDefault('pauseOnLanding');

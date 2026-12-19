@@ -40,7 +40,6 @@ function refreshViewUi() {
 	const radiusVisible = viewMode === VIEW_POTENTIAL || viewMode === VIEW_MAGNITUDE;
 	if (viewRadiusBtnEl) viewRadiusBtnEl.hidden = !radiusVisible;
 	if (!radiusVisible && viewRadiusMenuOpen) setViewRadiusMenu(false);
-	if (viewToneBaseEl) viewToneBaseEl.disabled = viewMode !== VIEW_MAGNITUDE;
 	if (careerCleanEl) careerCleanEl.checked = cleanCareerView;
 	syncTrajectoryUi(careerRule() ? activeCareer() : null);
 	if (!viewTagEl) return;
@@ -67,7 +66,7 @@ function refreshViewUi() {
 		}
 		if (viewMode === VIEW_MAGNITUDE) {
 			viewTagEl.textContent = 'magnitude · ' + backend;
-			viewTagEl.title = 'log-compressed periodic pull magnitude |a|, blue repels · b ' + viewToneBase.toFixed(1) + ' · ' + how;
+			viewTagEl.title = 'scaled periodic pull magnitude |a|, blue repels · ' + toneSummary() + ' · ' + how;
 			return;
 		}
 		viewTagEl.textContent = 'hue · grad · ' + backend;
@@ -83,23 +82,23 @@ function refreshViewUi() {
 	if (viewMode === VIEW_MAGNITUDE) {
 		const cellDiv = fieldRenderer.cellDiv ? fieldRenderer.cellDiv() : GravityField.MAG_DIV;
 		viewTagEl.textContent = 'magnitude · ' + (gpuView || gl ? backend : '1/' + div + ' grid · 1/' + cellDiv);
-		viewTagEl.title = 'log-compressed pull magnitude |a|: green light, amber strong, red from ' +
-			magnitudeTickLabel(GravityField.toneRefValue()) + ' px/s², blue repels · b ' +
-			viewToneBase.toFixed(1) + ' · ' + how;
+		viewTagEl.title = 'scaled pull magnitude |a|: green light, amber strong, red from ' +
+			magnitudeTickLabel(viewMagAnchor) + ' px/s², blue repels · ' + toneSummary() + ' · ' + how;
 		return;
 	}
 	if (viewMode === VIEW_POTENTIAL) {
 		viewTagEl.textContent = 'potential · ' + backend;
-		viewTagEl.title = 'gravity zones, no direction: blue repels (g < 0), clear near 0, green pulls, red heavy (g ≥ +2) · ' + how;
+		viewTagEl.title = 'gravity zones, no direction: blue repels (g < 0), clear near 0, green pulls, red heavy (g ≥ ' +
+			zoneTickLabel(viewZoneAnchor) + ') · ' + toneSummary() + ' · ' + how;
 		return;
 	}
 	viewTagEl.textContent = 'hue · grad · ' + backend;
 	viewTagEl.title = 'hue = pull direction · lightness = potential gradient · ' + how;
 }
 
-/* real |a| value for a magnitude legend tick: the fitted tone law read back
- * at tone z — these labels are the point of the auto-fit (the ramp's anchors
- * are real px/s² values of this run, not an abstract scale) */
+/* real value for a legend tick: the tone law read back at tone z, times the
+ * view's red anchor — the labels are real px/s² (magnitude) or g (potential)
+ * values of the tuned scale, not abstract tone units */
 function magnitudeTickLabel(v) {
 	if (!(v > 0)) return '0';
 	if (v >= 10) return String(Math.round(v));
@@ -108,8 +107,18 @@ function magnitudeTickLabel(v) {
 	return v.toExponential(0);
 }
 
-function magnitudeToneAt(z, base, ref) {
-	return ref * (Math.pow(base, z / 2) - 1) / (base - 1);
+function zoneTickLabel(v) {
+	if (Math.abs(v) < 0.005) return '0';
+	return (v < 0 ? '\u2212' : '+') + magnitudeTickLabel(Math.abs(v));
+}
+
+function toneSummary() {
+	return viewToneLaw + ' ' + viewToneParam.toFixed(2);
+}
+
+/* palette tone z -> the real amplitude sitting there under the tuned law */
+function toneAnchorValue(z) {
+	return GravityField.toneScaleInv(z, viewToneLaw, viewToneParam);
 }
 
 /* Both legends share the palette; only the scale and tick labels differ. */
@@ -130,33 +139,54 @@ function paintZoneLegend() {
 	if (potentialWords) potentialWords.hidden = magnitude;
 	if (magnitudeWords) magnitudeWords.hidden = !magnitude;
 	if (magnitude) {
-		const ref = GravityField.toneRefValue();
 		const ticks = GravityField.MAG_LEGEND_TICKS;
 		for (let i = 0; i < ticks.length; i++) {
 			const el = $('zoneMagTick' + i);
-			if (el) el.textContent = magnitudeTickLabel(magnitudeToneAt(ticks[i], viewToneBase, ref));
+			if (el) el.textContent = magnitudeTickLabel(viewMagAnchor * toneAnchorValue(ticks[i]));
 		}
 		const heavy = $('zoneMagHeavy');
-		if (heavy) heavy.textContent = 'red at ' + magnitudeTickLabel(ref);
+		if (heavy) heavy.textContent = 'red at ' + magnitudeTickLabel(viewMagAnchor);
+	} else {
+		const ticks = [-1, 0, 1, 2, 5];
+		for (let i = 0; i < ticks.length; i++) {
+			const el = $('zonePotTick' + i);
+			if (el) el.textContent = zoneTickLabel(Math.sign(ticks[i]) * viewZoneAnchor * toneAnchorValue(Math.abs(ticks[i])));
+		}
 	}
 	potentialLegendEl.title = magnitude
-		? 'log-compressed pull magnitude |a|, red from ' + magnitudeTickLabel(GravityField.toneRefValue()) +
-			' px/s² · b ' + viewToneBase.toFixed(1) + ' · blue is repulsion'
-		: 'each planet spreads its g around it and nearby planets add up · clear is about 0, solid from 1 up';
+		? 'scaled pull magnitude |a|, red from ' + magnitudeTickLabel(viewMagAnchor) +
+			' px/s² · ' + toneSummary() + ' · blue is repulsion'
+		: 'each planet spreads its g around it and nearby planets add up · clear is about 0, solid from ' +
+			zoneTickLabel(viewZoneAnchor * toneAnchorValue(1)) + ' up';
 }
 
-function setViewMagnitudePrefs(base, farBorder, persist) {
-	viewToneBase = Math.max(1.5, Math.min(200, Number(base) || 3));
+function setViewTonePrefs(law, param, magAnchor, zoneAnchor, farBorder, persist) {
+	GravityField.setToneSetup(law, param, magAnchor, zoneAnchor);
+	const setup = GravityField.toneSetup();
+	viewToneLaw = setup.law;
+	viewToneParam = setup.param;
+	viewMagAnchor = setup.magAnchor;
+	viewZoneAnchor = setup.zoneAnchor;
 	viewFarBorder = Boolean(farBorder);
-	if (viewToneBaseEl) viewToneBaseEl.value = String(Math.round(GravityField.tonePosition(viewToneBase)));
-	if (viewToneBaseLabelEl) viewToneBaseLabelEl.textContent = 'b ' + viewToneBase.toFixed(viewToneBase < 10 ? 1 : 0);
+	if (viewToneLawBaseEl) viewToneLawBaseEl.checked = viewToneLaw === 'base';
+	if (viewToneLawFactorEl) viewToneLawFactorEl.checked = viewToneLaw === 'factor';
+	if (viewToneLawBlendEl) viewToneLawBlendEl.checked = viewToneLaw === 'blend';
+	if (viewToneParamEl) viewToneParamEl.value = String(Math.round(GravityField.toneParamPosition(viewToneParam)));
+	if (viewToneParamLabelEl) viewToneParamLabelEl.textContent = viewToneParam.toFixed(2);
+	if (viewMagAnchorEl) viewMagAnchorEl.value = String(Math.round(GravityField.magAnchorPosition(viewMagAnchor)));
+	if (viewMagAnchorLabelEl) viewMagAnchorLabelEl.textContent = magnitudeTickLabel(viewMagAnchor) + ' px/s²';
+	if (viewZoneAnchorEl) viewZoneAnchorEl.value = String(Math.round(GravityField.zoneAnchorPosition(viewZoneAnchor)));
+	if (viewZoneAnchorLabelEl) viewZoneAnchorLabelEl.textContent = 'g ' + viewZoneAnchor.toFixed(2);
 	if (viewFarBorderEl) viewFarBorderEl.checked = viewFarBorder;
-	if (fieldRenderer && fieldRenderer.setMagnitudeOptions) {
-		fieldRenderer.setMagnitudeOptions(viewToneBase, viewFarBorder);
+	if (fieldRenderer && fieldRenderer.setToneOptions) {
+		fieldRenderer.setToneOptions(viewToneLaw, viewToneParam, viewMagAnchor, viewZoneAnchor, viewFarBorder);
 		fieldRenderer.invalidate();
 	}
 	if (persist) {
-		saveSetting('viewToneBase', viewToneBase);
+		saveSetting('viewToneLaw', viewToneLaw);
+		saveSetting('viewToneParam', viewToneParam);
+		saveSetting('viewMagAnchor', viewMagAnchor);
+		saveSetting('viewZoneAnchor', viewZoneAnchor);
 		saveSetting('farBorder', viewFarBorder);
 	}
 	paintZoneLegend();
@@ -180,8 +210,8 @@ function syncViewState() {
 	viewMode = activeFieldView() ? viewDesired : VIEW_SPACE;
 	if (fieldRenderer) {
 		fieldRenderer.setMode(viewMode);
-		if (fieldRenderer.setMagnitudeOptions) {
-			fieldRenderer.setMagnitudeOptions(viewToneBase, viewFarBorder);
+		if (fieldRenderer.setToneOptions) {
+			fieldRenderer.setToneOptions(viewToneLaw, viewToneParam, viewMagAnchor, viewZoneAnchor, viewFarBorder);
 		}
 	}
 	if (fieldCanvas) fieldCanvas.hidden = viewMode === VIEW_SPACE;
@@ -745,9 +775,8 @@ function applyMode() {
 		syncUserRivalFields();
 		syncPlanetGravity();
 		syncStillBackdrop();
-		/* the roster itself switched (planets <-> ports): re-fit the range
-		 * and re-sample the far border for the new sources */
-		if (typeof GravityField !== 'undefined' && GravityField.markToneFit) GravityField.markToneFit();
+		/* the roster itself switched (planets <-> ports): repaint and
+		 * re-sample the far border for the new sources */
 		if (fieldRenderer && fieldRenderer.invalidate) fieldRenderer.invalidate();
 	}
 

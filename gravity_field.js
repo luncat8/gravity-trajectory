@@ -12,13 +12,20 @@
  * lightening toward the heaviest. The sign is the sign of gravity, not of the
  * potential energy, so an attracting planet is green and a repelling one blue.
  *
- * magnitude: colour from the log-compressed true pull |a|, alpha (and the blue
+ * magnitude: colour from the scaled true pull |a|, alpha (and the blue
  * branch) from the same signed zone law as `potential` at its fixed ZONE_R.
- *   tone = 2*ln(1 + (b - 1)*|a|/toneRef)/ln b
- * with b the user's log parameter and toneRef auto-fitted to the screen (p90
- * of the on-screen |a|) on a run start or a settings change only — never from
- * the camera — so red lands on real values of this run and cannot flicker in
- * flight. The far border draws four stacked log bands (L2..L5) of outward
+ *
+ * tone scale (both views): an amplitude a maps to the palette tone z by
+ *   m = |a| / anchor,  z = sign(a) * T(m)
+ * where T is one of three switchable laws over the log parameter p in 1..2:
+ *   base   T = 2*ln(1 + (p - 1)*m)/ln p   (p = 1 is the linear limit 2*m)
+ *   factor T = 2*ln(1 + p*m)/ln(1 + p)
+ *   blend  T = 2*((2 - p)*m + (p - 1)*log2(1 + m))
+ * Every law keeps T(0) = 0 and T(1) = 2, so red (z 2) always sits at the
+ * anchor: |a| = magAnchor px/s² for magnitude (default A_REF, the centre pull
+ * of a g = 1 body) and Z = zoneAnchor g for potential (default HEAVY_G).
+ * Negative gravity uses the same scale mirrored from 0 (blue saturation grows
+ * with T). The far border draws four stacked log bands (L2..L5) of outward
  * samples; each band re-samples only after the view centre crosses its own
  * chunk, so distant mass holds still while you fly. */
 (function (root) {
@@ -77,7 +84,17 @@
 	const MODE_POTENTIAL = 'potential';
 	const MODE_MAGNITUDE = 'magnitude';
 	const A_REF = MU / SOFT2;
-	const TONE_BASE_DEF = 3;
+	/* the tone scale: law + log parameter p (1..2) + the two red anchors */
+	const TONE_LAWS = Object.freeze(['base', 'factor', 'blend']);
+	const TONE_LAW_DEF = 'factor';
+	const TONE_PARAM_DEF = 2;
+	const TONE_PARAM_MIN = 1;
+	const TONE_PARAM_MAX = 2;
+	const MAG_ANCHOR_MIN = 1;
+	const MAG_ANCHOR_MAX = 10000;
+	const ZONE_ANCHOR_MIN = 0.25;
+	const ZONE_ANCHOR_MAX = 8;
+	const ZONE_ANCHOR_DEF = 2;
 	const MAG_DIV = 8;
 	const ENDLESS_MAG_DIV = 16;
 	const MAG_TICKS = [0.1, 0.5, 1, 2, 5];
@@ -98,24 +115,14 @@
 	const BORDER_TOL = [16, 64, 256, 1024];
 	const BORDER_CHUNK = 0.1;
 	const BORDER_MIN_TONE = 0.1;
-	/* auto-fit: red (tone z 2) lands on the screen's p90 |a|, recomputed only
-	 * on a run start or a settings change — never from the camera — so the
-	 * magnitude colours cannot flicker in flight */
-	const FIT_LOG_LO = -6;
-	const FIT_BIN_N = 120;
-	const FIT_PERCENTILE = 0.9;
 
-	/* the fitted red anchor and its pending flag; every magnitude tone divides
-	 * |a| by this instead of a fixed reference, so the ramp fits the gravity
-	 * actually present (the legend reads it back for its real-value ticks) */
-	let toneRef = A_REF;
-	let toneFitDirty = true;
-	let fitRev = 0;
-	let fitZ = null;
-	let fitAx = null;
-	let fitAy = null;
-	let fitCap = 0;
-	const fitBins = new Float64Array(FIT_BIN_N);
+	/* the tone setup shared by both views: the law compresses amplitude into
+	 * the palette, the anchors set which real value reads red (z 2) */
+	let toneLaw = TONE_LAW_DEF;
+	let toneParam = TONE_PARAM_DEF;
+	let magAnchor = A_REF;
+	let zoneAnchor = ZONE_ANCHOR_DEF;
+	let toneRev = 0;
 	const BASE_R = 2;
 	const BASE_G = 6;
 	const BASE_B = 12;
@@ -177,8 +184,10 @@
 		'uniform vec2 uStep;',
 		'uniform int uCount;',
 		'uniform int uMode;',
-		'uniform float uToneRef;',
-		'uniform float uToneBase;',
+		'uniform float uMagAnchor;',
+		'uniform float uZoneAnchor;',
+		'uniform int uToneLaw;',
+		'uniform float uToneParam;',
 		'uniform vec3 uBodies[' + MAX_BODIES + '];',
 		'const float SOFT2 = 3600.0;',
 		'const float INV_TAU = 0.15915494309189535;',
@@ -198,64 +207,78 @@
 		'const vec3 HEAVY = ' + glslVec3(ZONE_HEAVY) + ';',
 		'const vec3 HOT = ' + glslVec3(ZONE_HOT) + ';',
 		'vec3 hsl2rgb(float h, float s, float l) {',
-		'	vec3 u = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);',
-		'	float c = (1.0 - abs(2.0 * l - 1.0)) * s;',
-		'	return (u - 0.5) * c + l;',
+		'\tvec3 u = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);',
+		'\tfloat c = (1.0 - abs(2.0 * l - 1.0)) * s;',
+		'\treturn (u - 0.5) * c + l;',
 		'}',
 		/* sampleZone() written in GLSL */
 		'vec3 zoneColour(float zone) {',
-		'	if (zone < 0.0) return NEGATIVE;',
-		'	float heat = smoothstep(ZONE_GREEN_END, HEAVY_G, zone);',
-		'	vec3 warm = mix(mix(POSITIVE, AMBER, min(2.0 * heat, 1.0)), HEAVY, max(2.0 * heat - 1.0, 0.0));',
-		'	return mix(warm, HOT, smoothstep(HEAVY_G, ZONE_HOT_END, zone));',
+		'\tif (zone < 0.0) return NEGATIVE;',
+		'\tfloat heat = smoothstep(ZONE_GREEN_END, HEAVY_G, zone);',
+		'\tvec3 warm = mix(mix(POSITIVE, AMBER, min(2.0 * heat, 1.0)), HEAVY, max(2.0 * heat - 1.0, 0.0));',
+		'\treturn mix(warm, HOT, smoothstep(HEAVY_G, ZONE_HOT_END, zone));',
+		'}',
+		/* the shared tone scale: the law compresses amplitude into the palette,
+		 * T(0) = 0 and T(1) = 2 for every law and parameter */
+		'float toneScale(float m) {',
+		'\tif (m <= 0.0) return 0.0;',
+		'\tif (uToneLaw == 1) return 2.0 * log(1.0 + uToneParam * m) / log(1.0 + uToneParam);',
+		'\tfloat p = max(uToneParam, 1.0);',
+		'\tif (uToneLaw == 2) return 2.0 * ((2.0 - p) * m + (p - 1.0) * log2(1.0 + m));',
+		'\tif (p <= 1.0) return 2.0 * m;',
+		'\treturn 2.0 * log(1.0 + (p - 1.0) * m) / log(p);',
+		'}',
+		'float toneZone(float zone) {',
+		'\tfloat t = toneScale(abs(zone) / uZoneAnchor);',
+		'\treturn zone < 0.0 ? -t : t;',
 		'}',
 		'void main() {',
-		'	vec2 w = uOrigin + gl_FragCoord.xy * uStep;',
+		'\tvec2 w = uOrigin + gl_FragCoord.xy * uStep;',
 		'\tfloat zone = 0.0;',
-		'	if (uMode == 1 || uMode == 2) {',
-		'		for (int i = 0; i < ' + MAX_BODIES + '; i++) {',
-		'			if (i >= uCount) break;',
-		'			vec3 b = uBodies[i];',
-		'			vec2 d = b.xy - w;',
-		'			float t = 1.0 / (1.0 + dot(d, d) * ZONE_INV_R2);',
-		'			zone += b.z * t * t;',
-		'		}',
-		'		zone *= INV_MU;',
+		'\tif (uMode == 1 || uMode == 2) {',
+		'\t\tfor (int i = 0; i < ' + MAX_BODIES + '; i++) {',
+		'\t\t\tif (i >= uCount) break;',
+		'\t\t\tvec3 b = uBodies[i];',
+		'\t\t\tvec2 d = b.xy - w;',
+		'\t\t\tfloat t = 1.0 / (1.0 + dot(d, d) * ZONE_INV_R2);',
+		'\t\t\tzone += b.z * t * t;',
+		'\t\t}',
+		'\t\tzone *= INV_MU;',
 		/* the canvas is premultiplied: colour scaled by its own alpha */
 		'\t\tif (uMode == 1) {',
-		'		float alpha = min(abs(zone), 1.0);',
-		'		gl_FragColor = vec4(zoneColour(zone) * alpha, alpha);',
-		'		return;',
-		'	}',
+		'\t\t\tfloat zt = toneZone(zone);',
+		'\t\t\tfloat alpha = min(abs(zt), 1.0);',
+		'\t\t\tgl_FragColor = vec4(zoneColour(zt) * alpha, alpha);',
+		'\t\t\treturn;',
+		'\t\t}',
 		'\t}',
-		'	vec2 acc = vec2(0.0);',
-		'	for (int i = 0; i < ' + MAX_BODIES + '; i++) {',
-		'		if (i >= uCount) break;',
-		'		vec3 b = uBodies[i];',
-		'		vec2 d = b.xy - w;',
-		'		float r2 = dot(d, d) + SOFT2;',
-		'		float inv = inversesqrt(r2);',
-		'		acc += d * (b.z * inv * inv * inv);',
-		'	}',
-		'	float g2 = dot(acc, acc);',
+		'\tvec2 acc = vec2(0.0);',
+		'\tfor (int i = 0; i < ' + MAX_BODIES + '; i++) {',
+		'\t\tif (i >= uCount) break;',
+		'\t\tvec3 b = uBodies[i];',
+		'\t\tvec2 d = b.xy - w;',
+		'\t\tfloat r2 = dot(d, d) + SOFT2;',
+		'\t\tfloat inv = inversesqrt(r2);',
+		'\t\tacc += d * (b.z * inv * inv * inv);',
+		'\t}',
+		'\tfloat g2 = dot(acc, acc);',
 		'\tif (uMode == 2) {',
 		'\t\tfloat magnitude = sqrt(g2);',
-		'\t\tfloat tone = 2.0 * log(1.0 + (uToneBase - 1.0) * magnitude / uToneRef) / log(uToneBase);',
-		'\t\tfloat colourTone = zone < 0.0 ? -1.0 : tone;',
-		'\t\tfloat alpha = min(abs(zone), 1.0);',
-		'\t\tgl_FragColor = vec4(zoneColour(colourTone) * alpha, alpha);',
+		'\t\tfloat zt = zone < 0.0 ? toneZone(zone) : toneScale(magnitude / uMagAnchor);',
+		'\t\tfloat alpha = zone < 0.0 ? min(-zt, 1.0) : min(abs(zone), 1.0);',
+		'\t\tgl_FragColor = vec4(zoneColour(zt) * alpha, alpha);',
 		'\t\treturn;',
 		'\t}',
-		'	if (g2 <= 1e-12) {',
-		'		gl_FragColor = vec4(BASE, 1.0);',
-		'		return;',
-		'	}',
-		'	float g = sqrt(g2);',
-		'	float g15 = g * sqrt(g);',
-		'	float l = L_MAX * g15 / (g15 + G_KNEE);',
-		'	float h = fract(atan(acc.y, acc.x) * INV_TAU);',
-		'	float fade = max(0.0, 1.0 - 2.0 * l);',
-		'	gl_FragColor = vec4(clamp(hsl2rgb(h, SAT, l) + BASE * fade, 0.0, 1.0), 1.0);',
+		'\tif (g2 <= 1e-12) {',
+		'\t\tgl_FragColor = vec4(BASE, 1.0);',
+		'\t\treturn;',
+		'\t}',
+		'\tfloat g = sqrt(g2);',
+		'\tfloat g15 = g * sqrt(g);',
+		'\tfloat l = L_MAX * g15 / (g15 + G_KNEE);',
+		'\tfloat h = fract(atan(acc.y, acc.x) * INV_TAU);',
+		'\tfloat fade = max(0.0, 1.0 - 2.0 * l);',
+		'\tgl_FragColor = vec4(clamp(hsl2rgb(h, SAT, l) + BASE * fade, 0.0, 1.0), 1.0);',
 		'}'
 	].join('\n');
 
@@ -465,7 +488,7 @@
 				}
 			}
 			for (let x = 0; x < w; x++) {
-				sampleZone(row[x], colour);
+				sampleZone(toneZone(row[x]), colour);
 				pixels[p] = colour.r;
 				pixels[p + 1] = colour.g;
 				pixels[p + 2] = colour.b;
@@ -476,127 +499,99 @@
 	}
 
 
-	function toneMagnitude(m, base) {
-		const b = base > 1 ? base : TONE_BASE_DEF;
-		return 2 * Math.log1p((b - 1) * Math.max(0, m)) / Math.log(b);
+	/* amplitude -> palette tone z, pure over the law: T(0) = 0, T(1) = 2 for
+	 * every law and parameter, so the red anchor holds at m = 1 */
+	function toneScale(m, law, param) {
+		if (!(m > 0)) return 0;
+		if (law === 'factor') return 2 * Math.log1p(param * m) / Math.log1p(param);
+		const p = param > 1 ? param : 1;
+		if (law === 'blend') return 2 * ((2 - p) * m + (p - 1) * Math.log2(1 + m));
+		if (p <= 1) return 2 * m;
+		return 2 * Math.log1p((p - 1) * m) / Math.log(p);
 	}
 
-	function toneBaseAt(position) {
+	/* palette tone z -> amplitude ratio m, for the legend's real-value ticks */
+	function toneScaleInv(z, law, param) {
+		if (!(z > 0)) return 0;
+		if (law === 'factor') return (Math.pow(1 + param, z / 2) - 1) / param;
+		const p = param > 1 ? param : 1;
+		if (law === 'base') return p <= 1 ? z / 2 : (Math.pow(p, z / 2) - 1) / (p - 1);
+		let lo = 0;
+		let hi = Math.pow(2, z) + z + 1;
+		for (let i = 0; i < 40; i++) {
+			const mid = 0.5 * (lo + hi);
+			if (toneScale(mid, 'blend', p) < z) lo = mid;
+			else hi = mid;
+		}
+		return 0.5 * (lo + hi);
+	}
+
+	/* signed zone sum -> signed palette tone (potential view and the blue
+	 * branch): negative gravity rides the same scale mirrored from 0 */
+	function toneZone(zone) {
+		const t = toneScale(Math.abs(zone) / zoneAnchor, toneLaw, toneParam);
+		return zone < 0 ? -t : t;
+	}
+
+	/* pull magnitude |a| -> palette tone (magnitude view colour) */
+	function tonePull(mag) {
+		return toneScale(mag / magAnchor, toneLaw, toneParam);
+	}
+
+	function toneSetup() {
+		return { law: toneLaw, param: toneParam, magAnchor: magAnchor, zoneAnchor: zoneAnchor };
+	}
+
+	function setToneSetup(law, param, nextMag, nextZone) {
+		let changed = false;
+		if (TONE_LAWS.includes(law) && law !== toneLaw) { toneLaw = law; changed = true; }
+		const p = Number(param);
+		if (p >= TONE_PARAM_MIN && p <= TONE_PARAM_MAX && p !== toneParam) { toneParam = p; changed = true; }
+		const am = Number(nextMag);
+		if (am >= MAG_ANCHOR_MIN && am <= MAG_ANCHOR_MAX && am !== magAnchor) { magAnchor = am; changed = true; }
+		const az = Number(nextZone);
+		if (az >= ZONE_ANCHOR_MIN && az <= ZONE_ANCHOR_MAX && az !== zoneAnchor) { zoneAnchor = az; changed = true; }
+		if (changed) toneRev++;
+		return changed;
+	}
+
+	function sliderAt(position, min, max) {
 		const t = Math.max(0, Math.min(1, position / 1000));
-		return Math.exp(Math.log(1.5) + t * Math.log(200 / 1.5));
+		return min + t * (max - min);
 	}
 
-	function tonePosition(base) {
-		return 1000 * Math.log(Math.max(1.5, Math.min(200, base)) / 1.5) / Math.log(200 / 1.5);
+	function sliderPosition(value, min, max) {
+		return 1000 * Math.max(0, Math.min(1, (value - min) / (max - min)));
 	}
 
-	function toneRefValue() {
-		return toneRef;
+	function toneParamAt(position) {
+		return sliderAt(position, TONE_PARAM_MIN, TONE_PARAM_MAX);
 	}
 
-	function markToneFit() {
-		toneFitDirty = true;
+	function toneParamPosition(param) {
+		return sliderPosition(param, TONE_PARAM_MIN, TONE_PARAM_MAX);
 	}
 
-	/* Fit red (tone z 2) to the screen: p90 of |a| over the cell nodes whose
-	 * zone sum is non-negative, so the ramp's anchors become real values of
-	 * this run's gravity instead of a fixed reference. A direct body sum,
-	 * run only at a run start or a settings change (toneFitDirty), never per
-	 * frame — camera motion cannot shift it, so the view cannot flicker. */
-	function fitToneRef(sim, view, cssW, cssH) {
-		if (!toneFitDirty) return toneRef;
-		toneFitDirty = false;
-		if (!sim || !view || !(view.scale > 0) || cssW <= 0 || cssH <= 0) return toneRef;
-		const div = sim.endless ? ENDLESS_MAG_DIV : MAG_DIV;
-		const gw = Math.ceil(cssW / div) + 1;
-		const gh = Math.ceil(cssH / div) + 1;
-		const nodes = gw * gh;
-		if (nodes > fitCap) {
-			fitCap = nodes;
-			fitZ = new Float64Array(nodes);
-			fitAx = new Float64Array(nodes);
-			fitAy = new Float64Array(nodes);
-		}
-		const z = fitZ;
-		const ax = fitAx;
-		const ay = fitAy;
-		z.fill(0, 0, nodes);
-		ax.fill(0, 0, nodes);
-		ay.fill(0, 0, nodes);
-		const periodic = Boolean(sim.periodic && GravityFFT);
-		const cap = sim.periodic ? PERIODIC_BODIES : MAX_BODIES;
-		const count = sim.bodyCount < cap ? sim.bodyCount : cap;
-		const worldW = sim.worldW || 1600;
-		const worldH = sim.worldH || 1000;
-		const magMu = MU * sim.gravityScale * (periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
-		const kernel = ensureTables().kern;
-		const bx = sim.bodyX;
-		const by = sim.bodyY;
-		const strengths = sim.strength;
-		const offX = view.offX;
-		const offY = view.offY;
-		const scale = view.scale;
-		for (let i = 0; i < count; i++) {
-			const strength = strengths[i];
-			if (strength === 0) continue;
-			const zoneWeight = sim.gravityScale * strength;
-			const forceWeight = magMu * strength;
-			for (let gy = 0; gy < gh; gy++) {
-				let dy = by[i] - (gy * div - offY) / scale;
-				if (periodic) dy = GravityFFT.minImage(dy, worldH);
-				if (periodic && Math.abs(dy) === worldH * 0.5) dy = 0;
-				const dy2 = dy * dy;
-				const row = gy * gw;
-				for (let gx = 0; gx < gw; gx++) {
-					let dx = bx[i] - (gx * div - offX) / scale;
-					if (periodic) dx = GravityFFT.minImage(dx, worldW);
-					if (periodic && Math.abs(dx) === worldW * 0.5) dx = 0;
-					const r2 = dx * dx + dy2;
-					const bump = 1 / (1 + r2 * ZONE_INV_R2);
-					const n = row + gx;
-					z[n] += zoneWeight * bump * bump;
-					const inv3 = r2 < KERN_N * KERN_STEP
-						? kernel[r2 >> KERN_SHIFT] : 1 / ((r2 + SOFT2) * Math.sqrt(r2 + SOFT2));
-					ax[n] += dx * forceWeight * inv3;
-					ay[n] += dy * forceWeight * inv3;
-				}
-			}
-		}
-		fitBins.fill(0);
-		let total = 0;
-		const tiled = view.cameraMode === 'fft';
-		for (let n = 0; n < nodes; n++) {
-			if (z[n] < 0) continue;
-			if (periodic && !tiled) {
-				const gx = n % gw;
-				const gy = (n / gw) | 0;
-				const wx = (gx * div - offX) / scale;
-				const wy = (gy * div - offY) / scale;
-				if (wx < 0 || wx >= worldW || wy < 0 || wy >= worldH) continue;
-			}
-			const m = Math.sqrt(ax[n] * ax[n] + ay[n] * ay[n]);
-			if (!(m > 0)) continue;
-			let bin = Math.floor((Math.log10(m) - FIT_LOG_LO) * 10);
-			if (bin < 0) bin = 0;
-			else if (bin >= FIT_BIN_N) bin = FIT_BIN_N - 1;
-			fitBins[bin]++;
-			total++;
-		}
-		if (total > 0) {
-			const target = total * FIT_PERCENTILE;
-			let cum = 0;
-			for (let b = 0; b < FIT_BIN_N; b++) {
-				cum += fitBins[b];
-				if (cum >= target) {
-					const fitted = Math.pow(10, FIT_LOG_LO + (b + 0.5) * 0.1);
-					if (fitted > 0 && isFinite(fitted)) toneRef = fitted;
-					break;
-				}
-			}
-		}
-		fitRev++;
-		return toneRef;
+	/* the |a| anchor slider is log-mapped: equal slider travel multiplies */
+	function magAnchorAt(position) {
+		const t = Math.max(0, Math.min(1, position / 1000));
+		return Math.exp(Math.log(MAG_ANCHOR_MIN) + t * (Math.log(MAG_ANCHOR_MAX) - Math.log(MAG_ANCHOR_MIN)));
 	}
+
+	function magAnchorPosition(anchor) {
+		return 1000 * Math.max(0, Math.min(1,
+			Math.log(Math.max(MAG_ANCHOR_MIN, Math.min(MAG_ANCHOR_MAX, anchor)) / MAG_ANCHOR_MIN) /
+			(Math.log(MAG_ANCHOR_MAX) - Math.log(MAG_ANCHOR_MIN))));
+	}
+
+	function zoneAnchorAt(position) {
+		return sliderAt(position, ZONE_ANCHOR_MIN, ZONE_ANCHOR_MAX);
+	}
+
+	function zoneAnchorPosition(anchor) {
+		return sliderPosition(anchor, ZONE_ANCHOR_MIN, ZONE_ANCHOR_MAX);
+	}
+
 
 	function ensureMagnitudeScratch(scratch, gw, gh, bodyCap) {
 		if (gw > scratch.cap || bodyCap > scratch.bodies) {
@@ -614,7 +609,7 @@
 		return scratch;
 	}
 
-	function rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, toneBase, premultiply) {
+	function rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, premultiply) {
 		const div = sim.endless ? ENDLESS_MAG_DIV : MAG_DIV;
 		const gw = Math.ceil(cssW / div) + 1;
 		const gh = Math.ceil(cssH / div) + 1;
@@ -633,14 +628,11 @@
 		/* the signed zone keeps the shared fixed spread (ZONE_R): the adaptive
 		 * radius was the in-flight flicker source and is gone by design */
 		const invZoneR2 = ZONE_INV_R2;
-		const ref = toneRef;
 		const magMu = MU * sim.gravityScale * (periodic ? GravityFFT.PERIODIC_STRENGTH : 1);
 		const bx = sim.bodyX;
 		const by = sim.bodyY;
 		const strengths = sim.strength;
 		const kernel = ensureTables().kern;
-		const toneB = toneBase > 1 ? toneBase : TONE_BASE_DEF;
-		const toneLogBase = Math.log(toneB);
 		let precalc = null;
 		let fft = null;
 		if (!periodic && !sim.endless && typeof sim.precalcGrid === 'function') precalc = sim.precalcGrid();
@@ -718,7 +710,7 @@
 				const topZ = z[a] + (z[b] - z[a]) * fx;
 				const zone = topZ + ((z[c] + (z[d] - z[c]) * fx) - topZ) * fy;
 				if (zone < 0) {
-					sampleZone(zone, col);
+					sampleZone(toneZone(zone), col);
 				} else {
 					if (fft) fft.sample(wx, wy, sim.gravityScale, accSample);
 					else if (precalc) precalc.sample(wx, wy, sim.gravityScale, accSample);
@@ -731,9 +723,8 @@
 						accSample.ax = topX + (botX - topX) * fy;
 						accSample.ay = topY + (botY - topY) * fy;
 					}
-					const magnitude = Math.sqrt(accSample.ax * accSample.ax + accSample.ay * accSample.ay) / ref;
-					const tone = 2 * Math.log1p((toneB - 1) * magnitude) / toneLogBase;
-					sampleZone(tone, col);
+					const magnitude = Math.sqrt(accSample.ax * accSample.ax + accSample.ay * accSample.ay);
+					sampleZone(tonePull(magnitude), col);
 					col.alpha = Math.min(zone, 1);
 					col.a = clampByte(col.alpha * 255);
 				}
@@ -753,10 +744,9 @@
 
 	/* fills a straight-alpha RGBA Uint8ClampedArray (w x h) for tests and the 1/4-res 2D
 	 * fallback; the field is opaque, the zone map transparent where Z is near 0 */
-	function rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase) {
+	function rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode) {
 		if (mode === MODE_MAGNITUDE) {
-			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch,
-				toneBase || TONE_BASE_DEF, false);
+			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, false);
 			return;
 		}
 		const lut = ensureTables();
@@ -884,7 +874,7 @@
 	}
 
 	function writeZonePixel(pixels, p, zone, colour, premultiply) {
-		sampleZone(zone, colour);
+		sampleZone(toneZone(zone), colour);
 		if (premultiply) {
 			pixels[p] = clampByte(colour.r * colour.alpha);
 			pixels[p + 1] = clampByte(colour.g * colour.alpha);
@@ -899,14 +889,13 @@
 	}
 
 	/* recolours a solved FFT snapshot in place without running another FFT */
-	function recolourPeriodicGrid(snap, gravityScale, mode, pixels, premultiply, sim, toneBase) {
+	function recolourPeriodicGrid(snap, gravityScale, mode, pixels, premultiply, sim) {
 		const n = snap.gridX * snap.gridY;
 		if (mode === MODE_MAGNITUDE) {
 			const count = sim.bodyCount < PERIODIC_BODIES ? sim.bodyCount : PERIODIC_BODIES;
 			const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 			const acc = { ax: 0, ay: 0 };
 			const invR2 = ZONE_INV_R2;
-			const ref = toneRef;
 			const cellW = snap.worldW / snap.gridX;
 			const cellH = snap.worldH / snap.gridY;
 			const minImage = GravityFFT.minImage;
@@ -926,8 +915,8 @@
 					}
 					zone *= gravityScale;
 					snap.sample(wx, wy, gravityScale, acc);
-					const tone = toneMagnitude(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay) / ref, toneBase);
-					sampleZone(zone < 0 ? zone : tone, colour);
+					sampleZone(zone < 0 ? toneZone(zone)
+						: tonePull(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay)), colour);
 					if (zone >= 0) {
 						colour.alpha = Math.min(zone, 1);
 						colour.a = clampByte(colour.alpha * 255);
@@ -961,10 +950,9 @@
 
 	/* periodic CPU rasterizer: samples the shared FFT snapshot for static sources
 	 * or evaluates minimum-image acceleration / mean-referenced potential for moving ports */
-	function rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, premultiply, toneBase) {
+	function rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, premultiply) {
 		if (mode === MODE_MAGNITUDE) {
-			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch,
-				toneBase || TONE_BASE_DEF, premultiply);
+			rasterizeMagnitude(pixels, w, h, sim, view, cssW, cssH, scratch, premultiply);
 			return;
 		}
 		const worldW = sim.worldW || 1600;
@@ -1200,8 +1188,10 @@
 			uStep: gl.getUniformLocation(prog, 'uStep'),
 			uCount: gl.getUniformLocation(prog, 'uCount'),
 			uMode: gl.getUniformLocation(prog, 'uMode'),
-			uToneRef: gl.getUniformLocation(prog, 'uToneRef'),
-			uToneBase: gl.getUniformLocation(prog, 'uToneBase'),
+			uMagAnchor: gl.getUniformLocation(prog, 'uMagAnchor'),
+			uZoneAnchor: gl.getUniformLocation(prog, 'uZoneAnchor'),
+			uToneLaw: gl.getUniformLocation(prog, 'uToneLaw'),
+			uToneParam: gl.getUniformLocation(prog, 'uToneParam'),
 			uBodies: gl.getUniformLocation(prog, 'uBodies[0]'),
 			uniforms: new Float32Array(MAX_BODIES * 3)
 		};
@@ -1260,7 +1250,6 @@
 		let glPeriodic = null;
 		let ctx2d = glState === null ? canvas.getContext('2d') : null;
 		let mode = 'field';
-		let toneBase = TONE_BASE_DEF;
 		let farBorder = true;
 		let borderQuery = null;
 		let borderCount = 0;
@@ -1304,7 +1293,7 @@
 		let lastFieldStatic = true;
 		let lastRevision = -1;
 		let lastMode = '';
-		let lastToneBase = TONE_BASE_DEF;
+		let lastToneRev = -1;
 		let gpuEnabled = false;
 		let gpuActive = false;
 		let gpuTransfers = 0;
@@ -1325,8 +1314,10 @@
 			periodic: false,
 			repeat: false,
 			gravityScale: 1,
-			toneRef: A_REF,
-			toneBase: TONE_BASE_DEF,
+			toneLaw: TONE_LAW_DEF,
+			toneParam: TONE_PARAM_DEF,
+			magAnchor: A_REF,
+			zoneAnchor: ZONE_ANCHOR_DEF,
 			phiOffset: 0,
 			snap: null,
 			bodyX: null,
@@ -1350,8 +1341,7 @@
 			glUploadedRev: -1,
 			glUploadedMode: '',
 			glUploadedG: -1,
-			toneBase: -1,
-			toneRef: -1
+			toneRev: -1
 		};
 		let glMovingBuf = null;
 		let currentSim = null;
@@ -1561,7 +1551,7 @@
 						magnitude = borderDirect(sim, point.x, point.y);
 					}
 				borderQuery = null;
-				borderToneLv[slots + borderStationCursor] = toneMagnitude(magnitude / toneRef, toneBase);
+				borderToneLv[slots + borderStationCursor] = tonePull(magnitude);
 				borderSampleCount++;
 				borderStationCursor++;
 					const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
@@ -1646,19 +1636,13 @@
 			dirty = true;
 		}
 
-		function setMagnitudeOptions(nextToneBase, nextFarBorder) {
-			const next = Math.max(1.5, Math.min(200, nextToneBase || TONE_BASE_DEF));
+		function setToneOptions(law, param, nextMag, nextZone, nextFarBorder) {
 			const nextBorder = nextFarBorder !== false;
-			const changed = next !== toneBase || nextBorder !== farBorder;
-			toneBase = next;
+			const changed = setToneSetup(law, param, nextMag, nextZone) || nextBorder !== farBorder;
 			farBorder = nextBorder;
 			dirty = true;
-			if (changed) {
-				/* a settings change is one of the two events allowed to re-fit
-				 * the tone range and re-sample the border bands */
-				markToneFit();
-				markBorderDirty();
-			}
+			/* a settings change re-samples the border bands */
+			if (changed) markBorderDirty();
 		}
 
 		function setGpuEngine(next) {
@@ -1699,7 +1683,7 @@
 
 		function stateChanged(sim, view, w, h) {
 			if (dirty || w !== fbW || h !== fbH || mode !== lastMode ||
-				toneBase !== lastToneBase || gpuEnabled !== lastGpuEnabled) return true;
+				toneRev !== lastToneRev || gpuEnabled !== lastGpuEnabled) return true;
 			const camMode = view.cameraMode || '';
 			if (camMode !== lastCameraMode) return true;
 			if (view.scale !== lastScale || view.offX !== lastOffX || view.offY !== lastOffY) return true;
@@ -1727,7 +1711,7 @@
 		function rememberState(sim, view, w, h) {
 			dirty = false;
 			lastMode = mode;
-			lastToneBase = toneBase;
+			lastToneRev = toneRev;
 			lastGpuEnabled = gpuEnabled;
 			lastCameraMode = view.cameraMode || '';
 			fbW = w;
@@ -1768,16 +1752,13 @@
 				gridCache.mode !== mode ||
 				gridCache.g !== gravityScale ||
 				gridCache.premul !== premul ||
-				gridCache.toneBase !== toneBase ||
-				gridCache.toneRef !== toneRef) {
-				recolourPeriodicGrid(snap, gravityScale, mode, gridCache.pixels, premul,
-					sim, toneBase);
+				gridCache.toneRev !== toneRev) {
+				recolourPeriodicGrid(snap, gravityScale, mode, gridCache.pixels, premul, sim);
 				gridCache.revision = snap.revision;
 				gridCache.mode = mode;
 				gridCache.g = gravityScale;
 				gridCache.premul = premul;
-				gridCache.toneBase = toneBase;
-				gridCache.toneRef = toneRef;
+				gridCache.toneRev = toneRev;
 				return true;
 			}
 			return false;
@@ -1839,8 +1820,10 @@
 			gpuViewOpts.periodic = periodic;
 			gpuViewOpts.repeat = view.cameraMode === 'fft';
 			gpuViewOpts.gravityScale = sim.gravityScale;
-			gpuViewOpts.toneRef = toneRef;
-			gpuViewOpts.toneBase = toneBase;
+			gpuViewOpts.toneLaw = toneLaw;
+			gpuViewOpts.toneParam = toneParam;
+			gpuViewOpts.magAnchor = magAnchor;
+			gpuViewOpts.zoneAnchor = zoneAnchor;
 			gpuViewOpts.phiOffset = phiOffset;
 			gpuViewOpts.snap = snap;
 			gpuViewOpts.bodyX = sim.bodyX;
@@ -1978,7 +1961,7 @@
 			if (!glMovingBuf || glMovingBuf.length !== w * h * 4) {
 				glMovingBuf = new Uint8Array(w * h * 4);
 			}
-			rasterizePeriodic(glMovingBuf, w, h, sim, view, cssW, cssH, scratch, mode, true, toneBase);
+			rasterizePeriodic(glMovingBuf, w, h, sim, view, cssW, cssH, scratch, mode, true);
 			gridCache.glUploadedRev = -1;
 			uploadGlTex(gl, glPeriodic, w, h, glMovingBuf, false);
 			gl.uniform1i(glPeriodic.uScreenTex, 1);
@@ -2017,10 +2000,10 @@
 			gl.uniform2f(glState.uStep, (cssW / w) / view.scale, -(cssH / h) / view.scale);
 			gl.uniform1i(glState.uCount, count);
 			gl.uniform1i(glState.uMode, mode === MODE_POTENTIAL ? 1 : mode === MODE_MAGNITUDE ? 2 : 0);
-			if (mode === MODE_MAGNITUDE) {
-				gl.uniform1f(glState.uToneRef, toneRef);
-				gl.uniform1f(glState.uToneBase, toneBase);
-			}
+			gl.uniform1f(glState.uMagAnchor, magAnchor);
+			gl.uniform1f(glState.uZoneAnchor, zoneAnchor);
+			gl.uniform1i(glState.uToneLaw, TONE_LAWS.indexOf(toneLaw));
+			gl.uniform1f(glState.uToneParam, toneParam);
 			if (count > 0) gl.uniform3fv(glState.uBodies, u);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
@@ -2088,7 +2071,7 @@
 			if (typeof ctx2d.getImageData === 'function') {
 				imgData = ctx2d.getImageData(0, 0, w, h);
 			} else {
-				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase);
+				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false);
 			}
 			return true;
 		}
@@ -2110,9 +2093,9 @@
 				imgData = ctx2d.createImageData(w, h);
 			}
 			if (periodic) {
-				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase);
+				rasterizePeriodic(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, false);
 			} else {
-				rasterize2D(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode, toneBase);
+				rasterize2D(imgData.data, w, h, sim, view, cssW, cssH, scratch, mode);
 			}
 			ctx2d.putImageData(imgData, 0, 0);
 		}
@@ -2121,10 +2104,6 @@
 			currentSim = sim;
 			if (cssW <= 0 || cssH <= 0 || view.scale <= 0) return false;
 			if (glState === null && ctx2d === null) return false;
-			/* the tone range fits only on a run start or a settings change
-			 * (toneFitDirty) — a pan never re-fits, so the colours hold still */
-			const toneRefBefore = toneRef;
-			if (toneFitDirty) fitToneRef(sim, view, cssW, cssH);
 			if (glState !== null && glDiv === 1 && !(sim && sim.periodic && !sim.fieldStatic)) {
 				slowStreak = slow ? slowStreak + 1 : 0;
 				if (slowStreak >= SLOW_LIMIT) {
@@ -2136,9 +2115,7 @@
 			targetSize(sim, view, cssW, cssH, sizeOut, wantGpu && glDiv === 1);
 			let w = sizeOut.w;
 			let h = sizeOut.h;
-			/* a refit repaints even when nothing else changed: the new anchor
-			 * has to reach the picture on the frame it lands */
-			if (toneRefBefore === toneRef && !stateChanged(sim, view, w, h)) return false;
+			if (!stateChanged(sim, view, w, h)) return false;
 			const drewGpu = wantGpu && (glState !== null
 				? tryDrawGpuWebGL(sim, view, cssW, cssH, w, h)
 				: tryDrawGpu2D(sim, view, cssW, cssH, w, h));
@@ -2169,7 +2146,7 @@
 				transfers: gpuTransfers,
 				lastTransferMs: gpuLastTransferMs
 			}),
-			setMagnitudeOptions,
+			setToneOptions,
 			cellDiv: () => currentSim && currentSim.endless ? ENDLESS_MAG_DIV : MAG_DIV,
 			stepFarBorder,
 			drawFarBorder,
@@ -2178,8 +2155,7 @@
 				while (k < BORDER_LEVELS && borderHas && borderHas[k]) k++;
 				return k >= BORDER_LEVELS;
 			},
-			toneBase: () => toneBase,
-			markToneFit,
+			toneSetup,
 			/* monotonic station-sample counter: the lazy cadence is observable
 			 * (a small pan must not move it once a band is done) */
 			borderSamples: () => borderSampleCount,
@@ -2194,17 +2170,10 @@
 	function renderBuffer(pixels, w, h, sim, view, cssW, cssH, mode, opts) {
 		const periodic = Boolean(sim && sim.periodic && GravityFFT);
 		const scratch = makeScratch(w, periodic ? PERIODIC_BODIES : MAX_BODIES);
-		const toneBase = opts && opts.toneBase || TONE_BASE_DEF;
-		/* a pinned ref keeps tests and benches deterministic; otherwise the
-		 * range auto-fits once (run start / settings change) like the page */
-		if (opts && opts.toneRef > 0) {
-			toneRef = opts.toneRef;
-			toneFitDirty = false;
-		} else if (toneFitDirty) {
-			fitToneRef(sim, view, cssW, cssH);
-		}
-		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false, toneBase);
-		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode, toneBase);
+		/* a pinned tone setup keeps tests and benches deterministic */
+		if (opts) setToneSetup(opts.toneLaw, opts.toneParam, opts.magAnchor, opts.zoneAnchor);
+		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false);
+		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode);
 		return pixels;
 	}
 
@@ -2212,17 +2181,31 @@
 		PALETTE,
 		LOW_DIV,
 		A_REF,
-		TONE_BASE_DEF,
+		TONE_LAWS,
+		TONE_LAW_DEF,
+		TONE_PARAM_DEF,
+		TONE_PARAM_MIN,
+		TONE_PARAM_MAX,
+		MAG_ANCHOR_MIN,
+		MAG_ANCHOR_MAX,
+		ZONE_ANCHOR_MIN,
+		ZONE_ANCHOR_MAX,
+		ZONE_ANCHOR_DEF,
 		MAG_DIV,
 		MAG_TICKS,
 		MAG_LEGEND_TICKS,
-		toneMagnitude,
-		toneBaseAt,
-		tonePosition,
-		toneRefValue,
-		markToneFit,
-		fitToneRef,
-		fitRevision: () => fitRev,
+		toneScale,
+		toneScaleInv,
+		toneZone,
+		tonePull,
+		toneSetup,
+		setToneSetup,
+		toneParamAt,
+		toneParamPosition,
+		magAnchorAt,
+		magAnchorPosition,
+		zoneAnchorAt,
+		zoneAnchorPosition,
 		BORDER_LEVELS,
 		BORDER_D0,
 		BORDER_DG,

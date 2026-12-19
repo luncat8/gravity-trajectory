@@ -255,10 +255,10 @@ function check(cond, msg) {
 		renderer.render(pSim, view, 320, 200, true);
 		assert.strictEqual(glCalls.texSubImage2D, 1,
 			'static periodic magnitude pan reuses the cached colour texture');
-		renderer.setMagnitudeOptions(15, true);
+		renderer.setToneOptions('base', 1.5, 90, 2, true);
 		renderer.render(pSim, view, 320, 200, true);
 		assert.strictEqual(glCalls.texSubImage2D, 2,
-			'tone-base and zone-radius changes recolour the periodic texture');
+			'tone setup changes recolour the periodic texture');
 		pSim.setScales(1.5, 1);
 		renderer.render(pSim, view, 320, 200, true);
 		assert.strictEqual(glCalls.texSubImage2D, 3,

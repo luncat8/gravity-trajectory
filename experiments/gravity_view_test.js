@@ -27,31 +27,49 @@ sim.setScales(2, 1);
 assert.ok(Math.abs(GravityField.zoneAt(sim, 300, 300) - 2 * pull) < 1e-9, 'the world multiplier scales every zone');
 sim.setScales(1, 1);
 
-/* Magnitude tone is normalized at A_REF and keeps the reference point fixed for every base. */
-const anchors = [
-	{ base: 3, accelerations: [3.1, 17.6, 40.7, 111.1, 810.5] },
-	{ base: 200, accelerations: [0.2, 1.5, 7.3, 111.1, 315848] }
-];
-for (const pin of anchors) {
-	for (let i = 0; i < GravityField.MAG_TICKS.length; i++) {
-		const z = GravityField.MAG_TICKS[i];
-		const m = (Math.pow(pin.base, z / 2) - 1) / (pin.base - 1);
-		assert.ok(Math.abs(GravityField.toneMagnitude(m, pin.base) - z) < 1e-10,
-			'tone anchor b ' + pin.base + ' z ' + z);
-	}
-	assert.ok(Math.abs(GravityField.toneMagnitude(1, pin.base) - 2) < 1e-12,
-		'A_REF remains z=2 at base ' + pin.base);
-	for (let i = 0; i < pin.accelerations.length; i++) {
-		const z = GravityField.toneMagnitude(pin.accelerations[i] / GravityField.A_REF, pin.base);
-		assert.ok(Math.abs(z - GravityField.MAG_TICKS[i]) < 0.04,
-			'published acceleration anchor b ' + pin.base + ' z ' + z);
+/* Tone scale: T(0)=0 and T(1)=2 for every law and parameter (the red anchor
+ * holds at m = 1), negative gravity mirrors the same scale from 0, and the
+ * published reference curve (factor k 2, z = 2·ln(1 + 2m)/ln3) keeps its |a|
+ * anchors at A_REF. */
+for (const law of GravityField.TONE_LAWS) {
+	for (const param of [1, 1.37, 2]) {
+		assert.ok(Math.abs(GravityField.toneScale(0, law, param)) < 1e-12,
+			'T(0)=0 ' + law + ' ' + param);
+		assert.ok(Math.abs(GravityField.toneScale(1, law, param) - 2) < 1e-12,
+			'T(1)=2 ' + law + ' ' + param);
+		for (const z of GravityField.MAG_TICKS) {
+			const m = GravityField.toneScaleInv(z, law, param);
+			assert.ok(Math.abs(GravityField.toneScale(m, law, param) - z) < 1e-9,
+				'tone inverse round trip ' + law + ' ' + param + ' z ' + z);
+		}
 	}
 }
-assert.strictEqual(Math.round(GravityField.tonePosition(3)), 142, 'log slider maps base 3 to position 142');
+/* base b 1 and blend w 1 are the linear scale z = 2m */
+assert.ok(Math.abs(GravityField.toneScale(0.7, 'base', 1) - 1.4) < 1e-12, 'base 1 is linear');
+assert.ok(Math.abs(GravityField.toneScale(0.7, 'blend', 1) - 1.4) < 1e-12, 'blend 1 is linear');
+assert.ok(Math.abs(GravityField.toneScale(0.7, 'blend', 2) - 2 * Math.log2(1.7)) < 1e-12,
+	'blend 2 is 2·log2(1 + m)');
+const refAnchors = [3.1, 17.6, 40.7, 111.1, 810.5];
+for (let i = 0; i < GravityField.MAG_TICKS.length; i++) {
+	const z = GravityField.toneScale(refAnchors[i] / GravityField.A_REF, 'factor', 2);
+	assert.ok(Math.abs(z - GravityField.MAG_TICKS[i]) < 0.04,
+		'published acceleration anchor z ' + z);
+}
+assert.ok(Math.abs(GravityField.toneZone(-2) + GravityField.toneZone(2)) < 1e-12,
+	'negative gravity scales mirrored from 0');
+assert.strictEqual(Math.round(GravityField.toneParamPosition(2)), 1000, 'param slider max is 2');
+assert.strictEqual(GravityField.toneParamAt(0), 1, 'param slider min is 1');
+assert.ok(Math.abs(GravityField.magAnchorAt(0) - 1) < 1e-9 &&
+	Math.abs(GravityField.magAnchorAt(1000) - 10000) < 1e-6,
+	'|a| anchor slider spans 1..10000');
+assert.ok(Math.abs(GravityField.magAnchorAt(Math.round(GravityField.magAnchorPosition(111.111))) - 111.111) < 1,
+	'|a| anchor slider round trip');
+assert.ok(Math.abs(GravityField.zoneAnchorAt(Math.round(GravityField.zoneAnchorPosition(2))) - 2) < 0.03,
+	'zone anchor slider round trip');
 assert.strictEqual(GravityField.MAG_DIV, 8);
-/* the legend ticks read real values off the fitted law: 1, 2 and 5 of the tone ramp */
+/* the legend ticks read real values off the tuned law: 1, 2 and 5 of the tone ramp */
 assert.deepStrictEqual(GravityField.MAG_LEGEND_TICKS, [1, 2, 5]);
-assert.strictEqual(Math.round(GravityField.A_REF), 111, 'A_REF stays as the fallback anchor');
+assert.strictEqual(Math.round(GravityField.A_REF), 111, 'A_REF is the default |a| red anchor');
 
 /* Palette: negative blue, near zero clear, positive green, heavy red; alpha = |Z|. */
 const colour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
@@ -101,7 +119,7 @@ for (let y = 0; y < hgt; y++) {
 	for (let x = 0; x < w; x++) {
 		const wx = (2 - view.offX) / view.scale + x * (4 / view.scale);
 		const wy = (2 - view.offY) / view.scale + y * (4 / view.scale);
-		zone(GravityField.zoneAt(sim, wx, wy));
+		zone(GravityField.toneZone(GravityField.zoneAt(sim, wx, wy)));
 		const p = (y * w + x) * 4;
 		maxDiff = Math.max(maxDiff, Math.abs(pixels[p] - colour.r), Math.abs(pixels[p + 1] - colour.g),
 			Math.abs(pixels[p + 2] - colour.b), Math.abs(pixels[p + 3] - colour.a));
@@ -124,12 +142,15 @@ magSim.setField(2, radius, magStrength, (_t, x, y) => {
 const magW = 160, magH = 100, magCssW = 640, magCssH = 400;
 const magView = { scale: 1, offX: 0, offY: 0 };
 const magPixels = new Uint8ClampedArray(magW * magH * 4);
-GravityField.renderBuffer(magPixels, magW, magH, magSim, magView, magCssW, magCssH, 'magnitude');
-/* the zone radius is the fixed spread law; the tone reference is whatever the
- * one-shot auto-fit produced — the comparison below reads both back */
+/* pin a NON-default tone to prove the raster honours the setup */
+GravityField.renderBuffer(magPixels, magW, magH, magSim, magView, magCssW, magCssH, 'magnitude',
+	{ toneLaw: 'base', toneParam: 1.5, magAnchor: 60, zoneAnchor: 2.5 });
+/* the zone radius is the fixed spread law; the tone is the pinned setup above —
+ * the comparison below reads the law back through the same module state */
 const magZoneR = GravityField.ZONE_R;
-const magRef = GravityField.toneRefValue();
-assert.ok(magRef > 0 && isFinite(magRef), 'auto-fit produced a positive tone reference');
+const magSetup = GravityField.toneSetup();
+assert.strictEqual(magSetup.law, 'base', 'renderBuffer opts pin the tone law');
+assert.ok(Math.abs(magSetup.magAnchor - 60) < 1e-9, 'renderBuffer opts pin the |a| anchor');
 const magColour = { zone: 0, alpha: 0, a: 0, r: 0, g: 0, b: 0 };
 let magMaxDiff = 0, magDiffSum = 0;
 for (let y = 0; y < magH; y++) {
@@ -146,11 +167,13 @@ for (let y = 0; y < magH; y++) {
 			const factor = 400000 * magStrength[i] / (r2 * Math.sqrt(r2));
 			ax += dx * factor; ay += dy * factor;
 		}
-		const displayZone = zoneValue < 0 ? zoneValue
-			: GravityField.toneMagnitude(Math.hypot(ax, ay) / magRef, 3);
-		GravityField.sampleZone(displayZone, magColour);
-		magColour.alpha = Math.min(Math.abs(zoneValue), 1);
-		magColour.a = Math.round(magColour.alpha * 255);
+		if (zoneValue < 0) {
+			GravityField.sampleZone(GravityField.toneZone(zoneValue), magColour);
+		} else {
+			GravityField.sampleZone(GravityField.tonePull(Math.hypot(ax, ay)), magColour);
+			magColour.alpha = Math.min(zoneValue, 1);
+			magColour.a = Math.round(magColour.alpha * 255);
+		}
 		const p = (y * magW + x) * 4, alpha = magPixels[p + 3] / 255;
 		const diff = Math.max(
 			Math.abs(magPixels[p] * alpha - magColour.r * magColour.alpha),
@@ -175,7 +198,7 @@ assert.ok(magPixels.every((v, i) => i % 4 !== 3 || v === 0), 'zero-gravity magni
  * and does no source work while hidden or disabled. */
 const borderRenderer = GravityField.create({ getContext: () => null });
 borderRenderer.setMode('magnitude');
-borderRenderer.setMagnitudeOptions(3, true);
+borderRenderer.setToneOptions('factor', 2, GravityField.A_REF, 2, true);
 const borderSim = {
 	bodyCount: 1,
 	bodyX: new Float64Array([320]),
@@ -207,14 +230,14 @@ assert.ok(borderRects.every(rect => rect.w === borderBand + 1 || rect.h === bord
 borderRenderer.invalidate();
 assert.strictEqual(borderRenderer.stepFarBorder(new Proxy({}, { get() { throw new Error('fog read a hidden field'); } }),
 	borderView, 640, 400, 6, true), false, 'fog suppresses border sampling');
-borderRenderer.setMagnitudeOptions(3, false);
+borderRenderer.setToneOptions('factor', 2, GravityField.A_REF, 2, false);
 assert.strictEqual(borderRenderer.stepFarBorder(new Proxy({}, { get() { throw new Error('disabled border sampled'); } }),
 	borderView, 640, 400, 6, false), false, 'disabled border does no sampling');
 
 /* the lazy per-level cadence: once every band is done, a pan inside the
  * nearest level's chunk (2048 × 0.1 world px) must not re-sample anything,
  * while a chunk crossing re-samples the near band only */
-borderRenderer.setMagnitudeOptions(3, true);
+borderRenderer.setToneOptions('factor', 2, GravityField.A_REF, 2, true);
 {
 	let passes = 0;
 	while (!borderRenderer.stepFarBorder(borderSim, borderView, 640, 400, 6, false)) {
@@ -308,15 +331,20 @@ for (let i = 0; i < magnitudePixels.length; i += 4) {
 	else if (r > g + 60 && r > b + 60) magnitudeSeen.red++;
 	else if (g > r + 40 && g > b + 40) magnitudeSeen.green++;
 }
-/* under the auto-fit the red band is the top decile of the on-screen pull
- * (p90 fit — about 11% of the map here, vs the flat A_REF calibration that
- * used to leave ~480 red pixels); every zone colour must still show */
+/* under the tuned reference tone (factor k 2 at A_REF, red from 111 px/s²)
+ * the red band is a modest slice of the on-screen pull and the green band
+ * covers the everyday pulls; every zone colour must still show */
 assert.ok(magnitudeSeen.blue > 50 && magnitudeSeen.green > 1000 && magnitudeSeen.red > 300 &&
 	magnitudeSeen.clear > 5000, 'seed-61 magnitude zones: ' + JSON.stringify(magnitudeSeen));
 assert.ok(magnitudeSeen.red < magnitudeSeen.clear, 'red marks the strong pulls, it does not wash the map: ' +
 	JSON.stringify(magnitudeSeen));
 
-/* the zoom switch: main frames the planet field, full the whole flight area */
+/* the zoom switch: main frames the planet field, full the whole flight area.
+ * The constants below are the classic (undocked) stage of this block — since
+ * the docked layout became the default the fresh page leaves only a narrow
+ * centre stage, so the block turns it off before measuring the frames */
+env.toggle('dockedLayout');
+env.runFrames(1, 16);
 const OrbitSim = require('../orbit_sim.js');
 const sceneView = env.context.OrbitScene.view;
 const mainScale = sceneView.scale;
@@ -338,34 +366,51 @@ assert.strictEqual(scene.frame(), 'main');
 assert.ok(Math.abs(sceneView.scale - mainScale) < 1e-9, 'z toggles back to main');
 env.choose('viewFull');
 
-/* the auto-fit moves only on a run start or a settings change — a camera
- * change must never re-fit (that was the in-flight flicker) — and the legend
- * ticks read the fitted ref back as real px/s² values */
+/* the tone setup is user-controlled, not auto-fit: a camera change never
+ * moves it, and the legend ticks read the tuned anchors back as real values */
 env.choose('viewMagnitude');
-const fitRevBefore = env.context.GravityField.fitRevision();
-const fittedRef = env.context.GravityField.toneRefValue();
+const setupBefore = env.context.GravityField.toneSetup();
 vm.runInContext('changeCameraZoom(1.2, 640, 400)', env.context);
 env.runFrames(2, 16);
-assert.strictEqual(env.context.GravityField.fitRevision(), fitRevBefore,
-	'a zoom never re-fits the tone range');
-assert.strictEqual(env.context.GravityField.toneRefValue(), fittedRef,
-	'the fitted ref holds across a camera change');
+assert.deepStrictEqual(env.context.GravityField.toneSetup(), setupBefore,
+	'a zoom never moves the tone setup');
 const tick1 = Number(ui.get('zoneMagTick1').textContent);
-assert.ok(Math.abs(tick1 - fittedRef) <= Math.max(0.5, fittedRef * 0.02),
-	'legend tone-2 tick reads the fitted ref: ' + ui.get('zoneMagTick1').textContent +
-	' vs ' + fittedRef.toFixed(2));
+assert.ok(Math.abs(tick1 - setupBefore.magAnchor) <= Math.max(0.5, setupBefore.magAnchor * 0.02),
+	'legend tone-2 tick reads the |a| anchor: ' + ui.get('zoneMagTick1').textContent +
+	' vs ' + setupBefore.magAnchor.toFixed(2));
 assert.match(ui.get('zoneMagHeavy').textContent, /^red at /, 'the legend names the real red anchor');
 assert.ok(ui.get('zoneMagTick0').textContent !== '—' && ui.get('zoneMagTick2').textContent !== '—',
 	'all three legend ticks carry values: ' + [0, 1, 2].map(i => ui.get('zoneMagTick' + i).textContent).join(' '));
-/* the popover slider sets the log parameter, and that settings change re-fits */
-ui.get('viewToneBase').value = String(Math.round(env.context.GravityField.tonePosition(50)));
-env.fireElement(ui.get('viewToneBase'), 'input');
+/* the popover sliders set the tone law, its log parameter and both anchors */
+ui.get('viewToneParam').value = String(Math.round(env.context.GravityField.toneParamPosition(1.25)));
+env.fireElement(ui.get('viewToneParam'), 'input');
+ui.get('viewMagAnchor').value = String(Math.round(env.context.GravityField.magAnchorPosition(400)));
+env.fireElement(ui.get('viewMagAnchor'), 'input');
+ui.get('viewZoneAnchor').value = String(Math.round(env.context.GravityField.zoneAnchorPosition(4)));
+env.fireElement(ui.get('viewZoneAnchor'), 'input');
 env.runFrames(2, 16);
-/* the 0..1000 log slider's own granularity near b=50 is ~0.27 per step */
-assert.ok(Math.abs(scene.fieldRenderer().toneBase() - 50) < 0.5,
-	'the slider sets the log parameter: b ' + scene.fieldRenderer().toneBase());
-assert.ok(env.context.GravityField.fitRevision() > fitRevBefore,
-	'a settings change re-fits the range');
+const setupAfter = env.context.GravityField.toneSetup();
+assert.ok(Math.abs(setupAfter.param - 1.25) <= 0.02,
+	'the slider sets the log parameter: ' + setupAfter.param);
+assert.ok(Math.abs(setupAfter.magAnchor - 400) <= 2,
+	'the |a| slider sets the red anchor: ' + setupAfter.magAnchor);
+assert.ok(Math.abs(setupAfter.zoneAnchor - 4) <= 0.06,
+	'the g slider sets the zone anchor: ' + setupAfter.zoneAnchor);
+assert.ok(Math.abs(scene.fieldRenderer().toneSetup().magAnchor - 400) <= 2,
+	'the renderer follows the |a| anchor');
+assert.strictEqual(ui.get('zoneMagHeavy').textContent, 'red at ' + Math.round(setupAfter.magAnchor),
+	'the legend renumbers to the new anchor: ' + ui.get('zoneMagHeavy').textContent);
+/* the law radios switch the curve */
+env.choose('viewToneLawBlend');
+env.runFrames(2, 16);
+assert.strictEqual(env.context.GravityField.toneSetup().law, 'blend',
+	'the law radio switches the tone law');
+/* the potential legend renumbers off the zone anchor */
+env.choose('viewPotential');
+env.runFrames(1, 16);
+assert.strictEqual(ui.get('zonePotTick3').textContent, '+4',
+	'potential heavy tick reads the g anchor: ' + ui.get('zonePotTick3').textContent);
+env.choose('viewMagnitude');
 
 /* Planet cards print profit then gravity; EMC claims colour the border. */
 env.calls.texts.length = 0;

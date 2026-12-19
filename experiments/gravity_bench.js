@@ -357,7 +357,7 @@ function rasterMedian(sim, mode) {
 	};
 	const renderer = GravityField.create(canvas);
 	renderer.setMode(mode);
-	renderer.setMagnitudeOptions(3, false);
+	renderer.setToneOptions('factor', 2, GravityField.A_REF, 2, false);
 	const view = { dpr: 1, scale: 0.8, offX: 0, offY: 0 };
 	const durations = [];
 	for (let i = 0; i < 15; i++) {
@@ -469,6 +469,7 @@ function fieldBench(world) {
 			if (loc === 'uOrigin') glState.origin = [x, y];
 			if (loc === 'uStep') glState.step = [x, y];
 		},
+		uniform1f() {},
 		uniform1i() {},
 		uniform3fv() {},
 		drawArrays() { glState.draws += 1; }

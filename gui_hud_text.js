@@ -149,8 +149,6 @@ function updateGameClockHud() {
 
 
 /* ── paint frame ── the paint entry, clock and end text, live HUD */
-/* last seen GravityField.fitRevision(): the legend/tag renumber once per fit */
-let toneFitRevSeen = -1;
 
 function draw(now) {
 	if (viewMode !== VIEW_SPACE && fieldRenderer) {
@@ -164,13 +162,6 @@ function draw(now) {
 				emaFrameMs > FPS_DROP_MS);
 			const nextGpuView = Boolean(fieldRenderer.gpuViewActive && fieldRenderer.gpuViewActive());
 			if (fieldRenderer.scaleDiv() !== prevDiv || nextGpuView !== prevGpuView) refreshViewUi();
-			/* a tone refit (run start / settings change) renumbers the
-			 * legend's real-value ticks and the tag once, when it lands */
-			if (GravityField.fitRevision() !== toneFitRevSeen) {
-				toneFitRevSeen = GravityField.fitRevision();
-				paintZoneLegend();
-				refreshViewUi();
-			}
 		}
 	}
 	const blocked = activeBlockedPlanet(now);

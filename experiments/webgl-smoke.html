@@ -586,7 +586,7 @@
 					field.render(classicSim, fitView, W, H, false);
 					const gpuPx = WebGLHelper.readPixels(visGl, W, H);
 					const cpuStraight = new Uint8ClampedArray(W * H * 4);
-					GravityField.renderBuffer(cpuStraight, W, H, classicSim, fitView, W, H, m, { toneRef: 111.111, toneBase: 3 });
+					GravityField.renderBuffer(cpuStraight, W, H, classicSim, fitView, W, H, m, { toneLaw: 'factor', toneParam: 2, magAnchor: 111.111, zoneAnchor: 2 });
 					const cpuRef = m === 'field' ? cpuStraight : premulFromStraight(cpuStraight);
 					const diff = ctx.diffPixels(gpuPx, cpuRef, { tolerance: 3 });
 					const stats = ctx.analyzePixels(gpuPx, W, H);
@@ -739,7 +739,7 @@
 				const s26Xfer = field.gpuStats().lastTransferMs;
 				const buf26 = new Uint8ClampedArray(W * H * 4);
 				const c26t0 = performance.now();
-				GravityField.renderBuffer(buf26, W, H, s26, fitView, W, H, 'field', { toneRef: 111.111, toneBase: 3 });
+				GravityField.renderBuffer(buf26, W, H, s26, fitView, W, H, 'field', { toneLaw: 'factor', toneParam: 2, magAnchor: 111.111, zoneAnchor: 2 });
 				const c26Ms = performance.now() - c26t0;
 				ctx.log('  view-cost classic-26 ' + W + 'x' + H + ': cpu=' + fmtMs(c26Ms) +
 					' | gpu submit=' + fmtMs(s26Sub) + ' transfer=' + fmtMs(s26Xfer) + ' | ' + t26Gpu);
