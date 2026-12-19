@@ -164,7 +164,7 @@ const SETTINGS_DEFS = {
 	texturedHud: boolField('gravity.texturedHud', true),
 	dockedLayout: boolField('gravity.dockedLayout', true),
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
-	viewToneLaw: enumField('gravity.viewToneLaw', 'factor', ['base', 'factor', 'blend']),
+	viewToneLaw: enumField('gravity.viewToneLaw', 'base', ['base', 'factor', 'blend']),
 	viewToneParam: numField('gravity.viewToneParam', 2, 1, 2, 0.01),
 	viewMagAnchor: numField('gravity.viewMagAnchor', 111.111, 1, 10000, 0.01),
 	viewZoneAnchor: numField('gravity.viewZoneAnchor', 2, 0.25, 8, 0.05),

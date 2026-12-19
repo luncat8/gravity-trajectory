@@ -86,7 +86,7 @@
 	const A_REF = MU / SOFT2;
 	/* the tone scale: law + log parameter p (1..2) + the two red anchors */
 	const TONE_LAWS = Object.freeze(['base', 'factor', 'blend']);
-	const TONE_LAW_DEF = 'factor';
+	const TONE_LAW_DEF = 'base';
 	const TONE_PARAM_DEF = 2;
 	const TONE_PARAM_MIN = 1;
 	const TONE_PARAM_MAX = 2;
