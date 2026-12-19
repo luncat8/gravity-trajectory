@@ -395,4 +395,41 @@ check('practice fog reveals and renderer masks survive an endless save restore',
 	assert.ok(checked > 20, 'the restored window has planets to compare');
 });
 
+check('an endless restore suspends the old fog flight before stamping the saved ship', () => {
+	const flying = EndlessSave.create(Object.assign({}, record, {
+		ship: Object.assign({}, record.ship, {
+			x: 10000, y: 10000, status: 1, flying: true, liveSteps: 5000
+		}),
+		landed: null
+	}));
+	assert.ok(flying, 'the flying restore fixture is valid');
+	const env = loadPage({ search: '?mode=freefly&seed=193847&endless=1&ffog=object' });
+	env.runFrames(1, 16);
+	get(env, `(() => {
+		fogMaskReset(); fogMaskFrame = 1; fogClearedCount = 1;
+		fogDiscMoving[0] = 0; fogDiscSteps[0] = 1;
+		fogDiscCleared[0] = 100; fogDiscCleared[1] = 100; fogDiscCleared[2] = 40;
+		fogMaskStampCurrent();
+		window.__fogSuspendCalls = 0;
+		const suspend = fogMaskSuspend;
+		fogMaskSuspend = function () { window.__fogSuspendCalls++; return suspend(); };
+	})()`);
+	assert.strictEqual(get(env, 'startEndlessRunRecord(' + JSON.stringify(flying) + ')'), true);
+	const result = get(env, `(() => {
+		practiceFogSat = false;
+		fogMaskFrame++;
+		collectPracticeFogDiscs(null);
+		fogMaskStampCurrent();
+		return { calls: window.__fogSuspendCalls, count: fogClearedCount,
+			moving: fogDiscMoving[0], steps: fogDiscSteps[0],
+			middle: fogMaskChunks.has('25,25'), end: fogMaskChunks.has('50,50') };
+	})()`);
+	assert.ok(result.calls > 0, 'restore explicitly breaks the old moving sample');
+	assert.strictEqual(result.count, 1, 'the fixture stamps only the saved ship');
+	assert.strictEqual(result.moving, 0, 'the restored flying ship is a moving source');
+	assert.strictEqual(result.steps, 5000, 'the saved flight counter is restored');
+	assert.strictEqual(result.middle, false, 'restore does not paint a corridor from the old position');
+	assert.strictEqual(result.end, true, 'the saved absolute position is stamped');
+});
+
 console.log('ENDLESS SAVE OK · ' + passed + ' checks');

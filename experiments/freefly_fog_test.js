@@ -436,17 +436,17 @@ check('the fog row paints the white-noise texture over the hidden area', () => {
 	get(noise, 'gpuEngineMode = false');
 });
 
-check('the cleared mask persists: stamps accumulate, re-fog is off by default', () => {
+check('the cleared mask retains stamps: re-fog is off by default', () => {
 	/* the re-architected punch (0.8.22 follow-up): the brush discs stamp
-	 * into a world-space chunk mask every frame, so the ship's traveled
-	 * path stays permanently unhidden instead of re-fogging behind it */
+	 * into a world-space chunk mask every frame, so the traveled path is
+	 * retained instead of re-fogging behind it until cache pressure */
 	assert.strictEqual(get(noise, 'fogRefogOn'), false, 're-fog defaults off');
 	const stamped = get(noise, 'fogMaskStamps');
 	assert.ok(stamped >= 8, 'the discs stamp into the mask: ' + stamped);
 	assert.ok(get(noise, 'fogMaskChunks.size') >= 1, 'a mask chunk exists');
 	noise.runFrames(4, 16);
 	assert.ok(get(noise, 'fogMaskStamps') > stamped,
-		'stamps keep accumulating — the trail is permanent: ' +
+		'stamps keep accumulating — the trail is retained: ' +
 		stamped + ' → ' + get(noise, 'fogMaskStamps'));
 	/* the composite still erases the noise with its own paint */
 	assert.ok(noise.calls.gComposite.includes('destination-out'), 'the mask is punched');
@@ -613,6 +613,233 @@ check('visible trail yields before an active reveal under cache pressure', () =>
 	})()`);
 	assert.strictEqual(result.size, result.cap, 'visible history is bounded by the cache cap');
 	assert.strictEqual(result.current, true, 'the active reveal survives visible-history eviction');
+});
+
+check('a long flight keeps history beyond the old 256-chunk failure point', () => {
+	const long = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	long.runFrames(1, 16);
+	const result = get(long, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 1;
+		for (let i = 0; i < 300; i++) fogMaskStamp(i * FOG_MASK_CHUNK + 100, 100, 60, false);
+		fogMaskTrim();
+		const first = fogMaskChunks.get('0,0');
+		return { size: fogMaskChunks.size, first: Boolean(first), last: fogMaskChunks.has('299,0'),
+			side: first.canvas.width, cap: FOG_MASK_CHUNK_CAP,
+			bytes: FOG_MASK_CHUNK_CAP * FOG_MASK_SIDE * FOG_MASK_SIDE * 4 };
+	})()`);
+	assert.strictEqual(result.size, 300, 'the old 256-entry LRU would have truncated this flight');
+	assert.strictEqual(result.first, true, 'the beginning of the trajectory is still present');
+	assert.strictEqual(result.last, true, 'the end of the trajectory is present too');
+	assert.strictEqual(result.side, 50, 'each 200-unit page stores 4-unit mask pixels');
+	assert.strictEqual(result.bytes, 256 * 200 * 200 * 4,
+		'16× the history uses the same raw RGBA budget');
+});
+
+check('brush stamping does not allocate empty corner chunks', () => {
+	const corner = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	corner.runFrames(1, 16);
+	const keys = get(corner, `(() => {
+		fogMaskReset();
+		fogMaskStamp(175, 175, 30, false);
+		return Array.from(fogMaskChunks.keys()).sort();
+	})()`);
+	assert.strictEqual(keys.join(','), '0,0,0,1,1,0');
+});
+
+check('a moving brush sweeps the whole frame segment without gaps', () => {
+	const swept = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	swept.runFrames(1, 16);
+	const result = get(swept, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 1;
+		fogClearedCount = 1;
+		fogDiscMoving[0] = 7; fogDiscSteps[0] = 1;
+		fogDiscCleared[0] = 100; fogDiscCleared[1] = 100; fogDiscCleared[2] = 40;
+		fogMaskStampCurrent();
+		fogMaskFrame++;
+		fogDiscSteps[0] = 2; fogDiscCleared[0] = 1100;
+		fogMaskStampCurrent();
+		return { middle: fogMaskChunks.has('2,0'), end: fogMaskChunks.has('5,0'),
+			id: fogMaskPreviousMoving[0], count: fogMaskPreviousMovingCount };
+	})()`);
+	assert.strictEqual(result.middle, true, 'the midpoint is cleared, not just the two frame endpoints');
+	assert.strictEqual(result.end, true, 'the new endpoint is cleared');
+	assert.strictEqual(result.id, 7, 'the moving source identity survives');
+	assert.strictEqual(result.count, 1);
+});
+
+check('a reset flight counter does not join a new spawn to the old flight', () => {
+	const spawned = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffr=60' });
+	spawned.runFrames(1, 16);
+	const result = get(spawned, `(() => {
+		practiceFogSat = false;
+		cargoSim.status = STATUS_FLYING; cargoSim.liveSteps = 10;
+		cargoSim.cargo.x = -9900; cargoSim.cargo.y = -9900;
+		collectPracticeFogDiscs(null);
+		fogMaskReset(); fogMaskFrame = 1; fogMaskStampCurrent();
+		/* openSpaceStartFlight can replace the absolute position and reset the
+		 * counter without an intervening rendered idle frame. */
+		cargoSim.liveSteps = 0; cargoSim.cargo.x = -4900;
+		fogMaskFrame++; collectPracticeFogDiscs(null); fogMaskStampCurrent();
+		return { middle: fogMaskChunks.has('-38,-50'), end: fogMaskChunks.has('-25,-50'),
+			steps: fogDiscSteps[0], moving: fogDiscMoving[0] };
+	})()`);
+	assert.strictEqual(result.middle, false, 'a new spawn is not joined to the previous flight');
+	assert.strictEqual(result.end, true, 'the new spawn disc is cleared');
+	assert.strictEqual(result.steps, 0, 'the collector supplies the reset counter');
+	assert.strictEqual(result.moving, 0, 'the new spawn is still a flying source');
+});
+
+check('a same-step relocation stamps the endpoint without a corridor', () => {
+	const sought = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	sought.runFrames(1, 16);
+	const result = get(sought, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 1;
+		fogClearedCount = 1;
+		fogDiscMoving[0] = 4; fogDiscSteps[0] = 10;
+		fogDiscCleared[0] = 100; fogDiscCleared[1] = 100; fogDiscCleared[2] = 40;
+		fogMaskStampCurrent();
+		fogMaskFrame++;
+		/* A seek/placement can change x while liveSteps stays exactly equal. */
+		fogDiscCleared[0] = 5000;
+		fogMaskStampCurrent();
+		return { middle: fogMaskChunks.has('12,0'), end: fogMaskChunks.has('25,0'),
+			steps: fogMaskPreviousMoving[4] };
+	})()`);
+	assert.strictEqual(result.middle, false, 'a same-step jump is not a flown segment');
+	assert.strictEqual(result.end, true, 'the sought endpoint is still cleared');
+	assert.strictEqual(result.steps, 10, 'the new sample becomes the next boundary');
+});
+
+check('a periodic seam sweep follows the short wrapped segment', () => {
+	const wrapped = loadPage({ search: '?mode=freefly&seed=7&fft=1&ffog=object' });
+	wrapped.runFrames(1, 16);
+	const result = get(wrapped, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 1;
+		fogClearedCount = 1;
+		fogDiscMoving[0] = 9; fogDiscSteps[0] = 1;
+		fogDiscCleared[0] = tradeSim.worldW - 20; fogDiscCleared[1] = 500; fogDiscCleared[2] = 40;
+		fogMaskStampCurrent();
+		fogMaskFrame++;
+		fogDiscSteps[0] = 2; fogDiscCleared[0] = 20;
+		fogMaskStampCurrent();
+		return { middle: fogMaskChunks.has('8,2'), left: fogMaskChunks.has('15,2'),
+			right: fogMaskChunks.has('0,2') };
+	})()`);
+	assert.strictEqual(result.middle, false, 'the seam does not paint across the world');
+	assert.strictEqual(result.left, true, 'the left seam image is cleared');
+	assert.strictEqual(result.right, true, 'the right seam image is cleared');
+});
+
+check('scripted evacuation does not invent a straight flown corridor', () => {
+	const evac = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffr=60' });
+	evac.runFrames(1, 16);
+	const result = get(evac, `(() => {
+		practiceFogSat = false;
+		cargoSim.status = GravitySim.STATUS_IDLE;
+		cargoSim.evacuationTrip = {};
+		cargoSim.cargo.x = -9900; cargoSim.cargo.y = -9900;
+		collectPracticeFogDiscs(fogPredMask);
+		const ship = fogClearedCount - 1;
+		const fixed = fogDiscMoving[ship];
+		fogMaskReset(); fogMaskFrame = 1; fogMaskStampCurrent();
+		cargoSim.cargo.x = -4900;
+		fogMaskFrame++;
+		collectPracticeFogDiscs(fogPredMask);
+		fogMaskStampCurrent();
+		return { fixed, middle: fogMaskChunks.has('-38,-50'),
+			end: fogMaskChunks.has('-25,-50'), moving: fogMaskPreviousMovingCount };
+	})()`);
+	assert.strictEqual(result.fixed, -1, 'the tow is sampled as fixed geometry');
+	assert.strictEqual(result.middle, false, 'a bent tow/placement is not replaced by a chord');
+	assert.strictEqual(result.end, true, 'the current tow position is still cleared');
+	assert.strictEqual(result.moving, 0, 'no flight sweep remains during evacuation');
+});
+
+check('landing and home-return placement do not paint a flown corridor', () => {
+	const landed = loadPage({ search: '?mode=freefly&seed=7&ffog=object&ffr=60' });
+	landed.runFrames(1, 16);
+	const result = get(landed, `(() => {
+		practiceFogRadius = 60;
+		fogMaskReset();
+		fogMaskFrame = 1;
+		cargoSim.cargo.x = -9900; cargoSim.cargo.y = -9900;
+		cargoSim.status = STATUS_FLYING;
+		collectPracticeFogDiscs(fogPredMask);
+		fogMaskStampCurrent();
+		const before = fogMaskChunks.size;
+		cargoSim.cargo.x = -4900; cargoSim.cargo.y = -9900;
+		cargoSim.status = GravitySim.STATUS_IDLE;
+		collectPracticeFogDiscs(fogPredMask);
+		fogMaskFrame++;
+		fogMaskStampCurrent();
+		return { added: fogMaskChunks.size - before, middle: fogMaskChunks.has('-38,-50'),
+			end: fogMaskChunks.has('-25,-50'), moving: fogMaskPreviousMovingCount,
+			fixed: fogDiscMoving[fogClearedCount - 1] };
+	})()`);
+	assert.strictEqual(result.added, 1, 'only the landed disc adds a page');
+	assert.strictEqual(result.middle, false, 'the placement jump leaves no corridor');
+	assert.strictEqual(result.end, true, 'the landed position is still cleared');
+	assert.strictEqual(result.moving, 0, 'no moving source remains while landed');
+	assert.strictEqual(result.fixed, -1, 'the collector marks the landed disc as fixed');
+});
+
+check('fog-off and reordered ship ids cannot invent trajectory corridors', () => {
+	const ids = loadPage({ search: '?mode=freefly&seed=7&ffog=object' });
+	ids.runFrames(1, 16);
+	const result = get(ids, `(() => {
+		fogMaskReset();
+		fogMaskFrame = 1;
+		fogClearedCount = 2;
+		fogDiscMoving[0] = 1; fogDiscMoving[1] = 2;
+		fogDiscSteps[0] = 1; fogDiscSteps[1] = 1;
+		fogDiscCleared[0] = 100; fogDiscCleared[1] = 100; fogDiscCleared[2] = 40;
+		fogDiscCleared[3] = 1000; fogDiscCleared[4] = 100; fogDiscCleared[5] = 40;
+		fogMaskStampCurrent();
+		/* The roster order changes. Id 2 moves 1000→1100 and id 1 moves
+		 * 100→200; matching by list position would paint the empty midpoint. */
+		fogMaskFrame++;
+		fogDiscMoving[0] = 2; fogDiscMoving[1] = 1;
+		fogDiscSteps[0] = 2; fogDiscSteps[1] = 2;
+		fogDiscCleared[0] = 1100; fogDiscCleared[1] = 100; fogDiscCleared[2] = 40;
+		fogDiscCleared[3] = 200; fogDiscCleared[4] = 100; fogDiscCleared[5] = 40;
+		fogMaskStampCurrent();
+		const reorderedMiddle = fogMaskChunks.has('2,0');
+		fogMaskSuspend();
+		fogMaskFrame++;
+		fogClearedCount = 1;
+		fogDiscMoving[0] = 1; fogDiscSteps[0] = 3;
+		fogDiscCleared[0] = 5000; fogDiscCleared[1] = 100; fogDiscCleared[2] = 40;
+		fogMaskStampCurrent();
+		return { reorderedMiddle, suspendedMiddle: fogMaskChunks.has('12,0'),
+			suspendedEnd: fogMaskChunks.has('25,0') };
+	})()`);
+	assert.strictEqual(result.reorderedMiddle, false, 'ship identity, not list order, joins discs');
+	assert.strictEqual(result.suspendedMiddle, false, 'no sweep crosses a fog-off gap');
+	assert.strictEqual(result.suspendedEnd, true, 'the first disc after re-enabling is still stamped');
+});
+
+check('periodic seam images share one canonical mask history', () => {
+	const wrapped = loadPage({ search: '?mode=freefly&seed=7&fft=1&ffog=object' });
+	wrapped.runFrames(1, 16);
+	const result = get(wrapped, `(() => {
+		fogMaskReset();
+		fogMaskStamp(-100, 500, 150, false);
+		const before = fogMaskChunks.size;
+		const keys = Array.from(fogMaskChunks.keys());
+		fogMaskStamp(tradeSim.worldW - 100, 500, 150, false);
+		return { before, after: fogMaskChunks.size, keys,
+			columns: tradeSim.worldW / FOG_MASK_CHUNK };
+	})()`);
+	assert.ok(result.before > 1, 'the seam brush covers several pages');
+	assert.strictEqual(result.after, result.before, 'the wrapped image adds no duplicate pages');
+	for (const key of result.keys) {
+		const cx = Number(key.split(',')[0]);
+		assert.ok(cx >= 0 && cx < result.columns, 'canonical page key ' + key);
+	}
 });
 
 check('resetting practice reveals starts a fresh noise mask', () => {

@@ -1,0 +1,13 @@
+SKIA CPU · readback-flushed microbenchmarks; not real-browser/endless frame timings
+PASS raster history: old cap 256 → new cap retains all 300 pages; first/middle/last pixels clear
+PASS raster sweep: every 20-unit sample across a 1000-unit frame segment is clear
+PASS raster same-step seek: endpoint clear, midpoint remains opaque
+PASS raster periodic sweep: short seam segment, no world-long corridor
+PASS raster periodic canonicalization and re-fog/current-disc alpha
+COMPOSITE 1920×1080 CSS @dpr1: 200×200 pages 14.523 ms · 50×50 pages 15.068 ms (150 visible + 300 offscreen pages; runs 15.62/14.35/14.52 vs 15.37/14.14/15.07)
+COMPOSITE 1920×1080 CSS @dpr2: 200×200 pages 64.309 ms · 50×50 pages 65.816 ms (150 visible + 300 offscreen pages; runs 64.19/66.14/64.31 vs 66.06/65.20/65.82)
+STAMP 200×200 pages: 44 discs 4.304 ms · swept 1000 units/r40 0.707 ms
+STAMP 50×50 pages: 44 discs 4.404 ms · swept 1000 units/r40 0.717 ms
+PIXELS isolated full-screen JS write + putImageData: 6.144 ms/frame @1080p
+PIXELS isolated 640×360 putImageData + scaled composite: 12.870 ms/frame @1080p
+FOG MASK RASTER/BENCH OK

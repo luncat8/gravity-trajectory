@@ -1409,6 +1409,8 @@ function startEndlessRunRecord(record) {
 		cargoSim.flightTime = ship.flightTime;
 		cargoSim.flightLength = ship.flightLength;
 		cargoSim.liveSteps = ship.liveSteps;
+		/* Restoring an absolute ship state is a seek, not a flown brush segment. */
+		if (typeof fogMaskSuspend === 'function') fogMaskSuspend();
 		applyEndlessWorld(record.center[0], record.center[1], record.home);
 		applyEndlessDeltas();
 		const home = record.home ? endlessPlanetIds.indexOf(record.home) : -1;

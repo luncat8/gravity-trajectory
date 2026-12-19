@@ -431,6 +431,11 @@ check('practice fog reveals follow stable planet ids across slides', () => {
 			const y0 = Math.floor((y - r) / FOG_MASK_CHUNK);
 			const y1 = Math.floor((y + r) / FOG_MASK_CHUNK);
 			for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+				const left = cx * FOG_MASK_CHUNK, top = cy * FOG_MASK_CHUNK;
+				const nx = Math.max(left, Math.min(x, left + FOG_MASK_CHUNK));
+				const ny = Math.max(top, Math.min(y, top + FOG_MASK_CHUNK));
+				const dx = x - nx, dy = y - ny;
+				if (dx * dx + dy * dy >= r * r) continue;
 				if (!fogMaskChunks.has(cx + ',' + cy)) missing++;
 			}
 		}

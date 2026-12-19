@@ -796,33 +796,36 @@ function fogNoiseFrame(now) {
 }
 
 /* ── the persistent cleared-mask (0.8.22 follow-up: measured, re-architected) ──
- * The old punch erased the CURRENT discs straight off the noise layer every
- * frame, so the trail re-fogged behind the ship and no history could ever
- * accumulate. The mask is a lazy grid of 200² world-space paint chunks:
- * each frame stamps the brush discs
- * into it — the canvas remembers, so the traveled path stays permanently
- * unhidden — and the frame composites the noise through the chunks that
- * touch the viewport. Measured in experiments/fog_mask_bench.js (skia CPU
- * raster): stamping 44 discs costs 0.05 ms/frame against 42–755 ms for a
- * full-screen per-pixel pass, while a path rebuilt every frame grows with
- * its length (0.96 → 54 ms from 1k to 50k points); the stamp stays O(1).
- * Optional re-fog (`ffFogRefog`, off by default, prototype): every second
- * each chunk's alpha shrinks a notch — the planet discs and the ship's
- * current disc are re-stamped right after, so they stay clear, while the
- * abandoned trail gradually fills with noise again. */
+ * The old punch erased only the CURRENT discs, so the trail re-fogged behind
+ * the ship. These lazy 200-world-unit chunks remember the brush instead. Each
+ * chunk is a 50×50 canvas (4 world units per mask pixel), not a 200×200 one:
+ * 4096 chunks use the same raw RGBA budget as the old 256 and retain 16× the
+ * history. Canvas stamps/composites avoid a full-screen JS mask solve;
+ * fog_mask_bench.js records CPU-raster microbenchmarks, not a browser speedup
+ * guarantee. Moving discs are swept from their previous position so a fast or
+ * slow frame cannot leave gaps in the trajectory.
+ * Optional re-fog (`ffFogRefog`, off by default) shrinks old alpha each second;
+ * current discs are stamped after it. */
 /* 200 divides every periodic world size (3200×2000 and 4800×1000), so a
  * wrapped chunk grid keeps one consistent phase at the torus seam. */
 const FOG_MASK_CHUNK = 200;
-const FOG_MASK_CHUNK_CAP = 256;       /* offscreen history, not a reveal cap */
+const FOG_MASK_PIXEL = 4;
+const FOG_MASK_SIDE = FOG_MASK_CHUNK / FOG_MASK_PIXEL;
+const FOG_MASK_CHUNK_CAP = 4096;      /* ordinary pages; active discs may exceed */
 const FOG_MASK_REFOG_STEP_MS = 1000;
 const FOG_MASK_REFOG_ALPHA = 0.985;   /* ~46 s half-life: gradual, prototype */
-const fogMaskChunks = new Map();      /* "cx,cy" → { cx, cy, canvas, ctx, frame, discFrame } */
+const fogMaskChunks = new Map();      /* "cx,cy" → { key, cx, cy, canvas, ctx, frame, discFrame } */
 let fogMaskOwner = null;              /* the fog object the mask was cut for */
 let fogMaskRevealOwner = null;        /* the reveal array, not just its owner */
-let fogMaskStamps = 0;                /* discs stamped — tests and tuning */
+let fogMaskStamps = 0;                /* chunk discs stamped — tests and tuning */
 let fogMaskFades = 0;                 /* re-fog steps applied — tests */
 let fogMaskNextFadeAt = 0;
 let fogMaskFrame = 0;                 /* protects current discs and visible trail */
+const FOG_MASK_MOVING_STRIDE = 5;       /* id, x, y, radius, liveSteps */
+let fogMaskPreviousMoving = new Float64Array((PLANETS + 12) * FOG_MASK_MOVING_STRIDE);
+let fogMaskNextMoving = new Float64Array((PLANETS + 12) * FOG_MASK_MOVING_STRIDE);
+const fogMaskMovingUsed = new Uint8Array(PLANETS + 12);
+let fogMaskPreviousMovingCount = 0;
 
 function fogMaskReset() {
 	fogMaskChunks.clear();
@@ -830,16 +833,31 @@ function fogMaskReset() {
 	fogMaskFades = 0;
 	fogMaskNextFadeAt = 0;
 	fogMaskFrame = 0;
+	fogMaskPreviousMovingCount = 0;
+}
+
+/* Turning fog off must not join the positions from before and after the gap. */
+function fogMaskSuspend() {
+	fogMaskPreviousMovingCount = 0;
 }
 
 function fogMaskChunk(cx, cy, protect) {
+	/* Canonical periodic pages prevent the two images at a seam from becoming
+	 * independent histories and being composited over one another twice. The
+	 * stamp still uses its original, unwrapped cx/cy for chunk-local geometry. */
+	if (periodicMode) {
+		const columns = Math.round(tradeSim.worldW / FOG_MASK_CHUNK);
+		const rows = Math.round(tradeSim.worldH / FOG_MASK_CHUNK);
+		cx = (cx % columns + columns) % columns;
+		cy = (cy % rows + rows) % rows;
+	}
 	const key = cx + ',' + cy;
 	let chunk = fogMaskChunks.get(key);
 	if (!chunk) {
 		const canvas = document.createElement('canvas');
-		canvas.width = FOG_MASK_CHUNK;
-		canvas.height = FOG_MASK_CHUNK;
-		chunk = { cx, cy, canvas, ctx: canvas.getContext('2d'), frame: -1, discFrame: -1 };
+		canvas.width = FOG_MASK_SIDE;
+		canvas.height = FOG_MASK_SIDE;
+		chunk = { key, cx, cy, canvas, ctx: canvas.getContext('2d'), frame: -1, discFrame: -1 };
 		fogMaskChunks.set(key, chunk);
 	}
 	if (protect) {
@@ -880,26 +898,107 @@ function fogMaskTrim() {
 	}
 }
 
-/* one brush disc into every chunk it overlaps — the canvas clips, so the
- * disc is drawn once per chunk in chunk-local coordinates (no transforms) */
+/* One brush disc into every chunk whose AREA it overlaps. The old bounding-
+ * box loop also allocated empty corner chunks, which consumed the history LRU.
+ * Local coordinates stay unwrapped; fogMaskChunk canonicalizes only the key. */
 function fogMaskStamp(x, y, r, protect) {
 	const x0 = Math.floor((x - r) / FOG_MASK_CHUNK);
 	const x1 = Math.floor((x + r) / FOG_MASK_CHUNK);
 	const y0 = Math.floor((y - r) / FOG_MASK_CHUNK);
 	const y1 = Math.floor((y + r) / FOG_MASK_CHUNK);
+	const r2 = r * r;
 	for (let cy = y0; cy <= y1; cy++) {
+		const top = cy * FOG_MASK_CHUNK;
+		const ny = Math.max(top, Math.min(y, top + FOG_MASK_CHUNK));
+		const dy = y - ny;
 		for (let cx = x0; cx <= x1; cx++) {
+			const left = cx * FOG_MASK_CHUNK;
+			const nx = Math.max(left, Math.min(x, left + FOG_MASK_CHUNK));
+			const dx = x - nx;
+			if (dx * dx + dy * dy >= r2) continue;
 			const m = fogMaskChunk(cx, cy, protect).ctx;
-			const lx = x - cx * FOG_MASK_CHUNK;
-			const ly = y - cy * FOG_MASK_CHUNK;
+			const lx = (x - left) / FOG_MASK_PIXEL;
+			const ly = (y - top) / FOG_MASK_PIXEL;
+			const lr = r / FOG_MASK_PIXEL;
 			m.fillStyle = '#ffffff';
 			m.beginPath();
-			m.moveTo(lx + r, ly);
-			m.arc(lx, ly, r, 0, TAU);
+			m.moveTo(lx + lr, ly);
+			m.arc(lx, ly, lr, 0, TAU);
 			m.fill();
 			fogMaskStamps++;
 		}
 	}
+}
+
+/* A frame can advance much farther than one brush diameter. Stamp overlapping
+ * discs along the whole segment instead of leaving a dotted trajectory. */
+function fogMaskSweep(x0, y0, x1, y1, r, protect) {
+	/* Endless positions are absolute; only a periodic torus uses the short
+	 * wrapped delta. Otherwise a seam crossing paints across the whole map. */
+	const dx = periodicMode ? worldDeltaX(x1 - x0) : x1 - x0;
+	const dy = periodicMode ? worldDeltaY(y1 - y0) : y1 - y0;
+	const distance = Math.hypot(dx, dy);
+	if (distance === 0) {
+		fogMaskStamp(x1, y1, r, protect);
+		return;
+	}
+	const spacing = Math.max(FOG_MASK_PIXEL * 2, r * 0.5);
+	const steps = Math.max(1, Math.ceil(distance / spacing));
+	for (let i = 0; i <= steps; i++) {
+		const t = i / steps;
+		fogMaskStamp(x0 + dx * t, y0 + dy * t, r, protect);
+	}
+}
+
+/* Fixed discs retain the old re-stamp/re-fog behavior. Moving discs are
+ * matched by source id, never by roster slot or by their order in the list. */
+function fogMaskStampCurrent() {
+	fogMaskMovingUsed.fill(0, 0, fogMaskPreviousMovingCount);
+	let moving = 0;
+	for (let i = 0; i < fogClearedCount; i++) {
+		const j = i * 3;
+		const x = fogDiscCleared[j];
+		const y = fogDiscCleared[j + 1];
+		const r = fogDiscCleared[j + 2];
+		const id = fogDiscMoving[i];
+		if (id < 0) {
+			fogMaskStamp(x, y, r, true);
+			continue;
+		}
+		let previous = -1;
+		for (let k = 0; k < fogMaskPreviousMovingCount; k++) {
+			if (!fogMaskMovingUsed[k] &&
+					fogMaskPreviousMoving[k * FOG_MASK_MOVING_STRIDE] === id) {
+				previous = k;
+				break;
+			}
+		}
+		if (previous < 0) {
+			fogMaskStamp(x, y, r, true);
+		} else {
+			const p = previous * FOG_MASK_MOVING_STRIDE;
+			fogMaskMovingUsed[previous] = 1;
+			/* A placement/seek can move the cargo without advancing the flight.
+			 * Stamp its new disc, but never invent a corridor to the old one. */
+			if (fogMaskPreviousMoving[p + 3] === r &&
+					fogDiscSteps[i] > fogMaskPreviousMoving[p + 4]) {
+				fogMaskSweep(fogMaskPreviousMoving[p + 1], fogMaskPreviousMoving[p + 2], x, y, r, true);
+			} else {
+				fogMaskStamp(x, y, r, true);
+			}
+		}
+		const n = moving * FOG_MASK_MOVING_STRIDE;
+		fogMaskNextMoving[n] = id;
+		fogMaskNextMoving[n + 1] = x;
+		fogMaskNextMoving[n + 2] = y;
+		fogMaskNextMoving[n + 3] = r;
+		fogMaskNextMoving[n + 4] = fogDiscSteps[i];
+		moving++;
+	}
+	const swap = fogMaskPreviousMoving;
+	fogMaskPreviousMoving = fogMaskNextMoving;
+	fogMaskNextMoving = swap;
+	fogMaskPreviousMovingCount = moving;
 }
 
 /* prototype re-fog: shrink every chunk's alpha a notch — stamps from the
@@ -915,15 +1014,15 @@ function fogMaskRefog(now) {
 		m.globalCompositeOperation = 'destination-in';
 		m.globalAlpha = FOG_MASK_REFOG_ALPHA;
 		m.fillStyle = '#ffffff';
-		m.fillRect(0, 0, FOG_MASK_CHUNK, FOG_MASK_CHUNK);
+		m.fillRect(0, 0, FOG_MASK_SIDE, FOG_MASK_SIDE);
 		m.restore();
 	}
 }
 
 /* noise layer ∩ mask = the holes: every chunk image that touches the
  * viewport, placed by the same camera mapping the punch used (CSS px, dpr
- * transform). A periodic world can show several images of one chunk at the
- * minimum zoom; drawing only its nearest image leaves those repeats fogged. */
+ * transform). The 50×50 source is smoothly scaled to its 200-unit world rect.
+ * A periodic world can show several images of one chunk at minimum zoom. */
 function fogMaskComposite() {
 	const scale = view.scale;
 	const size = FOG_MASK_CHUNK;
@@ -933,6 +1032,7 @@ function fogMaskComposite() {
 	ctx.save();
 	ctx.globalCompositeOperation = 'destination-out';
 	ctx.globalAlpha = 1;
+	ctx.imageSmoothingEnabled = true;
 	if (!periodicMode) {
 		for (const chunk of fogMaskChunks.values()) {
 			const dx = cameraImageX(chunk.cx * size) * scale + view.offX;
@@ -977,9 +1077,15 @@ function drawFogNoise(now) {
 	/* wherever the fog boundary hides planets — the practice row's reveal or
 	 * the career's — the texture says so, in every view mode */
 	const fogCareer = fogViewCareer();
-	if (!fogCareer || !fogPredMask) return;
+	if (!fogCareer || !fogPredMask) {
+		fogMaskSuspend();
+		return;
+	}
 	const src = fogNoiseFrame(now);
-	if (!src) return;
+	if (!src) {
+		fogMaskSuspend();
+		return;
+	}
 	fogNoiseDraws++;
 	/* blit at natural device pixels, then back to the css-pixel transform
 	 * the disc coordinates below are expressed in */
@@ -998,15 +1104,13 @@ function drawFogNoise(now) {
 	}
 	/* re-fog first (it shrinks the old stamps; the stamps right after
 	 * restore full alpha where the brush is right now), then stamp the
-	 * current brush discs — the accumulation IS the permanent trail —
-	 * then composite the noise through the chunks in view. The frame mark
-	 * protects those discs and the visible trail from the post-paint trim. */
+	 * current brush discs — the accumulation is the retained trail until
+	 * cache pressure evicts old pages — then composite the noise through the
+	 * chunks in view. The frame mark protects those discs and the visible trail
+	 * from the post-paint trim. */
 	fogMaskRefog(now);
 	fogMaskFrame++;
-	for (let i = 0; i < fogClearedCount; i++) {
-		fogMaskStamp(fogDiscCleared[i * 3], fogDiscCleared[i * 3 + 1],
-			fogDiscCleared[i * 3 + 2], true);
-	}
+	fogMaskStampCurrent();
 	fogMaskComposite();
 	fogMaskTrim();
 	const scale = view.scale;

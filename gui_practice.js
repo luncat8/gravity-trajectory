@@ -156,6 +156,11 @@ function practiceFogSatRadius() {
  * collector shares the buffers (room for the fleet's ship circles). */
 const fogDiscCleared = new Float64Array((PLANETS + 12) * 3);
 const fogDiscHidden = new Float64Array(PLANETS * 3);
+/* -1 is fixed geometry; a non-negative id identifies a moving ship whose
+ * previous and current discs must be joined into one continuous brush trail. */
+const fogDiscMoving = new Int32Array(PLANETS + 12);
+/* Join two moving samples only when the fixed-step flight counter advances. */
+const fogDiscSteps = new Float64Array(PLANETS + 12);
 let fogClearedCount = 0;
 let fogHiddenCount = 0;
 
@@ -171,6 +176,8 @@ function collectPracticeFogDiscs(mask) {
 			fogDiscCleared[i] = tradeSim.planetX[p];
 			fogDiscCleared[i + 1] = tradeSim.planetY[p];
 			fogDiscCleared[i + 2] = radius * 1.6;
+			fogDiscMoving[cleared] = -1;
+			fogDiscSteps[cleared] = 0;
 			cleared++;
 		} else {
 			const i = hidden * 3;
@@ -181,17 +188,24 @@ function collectPracticeFogDiscs(mask) {
 			hidden++;
 		}
 	}
-	const ship = activeSim().cargo;
+	const sim = activeSim();
+	const ship = sim.cargo;
 	const i = cleared * 3;
 	fogDiscCleared[i] = ship.x;
 	fogDiscCleared[i + 1] = ship.y;
 	fogDiscCleared[i + 2] = practiceShipRevealRadius();
+	/* Landings, home returns and scripted evacuation are placements/samples,
+	 * not a straight flown segment between two rendered positions. */
+	fogDiscMoving[cleared] = sim.status === STATUS_FLYING ? 0 : -1;
+	fogDiscSteps[cleared] = sim.status === STATUS_FLYING ? sim.liveSteps : 0;
 	cleared++;
 	if (practiceFogSat) {
 		const j = cleared * 3;
 		fogDiscCleared[j] = tradeSim.worldW * 0.5;
 		fogDiscCleared[j + 1] = tradeSim.worldH * 0.5;
 		fogDiscCleared[j + 2] = practiceFogSatRadius();
+		fogDiscMoving[cleared] = -1;
+		fogDiscSteps[cleared] = 0;
 		cleared++;
 	}
 	fogClearedCount = cleared;
@@ -214,6 +228,8 @@ function collectCareerFogDiscs(career) {
 		fogDiscCleared[i] = tradeSim.planetX[p];
 		fogDiscCleared[i + 1] = tradeSim.planetY[p];
 		fogDiscCleared[i + 2] = career.hq === p ? ExplorerFog.R_RADAR : ExplorerFog.R_BASE;
+		fogDiscMoving[cleared] = -1;
+		fogDiscSteps[cleared] = 0;
 		cleared++;
 	}
 	const fleet = career.fleet;
@@ -226,6 +242,9 @@ function collectCareerFogDiscs(career) {
 		fogDiscCleared[i] = sim.cargo.x;
 		fogDiscCleared[i + 1] = sim.cargo.y;
 		fogDiscCleared[i + 2] = ExplorerFog.R_BASE * OrbitTech.obsReach(gear);
+		/* The flagship is 0; fleet records carry their stable positive id. */
+		fogDiscMoving[cleared] = s < 0 ? 0 : fleet[s].id;
+		fogDiscSteps[cleared] = sim.liveSteps;
 		cleared++;
 	}
 	fogClearedCount = cleared;
