@@ -120,7 +120,7 @@ function solveBoth(xs, ys, ss, count) {
 		width: 64, height: 64, mode: 0,
 		originX: 0, originY: 600, stepX: 600 / 64, stepY: -600 / 64,
 		worldW: 600, worldH: 600, periodic: true, repeat: true,
-		gravityScale: 1, toneLaw: 'factor', toneParam: 2, magAnchor: 111.11, zoneAnchor: 2, phiOffset: 0,
+		gravityScale: 1, toneBase: 2, spanMag: 2, spanZone: 2, magAnchor: 111.11, zoneAnchor: 2, phiOffset: 0,
 		snap: gpu, bodyX: xs, bodyY: ys, strength: ss, bodyCount: 1
 	});
 	assert(viewCanvas !== null, 'renderFieldView returned offscreen canvas');

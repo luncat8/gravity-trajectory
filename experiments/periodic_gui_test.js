@@ -137,7 +137,12 @@ function check(cond, msg) {
 		const farLum = movField[farMovIdx] + movField[farMovIdx + 1] + movField[farMovIdx + 2];
 		check(seamLum > farLum + 80,
 			'moving port #150 (>48) pulls strongly across seam: seamLum=' + seamLum + ' farLum=' + farLum);
-		check(movPot[seamMovIdx + 3] > movPot[farMovIdx + 3] + 40,
+		/* the tone alpha saturates the well solid; the weak far field (-0.26 g)
+		 * stays more translucent than the well under the compressive default */
+		check(movPot[seamMovIdx + 3] === 255 && movPot[seamMovIdx] > movPot[seamMovIdx + 2],
+			'moving port #150 (>48) potential well saturates the seam warm: ' +
+			Array.from(movPot.slice(seamMovIdx, seamMovIdx + 4)));
+		check(movPot[farMovIdx + 3] < movPot[seamMovIdx + 3],
 			'moving port #150 (>48) potential well crosses seam');
 		check(movMagnitude[seamMovIdx + 3] > 0,
 			'moving periodic magnitude samples a pull field across the seam');

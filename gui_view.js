@@ -113,12 +113,14 @@ function zoneTickLabel(v) {
 }
 
 function toneSummary() {
-	return viewToneLaw + ' ' + viewToneParam.toFixed(2);
+	const span = viewMode === VIEW_MAGNITUDE ? viewToneSpanMag : viewToneSpanZone;
+	return 'b ' + viewToneParam.toFixed(2) + ' · S ' + Math.round(span);
 }
 
 /* palette tone z -> the real amplitude sitting there under the tuned law */
 function toneAnchorValue(z) {
-	return GravityField.toneScaleInv(z, viewToneLaw, viewToneParam);
+	const span = viewMode === VIEW_MAGNITUDE ? viewToneSpanMag : viewToneSpanZone;
+	return GravityField.toneScaleInv(z, viewToneParam, span);
 }
 
 /* Both legends share the palette; only the scale and tick labels differ. */
@@ -160,31 +162,35 @@ function paintZoneLegend() {
 			zoneTickLabel(viewZoneAnchor * toneAnchorValue(1)) + ' up';
 }
 
-function setViewTonePrefs(law, param, magAnchor, zoneAnchor, farBorder, persist) {
-	GravityField.setToneSetup(law, param, magAnchor, zoneAnchor);
+function setViewTonePrefs(base, spanMag, spanZone, magAnchor, zoneAnchor, farBorder, persist) {
+	GravityField.setToneSetup(base, spanMag, spanZone, magAnchor, zoneAnchor);
 	const setup = GravityField.toneSetup();
-	viewToneLaw = setup.law;
-	viewToneParam = setup.param;
+	viewToneParam = setup.base;
+	viewToneSpanMag = setup.spanMag;
+	viewToneSpanZone = setup.spanZone;
 	viewMagAnchor = setup.magAnchor;
 	viewZoneAnchor = setup.zoneAnchor;
 	viewFarBorder = Boolean(farBorder);
-	if (viewToneLawBaseEl) viewToneLawBaseEl.checked = viewToneLaw === 'base';
-	if (viewToneLawFactorEl) viewToneLawFactorEl.checked = viewToneLaw === 'factor';
-	if (viewToneLawBlendEl) viewToneLawBlendEl.checked = viewToneLaw === 'blend';
-	if (viewToneParamEl) viewToneParamEl.value = String(Math.round(GravityField.toneParamPosition(viewToneParam)));
+	if (viewToneParamEl) viewToneParamEl.value = String(Math.round(GravityField.toneBasePosition(viewToneParam)));
 	if (viewToneParamLabelEl) viewToneParamLabelEl.textContent = viewToneParam.toFixed(2);
+	if (viewToneSpanEl) viewToneSpanEl.value = String(Math.round(GravityField.toneSpanPosition(
+		viewDesired === VIEW_MAGNITUDE ? viewToneSpanMag : viewToneSpanZone)));
+	if (viewToneSpanLabelEl) viewToneSpanLabelEl.textContent = 'S ' +
+		Math.round(viewDesired === VIEW_MAGNITUDE ? viewToneSpanMag : viewToneSpanZone);
 	if (viewMagAnchorEl) viewMagAnchorEl.value = String(Math.round(GravityField.magAnchorPosition(viewMagAnchor)));
-	if (viewMagAnchorLabelEl) viewMagAnchorLabelEl.textContent = magnitudeTickLabel(viewMagAnchor) + ' px/s²';
+	if (viewMagAnchorLabelEl) viewMagAnchorLabelEl.textContent = magnitudeTickLabel(viewMagAnchor) + ' px/s² (g ' +
+		(viewMagAnchor / GravityField.A_REF).toFixed(2) + ' pull)';
 	if (viewZoneAnchorEl) viewZoneAnchorEl.value = String(Math.round(GravityField.zoneAnchorPosition(viewZoneAnchor)));
 	if (viewZoneAnchorLabelEl) viewZoneAnchorLabelEl.textContent = 'g ' + viewZoneAnchor.toFixed(2);
 	if (viewFarBorderEl) viewFarBorderEl.checked = viewFarBorder;
 	if (fieldRenderer && fieldRenderer.setToneOptions) {
-		fieldRenderer.setToneOptions(viewToneLaw, viewToneParam, viewMagAnchor, viewZoneAnchor, viewFarBorder);
+		fieldRenderer.setToneOptions(viewToneParam, viewToneSpanMag, viewToneSpanZone, viewMagAnchor, viewZoneAnchor, viewFarBorder);
 		fieldRenderer.invalidate();
 	}
 	if (persist) {
-		saveSetting('viewToneLaw', viewToneLaw);
 		saveSetting('viewToneParam', viewToneParam);
+		saveSetting('viewToneSpanMag', viewToneSpanMag);
+		saveSetting('viewToneSpanZone', viewToneSpanZone);
 		saveSetting('viewMagAnchor', viewMagAnchor);
 		saveSetting('viewZoneAnchor', viewZoneAnchor);
 		saveSetting('farBorder', viewFarBorder);
@@ -211,7 +217,7 @@ function syncViewState() {
 	if (fieldRenderer) {
 		fieldRenderer.setMode(viewMode);
 		if (fieldRenderer.setToneOptions) {
-			fieldRenderer.setToneOptions(viewToneLaw, viewToneParam, viewMagAnchor, viewZoneAnchor, viewFarBorder);
+			fieldRenderer.setToneOptions(viewToneParam, viewToneSpanMag, viewToneSpanZone, viewMagAnchor, viewZoneAnchor, viewFarBorder);
 		}
 	}
 	if (fieldCanvas) fieldCanvas.hidden = viewMode === VIEW_SPACE;
@@ -230,6 +236,11 @@ function setViewMode(next) {
 	viewDesired = VIEW_MODES.includes(next) ? next : VIEW_SPACE;
 	saveSetting('view', viewDesired);
 	syncViewState();
+	/* the span slider follows the tuned view's own span */
+	if (viewToneSpanEl) viewToneSpanEl.value = String(Math.round(GravityField.toneSpanPosition(
+		viewDesired === VIEW_MAGNITUDE ? viewToneSpanMag : viewToneSpanZone)));
+	if (viewToneSpanLabelEl) viewToneSpanLabelEl.textContent = 'S ' +
+		Math.round(viewDesired === VIEW_MAGNITUDE ? viewToneSpanMag : viewToneSpanZone);
 }
 
 function nextViewMode() {

@@ -80,8 +80,11 @@ console.log('1. factory boot & markup invariants ok');
 	p1.choose('viewPotential');
 	p1.toggle('texturedHud');
 	p1.toggle('dockedLayout');
-	p1.elements.get('viewToneLawBlend').checked = true;
-	p1.fireElement(p1.elements.get('viewToneLawBlend'), 'change');
+	/* the span slider edits the tuned view's own span: zone span first, then |a| */
+	p1.setValue('viewToneSpan', 100);
+	p1.choose('viewMagnitude');
+	p1.setValue('viewToneSpan', 500);
+	p1.choose('viewPotential');
 	p1.setValue('viewToneParam', 470);
 	p1.setValue('viewMagAnchor', 520);
 	p1.setValue('viewZoneAnchor', 300);
@@ -125,7 +128,8 @@ console.log('1. factory boot & markup invariants ok');
 	assert.strictEqual(savedSnapshot['gravity.pauseOnLanding'], '0');
 	assert.strictEqual(savedSnapshot['gravity.autoRepair'], '0');
 	assert.strictEqual(savedSnapshot['gravity.horizon'], '35');
-	assert.strictEqual(savedSnapshot['gravity.viewToneLaw'], 'blend');
+	assert.strictEqual(savedSnapshot['gravity.viewToneSpanMag'], '45');
+	assert.strictEqual(savedSnapshot['gravity.viewToneSpanZone'], '4');
 	assert.strictEqual(savedSnapshot['gravity.viewToneParam'], '1.47');
 	assert.strictEqual(savedSnapshot['gravity.viewMagAnchor'], '120');
 	assert.strictEqual(savedSnapshot['gravity.viewZoneAnchor'], '2.55');
@@ -158,9 +162,10 @@ console.log('1. factory boot & markup invariants ok');
 	assert.strictEqual(s2.startGifts().bot, 4);
 	assert.strictEqual(s2.startGifts().human, 8);
 	assert.strictEqual(s2.viewMode(), 'potential');
-	assert.strictEqual(p2.elements.get('viewToneLawBlend').checked, true);
+	assert.strictEqual(p2.elements.get('viewToneSpanLabel').textContent, 'S 4',
+		'the potential view restores its own zone span');
 	assert.strictEqual(p2.elements.get('viewToneParamLabel').textContent, '1.47');
-	assert.strictEqual(p2.elements.get('viewMagAnchorLabel').textContent, '120 px/s²');
+	assert.strictEqual(p2.elements.get('viewMagAnchorLabel').textContent, '120 px/s² (g 1.08 pull)');
 	assert.strictEqual(p2.elements.get('viewZoneAnchorLabel').textContent, 'g 2.55');
 	assert.strictEqual(p2.elements.get('viewFarBorder').checked, false);
 	assert.strictEqual(p2.elements.get('texturedHud').checked, false);
@@ -328,7 +333,7 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 {
 	const storage = { 'gravity.view': 'potential', 'gravity.texturedHud': '0' };
 	const page = loadPage({
-		search: '?mode=tour&seed=19&bot=off&view=field&viewToneBase=80&viewToneLaw=blend&viewToneParam=1.4&viewMagAnchor=400&viewZoneAnchor=3&zoneScale=2&farBorder=0&lite=1&other=kept',
+		search: '?mode=tour&seed=19&bot=off&view=field&viewToneBase=80&viewToneLaw=blend&viewToneSpanMag=500&viewToneParam=1.4&viewMagAnchor=400&viewZoneAnchor=3&zoneScale=2&farBorder=0&lite=1&other=kept',
 		hash: '#notes',
 		storage,
 		random: () => 0.25
@@ -369,13 +374,17 @@ console.log('4. built-in presets, route -> *-fft transition & custom badge ok');
 	assert.strictEqual(resetUrl.searchParams.has('lite'), false, 'reset strips lite query param');
 	assert.strictEqual(resetUrl.searchParams.has('view'), false, 'reset strips view query param');
 	assert.strictEqual(resetUrl.searchParams.has('viewToneBase'), false, 'reset strips the retired tone base query param');
-	assert.strictEqual(resetUrl.searchParams.has('viewToneLaw'), false, 'reset strips tone law query param');
+		assert.strictEqual(resetUrl.searchParams.has('viewToneLaw'), false, 'reset strips the retired tone law query param');
+	assert.strictEqual(resetUrl.searchParams.has('viewToneSpanMag'), false, 'reset strips |a| span query param');
+	assert.strictEqual(resetUrl.searchParams.has('viewToneSpanZone'), false, 'reset strips zone span query param');
 	assert.strictEqual(resetUrl.searchParams.has('viewToneParam'), false, 'reset strips tone param query param');
 	assert.strictEqual(resetUrl.searchParams.has('viewMagAnchor'), false, 'reset strips |a| anchor query param');
 	assert.strictEqual(resetUrl.searchParams.has('viewZoneAnchor'), false, 'reset strips zone anchor query param');
 	assert.strictEqual(resetUrl.searchParams.has('zoneScale'), false, 'reset strips the stale zone scale query param');
 	assert.strictEqual(resetUrl.searchParams.has('farBorder'), false, 'reset strips far border query param');
-	assert.strictEqual(page.elements.get('viewToneParam').value, '1000', 'reset restores tone param slider default');
+		assert.strictEqual(page.elements.get('viewToneParam').value, '1000', 'reset restores tone base slider default');
+	/* space view falls back to the zone span: default 20 sits at position 371 */
+	assert.strictEqual(page.elements.get('viewToneSpan').value, '371', 'reset restores span slider default (zone S 20)');
 	assert.strictEqual(page.elements.get('viewMagAnchor').value, '511', 'reset restores |a| anchor slider default');
 	assert.strictEqual(page.elements.get('viewZoneAnchor').value, '226', 'reset restores zone anchor slider default');
 	assert.strictEqual(page.elements.get('viewFarBorder').checked, true, 'reset restores far border default');

@@ -134,11 +134,10 @@ const viewPotentialEl = $('viewPotential');
 const viewMagnitudeEl = $('viewMagnitude');
 const viewRadiusBtnEl = $('viewRadiusBtn');
 const viewRadiusMenuEl = $('viewRadiusMenu');
-const viewToneLawBaseEl = $('viewToneLawBase');
-const viewToneLawFactorEl = $('viewToneLawFactor');
-const viewToneLawBlendEl = $('viewToneLawBlend');
 const viewToneParamEl = $('viewToneParam');
 const viewToneParamLabelEl = $('viewToneParamLabel');
+const viewToneSpanEl = $('viewToneSpan');
+const viewToneSpanLabelEl = $('viewToneSpanLabel');
 const viewMagAnchorEl = $('viewMagAnchor');
 const viewMagAnchorLabelEl = $('viewMagAnchorLabel');
 const viewZoneAnchorEl = $('viewZoneAnchor');
@@ -407,8 +406,9 @@ let aimCeiling = SPEED_MAX;
 let mode = MODE_PLANETS;
 let viewMode = VIEW_SPACE;
 let viewDesired = VIEW_SPACE;
-let viewToneLaw = readSetting('viewToneLaw');
 let viewToneParam = readSetting('viewToneParam');
+let viewToneSpanMag = readSetting('viewToneSpanMag');
+let viewToneSpanZone = readSetting('viewToneSpanZone');
 let viewMagAnchor = readSetting('viewMagAnchor');
 let viewZoneAnchor = readSetting('viewZoneAnchor');
 let viewFarBorder = readSetting('farBorder');
@@ -701,32 +701,35 @@ if (viewMagnitudeEl) {
 if (viewRadiusBtnEl) {
 	viewRadiusBtnEl.addEventListener('click', () => setViewRadiusMenu(!viewRadiusMenuOpen));
 }
-for (const lawEl of [viewToneLawBaseEl, viewToneLawFactorEl, viewToneLawBlendEl]) {
-	if (lawEl) lawEl.addEventListener('change', () => {
-		if (lawEl.checked) setViewTonePrefs(lawEl.value, viewToneParam, viewMagAnchor, viewZoneAnchor, viewFarBorder, true);
-	});
-}
 if (viewToneParamEl) {
 	viewToneParamEl.addEventListener('input', () => {
-		const param = Math.round(GravityField.toneParamAt(Number(viewToneParamEl.value)) * 100) / 100;
-		setViewTonePrefs(viewToneLaw, param, viewMagAnchor, viewZoneAnchor, viewFarBorder, true);
+		const base = Math.round(GravityField.toneBaseAt(Number(viewToneParamEl.value)) * 100) / 100;
+		setViewTonePrefs(base, viewToneSpanMag, viewToneSpanZone, viewMagAnchor, viewZoneAnchor, viewFarBorder, true);
+	});
+}
+if (viewToneSpanEl) {
+	viewToneSpanEl.addEventListener('input', () => {
+		const span = Math.round(GravityField.toneSpanAt(Number(viewToneSpanEl.value)));
+		/* the span slider edits the span of the view being tuned */
+		if (viewDesired === VIEW_MAGNITUDE) viewToneSpanMag = span; else viewToneSpanZone = span;
+		setViewTonePrefs(viewToneParam, viewToneSpanMag, viewToneSpanZone, viewMagAnchor, viewZoneAnchor, viewFarBorder, true);
 	});
 }
 if (viewMagAnchorEl) {
 	viewMagAnchorEl.addEventListener('input', () => {
 		const anchor = Math.round(GravityField.magAnchorAt(Number(viewMagAnchorEl.value)));
-		setViewTonePrefs(viewToneLaw, viewToneParam, anchor, viewZoneAnchor, viewFarBorder, true);
+		setViewTonePrefs(viewToneParam, viewToneSpanMag, viewToneSpanZone, anchor, viewZoneAnchor, viewFarBorder, true);
 	});
 }
 if (viewZoneAnchorEl) {
 	viewZoneAnchorEl.addEventListener('input', () => {
 		const anchor = Math.round(GravityField.zoneAnchorAt(Number(viewZoneAnchorEl.value)) * 20) / 20;
-		setViewTonePrefs(viewToneLaw, viewToneParam, viewMagAnchor, anchor, viewFarBorder, true);
+		setViewTonePrefs(viewToneParam, viewToneSpanMag, viewToneSpanZone, viewMagAnchor, anchor, viewFarBorder, true);
 	});
 }
 if (viewFarBorderEl) {
 	viewFarBorderEl.addEventListener('change', () => {
-		setViewTonePrefs(viewToneLaw, viewToneParam, viewMagAnchor, viewZoneAnchor, viewFarBorderEl.checked, true);
+		setViewTonePrefs(viewToneParam, viewToneSpanMag, viewToneSpanZone, viewMagAnchor, viewZoneAnchor, viewFarBorderEl.checked, true);
 	});
 }
 window.addEventListener('pointerdown', event => {

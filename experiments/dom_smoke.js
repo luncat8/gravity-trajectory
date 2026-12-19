@@ -2014,7 +2014,7 @@ console.log('career:', 'HQ P' + career.hq, 'Â· limit', limit.toFixed(0), 'px/s Â
 		viewBarHtml[1].includes('id="viewField"') && viewBarHtml[1].includes('id="viewPotential"') &&
 		viewBarHtml[1].includes('id="viewMagnitude"') &&
 		viewHtml.includes('id="viewRadiusBtn"') && viewHtml.includes('id="viewRadiusMenu"') &&
-		viewHtml.includes('id="viewToneLawFactor"') && viewHtml.includes('id="viewToneParam"') &&
+		viewHtml.includes('id="viewToneSpan"') && viewHtml.includes('id="viewToneParam"') &&
 		viewHtml.includes('id="viewMagAnchor"') && viewHtml.includes('id="viewZoneAnchor"') &&
 		viewHtml.includes('id="viewFarBorder"') &&
 		viewBarHtml[1].includes('id="viewFull"') && viewBarHtml[1].includes('id="careerClean"') &&

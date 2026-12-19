@@ -164,8 +164,9 @@ const SETTINGS_DEFS = {
 	texturedHud: boolField('gravity.texturedHud', true),
 	dockedLayout: boolField('gravity.dockedLayout', true),
 	view: enumField('gravity.view', VIEW_SPACE, VIEW_MODES),
-	viewToneLaw: enumField('gravity.viewToneLaw', 'base', ['base', 'factor', 'blend']),
 	viewToneParam: numField('gravity.viewToneParam', 2, 1, 2, 0.01),
+	viewToneSpanMag: numField('gravity.viewToneSpanMag', 100, 2, 1000, 1),
+	viewToneSpanZone: numField('gravity.viewToneSpanZone', 20, 2, 1000, 1),
 	viewMagAnchor: numField('gravity.viewMagAnchor', 111.111, 1, 10000, 0.01),
 	viewZoneAnchor: numField('gravity.viewZoneAnchor', 2, 0.25, 8, 0.05),
 	farBorder: boolField('gravity.farBorder', true),
@@ -545,6 +546,8 @@ function buildShareUrl(keepReplay = false, cleanParams = false) {
 		params.delete('viewToneBase');
 		params.delete('viewToneLaw');
 		params.delete('viewToneParam');
+		params.delete('viewToneSpanMag');
+		params.delete('viewToneSpanZone');
 		params.delete('viewMagAnchor');
 		params.delete('viewZoneAnchor');
 		params.delete('zoneScale');
@@ -984,7 +987,7 @@ function applyStoredLocalSettings() {
 		setDockedLayout(readSetting('dockedLayout'), false);
 		const targetView = readSetting('view');
 		if (targetView !== VIEW_SPACE) setViewMode(targetView);
-		setViewTonePrefs(readSetting('viewToneLaw'), readSetting('viewToneParam'),
+		setViewTonePrefs(readSetting('viewToneParam'), readSetting('viewToneSpanMag'), readSetting('viewToneSpanZone'),
 			readSetting('viewMagAnchor'), readSetting('viewZoneAnchor'), readSetting('farBorder'), false);
 		cameraFollowOn = readSetting('cameraFollow');
 		cameraZoom = readSetting('cameraZoom');
@@ -1052,7 +1055,7 @@ function resetAllSettings() {
 		if (predViewEl) predViewEl.checked = predRivalsOn;
 		setPracticePreview(settingDefault('ffPreview'), false);
 		setViewMode(settingDefault('view'));
-		setViewTonePrefs(settingDefault('viewToneLaw'), settingDefault('viewToneParam'),
+		setViewTonePrefs(settingDefault('viewToneParam'), settingDefault('viewToneSpanMag'), settingDefault('viewToneSpanZone'),
 			settingDefault('viewMagAnchor'), settingDefault('viewZoneAnchor'), settingDefault('farBorder'), false);
 		setWeatherView(settingDefault('weatherView'));
 		setViewFrame(FRAME_MAIN);

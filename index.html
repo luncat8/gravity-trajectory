@@ -22,17 +22,13 @@
 	<div id="viewRadiusHost" class="viewRadiusHost">
 		<button id="viewRadiusBtn" class="miniBtn" type="button" aria-controls="viewRadiusMenu" aria-expanded="false" hidden>view ⚙</button>
 		<div id="viewRadiusMenu" class="viewRadiusMenu" hidden>
-			<div class="viewRadiusRow viewRadiusLaw" role="radiogroup" aria-label="tone law">
-				<span>tone law</span>
-				<label title="base b: z = 2·log_b(1 + (b−1)·m); b 1 is the linear scale"><input id="viewToneLawBase" type="radio" name="viewToneLaw" value="base" checked> base</label>
-				<label title="factor k: z = 2·log(1 + k·m)/log(1 + k); k 2 is the reference curve"><input id="viewToneLawFactor" type="radio" name="viewToneLaw" value="factor"> factor</label>
-				<label title="blend w: z = 2·((2−w)·m + (w−1)·log₂(1 + m)); w 1 is the linear scale"><input id="viewToneLawBlend" type="radio" name="viewToneLaw" value="blend"> blend</label>
-			</div>
-			<label class="viewRadiusRow" for="viewToneParam">log parameter <output id="viewToneParamLabel">2.00</output></label>
-			<input id="viewToneParam" type="range" min="0" max="1000" step="1" value="1000" aria-label="tone log parameter">
-			<label class="viewRadiusRow" for="viewMagAnchor">red at |a| <output id="viewMagAnchorLabel">111 px/s²</output></label>
+			<label class="viewRadiusRow" for="viewToneParam">log base <output id="viewToneParamLabel">2.00</output></label>
+			<input id="viewToneParam" type="range" min="0" max="1000" step="1" value="1000" aria-label="tone log base" title="how hard the scale compresses (z = 2·ln(1 + (b−1)·S·m)/ln(1 + (b−1)·S)): b 1 is the linear green→amber→red ramp, b 2 folds span factors of the anchor into the palette">
+			<label class="viewRadiusRow" for="viewToneSpan">log span <output id="viewToneSpanLabel">S 100</output></label>
+			<input id="viewToneSpan" type="range" min="0" max="1000" step="1" value="630" aria-label="tone log span" title="how much of the faint end stays visible: the scale reads amplitudes down to the red anchor ÷ span; each view keeps its own span (magnitude |a|, potential g)">
+			<label class="viewRadiusRow" for="viewMagAnchor" title="red starts at this pull magnitude — the centre pull of a body whose card g is value ÷ 111">red at |a| <output id="viewMagAnchorLabel">111 px/s²</output></label>
 			<input id="viewMagAnchor" type="range" min="0" max="1000" step="1" value="511" aria-label="magnitude red anchor">
-			<label class="viewRadiusRow" for="viewZoneAnchor">red at g <output id="viewZoneAnchorLabel">g 2.00</output></label>
+			<label class="viewRadiusRow" for="viewZoneAnchor" title="red starts where a planet's card g zone-sums up to this (the heavy line)">red at g <output id="viewZoneAnchorLabel">g 2.00</output></label>
 			<input id="viewZoneAnchor" type="range" min="0" max="1000" step="1" value="226" aria-label="potential red anchor">
 			<label class="viewRadiusCheck"><input id="viewFarBorder" type="checkbox" checked> far-gravity border</label>
 		</div>

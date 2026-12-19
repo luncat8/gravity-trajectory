@@ -255,8 +255,8 @@ uniform float uPhiOffset;
 uniform float uDirectMu;
 uniform float uMagAnchor;
 uniform float uZoneAnchor;
-uniform int uToneLaw;
-uniform float uToneParam;
+uniform float uToneBase;
+uniform float uToneSpan;
 layout(location = 0) out vec4 outColor;
 const float SOFT = ${glslFloat(p.soft)};
 const float SOFT2 = ${glslFloat(p.soft2)};
@@ -287,11 +287,10 @@ vec3 zoneColour(float zone) {
 }
 float toneScale(float m) {
 	if (m <= 0.0) return 0.0;
-	if (uToneLaw == 1) return 2.0 * log(1.0 + uToneParam * m) / log(1.0 + uToneParam);
-	float p = max(uToneParam, 1.0);
-	if (uToneLaw == 2) return 2.0 * ((2.0 - p) * m + (p - 1.0) * log2(1.0 + m));
-	if (p <= 1.0) return 2.0 * m;
-	return 2.0 * log(1.0 + (p - 1.0) * m) / log(p);
+	float p = max(uToneBase, 1.0);
+	float k = (p - 1.0) * uToneSpan;
+	if (k <= 0.0) return 2.0 * m;
+	return 2.0 * log(1.0 + k * m) / log(1.0 + k);
 }
 float toneZone(float zone) {
 	float t = toneScale(abs(zone) / uZoneAnchor);
@@ -309,7 +308,7 @@ vec4 fieldColour(vec2 acc) {
 }
 vec4 magnitudeColour(float zone, vec2 acc) {
 	float zt = zone < 0.0 ? toneZone(zone) : toneScale(length(acc) / uMagAnchor);
-	float alpha = zone < 0.0 ? min(-zt, 1.0) : min(abs(zone), 1.0);
+	float alpha = zone < 0.0 ? min(-zt, 1.0) : min(zt, 1.0);
 	return vec4(zoneColour(zt) * alpha, alpha);
 }
 vec4 samplePeriodic(sampler2D tex, vec2 w) {
@@ -1374,8 +1373,8 @@ void main() {
 			directMu: gl.getUniformLocation(progView, 'uDirectMu'),
 			magAnchor: gl.getUniformLocation(progView, 'uMagAnchor'),
 			zoneAnchor: gl.getUniformLocation(progView, 'uZoneAnchor'),
-			toneLaw: gl.getUniformLocation(progView, 'uToneLaw'),
-			toneParam: gl.getUniformLocation(progView, 'uToneParam')
+			toneBase: gl.getUniformLocation(progView, 'uToneBase'),
+			toneSpan: gl.getUniformLocation(progView, 'uToneSpan')
 		};
 		progZone = linkProgram(FS_ZONE);
 		locZone = {
@@ -1595,8 +1594,8 @@ void main() {
 			gl.uniform1f(locView.directMu, pal.mu * gScale * (periodic ? pal.periodicStrength : 1));
 			gl.uniform1f(locView.magAnchor, Math.max(1e-12, options.magAnchor || (pal.mu / pal.soft2)));
 			gl.uniform1f(locView.zoneAnchor, Math.max(1e-12, options.zoneAnchor || 2));
-			gl.uniform1i(locView.toneLaw, options.toneLaw === 'base' ? 0 : options.toneLaw === 'blend' ? 2 : 1);
-			gl.uniform1f(locView.toneParam, Math.max(1, options.toneParam || 2));
+			gl.uniform1f(locView.toneBase, Math.max(1, options.toneBase || 2));
+			gl.uniform1f(locView.toneSpan, Math.max(1, mode === 1 ? (options.spanZone || 20) : (options.spanMag || 100)));
 			const timer = beginGpuTimer('view');
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			endGpuTimer(timer);

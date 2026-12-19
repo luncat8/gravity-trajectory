@@ -17,17 +17,20 @@
  *
  * tone scale (both views): an amplitude a maps to the palette tone z by
  *   m = |a| / anchor,  z = sign(a) * T(m)
- * where T is one of three switchable laws over the log parameter p in 1..2:
- *   base   T = 2*ln(1 + (p - 1)*m)/ln p   (p = 1 is the linear limit 2*m)
- *   factor T = 2*ln(1 + p*m)/ln(1 + p)
- *   blend  T = 2*((2 - p)*m + (p - 1)*log2(1 + m))
- * Every law keeps T(0) = 0 and T(1) = 2, so red (z 2) always sits at the
- * anchor: |a| = magAnchor px/s² for magnitude (default A_REF, the centre pull
- * of a g = 1 body) and Z = zoneAnchor g for potential (default HEAVY_G).
- * Negative gravity uses the same scale mirrored from 0 (blue saturation grows
- * with T). The far border draws four stacked log bands (L2..L5) of outward
- * samples; each band re-samples only after the view centre crosses its own
- * chunk, so distant mass holds still while you fly. */
+ * T is the log base · span law over the log base b in 1..2:
+ *   k = (b - 1) * span,   T = 2*ln(1 + k*m) / ln(1 + k)
+ * with a per-view span (how many factors of the anchor stay visible: the scale
+ * reads amplitudes down to anchor/span; |a| 100, zone g 20). T(0) = 0 and
+ * T(1) = 2 for every base and span, so red (z 2) always sits at the anchor:
+ * |a| = magAnchor px/s² for magnitude (default A_REF, the centre pull of a
+ * g = 1 body) and Z = zoneAnchor g for potential (default HEAVY_G). Base 1 is
+ * the linear scale 2*m; base 2 compresses about log10(span) decades below the
+ * anchor. The magnitude view fades positive pixels with the same tone (alpha =
+ * min(T(|a|/magAnchor), 1)), like potential always has, so the log controls
+ * light up sparse rosters too. Negative gravity uses the same scale mirrored
+ * from 0 (blue saturation grows with T). The far border draws four stacked log
+ * bands (L2..L5) of outward samples; each band re-samples only after the view
+ * centre crosses its own chunk, so distant mass holds still while you fly. */
 (function (root) {
 	'use strict';
 
@@ -84,12 +87,14 @@
 	const MODE_POTENTIAL = 'potential';
 	const MODE_MAGNITUDE = 'magnitude';
 	const A_REF = MU / SOFT2;
-	/* the tone scale: law + log parameter p (1..2) + the two red anchors */
-	const TONE_LAWS = Object.freeze(['base', 'factor', 'blend']);
-	const TONE_LAW_DEF = 'base';
-	const TONE_PARAM_DEF = 2;
-	const TONE_PARAM_MIN = 1;
-	const TONE_PARAM_MAX = 2;
+	/* the tone scale: log base b (1..2) + per-view span + the two red anchors */
+	const TONE_BASE_DEF = 2;
+	const TONE_BASE_MIN = 1;
+	const TONE_BASE_MAX = 2;
+	const TONE_SPAN_MIN = 2;
+	const TONE_SPAN_MAX = 1000;
+	const TONE_SPAN_MAG_DEF = 100;
+	const TONE_SPAN_ZONE_DEF = 20;
 	const MAG_ANCHOR_MIN = 1;
 	const MAG_ANCHOR_MAX = 10000;
 	const ZONE_ANCHOR_MIN = 0.25;
@@ -116,10 +121,11 @@
 	const BORDER_CHUNK = 0.1;
 	const BORDER_MIN_TONE = 0.1;
 
-	/* the tone setup shared by both views: the law compresses amplitude into
-	 * the palette, the anchors set which real value reads red (z 2) */
-	let toneLaw = TONE_LAW_DEF;
-	let toneParam = TONE_PARAM_DEF;
+	/* the tone setup shared by both views: the log base compresses amplitude
+	 * into the palette, the anchors set which real value reads red (z 2) */
+	let toneBase = TONE_BASE_DEF;
+	let toneSpanMag = TONE_SPAN_MAG_DEF;
+	let toneSpanZone = TONE_SPAN_ZONE_DEF;
 	let magAnchor = A_REF;
 	let zoneAnchor = ZONE_ANCHOR_DEF;
 	let toneRev = 0;
@@ -186,8 +192,8 @@
 		'uniform int uMode;',
 		'uniform float uMagAnchor;',
 		'uniform float uZoneAnchor;',
-		'uniform int uToneLaw;',
-		'uniform float uToneParam;',
+		'uniform float uToneBase;',
+		'uniform float uToneSpan;',
 		'uniform vec3 uBodies[' + MAX_BODIES + '];',
 		'const float SOFT2 = 3600.0;',
 		'const float INV_TAU = 0.15915494309189535;',
@@ -219,14 +225,13 @@
 		'\treturn mix(warm, HOT, smoothstep(HEAVY_G, ZONE_HOT_END, zone));',
 		'}',
 		/* the shared tone scale: the law compresses amplitude into the palette,
-		 * T(0) = 0 and T(1) = 2 for every law and parameter */
+		 * T(0) = 0 and T(1) = 2 for every base and span */
 		'float toneScale(float m) {',
 		'\tif (m <= 0.0) return 0.0;',
-		'\tif (uToneLaw == 1) return 2.0 * log(1.0 + uToneParam * m) / log(1.0 + uToneParam);',
-		'\tfloat p = max(uToneParam, 1.0);',
-		'\tif (uToneLaw == 2) return 2.0 * ((2.0 - p) * m + (p - 1.0) * log2(1.0 + m));',
-		'\tif (p <= 1.0) return 2.0 * m;',
-		'\treturn 2.0 * log(1.0 + (p - 1.0) * m) / log(p);',
+		'\tfloat p = max(uToneBase, 1.0);',
+		'\tfloat k = (p - 1.0) * uToneSpan;',
+		'\tif (k <= 0.0) return 2.0 * m;',
+		'\treturn 2.0 * log(1.0 + k * m) / log(1.0 + k);',
 		'}',
 		'float toneZone(float zone) {',
 		'\tfloat t = toneScale(abs(zone) / uZoneAnchor);',
@@ -265,7 +270,7 @@
 		'\tif (uMode == 2) {',
 		'\t\tfloat magnitude = sqrt(g2);',
 		'\t\tfloat zt = zone < 0.0 ? toneZone(zone) : toneScale(magnitude / uMagAnchor);',
-		'\t\tfloat alpha = zone < 0.0 ? min(-zt, 1.0) : min(abs(zone), 1.0);',
+		'\t\tfloat alpha = zone < 0.0 ? min(-zt, 1.0) : min(zt, 1.0);',
 		'\t\tgl_FragColor = vec4(zoneColour(zt) * alpha, alpha);',
 		'\t\treturn;',
 		'\t}',
@@ -499,54 +504,48 @@
 	}
 
 
-	/* amplitude -> palette tone z, pure over the law: T(0) = 0, T(1) = 2 for
-	 * every law and parameter, so the red anchor holds at m = 1 */
-	function toneScale(m, law, param) {
+	/* amplitude -> palette tone z, the log base · span law: k = (base − 1)·span,
+	 * T(0) = 0, T(1) = 2 for every base and span, so the red anchor holds at m = 1;
+	 * base 1 is the linear limit 2*m */
+	function toneScale(m, base, span) {
 		if (!(m > 0)) return 0;
-		if (law === 'factor') return 2 * Math.log1p(param * m) / Math.log1p(param);
-		const p = param > 1 ? param : 1;
-		if (law === 'blend') return 2 * ((2 - p) * m + (p - 1) * Math.log2(1 + m));
-		if (p <= 1) return 2 * m;
-		return 2 * Math.log1p((p - 1) * m) / Math.log(p);
+		const k = (Math.max(base, 1) - 1) * span;
+		if (k <= 0) return 2 * m;
+		return 2 * Math.log1p(k * m) / Math.log1p(k);
 	}
 
 	/* palette tone z -> amplitude ratio m, for the legend's real-value ticks */
-	function toneScaleInv(z, law, param) {
+	function toneScaleInv(z, base, span) {
 		if (!(z > 0)) return 0;
-		if (law === 'factor') return (Math.pow(1 + param, z / 2) - 1) / param;
-		const p = param > 1 ? param : 1;
-		if (law === 'base') return p <= 1 ? z / 2 : (Math.pow(p, z / 2) - 1) / (p - 1);
-		let lo = 0;
-		let hi = Math.pow(2, z) + z + 1;
-		for (let i = 0; i < 40; i++) {
-			const mid = 0.5 * (lo + hi);
-			if (toneScale(mid, 'blend', p) < z) lo = mid;
-			else hi = mid;
-		}
-		return 0.5 * (lo + hi);
+		const k = (Math.max(base, 1) - 1) * span;
+		if (k <= 0) return z / 2;
+		return (Math.pow(1 + k, z / 2) - 1) / k;
 	}
 
 	/* signed zone sum -> signed palette tone (potential view and the blue
 	 * branch): negative gravity rides the same scale mirrored from 0 */
 	function toneZone(zone) {
-		const t = toneScale(Math.abs(zone) / zoneAnchor, toneLaw, toneParam);
+		const t = toneScale(Math.abs(zone) / zoneAnchor, toneBase, toneSpanZone);
 		return zone < 0 ? -t : t;
 	}
 
-	/* pull magnitude |a| -> palette tone (magnitude view colour) */
+	/* pull magnitude |a| -> palette tone (magnitude view colour and alpha) */
 	function tonePull(mag) {
-		return toneScale(mag / magAnchor, toneLaw, toneParam);
+		return toneScale(mag / magAnchor, toneBase, toneSpanMag);
 	}
 
 	function toneSetup() {
-		return { law: toneLaw, param: toneParam, magAnchor: magAnchor, zoneAnchor: zoneAnchor };
+		return { base: toneBase, spanMag: toneSpanMag, spanZone: toneSpanZone, magAnchor: magAnchor, zoneAnchor: zoneAnchor };
 	}
 
-	function setToneSetup(law, param, nextMag, nextZone) {
+	function setToneSetup(base, spanMag, spanZone, nextMag, nextZone) {
 		let changed = false;
-		if (TONE_LAWS.includes(law) && law !== toneLaw) { toneLaw = law; changed = true; }
-		const p = Number(param);
-		if (p >= TONE_PARAM_MIN && p <= TONE_PARAM_MAX && p !== toneParam) { toneParam = p; changed = true; }
+		const b = Number(base);
+		if (b >= TONE_BASE_MIN && b <= TONE_BASE_MAX && b !== toneBase) { toneBase = b; changed = true; }
+		const sm = Number(spanMag);
+		if (sm >= TONE_SPAN_MIN && sm <= TONE_SPAN_MAX && sm !== toneSpanMag) { toneSpanMag = sm; changed = true; }
+		const sz = Number(spanZone);
+		if (sz >= TONE_SPAN_MIN && sz <= TONE_SPAN_MAX && sz !== toneSpanZone) { toneSpanZone = sz; changed = true; }
 		const am = Number(nextMag);
 		if (am >= MAG_ANCHOR_MIN && am <= MAG_ANCHOR_MAX && am !== magAnchor) { magAnchor = am; changed = true; }
 		const az = Number(nextZone);
@@ -564,12 +563,24 @@
 		return 1000 * Math.max(0, Math.min(1, (value - min) / (max - min)));
 	}
 
-	function toneParamAt(position) {
-		return sliderAt(position, TONE_PARAM_MIN, TONE_PARAM_MAX);
+	function toneBaseAt(position) {
+		return sliderAt(position, TONE_BASE_MIN, TONE_BASE_MAX);
 	}
 
-	function toneParamPosition(param) {
-		return sliderPosition(param, TONE_PARAM_MIN, TONE_PARAM_MAX);
+	function toneBasePosition(base) {
+		return sliderPosition(base, TONE_BASE_MIN, TONE_BASE_MAX);
+	}
+
+	/* the span slider is log-mapped 2..1000 so equal travel multiplies */
+	function toneSpanAt(position) {
+		const t = Math.max(0, Math.min(1, position / 1000));
+		return Math.exp(Math.log(TONE_SPAN_MIN) + t * (Math.log(TONE_SPAN_MAX) - Math.log(TONE_SPAN_MIN)));
+	}
+
+	function toneSpanPosition(span) {
+		return 1000 * Math.max(0, Math.min(1,
+			Math.log(Math.max(TONE_SPAN_MIN, Math.min(TONE_SPAN_MAX, span)) / TONE_SPAN_MIN) /
+			(Math.log(TONE_SPAN_MAX) - Math.log(TONE_SPAN_MIN))));
 	}
 
 	/* the |a| anchor slider is log-mapped: equal slider travel multiplies */
@@ -724,8 +735,12 @@
 						accSample.ay = topY + (botY - topY) * fy;
 					}
 					const magnitude = Math.sqrt(accSample.ax * accSample.ax + accSample.ay * accSample.ay);
-					sampleZone(tonePull(magnitude), col);
-					col.alpha = Math.min(zone, 1);
+					const zt = tonePull(magnitude);
+					sampleZone(zt, col);
+					/* alpha rides the tone like the potential view, so the log
+					 * controls light up sparse rosters instead of only recolouring
+					 * zones that are already opaque */
+					col.alpha = Math.min(zt, 1);
 					col.a = clampByte(col.alpha * 255);
 				}
 				if (premultiply) {
@@ -915,10 +930,12 @@
 					}
 					zone *= gravityScale;
 					snap.sample(wx, wy, gravityScale, acc);
-					sampleZone(zone < 0 ? toneZone(zone)
-						: tonePull(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay)), colour);
+					const zt = zone < 0 ? toneZone(zone)
+						: tonePull(Math.sqrt(acc.ax * acc.ax + acc.ay * acc.ay));
+					sampleZone(zt, colour);
 					if (zone >= 0) {
-						colour.alpha = Math.min(zone, 1);
+						/* alpha rides the tone like the potential view */
+						colour.alpha = Math.min(zt, 1);
 						colour.a = clampByte(colour.alpha * 255);
 					}
 					const p = (y * snap.gridX + x) << 2;
@@ -1190,8 +1207,8 @@
 			uMode: gl.getUniformLocation(prog, 'uMode'),
 			uMagAnchor: gl.getUniformLocation(prog, 'uMagAnchor'),
 			uZoneAnchor: gl.getUniformLocation(prog, 'uZoneAnchor'),
-			uToneLaw: gl.getUniformLocation(prog, 'uToneLaw'),
-			uToneParam: gl.getUniformLocation(prog, 'uToneParam'),
+			uToneBase: gl.getUniformLocation(prog, 'uToneBase'),
+			uToneSpan: gl.getUniformLocation(prog, 'uToneSpan'),
 			uBodies: gl.getUniformLocation(prog, 'uBodies[0]'),
 			uniforms: new Float32Array(MAX_BODIES * 3)
 		};
@@ -1314,8 +1331,9 @@
 			periodic: false,
 			repeat: false,
 			gravityScale: 1,
-			toneLaw: TONE_LAW_DEF,
-			toneParam: TONE_PARAM_DEF,
+			toneBase: TONE_BASE_DEF,
+			spanMag: TONE_SPAN_MAG_DEF,
+			spanZone: TONE_SPAN_ZONE_DEF,
 			magAnchor: A_REF,
 			zoneAnchor: ZONE_ANCHOR_DEF,
 			phiOffset: 0,
@@ -1636,9 +1654,9 @@
 			dirty = true;
 		}
 
-		function setToneOptions(law, param, nextMag, nextZone, nextFarBorder) {
+		function setToneOptions(base, spanMag, spanZone, nextMag, nextZone, nextFarBorder) {
 			const nextBorder = nextFarBorder !== false;
-			const changed = setToneSetup(law, param, nextMag, nextZone) || nextBorder !== farBorder;
+			const changed = setToneSetup(base, spanMag, spanZone, nextMag, nextZone) || nextBorder !== farBorder;
 			farBorder = nextBorder;
 			dirty = true;
 			/* a settings change re-samples the border bands */
@@ -1820,8 +1838,9 @@
 			gpuViewOpts.periodic = periodic;
 			gpuViewOpts.repeat = view.cameraMode === 'fft';
 			gpuViewOpts.gravityScale = sim.gravityScale;
-			gpuViewOpts.toneLaw = toneLaw;
-			gpuViewOpts.toneParam = toneParam;
+			gpuViewOpts.toneBase = toneBase;
+			gpuViewOpts.spanMag = toneSpanMag;
+			gpuViewOpts.spanZone = toneSpanZone;
 			gpuViewOpts.magAnchor = magAnchor;
 			gpuViewOpts.zoneAnchor = zoneAnchor;
 			gpuViewOpts.phiOffset = phiOffset;
@@ -2002,8 +2021,8 @@
 			gl.uniform1i(glState.uMode, mode === MODE_POTENTIAL ? 1 : mode === MODE_MAGNITUDE ? 2 : 0);
 			gl.uniform1f(glState.uMagAnchor, magAnchor);
 			gl.uniform1f(glState.uZoneAnchor, zoneAnchor);
-			gl.uniform1i(glState.uToneLaw, TONE_LAWS.indexOf(toneLaw));
-			gl.uniform1f(glState.uToneParam, toneParam);
+			gl.uniform1f(glState.uToneBase, toneBase);
+			gl.uniform1f(glState.uToneSpan, mode === MODE_POTENTIAL ? toneSpanZone : toneSpanMag);
 			if (count > 0) gl.uniform3fv(glState.uBodies, u);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
@@ -2171,7 +2190,7 @@
 		const periodic = Boolean(sim && sim.periodic && GravityFFT);
 		const scratch = makeScratch(w, periodic ? PERIODIC_BODIES : MAX_BODIES);
 		/* a pinned tone setup keeps tests and benches deterministic */
-		if (opts) setToneSetup(opts.toneLaw, opts.toneParam, opts.magAnchor, opts.zoneAnchor);
+		if (opts) setToneSetup(opts.toneBase, opts.spanMag, opts.spanZone, opts.magAnchor, opts.zoneAnchor);
 		if (periodic) rasterizePeriodic(pixels, w, h, sim, view, cssW, cssH, scratch, mode, false);
 		else rasterize2D(pixels, w, h, sim, view, cssW, cssH, scratch, mode);
 		return pixels;
@@ -2181,11 +2200,13 @@
 		PALETTE,
 		LOW_DIV,
 		A_REF,
-		TONE_LAWS,
-		TONE_LAW_DEF,
-		TONE_PARAM_DEF,
-		TONE_PARAM_MIN,
-		TONE_PARAM_MAX,
+		TONE_BASE_DEF,
+		TONE_BASE_MIN,
+		TONE_BASE_MAX,
+		TONE_SPAN_MIN,
+		TONE_SPAN_MAX,
+		TONE_SPAN_MAG_DEF,
+		TONE_SPAN_ZONE_DEF,
 		MAG_ANCHOR_MIN,
 		MAG_ANCHOR_MAX,
 		ZONE_ANCHOR_MIN,
@@ -2200,8 +2221,10 @@
 		tonePull,
 		toneSetup,
 		setToneSetup,
-		toneParamAt,
-		toneParamPosition,
+		toneBaseAt,
+		toneBasePosition,
+		toneSpanAt,
+		toneSpanPosition,
 		magAnchorAt,
 		magAnchorPosition,
 		zoneAnchorAt,
