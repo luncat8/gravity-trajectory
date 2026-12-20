@@ -128,6 +128,7 @@ const SLOW = [
 	['wear_forecast_gui_test.js', 2],
 	['obs_fragile_gui_test.js', 1],
 	['gravity_view_test.js', 12],
+	['gravity_view_lab_test.js', 40],
 	['helper_multiplayer_test.js', 3],
 	['career_guidance_test.js', 1],
 	['politics_gui_test.js', 1],

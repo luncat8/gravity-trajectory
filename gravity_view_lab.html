@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gravity-trajectory · gravity view lab</title>
+<script src="orbit_world.js"></script>
+<script src="orbit_science.js"></script>
+<script src="orbit_tech.js"></script>
+<script src="planet_gravity.js"></script>
+<script src="gravity_fft.js"></script>
+<script src="gravity_grid.js"></script>
+<script src="endless_world.js"></script>
+<script src="gravity_sim.js"></script>
+<script src="gravity_field.js"></script>
+<style>
+:root {
+	--bg: #0d1017; --panel: #141a23; --panel2: #1a2230; --line: #2a3547;
+	--text: #d7dee8; --dim: #8b95a5; --accent: #e8c15a; --accent2: #7fd1ae;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+header { padding: 12px 18px 10px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 15px; margin: 0 0 3px; }
+.sub { color: var(--dim); font-size: 12px; max-width: 132ch; }
+.sub b { color: var(--text); font-weight: 600; }
+.cols { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px 6px; flex-wrap: wrap; }
+.colLeft { flex: 0 0 330px; display: flex; flex-direction: column; gap: 12px; }
+.colRight { flex: 1 1 640px; display: flex; flex-direction: column; gap: 12px; min-width: 640px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.card h2 { font-size: 12px; color: var(--accent); margin: 0 0 8px; letter-spacing: 0.04em; }
+.row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.row label { color: var(--dim); white-space: nowrap; }
+.row output { color: var(--accent); min-width: 8ch; }
+.row input[type=range] { flex: 1 1 100px; accent-color: var(--accent); }
+.row input[type=number] { width: 92px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.row select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.laws { display: grid; grid-template-columns: 1fr; gap: 3px; }
+.laws label { display: flex; gap: 6px; align-items: baseline; color: var(--text); cursor: pointer; }
+.laws small { color: var(--dim); }
+.laws input { accent-color: var(--accent); }
+.note { color: var(--dim); font-size: 11px; margin-top: 6px; }
+.note b { color: var(--text); font-weight: 600; }
+.sep { border-top: 1px dashed var(--line); margin: 8px 0 6px; }
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
+.readout span { color: var(--dim); }
+.readout output { color: var(--text); word-break: break-word; }
+.chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; border: 1px solid #0006; }
+.mapHead { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.tag { color: var(--accent2); font-size: 12px; }
+.prog { flex: 1 1 auto; height: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; min-width: 80px; }
+.prog i { display: block; height: 100%; width: 0; background: var(--accent2); transition: width .1s; }
+.progText { color: var(--dim); font-size: 11px; min-width: 10ch; }
+canvas.map { width: 960px; max-width: 100%; height: 600px; display: block; background: #0a0d13; border-radius: 4px; cursor: crosshair; }
+.legend { margin-top: 8px; }
+.legendBar { height: 12px; border-radius: 3px; border: 1px solid var(--line); background-color: var(--panel2); }
+.legendTicks { position: relative; height: 16px; font-size: 10px; color: var(--dim); }
+.legendTicks i { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-style: normal; }
+.legendTicks i::before { content: ''; display: block; width: 1px; height: 4px; background: var(--dim); margin: 0 auto 1px; }
+table { border-collapse: collapse; font-size: 12px; width: 100%; }
+th, td { text-align: right; padding: 2px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; color: var(--dim); }
+th { color: var(--dim); font-weight: 500; }
+.tableWrap { max-height: 240px; overflow: auto; }
+tr.hot td { background: #22304a; }
+td.need { color: var(--text); }
+.copyBtn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
+.copyBtn:hover { border-color: var(--accent); color: var(--accent); }
+footer { padding: 8px 18px 18px; color: var(--dim); font-size: 11px; max-width: 140ch; }
+footer b { color: var(--text); font-weight: 600; }
+footer code { color: var(--accent2); }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+	<h1>gravity view lab — field · potential · magnitude · EMC · IMP</h1>
+	<div class="sub">The three map views render exactly what the game draws (<b>GravityField.renderBuffer</b> — same palette, tone law,
+	1/4 raster) over three topologies: <b>normal</b> (bounded 1600×1000, 26 active planets), <b>FFT</b> (periodic torus 3200×2000, 104 active),
+	<b>endless</b> (chunked roster). The two escape views colour a planet's <b>exit requirement</b> — the launch speed / burn Δv needed to get
+	out — spread through the same zone kernel as the potential view and mapped <b>linearly</b> through the gear anchors:
+	<b>−1 blue · 0 clear · tier‑1 green · tier‑2 yellow · tier‑3 red</b>.</div>
+</header>
+
+<div class="cols">
+	<div class="colLeft">
+		<div class="card">
+			<h2>WORLD</h2>
+			<div class="laws" id="worldPick">
+				<label><input type="radio" name="labWorld" value="normal" checked> normal <small>· bounded classic map</small></label>
+				<label><input type="radio" name="labWorld" value="fft"> FFT <small>· periodic torus</small></label>
+				<label><input type="radio" name="labWorld" value="endless"> endless <small>· chunked roster</small></label>
+			</div>
+			<div class="row" style="margin-top:8px">
+				<label for="seedInput">seed</label>
+				<input id="seedInput" type="number" min="1" max="4294967295" value="61">
+				<button id="seedRandom" class="copyBtn" type="button">random</button>
+				<span class="note" id="worldNote" style="margin:0"></span>
+			</div>
+		</div>
+
+		<div class="card">
+			<h2>VIEW</h2>
+			<div class="laws" id="mapPick">
+				<label><input type="radio" name="labView" value="field"> field <small>· hue = pull direction, light = pull</small></label>
+				<label><input type="radio" name="labView" value="potential"> potential <small>· zone sum g (game palette)</small></label>
+				<label><input type="radio" name="labView" value="magnitude"> magnitude <small>· true pull |a| (game palette)</small></label>
+			</div>
+			<div class="sep"></div>
+			<div class="laws" id="escapePick">
+				<label><input type="radio" name="labView" value="emc" checked> EMC <small>· exit from the surface by rail</small></label>
+				<label><input type="radio" name="labView" value="imp"> IMP <small>· exit by burn from mid‑height</small></label>
+			</div>
+		</div>
+
+		<div class="card" id="escapeCard">
+			<h2>ESCAPE POSSIBILITY</h2>
+			<div class="laws" id="calcPick">
+				<label><input type="radio" name="labCalc" value="real" checked> real <small>· 4‑bearing fan per planet, current ship</small></label>
+				<label><input type="radio" name="labCalc" value="stat"> statistical <small>· own gravity + margin, no neighbours</small></label>
+			</div>
+			<div class="row" style="margin-top:8px">
+				<label for="marginSlider">margin</label>
+				<input id="marginSlider" type="range" min="0" max="50" step="1" value="25">
+				<output id="marginOut">×1.25</output>
+			</div>
+			<div class="row">
+				<label for="massSlider">ship mass</label>
+				<input id="massSlider" type="range" min="10" max="400" step="1" value="100">
+				<output id="massOut">10.0 t</output>
+			</div>
+			<div id="impRows">
+				<div class="row">
+					<label for="engineSelect">engine</label>
+					<select id="engineSelect">
+						<option value="IMP-1">IMP-1</option>
+						<option value="IMP-2" selected>IMP-2</option>
+						<option value="IMP-3">IMP-3</option>
+					</select>
+					<label for="fuelSlider">fuel</label>
+					<input id="fuelSlider" type="range" min="0" max="160" step="1" value="90">
+					<output id="fuelOut">90 kg</output>
+				</div>
+			</div>
+			<div class="note" id="calcNote"></div>
+		</div>
+
+		<div class="card">
+			<h2>READOUT</h2>
+			<div class="readout" id="readout"><span>hover</span><output>the map or a table row</output></div>
+		</div>
+	</div>
+
+	<div class="colRight">
+		<div class="card">
+			<div class="mapHead">
+				<span class="tag" id="viewTag">—</span>
+				<div class="prog" id="prog" hidden><i id="progBar"></i></div>
+				<span class="progText" id="progText"></span>
+			</div>
+			<canvas class="map" id="map" width="960" height="600"></canvas>
+			<div class="legend" id="legend">
+				<div class="legendBar" id="legendBar"></div>
+				<div class="legendTicks" id="legendTicks"></div>
+			</div>
+			<div class="note" id="mapNote"></div>
+		</div>
+
+		<div class="card">
+			<h2>PLANETS</h2>
+			<div class="tableWrap">
+				<table id="planetTable">
+					<thead><tr><th>#</th><th>g</th><th>reach</th><th>Q</th><th>need</th></tr></thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</div>
+
+<footer id="notes">
+	<b>laws</b> ·
+	EMC caps <code>v_t = √(2·F_t·RAIL_M / mass)</code> with rail forces 15 / 90 / 135 (EMC‑1/2/3) at the current ship mass ·
+	IMP caps <code>Δv_t</code> = Tsiolkovsky <code>G0·isp·ln(m wet / m dry)</code> of the current fuel for IMP‑1/2/3 (isp 260 / 1200 / 2000) ·
+	<b>real</b>: a 4‑bearing fan ((a+½)/4·2π) launches from the surface (R+8 px; IMP from <code>R + 0.5·(orbit − R)</code>, half the port‑orbit
+	height, radially outward from rest), each trace runs the game's own step law over the full field; a bearing succeeds when its farthest
+	reach ≥ <b>mean distance to the other planets ×(1+margin)</b>, or it lands on another world, or it leaves the play area — ≥3 of 4 bearings
+	must succeed; 9 bisection steps over speed give v<sub>req</sub> ·
+	<b>statistical</b>: own‑gravity escape <code>√(2·MU·g / √(R²+SOFT²))·(1+margin)</code> from the start point, neighbours ignored (so a
+	nearby repeller that really blocks the shot is not seen) ·
+	Q maps piecewise‑linear through the caps (0 → clear, cap₁ → 1 … cap₃ → 3, beyond → red); planets with g ≤ 0 sit on the blue branch at g ·
+	the field <code>Z(x) = Σ Qᵢ·(1 + r²/90²)⁻²</code> (min‑image on the torus) is painted linearly: −1 blue, 0 clear, 1 green, 2 yellow, 3 red ·
+	real fan ≈ 10 ms/planet, cached until world / ship / margin change.
+</footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ── core: world building, escape possibility, colour law, rasters (no DOM) ── */
+/*@@core@@*/
+const LAB = (function () {
+	const SOFT2 = GravitySim.SOFT * GravitySim.SOFT;
+	const FAN_ANGLES = 4;
+	const FAN_NEED = 3;
+	const BISECT_ITERS = 9;
+	const ZONE_R2 = GravityField.ZONE_R * GravityField.ZONE_R;
+	const now = (typeof performance !== 'undefined' && performance.now)
+		? () => performance.now() : () => Date.now();
+
+	/* the three topologies, built the way the page builds them: OrbitWorld's
+	 * own stream for the roster, the seeded draw for gravity, endless from
+	 * the chunk generator with the game's radius/strength laws */
+	function buildWorld(kind, seed) {
+		seed = (seed >>> 0) || 1;
+		if (kind === 'endless') return buildEndlessWorld(seed);
+		const periodic = kind === 'fft';
+		const w = OrbitWorld.create(seed, OrbitWorld.seedRandom(seed),
+			periodic ? { periodic: true } : {});
+		const count = periodic ? OrbitWorld.PERIODIC_DEFAULT_PLANETS
+			: OrbitWorld.DEFAULT_PLANETS;
+		const strength = new Float64Array(OrbitWorld.PLANETS);
+		for (let i = 0; i < count; i++) strength[i] = PlanetGravity.gravity(seed, i, periodic);
+		const fill = (t, x, y, n) => {
+			for (let i = 0; i < n; i++) { x[i] = w.planetX[i]; y[i] = w.planetY[i]; }
+		};
+		const sim = new GravitySim(w.width, w.height);
+		if (periodic) sim.setPeriodic(true);
+		sim.setPlanets(count, w.planetX, w.planetY, w.planetR,
+			w.orbitRX, w.orbitRY, w.orbitTiltCos, w.orbitTiltSin);
+		sim.setField(count, w.planetR, strength, fill, true);
+		return {
+			kind, seed, periodic, endless: false,
+			w: w.width, h: w.height, sim, count,
+			x: w.planetX, y: w.planetY, r: w.planetR,
+			rx: w.orbitRX, ry: w.orbitRY, tilt: w.orbitTilt,
+			strength, reach: new Float64Array(count)
+		};
+	}
+
+	function buildEndlessWorld(seed) {
+		const EW = EndlessWorld;
+		const radius = 3;
+		const xs = [], ys = [], rs = [], sts = [], ms = [];
+		const seen = new Set();
+		const pushChunk = (cx, cy) => {
+			const key = cx + ',' + cy;
+			if (seen.has(key)) return;
+			seen.add(key);
+			const planets = EW.fastChunkPlanets(seed, cx, cy);
+			const baseX = cx * EW.CHUNK_SIZE, baseY = cy * EW.CHUNK_SIZE;
+			for (let i = 0; i < planets.length; i++) {
+				const p = planets[i];
+				xs.push(baseX + p.localX);
+				ys.push(baseY + p.localY);
+				const mass = p.mass;
+				rs.push(Math.max(10, Math.min(46, 8 + Math.sqrt(mass) * 2.4)));
+				sts.push(mass * EW.MASS_TO_STRENGTH * GravitySim.ENDLESS_GRAVITY_SCALE);
+				ms.push(mass);
+			}
+		};
+		for (let dy = -radius; dy <= radius; dy++) {
+			for (let dx = -radius; dx <= radius; dx++) pushChunk(dx, dy);
+		}
+		const count = Math.min(xs.length, OrbitWorld.PLANETS);
+		const X = new Float64Array(count), Y = new Float64Array(count);
+		const R = new Float64Array(count), RX = new Float64Array(count);
+		const RY = new Float64Array(count), S = new Float64Array(count);
+		const tilt = new Float64Array(count);
+		for (let i = 0; i < count; i++) {
+			X[i] = xs[i]; Y[i] = ys[i]; R[i] = rs[i]; S[i] = sts[i];
+			const orbitR = 46 + (166 - 46) * Math.min(1, ms[i] / 0.6);
+			RX[i] = orbitR; RY[i] = orbitR;
+		}
+		const fill = (t, x, y, n) => { for (let i = 0; i < n; i++) { x[i] = X[i]; y[i] = Y[i]; } };
+		const sim = new GravitySim(OrbitWorld.WORLD_W, OrbitWorld.WORLD_H);
+		sim.setEndless(true, seed);
+		sim.setPlanets(count, X, Y, R, RX, RY, new Float64Array(count).fill(1), tilt);
+		sim.setField(count, R, S, fill, true);
+		return {
+			kind: 'endless', seed, periodic: false, endless: true,
+			w: OrbitWorld.WORLD_W, h: OrbitWorld.WORLD_H, sim, count,
+			x: X, y: Y, r: R, rx: RX, ry: RY, tilt,
+			strength: S, reach: new Float64Array(count)
+		};
+	}
+
+	/* frame the world the way the game's camera does: fit the whole bounded
+	 * world, tile the torus, centre the endless roster window */
+	function frameView(world, cssW, cssH) {
+		if (world.endless) {
+			let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+			for (let i = 0; i < world.count; i++) {
+				if (world.x[i] < minX) minX = world.x[i];
+				if (world.x[i] > maxX) maxX = world.x[i];
+				if (world.y[i] < minY) minY = world.y[i];
+				if (world.y[i] > maxY) maxY = world.y[i];
+			}
+			const pad = 60;
+			const bw = Math.max(1, maxX - minX + 2 * pad);
+			const bh = Math.max(1, maxY - minY + 2 * pad);
+			const scale = Math.min(cssW / bw, cssH / bh);
+			return {
+				scale,
+				offX: cssW / 2 - (minX + (maxX - minX) / 2) * scale,
+				offY: cssH / 2 - (minY + (maxY - minY) / 2) * scale,
+				cameraMode: 'endless'
+			};
+		}
+		const scale = Math.min(cssW / world.w, cssH / world.h);
+		return {
+			scale,
+			offX: (cssW - world.w * scale) / 2,
+			offY: (cssH - world.h * scale) / 2,
+			cameraMode: world.periodic ? 'fft' : 'fixed'
+		};
+	}
+
+	function minImage(d, span) {
+		return d - span * Math.round(d / span);
+	}
+
+	/* the fly-out threshold: mean centre distance to the other planets
+	 * (min-image on the torus), cached per world */
+	function meanReach(world, i) {
+		if (world.reach[i]) return world.reach[i];
+		let sum = 0, n = 0;
+		for (let j = 0; j < world.count; j++) {
+			if (j === i) continue;
+			let dx = world.x[i] - world.x[j];
+			let dy = world.y[i] - world.y[j];
+			if (world.periodic) {
+				dx = minImage(dx, world.w);
+				dy = minImage(dy, world.h);
+			}
+			sum += Math.sqrt(dx * dx + dy * dy);
+			n++;
+		}
+		world.reach[i] = n ? sum / n : 600;
+		return world.reach[i];
+	}
+
+	function emcCaps(mass) {
+		return [
+			OrbitTech.maxSpeed(mass, OrbitTech.CATAPULTS[0]),
+			OrbitTech.maxSpeed(mass, OrbitTech.CATAPULTS[1]),
+			OrbitTech.maxSpeed(mass, OrbitTech.CATAPULTS[2])
+		];
+	}
+
+	/* the IMP ladder: each tier's single-tank Δv at the current mass and fuel */
+	function impCaps(mass, fuel) {
+		const caps = [];
+		for (const engine of OrbitTech.ENGINES) {
+			caps.push(fuel > 0 && mass > 0
+				? OrbitTech.impulseDeltaV(fuel, engine, mass, fuel) : 0);
+		}
+		return caps;
+	}
+
+	function currentImpDv(mass, engineId, fuel) {
+		const engine = OrbitTech.ENGINES.find(e => e.id === engineId) || OrbitTech.ENGINES[1];
+		return fuel > 0 && mass > 0 ? OrbitTech.impulseDeltaV(fuel, engine, mass, fuel) : 0;
+	}
+
+	/* the IMP start: half the port orbit's altitude above the surface */
+	function impStartR(world, i) {
+		const rOrbit = (world.rx[i] + world.ry[i]) * 0.5 || (world.r[i] + 46);
+		return world.r[i] + 0.5 * Math.max(rOrbit - world.r[i], 0);
+	}
+
+	/* statistical escape: own gravity only, from the start point, with margin */
+	function statSpeed(world, i, opts) {
+		let gs = world.strength[i];
+		if (gs <= 0) return 0;
+		if (world.periodic) gs *= GravityFFT.PERIODIC_STRENGTH;
+		const r = opts.mode === 'imp' ? impStartR(world, i) : world.r[i];
+		return Math.sqrt(2 * GravitySim.MU * gs / Math.sqrt(r * r + SOFT2)) * (1 + opts.margin);
+	}
+
+	/* the scale: piecewise-linear through the gear caps, 0 → clear,
+	 * cap1 → 1 (green), cap2 → 2 (yellow), cap3 → 3 (red), beyond red */
+	function anchorMap(v, caps) {
+		if (!(v > 0)) return 0;
+		if (!(caps[0] > 0)) return 4.5;
+		if (v <= caps[0]) return v / caps[0];
+		if (v <= caps[1]) return 1 + (v - caps[0]) / (caps[1] - caps[0]);
+		if (v <= caps[2]) return 2 + (v - caps[1]) / (caps[2] - caps[1]);
+		return Math.min(4.5, 3 + (v - caps[2]) / Math.max(caps[2] - caps[1], 1));
+	}
+
+	function needTier(v, caps) {
+		if (!(v > 0)) return 0;
+		if (!(caps[0] > 0) || v > caps[2]) return 4;
+		if (v <= caps[0]) return 1;
+		if (v <= caps[1]) return 2;
+		return 3;
+	}
+
+	/* one bearing of the fan: a sliced trace with the game's own step law,
+	 * stopped as soon as the reach threshold is crossed */
+	function startBearing(world, fan) {
+		const sim = world.sim;
+		const angle = (fan.a + 0.5) / FAN_ANGLES * Math.PI * 2;
+		const t0 = sim.fieldT;
+		if (fan.mode === 'imp') {
+			if (sim.stepStale) { sim.fillStep(t0); sim.stepStale = false; }
+			const r0 = impStartR(world, fan.i);
+			const ca = Math.cos(angle), sa = Math.sin(angle);
+			sim.probe.x = world.x[fan.i] + ca * r0;
+			sim.probe.y = world.y[fan.i] + sa * r0;
+			sim.probe.vx = ca * fan.v;
+			sim.probe.vy = sa * fan.v;
+			if (sim.periodic) {
+				sim.probe.x -= sim.worldW * Math.floor(sim.probe.x / sim.worldW);
+				sim.probe.y -= sim.worldH * Math.floor(sim.probe.y / sim.worldH);
+			}
+		} else {
+			sim.spawn(sim.probe, fan.i, angle, fan.v, t0);
+		}
+		sim.routeBeginAt(sim.probe, t0, 0, fan.horizon, Math.ceil(fan.horizon / GravitySim.DT) + 2);
+		sim.beginPredictionDistance(fan.i);
+		sim.routeStorePath = false;
+		fan.active = true;
+	}
+
+	function bearingOk(world, fan) {
+		const sim = world.sim;
+		if (sim.predFarthest >= fan.rth) return true;
+		if (sim.predReason === GravitySim.END_EXIT) return true;
+		return sim.predReason === GravitySim.END_IMPACT && sim.predBody >= 0 &&
+			sim.predBody !== fan.i;
+	}
+
+	function stepFan(world, fan, until) {
+		const sim = world.sim;
+		while (fan.a < FAN_ANGLES && now() < until) {
+			if (!fan.active) startBearing(world, fan);
+			let finished = sim.routeStep(2);
+			if (!finished && sim.predFarthest >= fan.rth) {
+				sim.routeActive = false;
+				finished = true;
+			}
+			if (!finished) continue;
+			if (bearingOk(world, fan)) fan.reached++;
+			fan.a++;
+			fan.active = false;
+		}
+		return fan.a >= FAN_ANGLES;
+	}
+
+	function makeFan(world, i, v, opts) {
+		const rth = meanReach(world, i) * (1 + opts.margin);
+		return {
+			mode: opts.mode, i, v, rth, a: 0, active: false, reached: 0,
+			horizon: Math.min(120, Math.max(12, 2.5 * rth / Math.max(v, 20)))
+		};
+	}
+
+	/* the escape job: statistical fills instantly, real bisects the fan
+	 * planet by planet under a per-frame time budget */
+	function createEscapeJob(world, opts) {
+		const caps = opts.mode === 'emc' ? emcCaps(opts.mass)
+			: impCaps(opts.mass, opts.fuel);
+		const job = {
+			world, opts, caps, Q: new Float64Array(world.count),
+			diag: new Array(world.count), idx: 0, done: false,
+			planet: null, fan: null, progress: 0, onPlanet: opts.onPlanet || null
+		};
+		if (opts.calc === 'stat') {
+			for (let i = 0; i < world.count; i++) {
+				const g = world.strength[i];
+				if (g <= 0) {
+					job.Q[i] = Math.max(g, -1);
+					job.diag[i] = { v: 0, repel: true, rth: 0, stat: true };
+					continue;
+				}
+				const v = statSpeed(world, i, opts);
+				job.Q[i] = anchorMap(v, caps);
+				job.diag[i] = { v, repel: false, rth: meanReach(world, i), stat: true };
+			}
+			job.done = true;
+			job.progress = 1;
+		}
+		return job;
+	}
+
+	function finishPlanet(job, v) {
+		const i = job.planet.i;
+		job.Q[i] = anchorMap(v, job.caps);
+		job.diag[i] = {
+			v, repel: false, rth: meanReach(job.world, i),
+			tier: needTier(v, job.caps)
+		};
+		job.idx++;
+		job.planet = null;
+		job.fan = null;
+	}
+
+	function stepJob(job, budgetMs) {
+		if (job.done) return true;
+		const world = job.world;
+		const until = now() + budgetMs;
+		while (now() < until) {
+			if (job.idx >= world.count) {
+				job.done = true;
+				job.progress = 1;
+				return true;
+			}
+			if (!job.planet) {
+				const i = job.idx;
+				const g = world.strength[i];
+				if (g <= 0) {
+					job.Q[i] = Math.max(g, -1);
+					job.diag[i] = { v: 0, repel: true, rth: 0 };
+					job.idx++;
+					continue;
+				}
+				job.planet = {
+					i, rth: meanReach(world, i) * (1 + job.opts.margin),
+					phase: 'probe0', iter: 0, lo: 0, hi: job.caps[2] * 2
+				};
+				job.fan = null;
+				continue;
+			}
+			const p = job.planet;
+			if (p.phase === 'probe0') {
+				if (!job.fan) {
+					job.fan = makeFan(world, p.i, 0, job.opts);
+					continue;
+				}
+				if (!stepFan(world, job.fan, until)) break;
+				const ok = job.fan.reached >= FAN_NEED;
+				job.fan = null;
+				if (ok) { finishPlanet(job, 0); continue; }
+				p.phase = 'bisect';
+				continue;
+			}
+			if (job.fan) {
+				if (!stepFan(world, job.fan, until)) break;
+				const ok = job.fan.reached >= FAN_NEED;
+				const v = job.fan.v;
+				job.fan = null;
+				if (ok) p.hi = v; else p.lo = v;
+				p.iter++;
+				if (p.iter >= BISECT_ITERS) finishPlanet(job, p.hi);
+				continue;
+			}
+			job.fan = makeFan(world, p.i, (p.lo + p.hi) / 2, job.opts);
+		}
+		job.progress = world.count ? job.idx / world.count : 1;
+		if (job.onPlanet) job.onPlanet(job);
+		return job.done;
+	}
+
+	/* ── colour law: linear anchors −1 blue · 0 clear · 1 green · 2 yellow · 3 red ── */
+	const PAL = GravityField.PALETTE;
+
+	function colorAt(v, out) {
+		if (!(v > 0)) {
+			const alpha = v < 0 ? Math.min(-v, 1) : 0;
+			out.r = PAL.negative[0];
+			out.g = PAL.negative[1];
+			out.b = PAL.negative[2];
+			out.alpha = alpha;
+			out.a = Math.round(alpha * 255);
+			return out;
+		}
+		out.alpha = 1;
+		out.a = 255;
+		if (v <= 1) {
+			out.r = PAL.positive[0];
+			out.g = PAL.positive[1];
+			out.b = PAL.positive[2];
+			out.alpha = v;
+			out.a = Math.round(v * 255);
+			return out;
+		}
+		let from, to, t;
+		if (v <= 2) { from = PAL.positive; to = PAL.amber; t = v - 1; }
+		else if (v <= 3) { from = PAL.amber; to = PAL.heavy; t = v - 2; }
+		else { from = PAL.heavy; to = PAL.heavy; t = 0; }
+		out.r = Math.round(from[0] + (to[0] - from[0]) * t);
+		out.g = Math.round(from[1] + (to[1] - from[1]) * t);
+		out.b = Math.round(from[2] + (to[2] - from[2]) * t);
+		return out;
+	}
+
+	const escapeCol = { r: 0, g: 0, b: 0, alpha: 0, a: 0 };
+
+	/* the escape field: Q spread through the potential view's zone kernel */
+	function rasterEscape(pixels, w, h, world, Q, view, cssW, cssH) {
+		const cap = world.periodic ? 192 : 96;
+		const count = Math.min(world.count, cap);
+		const invR2 = 1 / ZONE_R2;
+		const sx = (cssW / w) / view.scale;
+		const sy = (cssH / h) / view.scale;
+		const ox = (0.5 * (cssW / w) - view.offX) / view.scale;
+		const oy = (0.5 * (cssH / h) - view.offY) / view.scale;
+		const periodic = world.periodic;
+		const spanW = world.w, spanH = world.h;
+		const wx = world.x, wy = world.y;
+		let p = 0;
+		for (let y = 0; y < h; y++) {
+			const py = oy + y * sy;
+			for (let x = 0; x < w; x++) {
+				const px = ox + x * sx;
+				let z = 0;
+				for (let i = 0; i < count; i++) {
+					const q = Q[i];
+					if (q === 0) continue;
+					let dx = wx[i] - px;
+					let dy = wy[i] - py;
+					if (periodic) {
+						dx = minImage(dx, spanW);
+						dy = minImage(dy, spanH);
+					}
+					const t = 1 / (1 + (dx * dx + dy * dy) * invR2);
+					z += q * t * t;
+				}
+				colorAt(z, escapeCol);
+				pixels[p] = escapeCol.r;
+				pixels[p + 1] = escapeCol.g;
+				pixels[p + 2] = escapeCol.b;
+				pixels[p + 3] = escapeCol.a;
+				p += 4;
+			}
+		}
+		return pixels;
+	}
+
+	function escapeLegendCss() {
+		const steps = 64;
+		let css = 'linear-gradient(90deg';
+		for (let i = 0; i <= steps; i++) {
+			const v = -1 + 4 * (i / steps);
+			colorAt(v, escapeCol);
+			css += ', rgba(' + escapeCol.r + ',' + escapeCol.g + ',' + escapeCol.b + ',' +
+				escapeCol.alpha.toFixed(3) + ') ' + (i / steps * 100).toFixed(2) + '%';
+		}
+		return css + ')';
+	}
+
+	return {
+		buildWorld, frameView, meanReach, emcCaps, impCaps, currentImpDv,
+		impStartR, statSpeed, anchorMap, needTier, createEscapeJob, stepJob,
+		colorAt, rasterEscape, escapeLegendCss,
+		FAN_ANGLES, FAN_NEED
+	};
+})();
+/*@@/core@@*/
+
+/* ── page state and wiring ── */
+const CW = 960, CH = 600, DIV = 4;
+const RW = CW / DIV, RH = CH / DIV;
+
+const state = {
+	kind: 'normal', seed: 61, view: 'emc', calc: 'real',
+	margin: 0.25, mass: 10, engineId: 'IMP-2', fuel: 90,
+	hover: -1, selected: -1
+};
+
+let world = null;
+let worldKey = '';
+let escapeJob = null;
+let escapeKey = '';
+let view = null;
+let rasterCv = null;
+let rasterCtx = null;
+let rasterPx = null;
+let rasterDirty = true;
+let paintQueued = false;
+let jobRunning = false;
+let lastProgressPaint = 0;
+
+const mapCv = $('map');
+const ctx = mapCv.getContext('2d');
+const col = { r: 0, g: 0, b: 0, alpha: 0, a: 0 };
+
+function escapeActive() {
+	return state.view === 'emc' || state.view === 'imp';
+}
+
+function currentOpts() {
+	return {
+		mode: state.view === 'imp' ? 'imp' : 'emc',
+		calc: state.calc,
+		mass: state.mass,
+		engineId: state.engineId,
+		fuel: state.fuel,
+		margin: state.margin
+	};
+}
+
+function ensureWorld() {
+	const key = state.kind + ':' + state.seed;
+	if (key === worldKey) return false;
+	worldKey = key;
+	world = LAB.buildWorld(state.kind, state.seed);
+	view = LAB.frameView(world, CW, CH);
+	escapeJob = null;
+	escapeKey = '';
+	state.hover = -1;
+	state.selected = -1;
+	return true;
+}
+
+function ensureEscape() {
+	if (!escapeActive()) { escapeJob = null; escapeKey = ''; return; }
+	const opts = currentOpts();
+	const key = worldKey + ':' + JSON.stringify(opts);
+	if (key === escapeKey && escapeJob) return;
+	escapeKey = key;
+	escapeJob = LAB.createEscapeJob(world, opts);
+	if (!escapeJob.done) startJobLoop();
+}
+
+function startJobLoop() {
+	if (jobRunning) return;
+	jobRunning = true;
+	const tick = () => {
+		if (!escapeJob || escapeJob.done) { jobRunning = false; updateProgress(); return; }
+		LAB.stepJob(escapeJob, 12);
+		const t = Date.now();
+		if (t - lastProgressPaint > 150) {
+			lastProgressPaint = t;
+			rasterDirty = true;
+			paint();
+		}
+		updateProgress();
+		if (escapeJob.done) {
+			jobRunning = false;
+			rasterDirty = true;
+			paint();
+			buildTable();
+			return;
+		}
+		requestAnimationFrame(tick);
+	};
+	requestAnimationFrame(tick);
+}
+
+function updateProgress() {
+	const prog = $('prog'), bar = $('progBar'), text = $('progText');
+	if (!escapeJob || escapeJob.done || !escapeActive()) {
+		prog.hidden = true;
+		text.textContent = '';
+		return;
+	}
+	prog.hidden = false;
+	bar.style.width = Math.round(escapeJob.progress * 100) + '%';
+	text.textContent = 'escape ' + Math.min(escapeJob.idx + 1, world.count) + '/' + world.count;
+}
+
+function renderRaster() {
+	if (!rasterCv) {
+		rasterCv = document.createElement('canvas');
+		rasterCv.width = RW;
+		rasterCv.height = RH;
+		rasterCtx = rasterCv.getContext('2d');
+		rasterPx = rasterCtx.createImageData(RW, RH);
+	}
+	if (escapeActive()) {
+		if (!escapeJob) return;
+		LAB.rasterEscape(rasterPx.data, RW, RH, world, escapeJob.Q, view, CW, CH);
+	} else {
+		GravityField.renderBuffer(rasterPx.data, RW, RH, world.sim, view, CW, CH, state.view);
+	}
+	rasterCtx.putImageData(rasterPx, 0, 0);
+	rasterDirty = false;
+}
+
+function paint() {
+	if (paintQueued) return;
+	paintQueued = true;
+	requestAnimationFrame(() => {
+		paintQueued = false;
+		if (rasterDirty) renderRaster();
+		ctx.imageSmoothingEnabled = true;
+		ctx.clearRect(0, 0, CW, CH);
+		if (rasterCv) ctx.drawImage(rasterCv, 0, 0, CW, CH);
+		drawOverlay();
+	});
+}
+
+function screenX(wx) { return wx * view.scale + view.offX; }
+function screenY(wy) { return wy * view.scale + view.offY; }
+
+function drawOverlay() {
+	const esc = escapeActive();
+	ctx.save();
+	ctx.font = '10px ui-monospace, monospace';
+	ctx.textAlign = 'center';
+	for (let i = 0; i < world.count; i++) {
+		const sx = screenX(world.x[i]);
+		const sy = screenY(world.y[i]);
+		if (sx < -40 || sx > CW + 40 || sy < -40 || sy > CH + 40) continue;
+		if (world.rx[i] > 0) {
+			ctx.strokeStyle = 'rgba(150,170,200,0.16)';
+			ctx.lineWidth = 1;
+			ctx.beginPath();
+			ctx.ellipse(sx, sy, world.rx[i] * view.scale, world.ry[i] * view.scale,
+				world.tilt[i], 0, Math.PI * 2);
+			ctx.stroke();
+		}
+		const g = world.strength[i];
+		let ring = g < 0 ? 'rgba(42,116,255,0.9)' : 'rgba(215,222,232,0.75)';
+		let label = 'g ' + (g >= 0 ? '' : '−') + Math.abs(g).toFixed(2);
+		let labelCol = g < 0 ? '#5f8dff' : '#9fb2cc';
+		if (esc && escapeJob && escapeJob.diag[i]) {
+			const q = escapeJob.Q[i];
+			LAB.colorAt(q, col);
+			ring = 'rgba(' + col.r + ',' + col.g + ',' + col.b + ',0.95)';
+			label = 'Q ' + q.toFixed(2);
+			labelCol = 'rgb(' + col.r + ',' + col.g + ',' + col.b + ')';
+		}
+		const rr = Math.max(3, world.r[i] * view.scale);
+		const hot = i === state.hover || i === state.selected;
+		ctx.beginPath();
+		ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+		ctx.fillStyle = '#0e1218';
+		ctx.fill();
+		ctx.lineWidth = hot ? 2.5 : 1.5;
+		ctx.strokeStyle = hot ? '#ffffff' : ring;
+		ctx.stroke();
+		ctx.fillStyle = hot ? '#ffffff' : 'rgba(180,192,210,0.85)';
+		ctx.fillText('P' + i, sx, sy - rr - 12);
+		ctx.fillStyle = labelCol;
+		ctx.fillText(label, sx, sy - rr - 2);
+	}
+	ctx.restore();
+}
+
+function pickPlanet(mx, my) {
+	let best = -1, bestD = 14 * 14;
+	for (let i = 0; i < world.count; i++) {
+		const dx = screenX(world.x[i]) - mx;
+		const dy = screenY(world.y[i]) - my;
+		const d = dx * dx + dy * dy;
+		if (d < bestD) { bestD = d; best = i; }
+	}
+	return best;
+}
+
+function fmtSpeed(v) {
+	if (!(v > 0)) return '0';
+	if (v >= 100) return String(Math.round(v));
+	if (v >= 10) return (Math.round(v * 10) / 10).toFixed(1);
+	return (Math.round(v * 100) / 100).toFixed(2);
+}
+
+function updateReadout() {
+	const i = state.hover >= 0 ? state.hover : state.selected;
+	const box = $('readout');
+	if (i < 0 || !world) {
+		box.innerHTML = '<span>hover</span><output>the map or a table row</output>';
+		return;
+	}
+	const g = world.strength[i];
+	const esc = escapeActive();
+	let rows = '';
+	rows += '<span>planet</span><output>P' + i + ' · g ' + g.toFixed(2) +
+		(g < 0 ? ' repel' : '') + ' · R ' + world.r[i].toFixed(0) + '</output>';
+	rows += '<span>reach</span><output>' + LAB.meanReach(world, i).toFixed(0) + ' px mean distance</output>';
+	if (esc && escapeJob) {
+		const d = escapeJob.diag[i];
+		const q = escapeJob.Q[i];
+		LAB.colorAt(q, col);
+		rows += '<span>Q</span><output><span class="chip" style="background:rgb(' +
+			col.r + ',' + col.g + ',' + col.b + ')"></span>' + q.toFixed(2) + '</output>';
+		if (!d) {
+			rows += '<span>exit</span><output>computing…</output>';
+		} else if (d.repel) {
+			rows += '<span>exit</span><output>repelling — no rail needed, the planet throws you out</output>';
+		} else {
+			const caps = escapeJob.caps;
+			const names = state.view === 'imp'
+				? ['IMP-1', 'IMP-2', 'IMP-3'] : ['EMC-1', 'EMC-2', 'EMC-3'];
+			const verdict = [];
+			for (let t = 0; t < 3; t++) {
+				verdict.push(names[t] + ' ' + fmtSpeed(caps[t]) + (caps[t] >= d.v ? ' ✓' : ' ✗'));
+			}
+			const tier = LAB.needTier(d.v, caps);
+			const need = tier >= 4 ? 'nothing on the ladder' :
+				tier === 0 ? 'nothing needed' : 'needs ' + names[tier - 1];
+			rows += '<span>' + (d.stat ? 'v_esc' : 'v_req') + '</span><output>' +
+				fmtSpeed(d.v) + ' px/s · ' + (d.stat ? 'own gravity ×(1+margin)' : 'fan bisection') +
+				' · <b>' + need + '</b></output>';
+			rows += '<span>ladder</span><output>' + verdict.join(' · ') + '</output>';
+			if (state.view === 'imp') {
+				const dv = LAB.currentImpDv(state.mass, state.engineId, state.fuel);
+				rows += '<span>' + state.engineId + '</span><output>Δv ' + fmtSpeed(dv) +
+					' px/s → ' + (dv >= d.v ? 'clears it ✓' : 'short of it ✗') + '</output>';
+				rows += '<span>start</span><output>r ' + LAB.impStartR(world, i).toFixed(0) +
+					' px (half port-orbit altitude)</output>';
+			}
+		}
+	} else {
+		rows += '<span>pull</span><output>' + g.toFixed(2) + ' g</output>';
+	}
+	box.innerHTML = rows;
+}
+
+function needWord(i) {
+	if (!escapeJob) return '—';
+	const d = escapeJob.diag[i];
+	if (!d) return '…';
+	if (d.repel) return 'repel';
+	const tier = LAB.needTier(d.v, escapeJob.caps);
+	const names = state.view === 'imp' ? ['IMP-1', 'IMP-2', 'IMP-3'] : ['EMC-1', 'EMC-2', 'EMC-3'];
+	return tier >= 4 ? 'none' : tier === 0 ? 'free' : names[tier - 1];
+}
+
+function buildTable() {
+	const tbody = $('planetTable').querySelector('tbody');
+	const esc = escapeActive();
+	let html = '';
+	for (let i = 0; i < world.count; i++) {
+		const g = world.strength[i];
+		const has = esc && escapeJob && escapeJob.diag[i];
+		const q = has ? escapeJob.Q[i].toFixed(2) : '…';
+		html += '<tr data-i="' + i + '"><td>P' + i + '</td><td>' + g.toFixed(2) +
+			'</td><td>' + LAB.meanReach(world, i).toFixed(0) + '</td><td>' + q +
+			'</td><td class="need">' + (esc ? needWord(i) : '—') + '</td></tr>';
+	}
+	tbody.innerHTML = html;
+	for (const tr of tbody.querySelectorAll('tr')) {
+		const i = Number(tr.dataset.i);
+		tr.onmouseenter = () => { state.hover = i; highlightRow(i); updateReadout(); paint(); };
+		tr.onmouseleave = () => { state.hover = -1; highlightRow(-1); updateReadout(); paint(); };
+		tr.onclick = () => { state.selected = i; updateReadout(); paint(); };
+	}
+}
+
+function highlightRow(i) {
+	const tbody = $('planetTable').querySelector('tbody');
+	for (const tr of tbody.querySelectorAll('tr')) {
+		tr.classList.toggle('hot', Number(tr.dataset.i) === i);
+	}
+}
+
+function paintLegend() {
+	const bar = $('legendBar'), ticks = $('legendTicks'), note = $('mapNote');
+	const esc = escapeActive();
+	if (esc) {
+		bar.style.backgroundImage = LAB.escapeLegendCss();
+		const labels = state.view === 'imp'
+			? ['−1', '0', 'IMP-1', 'IMP-2', 'IMP-3']
+			: ['−1', '0', 'EMC-1', 'EMC-2', 'EMC-3'];
+		let html = '';
+		for (let t = 0; t < 5; t++) {
+			html += '<i style="left:' + (t / 4 * 100) + '%">' + labels[t] + '</i>';
+		}
+		ticks.innerHTML = html;
+		note.innerHTML = state.view === 'imp'
+			? 'exit requirement by burn: blue repels · clear needs nothing · green IMP‑1 · yellow IMP‑2 · red IMP‑3 · start half the port‑orbit altitude above the surface'
+			: 'exit requirement by rail: blue repels · clear needs nothing · green EMC‑1 · yellow EMC‑2 · red EMC‑3 · launch from the surface';
+		return;
+	}
+	if (state.view === 'potential') {
+		bar.style.backgroundImage = GravityField.legendGradient(-1, 5);
+		const setup = GravityField.toneSetup();
+		const ticksPos = [-1, 0, 1, 2, 5];
+		let html = '';
+		for (let t = 0; t < ticksPos.length; t++) {
+			const z = ticksPos[t];
+			const amp = GravityField.toneScaleInv(Math.abs(z), setup.base, setup.spanZone);
+			const value = Math.sign(z) * setup.zoneAnchor * amp;
+			const label = Math.abs(value) < 0.005 ? '0' :
+				(value < 0 ? '−' : '+') + fmtSpeed(Math.abs(value));
+			html += '<i style="left:' + ((z + 1) / 6 * 100) + '%">' + label + '</i>';
+		}
+		ticks.innerHTML = html;
+		note.textContent = 'game potential view: signed zone sum through the shipped tone law · blue repels, clear ~0, green pulls, red heavy';
+		return;
+	}
+	if (state.view === 'magnitude') {
+		bar.style.backgroundImage = GravityField.legendGradient(0, 5);
+		const setup = GravityField.toneSetup();
+		let html = '';
+		for (let z = 0; z <= 5; z++) {
+			const amp = z === 0 ? 0 : GravityField.toneScaleInv(z, setup.base, setup.spanMag);
+			const value = setup.magAnchor * amp;
+			const label = z === 0 ? '0' : value >= 1000 ? value.toExponential(0) : fmtSpeed(value);
+			html += '<i style="left:' + (z / 5 * 100) + '%">' + label + '</i>';
+		}
+		ticks.innerHTML = html;
+		note.textContent = 'game magnitude view: |a| through the shipped tone law · red starts at A_REF = ' +
+			fmtSpeed(setup.magAnchor) + ' px/s² (the centre pull of a g = 1 body)';
+		return;
+	}
+	bar.style.backgroundImage = 'linear-gradient(90deg, #14202f, #3f6f9f, #d7dee8)';
+	ticks.innerHTML = '<i style="left:50%">dark → bright = stronger pull</i>';
+	note.textContent = 'game field view: hue = pull direction · lightness = pull strength';
+}
+
+function updateTag() {
+	const kindName = state.kind === 'fft' ? 'FFT' : state.kind;
+	const viewName = { field: 'hue · grad', potential: 'potential', magnitude: 'magnitude',
+		emc: 'EMC exit', imp: 'IMP exit' }[state.view];
+	let tail = 'cpu · 1/4';
+	if (state.view === 'field' || state.view === 'potential' || state.view === 'magnitude') {
+		tail = world.periodic ? 'FFT grid · 1/4' : 'cpu · 1/4';
+	} else if (escapeJob) {
+		tail = (state.calc === 'real' ? 'fan' : 'stats') + ' · 1/4';
+	}
+	$('viewTag').textContent = viewName + ' · ' + kindName + ' · ' + tail;
+	const note = $('calcNote');
+	if (escapeActive()) {
+		const caps = state.view === 'imp'
+			? LAB.impCaps(state.mass, state.fuel)
+			: LAB.emcCaps(state.mass);
+		const names = state.view === 'imp' ? ['IMP-1', 'IMP-2', 'IMP-3'] : ['EMC-1', 'EMC-2', 'EMC-3'];
+		const ladder = names.map((n, t) => n + ' ' + fmtSpeed(caps[t])).join(' · ');
+		note.innerHTML = 'ladder @ current ship: <b>' + ladder + '</b><br>' +
+			(state.calc === 'real'
+				? 'real: 4 bearings · ≥' + LAB.FAN_NEED + '/' + LAB.FAN_ANGLES +
+				  ' must reach mean distance ×(1+' + state.margin.toFixed(2) + ')'
+				: 'statistical: own gravity ×(1+' + state.margin.toFixed(2) +
+				  '), neighbours ignored');
+	} else {
+		note.textContent = '';
+	}
+	$('escapeCard').classList.toggle('hidden', !escapeActive());
+	$('impRows').classList.toggle('hidden', state.view !== 'imp');
+	$('worldNote').textContent = world.count + ' planets · ' +
+		(world.endless ? 'roster' : world.w + '×' + world.h);
+}
+
+function refresh() {
+	ensureWorld();
+	ensureEscape();
+	updateTag();
+	paintLegend();
+	updateProgress();
+	buildTable();
+	rasterDirty = true;
+	paint();
+	updateReadout();
+}
+
+/* wiring */
+for (const pick of ['worldPick', 'mapPick', 'escapePick', 'calcPick']) {
+	$(pick).addEventListener('change', (e) => {
+		if (e.target.type !== 'radio') return;
+		if (pick === 'worldPick') { state.kind = e.target.value; refresh(); return; }
+		if (pick === 'mapPick' || pick === 'escapePick') { state.view = e.target.value; refresh(); return; }
+		state.calc = e.target.value;
+		refresh();
+	});
+}
+
+$('seedInput').addEventListener('change', () => {
+	const v = Number($('seedInput').value);
+	if (Number.isFinite(v) && v >= 1) {
+		state.seed = Math.floor(v) >>> 0 || 1;
+		$('seedInput').value = String(state.seed);
+		refresh();
+	}
+});
+
+$('seedRandom').addEventListener('click', () => {
+	state.seed = (Math.random() * 4294967295) >>> 0 || 1;
+	$('seedInput').value = String(state.seed);
+	refresh();
+});
+
+$('marginSlider').addEventListener('input', () => {
+	state.margin = Number($('marginSlider').value) / 100;
+	$('marginOut').textContent = '×' + (1 + state.margin).toFixed(2);
+	refresh();
+});
+
+$('massSlider').addEventListener('input', () => {
+	state.mass = Number($('massSlider').value) / 10;
+	$('massOut').textContent = state.mass.toFixed(1) + ' t';
+	refresh();
+});
+
+$('engineSelect').addEventListener('change', () => {
+	state.engineId = $('engineSelect').value;
+	refresh();
+});
+
+$('fuelSlider').addEventListener('input', () => {
+	state.fuel = Number($('fuelSlider').value);
+	$('fuelOut').textContent = state.fuel + ' kg';
+	refresh();
+});
+
+mapCv.addEventListener('mousemove', (e) => {
+	const rect = mapCv.getBoundingClientRect();
+	const mx = (e.clientX - rect.left) * (CW / rect.width);
+	const my = (e.clientY - rect.top) * (CH / rect.height);
+	const i = pickPlanet(mx, my);
+	if (i !== state.hover) {
+		state.hover = i;
+		highlightRow(i);
+		updateReadout();
+		paint();
+	}
+});
+
+mapCv.addEventListener('mouseleave', () => {
+	state.hover = -1;
+	highlightRow(-1);
+	updateReadout();
+	paint();
+});
+
+mapCv.addEventListener('click', () => {
+	state.selected = state.hover;
+	updateReadout();
+	paint();
+});
+
+window.addEventListener('resize', () => paint());
+
+refresh();
+</script>
+</body>
+</html>
