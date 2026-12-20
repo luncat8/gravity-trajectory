@@ -45,3 +45,26 @@ think can GPU help in this task. at least we can interpolate result on gpu.
 
 open questions:
 i dont know do we need log scale to linearize high gravity to fit display color range. now it looks ok, but may be better.
+
+---
+status (2026-12-20) — implemented in gravity-view.html, tested by selftest.js:
+
+- log scale → done (Log slider, signed compression, ±1 anchor kept).
+- pre-calculated field / caches → done (gradient 3px grid; escape 6px grid;
+  ed only recolours; bodies/L/dv invalidate).
+- escape distance mode → done, with two starts:
+  "From rest" (8 rays anchored directly away from the nearest planet) and
+  "Orbit + burn" (idea from temp.html: start on a prograde circular orbit
+  v_c=sqrt(mu/r), burn dv; analytic version uses vis-viva apogee).
+- negative masses → repel only, never crash; clearance measured from the
+  nearest positive body (consistent between simulated and analytic).
+- gradual calc without freezing page → done: escape grid computed in ~8ms
+  rAF slices, stale pixels kept until recomputed, "computing…" in the meta line.
+- hover precision → done: exact 8-path simulation at the cursor (not the 6px
+  cache), best ray highlighted.
+- points of interest / equipotential-first ordering → not done (future:
+  compute band-boundary cells first, refine near cursor).
+- GPU interpolation → not needed yet; canvas imageSmoothing upscales the grid.
+
+perf notes: 3-body sweep ≈ 0.4s total across ~50 slices; 12-body orbit scene
+≈ 3s across ~380 slices — page stays responsive either way.

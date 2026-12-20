@@ -89,7 +89,11 @@
 
       <div class="tools hidden" id="escapeTools">
         <label class="field">ed <input id="ed" type="range" min="10" max="200" step="5" value="50"><span class="val" id="edv">50</span> px</label>
-        <label class="field">Δv <input id="dv" type="range" min="4" max="25" step="0.5" value="10"><span class="val" id="dvv">10</span> px/t</label>
+        <label class="field">Δv <input id="dv" type="range" min="0.5" max="25" step="0.5" value="10"><span class="val" id="dvv">10</span> px/t</label>
+        <div class="seg small" id="startSeg">
+          <button class="active" data-start="rest">From rest</button>
+          <button data-start="orbit">Orbit + burn</button>
+        </div>
         <div class="seg small" id="simSeg">
           <button class="active" data-sim="simulated">Simulated</button>
           <button data-sim="analytic">Analytic</button>
@@ -109,9 +113,12 @@
     <div class="meta" id="info"></div>
   </section>
 
-  <p class="foot">Click to drop a random body. In escape mode, negative masses repel.
-    <b>Simulated</b> integrates the rocket under all bodies in 8 directions; <b>Analytic</b> is a fast
-    radial, positive-body-only estimate — use it while dragging, simulated for the final answer.</p>
+  <p class="foot">Click to drop a random body. In escape mode, negative masses repel and only positive
+    bodies can be crashed into. <b>From rest</b> launches the rocket with the first of 8 rays aimed directly
+    away from the nearest planet; <b>Orbit + burn</b> starts it on a prograde circular orbit
+    (v<sub>c</sub> = √(μ/r)) and burns Δv — try a small Δv to stay bound. <b>Simulated</b> integrates the
+    signed N-body trajectory, computed progressively in small slices so the page never freezes;
+    <b>Analytic</b> is a fast closed-form estimate — use it while dragging, simulated for the final answer.</p>
 </div>
 
 <script>
@@ -120,7 +127,7 @@
 var canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
 var W=canvas.width, H=canvas.height;
 
-var L=50, mode='gradient', field='potential', logStrength=1, ed=50, dv=10, simMode='simulated';
+var L=50, mode='gradient', field='potential', logStrength=1, ed=50, dv=10, simMode='simulated', startMode='rest';
 var bodies=[{x:270,y:280,m:2},{x:620,y:170,m:-1},{x:630,y:420,m:1.5}];
 
 var S=3, SOFT=1;
@@ -129,13 +136,16 @@ var GW=Math.ceil(W/S), GH=Math.ceil(H/S);
 gradBuf.width=GW; gradBuf.height=GH;
 var gradImg=gradCtx.createImageData(GW,GH);
 
-/* Escape caches: ed only recolours; bodies/L/dv invalidate. */
+/* Escape caches: ed only recolours; bodies/L/dv/startMode invalidate.
+   The simulated pass is computed progressively (simNext cells done) in ~8ms
+   rAF slices so the page never freezes; not-yet-recomputed cells keep their
+   previous pixels until the sweep reaches them. */
 var ESC_S=6, ESC_GW=Math.ceil(W/ESC_S), ESC_GH=Math.ceil(H/ESC_S);
 var ESC_LIMIT=800; // 4 * max(ed) — safe early-exit cap independent of ed
 var escBuf=document.createElement('canvas'), escCtx=escBuf.getContext('2d');
 escBuf.width=ESC_GW; escBuf.height=ESC_GH;
 var escImg=escCtx.createImageData(ESC_GW,ESC_GH);
-var simClearance=new Float32Array(ESC_GW*ESC_GH), simDirty=true;
+var simClearance=new Float32Array(ESC_GW*ESC_GH), simNext=0, simRunning=false;
 
 var ANA_S=3, ANA_GW=Math.ceil(W/ANA_S), ANA_GH=Math.ceil(H/ANA_S);
 var anaBuf=document.createElement('canvas'), anaCtx=anaBuf.getContext('2d');
@@ -218,6 +228,23 @@ function renderGradient(){
 
 /* ---------- Escape: analytic (radial, positive bodies only) ---------- */
 function analyticReachAt(x,y){
+  if(startMode==='orbit'){
+    // Prograde circular-orbit burn around the nearest planet; the farthest
+    // distance follows from vis-viva: a=-mu/(2E), e=sqrt(1+2Eh²/mu²).
+    var p=-1,bd=Infinity;
+    for(var i=0;i<bodies.length;i++){
+      if(bodies[i].m<=0) continue;
+      var qx=x-bodies[i].x, qy=y-bodies[i].y, d2=qx*qx+qy*qy;
+      if(d2<bd){bd=d2;p=i;}
+    }
+    if(p<0) return Infinity;
+    var mu=bodies[p].m*L*L, r=Math.sqrt(bd+SOFT);
+    var vt=Math.sqrt(mu/r)+dv;                    // v_c + full prograde burn
+    var E=.5*vt*vt-mu/r;
+    if(E>=0) return Infinity;
+    var a=-mu/(2*E), h=r*vt, e2=1+2*E*h*h/(mu*mu);
+    return a*(1+(e2>0?Math.sqrt(e2):0));
+  }
   var R=Infinity;
   for(var i=0;i<bodies.length;i++){
     var mu=bodies[i].m*L*L; if(mu<=0) continue; // repulsors only help
@@ -234,54 +261,92 @@ function ensureAna(){
   anaDirty=false;
 }
 
-/* ---------- Escape: simulated, 8 directions, signed N-body ---------- */
+/* ---------- Escape launch setup ----------
+   Clearance is measured from the nearest POSITIVE body (the planet);
+   negative masses only repel and can never be crashed into.
+   "rest"   → 8 rays anchored so k=0 points directly away from the planet.
+   "orbit"  → starts on a prograde circular orbit v_c = sqrt(mu/r) around the
+              planet, k=0 burns exactly prograde, k=4 exactly retrograde. */
+function launchContext(x,y,bx,by,mu){
+  var n=bx.length, p=-1, d0=Infinity;
+  for(var i=0;i<n;i++){
+    if(mu[i]<=0) continue;
+    var qx=x-bx[i], qy=y-by[i], dd=Math.sqrt(qx*qx+qy*qy);
+    if(dd<d0){d0=dd;p=i;}
+  }
+  if(p<0) return {p:-1,d0:Infinity,ang0:0,vc:0,tx:0,ty:0};
+  var ux=(x-bx[p])/d0, uy=(y-by[p])/d0;      // unit vector planet → start
+  return {p:p,d0:d0,ang0:Math.atan2(uy,ux),
+          vc:startMode==='orbit'?Math.sqrt(mu[p]/d0):0,
+          tx:-uy,ty:ux};                      // prograde tangent (ccw)
+}
+var LV=[0,0]; // scratch launch velocity, avoids per-cell allocation
+function setLaunchVel(lc,k){
+  var ang=lc.ang0+(startMode==='orbit'?Math.PI/2:0)+k*Math.PI/4;
+  LV[0]=lc.vc*lc.tx+dv*Math.cos(ang);
+  LV[1]=lc.vc*lc.ty+dv*Math.sin(ang);
+  return LV;
+}
 function escapeClearance(x,y,bx,by,mu,rad){
-  var n=bx.length, d0=Infinity, nearest=0;
-  for(var i=0;i<n;i++){var d=Math.hypot(x-bx[i],y-by[i]); if(d<d0){d0=d;nearest=i;}}
-  if(d0>=ESC_LIMIT||d0<rad[nearest]) return d0;
-  var awayX=(x-bx[nearest])/d0, awayY=(y-by[nearest])/d0, dirs=[];
-  for(var k=0;k<8;k++){var ang=k*Math.PI/4;
-    dirs.push({ang:ang,score:Math.cos(ang)*awayX+Math.sin(ang)*awayY});}
-  dirs.sort(function(a,b){return b.score-a.score;});
+  var lc=launchContext(x,y,bx,by,mu);
+  if(lc.p<0) return Infinity;          // no planet → free flight
+  var d0=lc.d0, n=bx.length;
+  if(d0>=ESC_LIMIT) return d0;
+  if(d0<rad[lc.p]) return d0;          // started inside the planet
   var globalMax=d0;
-  for(var di=0;di<dirs.length;di++){
-    var px=x, py=y, vx=dv*Math.cos(dirs[di].ang), vy=dv*Math.sin(dirs[di].ang);
-    var maxC=d0, t=0;
-    for(var step=0;step<1200&&t<80;step++){
-      var ax=0, ay=0, dmin=Infinity, crash=false;
+  for(var k=0;k<8;k++){
+    setLaunchVel(lc,k);
+    var px=x, py=y, vx=LV[0], vy=LV[1], maxC=d0, t=0;
+    for(var step=0;step<1200&&t<300;step++){
+      var ax=0, ay=0, dmin=Infinity, dminP=Infinity, crash=false;
       for(var j=0;j<n;j++){
         var dx=bx[j]-px, dy=by[j]-py, r2=dx*dx+dy*dy+SOFT, r=Math.sqrt(r2);
-        var inv=mu[j]/(r2*r); ax+=inv*dx; ay+=inv*dy;
-        var dd=Math.hypot(dx,dy); if(dd<dmin)dmin=dd; if(dd<rad[j])crash=true;
+        var inv=mu[j]/(r2*r); ax+=inv*dx; ay+=inv*dy;   // signed: mu<0 repels
+        var dd=Math.sqrt(dx*dx+dy*dy);
+        if(dd<dmin)dmin=dd;
+        if(mu[j]>0){ if(dd<dminP)dminP=dd; if(dd<rad[j])crash=true; }
       }
       if(crash) break;
-      if(dmin>maxC){maxC=dmin; if(maxC>=ESC_LIMIT) return maxC;}
-      var dt=.25*dmin/Math.max(Math.hypot(vx,vy),1);
-      var aMag=Math.hypot(ax,ay);
+      if(dminP>maxC){maxC=dminP; if(maxC>=ESC_LIMIT) return maxC;}
+      var sp=Math.sqrt(vx*vx+vy*vy);
+      var dt=.25*dmin/Math.max(sp,1);
+      var aMag=Math.sqrt(ax*ax+ay*ay);
       if(aMag>0) dt=Math.min(dt,.30*Math.sqrt((dmin*dmin+SOFT)/aMag));
       dt=Math.min(.30,Math.max(.05,dt));
       vx+=ax*dt; vy+=ay*dt; px+=vx*dt; py+=vy*dt; t+=dt;
-      if(px<-80||px>W+80||py<-80||py>H+80) break;
+      // far-field bound (≫ ESC_LIMIT) so off-canvas flights still count their reach
+      if(px<-4000||px>W+4000||py<-4000||py>H+4000) break;
     }
     if(maxC>globalMax) globalMax=maxC;
   }
   return globalMax;
 }
-function ensureSim(){
-  if(!simDirty) return;
+function simTick(){
+  if(mode!=='escape'||simMode!=='simulated'){ simRunning=false; return; } // pause when unused
+  var n=ESC_GW*ESC_GH, t0=performance.now();
   var bx=[],by=[],mu=[],rad=[];
   for(var i=0;i<bodies.length;i++){bx.push(bodies[i].x);by.push(bodies[i].y);
     mu.push(bodies[i].m*L*L); rad.push(radiusFor(bodies[i].m));}
-  var cell=0;
-  for(var gy=0;gy<ESC_GH;gy++) for(var gx=0;gx<ESC_GW;gx++)
-    simClearance[cell++]=bodies.length
-      ? escapeClearance(gx*ESC_S+ESC_S/2, gy*ESC_S+ESC_S/2, bx,by,mu,rad) : Infinity;
-  simDirty=false;
+  while(simNext<n && performance.now()-t0<8){
+    var c=simNext++;
+    simClearance[c]=bodies.length
+      ? escapeClearance(c%ESC_GW*ESC_S+ESC_S/2, (c/ESC_GW|0)*ESC_S+ESC_S/2, bx,by,mu,rad)
+      : Infinity;
+  }
+  if(mode==='escape'&&simMode==='simulated')
+    paintEscape(escBuf,escCtx,escImg,simClearance,false,simNext);
+  if(simNext<n) requestAnimationFrame(simTick);
+  else { simRunning=false; if(mode==='escape') updateMeta(); } // drop "computing…"
+}
+function invalidateSim(){ simNext=0; } // params changed → restart the sweep
+function ensureSimRunning(){
+  if(simNext<ESC_GW*ESC_GH&&!simRunning){ simRunning=true; requestAnimationFrame(simTick); }
 }
 
-function paintEscape(buf,bctx,img,grid,smoothing){
+function paintEscape(buf,bctx,img,grid,smoothing,validCount){
   var d=img.data;
   for(var idx=0, n=grid.length; idx<n; idx++){
+    if(validCount!==undefined&&idx>=validCount) continue; // progressive: keep stale pixel
     var o=idx*4, ratio=grid[idx]/ed; // ed only recolours the cache
     if(ratio>=4){d[o+3]=0;continue;}
     if(ratio<2){d[o]=255;d[o+1]=74;d[o+2]=60;}
@@ -304,31 +369,37 @@ function paintEscape(buf,bctx,img,grid,smoothing){
 }
 function renderEscape(){
   if(simMode==='analytic'){ ensureAna(); paintEscape(anaBuf,anaCtx,anaImg,anaReach,true); }
-  else { ensureSim(); paintEscape(escBuf,escCtx,escImg,simClearance,false); }
+  else { ensureSimRunning(); paintEscape(escBuf,escCtx,escImg,simClearance,false,simNext); }
 }
 
 /* ---------- Hover preview: same signed physics, direct acceleration ---------- */
-function simulatePath(x0,y0,ang){
-  var px=x0, py=y0, vx=dv*Math.cos(ang), vy=dv*Math.sin(ang), t=0;
-  var points=[[px,py]], maxClear=Infinity;
-  for(var i=0;i<bodies.length;i++) maxClear=Math.min(maxClear,Math.hypot(px-bodies[i].x,py-bodies[i].y));
-  for(var step=0;step<500&&t<80;step++){
-    var ax=0, ay=0, dmin=Infinity, crash=false;
-    for(var j=0;j<bodies.length;j++){
-      var dx=bodies[j].x-px, dy=bodies[j].y-py, r2=dx*dx+dy*dy+SOFT, r=Math.sqrt(r2);
-      var mu=bodies[j].m*L*L, inv=mu/(r2*r); ax+=inv*dx; ay+=inv*dy;
-      var dd=Math.hypot(dx,dy); if(dd<dmin)dmin=dd; if(dd<radiusFor(bodies[j].m))crash=true;
+function simulatePath(x0,y0,k){
+  var n=bodies.length, bx=[],by=[],mu=[],rad=[];
+  for(var i=0;i<n;i++){bx.push(bodies[i].x);by.push(bodies[i].y);
+    mu.push(bodies[i].m*L*L); rad.push(radiusFor(bodies[i].m));}
+  var lc=launchContext(x0,y0,bx,by,mu);
+  setLaunchVel(lc,k);
+  var px=x0, py=y0, vx=LV[0], vy=LV[1], t=0;
+  var points=[[px,py]], maxClear=lc.p<0?Infinity:lc.d0;
+  for(var step=0;step<1200&&t<300;step++){
+    var ax=0, ay=0, dmin=Infinity, dminP=Infinity, crash=false;
+    for(var j=0;j<n;j++){
+      var dx=bx[j]-px, dy=by[j]-py, r2=dx*dx+dy*dy+SOFT, r=Math.sqrt(r2);
+      var inv=mu[j]/(r2*r); ax+=inv*dx; ay+=inv*dy;
+      var dd=Math.sqrt(dx*dx+dy*dy);
+      if(dd<dmin)dmin=dd;
+      if(mu[j]>0){ if(dd<dminP)dminP=dd; if(dd<rad[j])crash=true; }
     }
     if(crash) break;
-    if(dmin<maxClear||!isFinite(maxClear)||dmin>maxClear&&false) {}
-    if(dmin>maxClear) maxClear=dmin;
-    var dt=.25*dmin/Math.max(Math.hypot(vx,vy),1);
-    var aMag=Math.hypot(ax,ay);
+    if(lc.p>=0&&dminP>maxClear) maxClear=dminP;
+    var sp=Math.sqrt(vx*vx+vy*vy);
+    var dt=.25*dmin/Math.max(sp,1);
+    var aMag=Math.sqrt(ax*ax+ay*ay);
     if(aMag>0) dt=Math.min(dt,.30*Math.sqrt((dmin*dmin+SOFT)/aMag));
     dt=Math.min(.30,Math.max(.05,dt));
     vx+=ax*dt; vy+=ay*dt; px+=vx*dt; py+=vy*dt; t+=dt;
     points.push([px,py]);
-    if(px<-80||px>W+80||py<-80||py>H+80) break;
+    if(px<-4000||px>W+4000||py<-4000||py>H+4000) break;
   }
   return {points:points, maxClear:maxClear};
 }
@@ -336,7 +407,7 @@ function drawTrajectories(){
   octx.clearRect(0,0,W,H);
   if(mode!=='escape'||!hoverPoint) return;
   var paths=[], best=0, bestClear=-1;
-  for(var d=0;d<8;d++){var p=simulatePath(hoverPoint.x,hoverPoint.y,d*Math.PI/4);
+  for(var d=0;d<8;d++){var p=simulatePath(hoverPoint.x,hoverPoint.y,d);
     paths.push(p); if(p.maxClear>bestClear){bestClear=p.maxClear;best=d;}}
   function stroke(idx,style,width){
     var pts=paths[idx].points; octx.beginPath();
@@ -353,6 +424,18 @@ function drawTrajectories(){
   octx.fillStyle='#fff'; octx.fill();
   octx.beginPath(); octx.arc(hoverPoint.x,hoverPoint.y,7,0,Math.PI*2);
   octx.strokeStyle='rgba(255,255,255,.45)'; octx.lineWidth=1; octx.stroke();
+  // exact readout at the cursor (better precision than the 6px grid)
+  var hv=document.getElementById('hover');
+  if(simMode==='analytic'){
+    var R=analyticReachAt(hoverPoint.x,hoverPoint.y);
+    hv.textContent='R = '+(isFinite(R)?R.toFixed(0):'∞')+' px · '+bandFor(R/ed);
+  } else if(!isFinite(bestClear)){
+    hv.textContent='clearance = ∞ · free flight';
+  } else if(bestClear>=ESC_LIMIT){
+    hv.textContent='clearance ≥ '+ESC_LIMIT+' px · free flight';
+  } else {
+    hv.textContent='clearance ≈ '+bestClear.toFixed(0)+' px = '+(bestClear/ed).toFixed(2)+'×ed · '+bandFor(bestClear/ed);
+  }
 }
 
 /* ---------- UI text ---------- */
@@ -368,16 +451,26 @@ function updateLegend(){
       +'<span><i class="swatch" style="background:#32dc82"></i>Green · below 4·ed ('+(4*ed)+' px)</span>'
       +'<span><i class="swatch" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25)"></i>Transparent · above 4·ed</span></div>'
       +'<div class="legend-note">'+(simMode==='analytic'
-          ?'Analytic: radial, positive-body-only estimate (fast, optimistic).'
-          :'Simulated: largest distance from any body over 8 N-body launches (signed masses, collisions).')
-        +' ed = '+ed+' px · Δv = '+dv+' px/t · escape radius for m=1 ≈ '+escapeRadiusM1().toFixed(0)+' px.</div>';
+          ?'Analytic: '+(startMode==='orbit'
+              ?'prograde circular-orbit burn — vis-viva apogee around the nearest planet (fast).'
+              :'radial, positive-body-only estimate (fast, optimistic).')
+          :'Simulated: farthest distance from the nearest planet over 8 N-body launches'
+            +(startMode==='orbit'
+              ?' starting on a prograde circular orbit (v_c = √(μ/r)) plus a Δv burn.'
+              :' from rest, first ray aimed directly away from the planet.')
+            +' Signed masses; only positive bodies can be crashed into.')
+        +' ed = '+ed+' px · Δv = '+dv+' px/t'
+        +(startMode==='rest'?' · escape radius for m=1 ≈ '+escapeRadiusM1().toFixed(0)+' px':'')
+        +'.</div>';
   }
 }
 function updateMeta(){
   var n=bodies.length, s=n+(n===1?' body':' bodies');
   s+= mode==='gradient'
     ? ' · '+(field==='potential'?'potential φ':'field |g|')+' · L = '+L+' px'
-    : ' · '+simMode+' · ed = '+ed+' px · Δv = '+dv+' px/t · L = '+L+' px';
+    : ' · '+simMode+' · '+(startMode==='orbit'?'orbit + burn':'at rest')
+      +' · ed = '+ed+' px · Δv = '+dv+' px/t · L = '+L+' px'
+      +(simMode==='simulated'&&simNext<ESC_GW*ESC_GH?' · computing…':'');
   document.getElementById('info').textContent=s;
 }
 function render(){
@@ -415,6 +508,13 @@ document.querySelectorAll('#simSeg button').forEach(function(btn){
     render();
   });
 });
+document.querySelectorAll('#startSeg button').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    startMode=btn.dataset.start;
+    document.querySelectorAll('#startSeg button').forEach(function(b){b.classList.toggle('active',b===btn);});
+    invalidateSim(); anaDirty=true; render();
+  });
+});
 function bindRange(id,onInput,fmt){
   var el=document.getElementById(id), out=document.getElementById(id+'v');
   el.addEventListener('input',function(){
@@ -423,33 +523,26 @@ function bindRange(id,onInput,fmt){
     onInput(v);
   });
 }
-bindRange('L',function(v){L=v; simDirty=anaDirty=true; scheduleRender();});
+bindRange('L',function(v){L=v; invalidateSim(); anaDirty=true; scheduleRender();});
 bindRange('logS',function(v){logStrength=v; render();},function(v){return v.toFixed(1);});
 bindRange('ed',function(v){ed=v; render();});                    // repaint only
-bindRange('dv',function(v){dv=v; simDirty=anaDirty=true; scheduleRender();});
+bindRange('dv',function(v){dv=v; invalidateSim(); anaDirty=true; scheduleRender();});
 document.getElementById('clearBtn').addEventListener('click',function(){
-  bodies=[]; simDirty=anaDirty=true; render();
+  bodies=[]; invalidateSim(); anaDirty=true; render();
 });
 function pos(e){var r=canvas.getBoundingClientRect();
   return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
 canvas.addEventListener('click',function(e){
   var p=pos(e); bodies.push({x:p[0],y:p[1],m:Math.random()*5-1});
-  simDirty=anaDirty=true; scheduleRender();
+  invalidateSim(); anaDirty=true; scheduleRender();
 });
 canvas.addEventListener('mousemove',function(e){
   var p=pos(e); hoverPoint={x:p[0],y:p[1]};
-  var el=document.getElementById('hover');
   if(mode==='gradient'){
-    el.textContent=(field==='potential'?'φ = ':'|g| = ')+valueAt(p[0],p[1]).toFixed(2);
-  } else if(simMode==='analytic'){
-    var R=analyticReachAt(p[0],p[1]);
-    el.textContent='R = '+(isFinite(R)?R.toFixed(0):'∞')+' px · '+bandFor(R/ed);
-  } else {
-    var gx=Math.floor(p[0]/ESC_S), gy=Math.floor(p[1]/ESC_S);
-    var cl=(gx<0||gy<0||gx>=ESC_GW||gy>=ESC_GH)?Infinity:simClearance[gy*ESC_GW+gx];
-    el.textContent='clearance ≈ '+(isFinite(cl)?cl.toFixed(0):'∞')+' px = '+(cl/ed).toFixed(2)+'×ed · '+bandFor(cl/ed);
+    document.getElementById('hover').textContent=
+      (field==='potential'?'φ = ':'|g| = ')+valueAt(p[0],p[1]).toFixed(2);
   }
-  scheduleTrajectories();
+  scheduleTrajectories(); // escape mode: readout is filled in by drawTrajectories()
 });
 canvas.addEventListener('mouseleave',function(){
   hoverPoint=null; octx.clearRect(0,0,W,H);
