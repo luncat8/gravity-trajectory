@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gravity view</title>
+<style>
+	*{box-sizing:border-box}
+	body{margin:20px;font-family:system-ui,sans-serif;background:#111;color:#eee}
+	.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0}
+	button{padding:6px 12px;cursor:pointer}
+	button.active{background:#ffdc00;color:#000;font-weight:700}
+	select{padding:4px 8px}
+	#c{width:100%;max-width:900px;height:auto;display:block;background:#0b1020;cursor:crosshair;border:1px solid #444}
+	.legend{max-width:900px;margin-top:10px}
+	.bar{height:14px;border:1px solid #555;background:linear-gradient(90deg,#005aff 0%,rgba(0,90,255,.35) 8%,transparent 28%,transparent 38%,#00dc50 52%,#ffdc00 76%,#ff3c28 100%)}
+	.labels{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="controls">
+	<label>Gradient
+		<select id="gradSel">
+			<option value="default">Default</option>
+			<option value="escape">Gradient by escape from planet</option>
+			<option value="orbit">Gradient by escape from circular orbit</option>
+		</select>
+	</label>
+	<div id="modeBtns">
+		<button id="potBtn" class="active">Potential</button>
+		<button id="magBtn">Magnitude</button>
+	</div>
+	<label>L = <input id="L" type="range" min="10" max="200" value="50"> <span id="Lv">50</span> px</label>
+	<label id="dvWrap" style="display:none">Δv = <input id="dv" type="range" min="0" max="3" step="0.05" value="1.2"> <span id="dvv">1.2</span></label>
+	<label id="logWrap">Log <input id="logS" type="range" min="1" max="10" step="0.1" value="1"> <span id="logSv">1.0</span> (1 = off)</label>
+	<button id="clear">Clear</button>
+	<span id="info"></span>
+	<span id="hover" style="font-family:monospace"></span>
+</div>
+
+<canvas id="c" width="900" height="560"></canvas>
+
+<div class="legend">
+	<div class="bar" id="legBar"></div>
+	<div class="labels" id="legLabels"><span>-1 &nbsp;Blue</span><span>0 transparent</span><span>1 Green</span><span>2 Yellow</span><span>3+ Red</span></div>
+</div>
+
+<p>Click to add random mass in [-1, 4). Default: dead zone <code>-0.1 … 0.5</code> transparent, field rendered at 3px cells, softened <code>r²+1</code>. Log slider compresses high values toward signed <code>log₂</code>, preserving the ±1 anchor.</p>
+<p>Escape modes: for each cell, the rocket is launched in 8 directions with speed Δv (escape from planet: starting at rest; orbit: starting on a circular orbit around the nearest positive mass, plus Δv). The color shows the farthest distance from that planet reached: red &lt; 2L, yellow &lt; 3L, green &lt; 4L, transparent ≥ 4L (escaped). Cells are computed at 6px resolution for speed.</p>
+
+<script>
+const S = 3, SOFT = 1, ES = 6;
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+const buffer = document.createElement('canvas');
+const bctx = buffer.getContext('2d');
+const W = c.width, H = c.height;
+const GW = Math.ceil(W / S), GH = Math.ceil(H / S);
+buffer.width = GW; buffer.height = GH;
+const img = bctx.createImageData(GW, GH);
+
+let L = 50, mode = 'potential', logStrength = 1; // 1 = off
+let gradMode = 'default', dv = 1.2;
+let bodies = [
+	{x:270, y:280, m: 2},
+	{x:620, y:170, m:-1},
+	{x:630, y:420, m: 1.5},
+];
+
+// a=1 → linear, a→0 → signed log₂, and f(±1)=±1 for all a
+function transform(v) {
+	const a = 1 / logStrength;
+	if (a >= 1 || v === 0) return v;
+	const s = Math.sign(v), m = Math.abs(v);
+	if (a < 0.05) return s * Math.log2(1 + m);
+	return s * ((1 + m) ** a - 1) / (Math.pow(2, a) - 1);
+}
+
+// Potential: sum(m·L/r)  — at r=L, value = m
+// Magnitude: vector sum, zero between equal masses, signed continuously
+//            by net/sum|f| ∈ [-1,1] (negative-dominated → blue)
+function valueAt(x, y) {
+	if (mode === 'potential') {
+		let v = 0;
+		for (const b of bodies) {
+			const r2 = (x-b.x)**2 + (y-b.y)**2 + SOFT;
+			v += b.m * L / Math.sqrt(r2);
+		}
+		return v;
+	}
+	let gx = 0, gy = 0, net = 0, absSum = 0;
+	for (const b of bodies) {
+		const dx = x-b.x, dy = y-b.y;
+		const r2 = dx*dx + dy*dy + SOFT, r = Math.sqrt(r2);
+		const f = b.m * L * L / r2;
+		gx += f * dx / r; gy += f * dy / r;
+		net += f; absSum += Math.abs(f);
+	}
+	return absSum === 0 ? 0 : Math.hypot(gx, gy) * (net / absSum);
+}
+
+// ---------- Escape / orbit reach ----------
+// Acceleration with the same field law as the potential: a = m·L·d / r³
+const accBuf = [0, 0];
+function accel(x, y) {
+	let ax = 0, ay = 0;
+	for (const b of bodies) {
+		const dx = b.x - x, dy = b.y - y;
+		const r2 = dx*dx + dy*dy + SOFT;
+		const k = b.m * L / (r2 * Math.sqrt(r2));
+		ax += k * dx; ay += k * dy;
+	}
+	accBuf[0] = ax; accBuf[1] = ay;
+}
+
+// Velocity-Verlet integration. Returns farthest distance from planet pl,
+// 0 if it crashes into the planet, Infinity if it exceeds maxD (escaped).
+function simulate(x, y, vx, vy, pl, maxD) {
+	accel(x, y);
+	let ax = accBuf[0], ay = accBuf[1];
+	let maxR = 0;
+	const dt = 1, steps = 300;
+	for (let s = 0; s < steps; s++) {
+		vx += 0.5 * ax * dt; vy += 0.5 * ay * dt;
+		x += vx * dt; y += vy * dt;
+		accel(x, y);
+		ax = accBuf[0]; ay = accBuf[1];
+		vx += 0.5 * ax * dt; vy += 0.5 * ay * dt;
+		const r = Math.hypot(x - pl.x, y - pl.y);
+		if (r < 6) return 0;
+		if (r > maxD) return Infinity;
+		if (r > maxR) maxR = r;
+	}
+	return maxR;
+}
+
+// Tests 8 directions and returns the best (largest) reach from the nearest planet
+function reachAt(x, y) {
+	let pl = null, bd = Infinity;
+	for (const b of bodies) {
+		if (b.m <= 0) continue;
+		const d = (x-b.x)**2 + (y-b.y)**2;
+		if (d < bd) { bd = d; pl = b; }
+	}
+	if (!pl) return 0;
+	const rx = pl.x - x, ry = pl.y - y, r = Math.hypot(rx, ry);
+	if (r < 6) return 0;
+	const ux = rx / r, uy = ry / r;
+	const vc = Math.sqrt(pl.m * L / r); // circular orbit speed at radius r
+	const maxD = 4 * L;
+	let best = 0;
+	for (let k = 0; k < 8; k++) {
+		const a = k * Math.PI / 4, cx = Math.cos(a), sy = Math.sin(a);
+		let vx, vy;
+		if (gradMode === 'escape') {
+			vx = dv * cx; vy = dv * sy;
+		} else {
+			// circular orbit (prograde tangent) plus rocket burn
+			vx = -uy * vc + dv * cx;
+			vy =  ux * vc + dv * sy;
+		}
+		const R = simulate(x, y, vx, vy, pl, maxD);
+		if (R > best) best = R;
+		if (best >= maxD) break;
+	}
+	return best;
+}
+
+function drawBodies() {
+	ctx.font = '12px sans-serif'; ctx.textBaseline = 'middle';
+	for (const b of bodies) {
+		ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 7);
+		ctx.fillStyle = b.m < 0 ? '#2f7cff' : b.m > 0 ? '#ff5252' : '#bbb';
+		ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+		ctx.fillStyle = '#fff';
+		ctx.fillText(b.m.toFixed(2), b.x + 11, b.y - 10);
+	}
+}
+
+function render() {
+	const d = img.data;
+	if (gradMode === 'default') {
+		for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+			const i = (gy * GW + gx) * 4;
+			const v = transform(valueAt(gx * S + S/2, gy * S + S/2));
+
+			if (v >= -0.1 && v <= 0.5) { d[i+3] = 0; continue; }              // transparent
+			if (v < -0.1) {                                                    // → blue
+				d[i]=0; d[i+1]=90; d[i+2]=255; d[i+3]=255*Math.min((-0.1-v)/0.9, 1);
+			} else if (v <= 1) {                                               // → green
+				d[i]=0; d[i+1]=220; d[i+2]=80; d[i+3]=255*((v-0.5)/0.5);
+			} else if (v <= 2) {                                               // green → yellow
+				let t = v-1; d[i]=255*t; d[i+1]=220; d[i+2]=80*(1-t); d[i+3]=255;
+			} else {                                                           // yellow → red
+				let t = Math.min(v-2, 1); d[i]=255; d[i+1]=220-160*t; d[i+2]=40*t; d[i+3]=255;
+			}
+		}
+	} else {
+		d.fill(0);
+		const maxD = 4 * L;
+		for (let gy = 0; gy < GH; gy += 2) for (let gx = 0; gx < GW; gx += 2) {
+			const best = reachAt((gx + 1) * S, (gy + 1) * S);
+			let col = null;
+			if (best < maxD) {
+				if (best < 2 * L)      col = [255, 60, 40];   // red
+				else if (best < 3 * L) col = [255, 220, 0];   // yellow
+				else                   col = [0, 220, 80];    // green
+			}
+			if (!col) continue;
+			for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+				const px = gx + dx, py = gy + dy;
+				if (px >= GW || py >= GH) continue;
+				const i = (py * GW + px) * 4;
+				d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255;
+			}
+		}
+	}
+	bctx.putImageData(img, 0, 0);
+	ctx.clearRect(0, 0, W, H);
+	ctx.imageSmoothingEnabled = false;
+	ctx.drawImage(buffer, 0, 0, W, H);
+	drawBodies();
+	const label = gradMode === 'default' ? '' : gradMode === 'escape' ? ' · escape from planet' : ' · escape from circular orbit';
+	document.getElementById('info').textContent = `${bodies.length} bodies · L=${L}px · Δv=${dv.toFixed(2)}${label}`;
+}
+
+function pos(e) {
+	const r = c.getBoundingClientRect();
+	return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height];
+}
+c.addEventListener('click', e => {
+	const [x, y] = pos(e);
+	bodies.push({x, y, m: Math.random()*5 - 1});
+	render();
+});
+c.addEventListener('mousemove', e => {
+	const [x, y] = pos(e);
+	const hov = document.getElementById('hover');
+	if (gradMode === 'default') {
+		hov.textContent = `${mode==='potential' ? 'φ' : '|g|'} = ${valueAt(x, y).toFixed(2)}`; // raw, untransformed
+	} else {
+		const best = reachAt(x, y);
+		hov.textContent = `reach = ${best === Infinity || best >= 4*L ? 'escape' : (best/L).toFixed(2) + ' L'}`;
+	}
+});
+
+document.getElementById('L').addEventListener('input', e => {
+	L = +e.target.value;
+	document.getElementById('Lv').textContent = L;
+	render();
+});
+document.getElementById('dv').addEventListener('input', e => {
+	dv = +e.target.value;
+	document.getElementById('dvv').textContent = dv.toFixed(2);
+	render();
+});
+document.getElementById('logS').addEventListener('input', e => {
+	logStrength = +e.target.value;
+	document.getElementById('logSv').textContent = logStrength.toFixed(1);
+	render();
+});
+
+function setMode(m) {
+	mode = m;
+	document.getElementById('potBtn').classList.toggle('active', m === 'potential');
+	document.getElementById('magBtn').classList.toggle('active', m === 'magnitude');
+	render();
+}
+document.getElementById('potBtn').onclick = () => setMode('potential');
+document.getElementById('magBtn').onclick = () => setMode('magnitude');
+document.getElementById('clear').onclick = () => { bodies = []; render(); };
+
+function setGradMode(g) {
+	gradMode = g;
+	const isDefault = g === 'default';
+	document.getElementById('modeBtns').style.display = isDefault ? '' : 'none';
+	document.getElementById('logWrap').style.display = isDefault ? '' : 'none';
+	document.getElementById('dvWrap').style.display = isDefault ? 'none' : '';
+	const bar = document.getElementById('legBar');
+	const labels = document.getElementById('legLabels');
+	if (isDefault) {
+		bar.style.background = 'linear-gradient(90deg,#005aff 0%,rgba(0,90,255,.35) 8%,transparent 28%,transparent 38%,#00dc50 52%,#ffdc00 76%,#ff3c28 100%)';
+		labels.innerHTML = '<span>-1 &nbsp;Blue</span><span>0 transparent</span><span>1 Green</span><span>2 Yellow</span><span>3+ Red</span>';
+	} else {
+		bar.style.background = 'linear-gradient(90deg,#ff3c28 0%,#ff3c28 25%,#ffdc00 25%,#ffdc00 50%,#00dc50 50%,#00dc50 75%,transparent 75%,transparent 100%)';
+		labels.innerHTML = '<span>red: reach &lt; 2L</span><span>yellow: &lt; 3L</span><span>green: &lt; 4L</span><span>transparent: ≥ 4L (escapes)</span>';
+	}
+	render();
+}
+document.getElementById('gradSel').addEventListener('change', e => setGradMode(e.target.value));
+
+setGradMode('default');
+</script>
+</body>
+</html>

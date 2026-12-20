@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gravity View — Field &amp; Escape Distance</title>
+<style>
+  :root{--bg:#070a12;--panel:rgba(18,24,40,.72);--line:rgba(255,255,255,.08);
+        --text:#e8edf9;--muted:#8d97b1;--accent:#6b8cff}
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(900px 520px at 12% -8%,rgba(107,140,255,.20),transparent 62%),
+        radial-gradient(760px 420px at 96% -4%,rgba(255,90,120,.12),transparent 60%),var(--bg);
+        color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+        padding:26px 16px 54px;-webkit-font-smoothing:antialiased}
+  .app{max-width:930px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  .head{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;
+        background:linear-gradient(150deg,#2b3c70,#141b2e);border:1px solid rgba(255,255,255,.10);
+        box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14);font-size:19px;color:#9db4ff}
+  .title{font-size:20px;line-height:1.2;margin:0;letter-spacing:-.015em;font-weight:650}
+  .head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;
+        box-shadow:0 24px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);
+        backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:12px}
+  .seg{display:inline-flex;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:7px 13px;
+        border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;
+        transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
+  .seg button:hover{color:var(--text)}
+  .seg button.active{background:linear-gradient(180deg,rgba(107,140,255,.95),rgba(76,105,220,.95));
+        color:#fff;box-shadow:0 5px 16px rgba(80,110,230,.35)}
+  .seg.small button{padding:5px 10px;font-size:11.5px}
+  .tools{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+  .field{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .field .val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);min-width:34px;
+        text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:104px;height:4px;border-radius:99px;
+        background:rgba(255,255,255,.14);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+        background:#fff;border:2px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:grab}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;
+        border:2px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:grab}
+  .toolbar-right{margin-left:auto}
+  .ghost{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);
+        padding:7px 14px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .ghost:hover{background:rgba(255,255,255,.1)}
+  .canvas-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.07);
+        background:#070b14;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3)}
+  canvas{display:block;width:100%;height:auto;cursor:crosshair}
+  #overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .hover:empty{display:none}
+  .hover{position:absolute;right:10px;bottom:10px;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:rgba(232,237,249,.9);background:rgba(6,9,16,.78);border:1px solid rgba(255,255,255,.10);
+        padding:5px 9px;border-radius:8px;pointer-events:none;white-space:pre;backdrop-filter:blur(6px)}
+  .legend{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+  .legend-bar{height:12px;border-radius:99px;border:1px solid rgba(255,255,255,.10)}
+  .legend-labels{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+  .legend-items{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+  .legend-note{font-size:11.5px;color:rgba(141,151,177,.85);line-height:1.55}
+  .meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted);font-family:ui-monospace,monospace}
+  .hidden{display:none !important}
+  .foot{color:rgba(141,151,177,.75);font-size:12px;line-height:1.6;text-align:center;max-width:700px;margin:0 auto}
+  @media (max-width:640px){.toolbar-right{margin-left:0;width:100%}input[type=range]{width:80px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head"><div class="logo">◉</div>
+    <div><h1 class="title">Gravity View</h1><p>Potential field and rocket escape-distance analysis</p></div>
+  </header>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="seg" id="modeSeg">
+        <button class="active" data-mode="gradient">Gradient</button>
+        <button data-mode="escape">Escape distance</button>
+      </div>
+
+      <div class="tools" id="gradientTools">
+        <div class="seg small" id="fieldSeg">
+          <button class="active" data-field="potential">Potential</button>
+          <button data-field="magnitude">Magnitude</button>
+        </div>
+        <label class="field">L <input id="L" type="range" min="10" max="200" value="50"><span class="val" id="Lv">50</span></label>
+        <label class="field">Log <input id="logS" type="range" min="1" max="10" step="0.1" value="1"><span class="val" id="logSv">1.0</span></label>
+      </div>
+
+      <div class="tools hidden" id="escapeTools">
+        <label class="field">ed <input id="ed" type="range" min="10" max="200" step="5" value="50"><span class="val" id="edv">50</span> px</label>
+        <label class="field">Δv <input id="dv" type="range" min="4" max="25" step="0.5" value="10"><span class="val" id="dvv">10</span> px/t</label>
+        <div class="seg small" id="simSeg">
+          <button class="active" data-sim="simulated">Simulated</button>
+          <button data-sim="analytic">Analytic</button>
+        </div>
+      </div>
+
+      <div class="toolbar-right"><button id="clearBtn" class="ghost">Clear</button></div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="c" width="900" height="560"></canvas>
+      <canvas id="overlay" width="900" height="560"></canvas>
+      <div class="hover" id="hover"></div>
+    </div>
+
+    <div class="legend" id="legend"></div>
+    <div class="meta" id="info"></div>
+  </section>
+
+  <p class="foot">Click to drop a random body. In escape mode, negative masses repel.
+    <b>Simulated</b> integrates the rocket under all bodies in 8 directions; <b>Analytic</b> is a fast
+    radial, positive-body-only estimate — use it while dragging, simulated for the final answer.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+var W=canvas.width, H=canvas.height;
+
+var L=50, mode='gradient', field='potential', logStrength=1, ed=50, dv=10, simMode='simulated';
+var bodies=[{x:270,y:280,m:2},{x:620,y:170,m:-1},{x:630,y:420,m:1.5}];
+
+var S=3, SOFT=1;
+var gradBuf=document.createElement('canvas'), gradCtx=gradBuf.getContext('2d');
+var GW=Math.ceil(W/S), GH=Math.ceil(H/S);
+gradBuf.width=GW; gradBuf.height=GH;
+var gradImg=gradCtx.createImageData(GW,GH);
+
+/* Escape caches: ed only recolours; bodies/L/dv invalidate. */
+var ESC_S=6, ESC_GW=Math.ceil(W/ESC_S), ESC_GH=Math.ceil(H/ESC_S);
+var ESC_LIMIT=800; // 4 * max(ed) — safe early-exit cap independent of ed
+var escBuf=document.createElement('canvas'), escCtx=escBuf.getContext('2d');
+escBuf.width=ESC_GW; escBuf.height=ESC_GH;
+var escImg=escCtx.createImageData(ESC_GW,ESC_GH);
+var simClearance=new Float32Array(ESC_GW*ESC_GH), simDirty=true;
+
+var ANA_S=3, ANA_GW=Math.ceil(W/ANA_S), ANA_GH=Math.ceil(H/ANA_S);
+var anaBuf=document.createElement('canvas'), anaCtx=anaBuf.getContext('2d');
+anaBuf.width=ANA_GW; anaBuf.height=ANA_GH;
+var anaImg=anaCtx.createImageData(ANA_GW,ANA_GH);
+var anaReach=new Float32Array(ANA_GW*ANA_GH), anaDirty=true;
+
+var overlay=document.getElementById('overlay'), octx=overlay.getContext('2d');
+var hoverPoint=null;
+
+function radiusFor(m){ return 5+Math.min(Math.abs(m),3)*2; }
+function escapeRadiusM1(){ return 2*L*L/(dv*dv); } // unsoftened, m=1
+function bandFor(ratio){
+  return ratio<2 ? 'red · trapped' : ratio<3 ? 'yellow · marginal'
+       : ratio<4 ? 'green · escaping' : 'transparent · free flight';
+}
+
+function drawBodies(){
+  ctx.save(); ctx.textBaseline='middle';
+  for(var i=0;i<bodies.length;i++){
+    var b=bodies[i], neg=b.m<0, size=radiusFor(b.m);
+    var glow=ctx.createRadialGradient(b.x,b.y,size*.4,b.x,b.y,size*4);
+    glow.addColorStop(0,neg?'rgba(90,140,255,.32)':'rgba(255,90,80,.28)');
+    glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(b.x,b.y,size*4,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x,b.y,size,0,Math.PI*2);
+    ctx.fillStyle=neg?'#3f7dff':'#ff5b4d'; ctx.fill();
+    ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.92)';
+    ctx.font='600 11px ui-sans-serif, system-ui, sans-serif';
+    ctx.fillText((b.m>=0?'+':'')+b.m.toFixed(1), b.x+size+7, b.y-size-3);
+  }
+  ctx.restore();
+}
+function drawVignette(){
+  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.28,W/2,H/2,Math.max(W,H)*.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.45)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+}
+
+/* ---------- Gradient ---------- */
+function transform(v){
+  var a=1/logStrength;
+  if(a>=1||v===0) return v;
+  var s=Math.sign(v), m=Math.abs(v);
+  if(a<0.05) return s*Math.log2(1+m);
+  return s*((Math.pow(1+m,a)-1)/(Math.pow(2,a)-1));
+}
+function valueAt(x,y){
+  if(field==='potential'){
+    var v=0;
+    for(var i=0;i<bodies.length;i++){var b=bodies[i];
+      v+=b.m*L/Math.sqrt((x-b.x)**2+(y-b.y)**2+SOFT);}
+    return v;
+  }
+  var gx=0,gy=0,net=0,absSum=0;
+  for(var j=0;j<bodies.length;j++){var bb=bodies[j];
+    var dx=x-bb.x, dy=y-bb.y, r2=dx*dx+dy*dy+SOFT, r=Math.sqrt(r2);
+    var f=bb.m*L*L/r2; gx+=f*dx/r; gy+=f*dy/r; net+=f; absSum+=Math.abs(f);}
+  return absSum===0?0:Math.hypot(gx,gy)*(net/absSum);
+}
+function renderGradient(){
+  var d=gradImg.data;
+  for(var gy=0;gy<GH;gy++) for(var gx=0;gx<GW;gx++){
+    var i=(gy*GW+gx)*4, v=transform(valueAt(gx*S+S/2,gy*S+S/2));
+    if(v>=-0.1&&v<=0.5){d[i+3]=0;continue;}
+    if(v<-0.1){d[i]=0;d[i+1]=90;d[i+2]=255;d[i+3]=255*Math.min((-0.1-v)/.9,1);}
+    else if(v<=1){d[i]=0;d[i+1]=220;d[i+2]=80;d[i+3]=255*((v-.5)/.5);}
+    else if(v<=2){var t=v-1;d[i]=255*t;d[i+1]=220;d[i+2]=80*(1-t);d[i+3]=255;}
+    else{var tt=Math.min(v-2,1);d[i]=255;d[i+1]=220-160*tt;d[i+2]=40*tt;d[i+3]=255;}
+  }
+  gradCtx.putImageData(gradImg,0,0);
+  ctx.clearRect(0,0,W,H);
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0a1020'); bg.addColorStop(1,'#060810');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.imageSmoothingEnabled=false; ctx.drawImage(gradBuf,0,0,W,H);
+  drawVignette(); drawBodies();
+}
+
+/* ---------- Escape: analytic (radial, positive bodies only) ---------- */
+function analyticReachAt(x,y){
+  var R=Infinity;
+  for(var i=0;i<bodies.length;i++){
+    var mu=bodies[i].m*L*L; if(mu<=0) continue; // repulsors only help
+    var r=Math.sqrt((x-bodies[i].x)**2+(y-bodies[i].y)**2+SOFT);
+    var E=.5*dv*dv-mu/r; if(E>=0) continue;
+    var rm=-mu/E; if(rm<R) R=rm;
+  }
+  return R;
+}
+function ensureAna(){
+  if(!anaDirty) return; var k=0;
+  for(var gy=0;gy<ANA_GH;gy++) for(var gx=0;gx<ANA_GW;gx++)
+    anaReach[k++]=analyticReachAt(gx*ANA_S+ANA_S/2, gy*ANA_S+ANA_S/2);
+  anaDirty=false;
+}
+
+/* ---------- Escape: simulated, 8 directions, signed N-body ---------- */
+function escapeClearance(x,y,bx,by,mu,rad){
+  var n=bx.length, d0=Infinity, nearest=0;
+  for(var i=0;i<n;i++){var d=Math.hypot(x-bx[i],y-by[i]); if(d<d0){d0=d;nearest=i;}}
+  if(d0>=ESC_LIMIT||d0<rad[nearest]) return d0;
+  var awayX=(x-bx[nearest])/d0, awayY=(y-by[nearest])/d0, dirs=[];
+  for(var k=0;k<8;k++){var ang=k*Math.PI/4;
+    dirs.push({ang:ang,score:Math.cos(ang)*awayX+Math.sin(ang)*awayY});}
+  dirs.sort(function(a,b){return b.score-a.score;});
+  var globalMax=d0;
+  for(var di=0;di<dirs.length;di++){
+    var px=x, py=y, vx=dv*Math.cos(dirs[di].ang), vy=dv*Math.sin(dirs[di].ang);
+    var maxC=d0, t=0;
+    for(var step=0;step<1200&&t<80;step++){
+      var ax=0, ay=0, dmin=Infinity, crash=false;
+      for(var j=0;j<n;j++){
+        var dx=bx[j]-px, dy=by[j]-py, r2=dx*dx+dy*dy+SOFT, r=Math.sqrt(r2);
+        var inv=mu[j]/(r2*r); ax+=inv*dx; ay+=inv*dy;
+        var dd=Math.hypot(dx,dy); if(dd<dmin)dmin=dd; if(dd<rad[j])crash=true;
+      }
+      if(crash) break;
+      if(dmin>maxC){maxC=dmin; if(maxC>=ESC_LIMIT) return maxC;}
+      var dt=.25*dmin/Math.max(Math.hypot(vx,vy),1);
+      var aMag=Math.hypot(ax,ay);
+      if(aMag>0) dt=Math.min(dt,.30*Math.sqrt((dmin*dmin+SOFT)/aMag));
+      dt=Math.min(.30,Math.max(.05,dt));
+      vx+=ax*dt; vy+=ay*dt; px+=vx*dt; py+=vy*dt; t+=dt;
+      if(px<-80||px>W+80||py<-80||py>H+80) break;
+    }
+    if(maxC>globalMax) globalMax=maxC;
+  }
+  return globalMax;
+}
+function ensureSim(){
+  if(!simDirty) return;
+  var bx=[],by=[],mu=[],rad=[];
+  for(var i=0;i<bodies.length;i++){bx.push(bodies[i].x);by.push(bodies[i].y);
+    mu.push(bodies[i].m*L*L); rad.push(radiusFor(bodies[i].m));}
+  var cell=0;
+  for(var gy=0;gy<ESC_GH;gy++) for(var gx=0;gx<ESC_GW;gx++)
+    simClearance[cell++]=bodies.length
+      ? escapeClearance(gx*ESC_S+ESC_S/2, gy*ESC_S+ESC_S/2, bx,by,mu,rad) : Infinity;
+  simDirty=false;
+}
+
+function paintEscape(buf,bctx,img,grid,smoothing){
+  var d=img.data;
+  for(var idx=0, n=grid.length; idx<n; idx++){
+    var o=idx*4, ratio=grid[idx]/ed; // ed only recolours the cache
+    if(ratio>=4){d[o+3]=0;continue;}
+    if(ratio<2){d[o]=255;d[o+1]=74;d[o+2]=60;}
+    else if(ratio<3){d[o]=255;d[o+1]=205;d[o+2]=60;}
+    else{d[o]=50;d[o+1]=220;d[o+2]=130;}
+    d[o+3]=255;
+  }
+  bctx.putImageData(img,0,0);
+  ctx.clearRect(0,0,W,H);
+  var bg=ctx.createRadialGradient(W*.5,H*.45,40,W*.5,H*.45,W*.78);
+  bg.addColorStop(0,'#0b1222'); bg.addColorStop(1,'#05070d');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.055)';
+  for(var yy=14;yy<H;yy+=28) for(var xx=14;xx<W;xx+=28) ctx.fillRect(xx,yy,1,1);
+  ctx.imageSmoothingEnabled=smoothing;
+  if(smoothing) ctx.imageSmoothingQuality='high';
+  ctx.drawImage(buf,0,0,W,H);
+  ctx.imageSmoothingEnabled=false;
+  drawVignette(); drawBodies();
+}
+function renderEscape(){
+  if(simMode==='analytic'){ ensureAna(); paintEscape(anaBuf,anaCtx,anaImg,anaReach,true); }
+  else { ensureSim(); paintEscape(escBuf,escCtx,escImg,simClearance,false); }
+}
+
+/* ---------- Hover preview: same signed physics, direct acceleration ---------- */
+function simulatePath(x0,y0,ang){
+  var px=x0, py=y0, vx=dv*Math.cos(ang), vy=dv*Math.sin(ang), t=0;
+  var points=[[px,py]], maxClear=Infinity;
+  for(var i=0;i<bodies.length;i++) maxClear=Math.min(maxClear,Math.hypot(px-bodies[i].x,py-bodies[i].y));
+  for(var step=0;step<500&&t<80;step++){
+    var ax=0, ay=0, dmin=Infinity, crash=false;
+    for(var j=0;j<bodies.length;j++){
+      var dx=bodies[j].x-px, dy=bodies[j].y-py, r2=dx*dx+dy*dy+SOFT, r=Math.sqrt(r2);
+      var mu=bodies[j].m*L*L, inv=mu/(r2*r); ax+=inv*dx; ay+=inv*dy;
+      var dd=Math.hypot(dx,dy); if(dd<dmin)dmin=dd; if(dd<radiusFor(bodies[j].m))crash=true;
+    }
+    if(crash) break;
+    if(dmin<maxClear||!isFinite(maxClear)||dmin>maxClear&&false) {}
+    if(dmin>maxClear) maxClear=dmin;
+    var dt=.25*dmin/Math.max(Math.hypot(vx,vy),1);
+    var aMag=Math.hypot(ax,ay);
+    if(aMag>0) dt=Math.min(dt,.30*Math.sqrt((dmin*dmin+SOFT)/aMag));
+    dt=Math.min(.30,Math.max(.05,dt));
+    vx+=ax*dt; vy+=ay*dt; px+=vx*dt; py+=vy*dt; t+=dt;
+    points.push([px,py]);
+    if(px<-80||px>W+80||py<-80||py>H+80) break;
+  }
+  return {points:points, maxClear:maxClear};
+}
+function drawTrajectories(){
+  octx.clearRect(0,0,W,H);
+  if(mode!=='escape'||!hoverPoint) return;
+  var paths=[], best=0, bestClear=-1;
+  for(var d=0;d<8;d++){var p=simulatePath(hoverPoint.x,hoverPoint.y,d*Math.PI/4);
+    paths.push(p); if(p.maxClear>bestClear){bestClear=p.maxClear;best=d;}}
+  function stroke(idx,style,width){
+    var pts=paths[idx].points; octx.beginPath();
+    octx.moveTo(pts[0][0],pts[0][1]);
+    for(var i=1;i<pts.length;i++) octx.lineTo(pts[i][0],pts[i][1]);
+    octx.strokeStyle=style; octx.lineWidth=width; octx.stroke();
+    var last=pts[pts.length-1];
+    octx.beginPath(); octx.arc(last[0],last[1],2.2,0,Math.PI*2);
+    octx.fillStyle=style; octx.fill();
+  }
+  for(var k=0;k<8;k++) if(k!==best) stroke(k,'rgba(170,195,255,.35)',1.2);
+  stroke(best,'rgba(130,190,255,.95)',2);
+  octx.beginPath(); octx.arc(hoverPoint.x,hoverPoint.y,3.5,0,Math.PI*2);
+  octx.fillStyle='#fff'; octx.fill();
+  octx.beginPath(); octx.arc(hoverPoint.x,hoverPoint.y,7,0,Math.PI*2);
+  octx.strokeStyle='rgba(255,255,255,.45)'; octx.lineWidth=1; octx.stroke();
+}
+
+/* ---------- UI text ---------- */
+function updateLegend(){
+  var el=document.getElementById('legend');
+  if(mode==='gradient'){
+    el.innerHTML='<div class="legend-bar" style="background:linear-gradient(90deg,#005aff 0%,rgba(0,90,255,.35) 8%,rgba(255,255,255,.02) 28%,rgba(255,255,255,.02) 38%,#00dc50 52%,#ffdc00 76%,#ff3c28 100%)"></div>'
+      +'<div class="legend-labels"><span>−1 · blue</span><span>0 · transparent</span><span>+1 · green</span><span>+2 · yellow</span><span>+3+ · red</span></div>';
+  } else {
+    el.innerHTML='<div class="legend-items">'
+      +'<span><i class="swatch" style="background:#ff4a3c"></i>Red · below 2·ed ('+(2*ed)+' px)</span>'
+      +'<span><i class="swatch" style="background:#ffcd3c"></i>Yellow · below 3·ed ('+(3*ed)+' px)</span>'
+      +'<span><i class="swatch" style="background:#32dc82"></i>Green · below 4·ed ('+(4*ed)+' px)</span>'
+      +'<span><i class="swatch" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25)"></i>Transparent · above 4·ed</span></div>'
+      +'<div class="legend-note">'+(simMode==='analytic'
+          ?'Analytic: radial, positive-body-only estimate (fast, optimistic).'
+          :'Simulated: largest distance from any body over 8 N-body launches (signed masses, collisions).')
+        +' ed = '+ed+' px · Δv = '+dv+' px/t · escape radius for m=1 ≈ '+escapeRadiusM1().toFixed(0)+' px.</div>';
+  }
+}
+function updateMeta(){
+  var n=bodies.length, s=n+(n===1?' body':' bodies');
+  s+= mode==='gradient'
+    ? ' · '+(field==='potential'?'potential φ':'field |g|')+' · L = '+L+' px'
+    : ' · '+simMode+' · ed = '+ed+' px · Δv = '+dv+' px/t · L = '+L+' px';
+  document.getElementById('info').textContent=s;
+}
+function render(){
+  if(mode==='gradient') renderGradient(); else renderEscape();
+  updateLegend(); updateMeta(); drawTrajectories();
+}
+var renderQueued=false;
+function scheduleRender(){ if(renderQueued)return; renderQueued=true;
+  requestAnimationFrame(function(){renderQueued=false; render();}); }
+var hoverRaf=false;
+function scheduleTrajectories(){ if(hoverRaf)return; hoverRaf=true;
+  requestAnimationFrame(function(){hoverRaf=false; drawTrajectories();}); }
+
+/* ---------- Wiring ---------- */
+document.querySelectorAll('#modeSeg button').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    mode=btn.dataset.mode; hoverPoint=null;
+    document.querySelectorAll('#modeSeg button').forEach(function(b){b.classList.toggle('active',b===btn);});
+    document.getElementById('gradientTools').classList.toggle('hidden',mode!=='gradient');
+    document.getElementById('escapeTools').classList.toggle('hidden',mode!=='escape');
+    render();
+  });
+});
+document.querySelectorAll('#fieldSeg button').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    field=btn.dataset.field;
+    document.querySelectorAll('#fieldSeg button').forEach(function(b){b.classList.toggle('active',b===btn);});
+    render();
+  });
+});
+document.querySelectorAll('#simSeg button').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    simMode=btn.dataset.sim;
+    document.querySelectorAll('#simSeg button').forEach(function(b){b.classList.toggle('active',b===btn);});
+    render();
+  });
+});
+function bindRange(id,onInput,fmt){
+  var el=document.getElementById(id), out=document.getElementById(id+'v');
+  el.addEventListener('input',function(){
+    var v=parseFloat(el.value);
+    if(out) out.textContent=fmt?fmt(v):v;
+    onInput(v);
+  });
+}
+bindRange('L',function(v){L=v; simDirty=anaDirty=true; scheduleRender();});
+bindRange('logS',function(v){logStrength=v; render();},function(v){return v.toFixed(1);});
+bindRange('ed',function(v){ed=v; render();});                    // repaint only
+bindRange('dv',function(v){dv=v; simDirty=anaDirty=true; scheduleRender();});
+document.getElementById('clearBtn').addEventListener('click',function(){
+  bodies=[]; simDirty=anaDirty=true; render();
+});
+function pos(e){var r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];}
+canvas.addEventListener('click',function(e){
+  var p=pos(e); bodies.push({x:p[0],y:p[1],m:Math.random()*5-1});
+  simDirty=anaDirty=true; scheduleRender();
+});
+canvas.addEventListener('mousemove',function(e){
+  var p=pos(e); hoverPoint={x:p[0],y:p[1]};
+  var el=document.getElementById('hover');
+  if(mode==='gradient'){
+    el.textContent=(field==='potential'?'φ = ':'|g| = ')+valueAt(p[0],p[1]).toFixed(2);
+  } else if(simMode==='analytic'){
+    var R=analyticReachAt(p[0],p[1]);
+    el.textContent='R = '+(isFinite(R)?R.toFixed(0):'∞')+' px · '+bandFor(R/ed);
+  } else {
+    var gx=Math.floor(p[0]/ESC_S), gy=Math.floor(p[1]/ESC_S);
+    var cl=(gx<0||gy<0||gx>=ESC_GW||gy>=ESC_GH)?Infinity:simClearance[gy*ESC_GW+gx];
+    el.textContent='clearance ≈ '+(isFinite(cl)?cl.toFixed(0):'∞')+' px = '+(cl/ed).toFixed(2)+'×ed · '+bandFor(cl/ed);
+  }
+  scheduleTrajectories();
+});
+canvas.addEventListener('mouseleave',function(){
+  hoverPoint=null; octx.clearRect(0,0,W,H);
+  document.getElementById('hover').textContent='';
+});
+render();
+})();
+</script>
+</body>
+</html>
