@@ -4,6 +4,11 @@ click to draw random points with mass from -1 (negative mass cause negative grav
 
 view mode draw gravity : potential | magnitude
 
+
+add selector : default gradient | escape distance
+
+### default gradient
+
 in each point calculate and visualize gravity as color to form gradient
 -1 B
 0 transparent
@@ -20,10 +25,8 @@ notes:
 - negative magnitude ..blue to better visual. so negative gradient is not module but stay negative from transparent to blue
 - magnitude should be zero between 2 same mass
 
+### escape distance: farthest distance the rocket reaches using available Δv from point x,y
 
-add selector
-- default gradient (current implementation)
-- escape distance: farthest distance the rocket reaches using available Δv from point x,y
 escape distance (ed) colors mean fly out Red<2*ed, Y<3*ed,  G <4*ed from planet, transparent >4*ed. it is ok to use for test few (8) directions without whole brute force trajectory search if there is no faster approach.
 upd:
 to simplify task better use/understand escape distance (ed) as max distance from nearest planet that we can get using available Δv
@@ -34,15 +37,16 @@ So in this modes colors show what rocket is sufficient for what situation and av
 
 optimize, use pre-calculated gravity field, as we already calculated them
 
-add checkboxes to select trajectory calculation fan:
+checkboxes to select trajectory calculation fan:
 [] normal direction
 [x] Tangential, clockwise, default checked
 [] Tangential, ccw
 [] other 4 directions (donts need vertically down)
 
 
-upd2:
-new mode: 
+###
+
+new calculation mode: 
 - start calculation with finding points of interest: where it become Red<2*ed, where it become Y, G. this is like find equipotential figures.
 - you can start with just 1 trajectory per point, cache points and gradually calculate more (without freezing page js), make image more precise and then filing other areas that has lower importance.
 - if user move cursor over canvas - it is useful calculate these points with better precision (more samples)
