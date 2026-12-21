@@ -34,6 +34,13 @@ So in this modes colors show what rocket is sufficient for what situation and av
 
 optimize, use pre-calculated gravity field, as we already calculated them
 
+add checkboxes to select trajectory calculation fan:
+[] normal direction
+[x] Tangential, clockwise, default checked
+[] Tangential, ccw
+[] other 4 directions (donts need vertically down)
+
+
 upd2:
 new mode: 
 - start calculation with finding points of interest: where it become Red<2*ed, where it become Y, G. this is like find equipotential figures.
