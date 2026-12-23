@@ -46,7 +46,16 @@ checkboxes to select trajectory calculation fan:
 
 ###
 
-new calculation mode: 
+prototype/gravity-view/gravity-view.html
+
+draw circle of L and ed
+
+fix colors according to mode. choose some good default Δv. andjust paramers in was planet with mass 1 escape distance will be Green from surface  3*ed...4*ed
+
+
+
+### new calculation mode:
+
 - start calculation with finding points of interest: where it become Red<2*ed, where it become Y, G. this is like find equipotential figures.
 - you can start with just 1 trajectory per point, cache points and gradually calculate more (without freezing page js), make image more precise and then filing other areas that has lower importance.
 - if user move cursor over canvas - it is useful calculate these points with better precision (more samples)
